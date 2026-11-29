@@ -22263,7 +22263,10 @@ and rejects one, it may also ask for that finding to be judged now. The
 ask that carries the findings says so. The framework records the dispute
 as it does today, then stops for the person. The stop names each finding
 the author wants judged, the reviewer's words and the author's grounds.
-The author may ask at any round, the first included.
+The author may ask at any round, the first included. Only a blocking
+finding can be put up for judgment: a minor finding never holds a
+session back, so there is nothing to judge, and an answer that asks for
+one is refused.
 
 **Step 2 -- the person agrees, or does not.** The stop gives three ways
 on, and running one of them is the person's permission:

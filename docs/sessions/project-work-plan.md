@@ -417,7 +417,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 377 | A session that closes while Visual Studio is not running ends its engine | no | 2026-11-20 |
 | 378 | A disputed finding can be judged before the cap, when the author asks and a person agrees | no | 2026-11-29 |
 | 379 | A release stamps its own version | no | 2026-11-29 |
-| 380 | Release 3.41.0 (release: 3.41.0) | — | not declared |
+| 380 | Release 3.41.0 (release: 3.41.0) | yes | 2026-11-29 |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4205,3 +4205,9 @@ Make a release session stamp its own version. packaging.ts gains the stamp: give
 **Amended after acceptance:**
 
 - 2026-11-29 — step 'preflight-stamps': its files: The installed 3.40.0 router that runs this session and session 380 refuses a packaging.stamp key in dabbler.yaml (packaging: must NOT have additional properties), so the stamp command and changelog are declared in version.json instead, which 3.40.0 reads only for its version; the schema key step 1 added is taken back out. (claude-code (anthropic, claude-opus-5-5))
+
+### Session 380 — Release 3.41.0 (release: 3.41.0)
+
+**Releasable: yes.**
+
+Release 3.41.0: the framework packs and publishes what is on the trunk.

@@ -13958,6 +13958,13 @@
       "what": "step 'preflight-stamps': its files",
       "reason": "The installed 3.40.0 router that runs this session and session 380 refuses a packaging.stamp key in dabbler.yaml (packaging: must NOT have additional properties), so the stamp command and changelog are declared in version.json instead, which 3.40.0 reads only for its version; the schema key step 1 added is taken back out.",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 380,
+      "dateTime": "2026-11-29T16:09:46.703000-05:00",
+      "task": "Release 3.41.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

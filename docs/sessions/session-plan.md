@@ -21684,7 +21684,7 @@ with the two real engines, before anything is built on it. If its page
 does not say go, 369 to 372 are re-planned by the operator, with
 Microsoft's WPF terminal control as the next candidate.
 
-### Session 368 of 377: An engine pane in Visual Studio takes the keys
+### Session 368 of 379: An engine pane in Visual Studio takes the keys
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (an Engine
 tool window, its terminal page and its key handling),
@@ -21743,7 +21743,7 @@ makes Ctrl+C a copy; a zero size is never sent. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 369 of 377: An engine outlives Visual Studio
+### Session 369 of 379: An engine outlives Visual Studio
 
 Scope: `tools/dabbler-visual-studio/` (a new project, the engine host: a
 small program shipped in the package; the pane's connection to it; the
@@ -21799,7 +21799,7 @@ has one. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 370 of 377: Start Session opens the engine inside Visual Studio
+### Session 370 of 379: Start Session opens the engine inside Visual Studio
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (`EngineTab.cs`,
 `SessionStarter.cs`, the Engine window, an options page),
@@ -21848,7 +21848,7 @@ engine is attached to; a finished session's tab is the one closed.
 
 **Releasable.** No.
 
-### Session 371 of 377: A Dabbler layout, and the way back
+### Session 371 of 379: A Dabbler layout, and the way back
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (the layout
 command, the package's window registrations, the options page),
@@ -21948,7 +21948,7 @@ with the verb 372 adds. It is not a step of either session: a session
 cannot review another while it is in flight, and the review is the
 operator's to buy.
 
-### Session 372 of 377: A session closed at the cap can be reviewed again
+### Session 372 of 379: A session closed at the cap can be reviewed again
 
 Scope: `packages/router/src/verify/reopen.ts`,
 `packages/router/src/verify/rounds.ts`, `packages/router/src/cli/verify.ts`,
@@ -22016,7 +22016,7 @@ router does not have the verb, so it is run from the tree:
 
 If the round finds something, that is a session planned before 373.
 
-### Session 373 of 377: A fix made at the cap is reviewed before the session closes
+### Session 373 of 379: A fix made at the cap is reviewed before the session closes
 
 Scope: `packages/router/src/verify/rounds.ts` (`terminateAtCap`,
 `noRoundReason`), `packages/router/src/drive.ts` and
@@ -22078,7 +22078,7 @@ the round as a plan change; an unreviewed ending is not called passed.
 
 **Releasable.** Yes, as 3.40.0 in session 375.
 
-### Session 374 of 377: A session that ends also ends its engine whose tab was closed
+### Session 374 of 379: A session that ends also ends its engine whose tab was closed
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (`EndSessionEngines`), `tools/dabbler-visual-studio/Dabbler.VisualStudio/EngineHost.cs`,
@@ -22129,7 +22129,7 @@ A clean round makes 370 `VERIFIED` and session 375 can start. If the
 round finds another blocking thing, no third fix is planned: session 376
 is moved ahead of the release, and the operator reviews 370.
 
-### Session 375 of 377: A person may review the work, and the record says a person did
+### Session 375 of 379: A person may review the work, and the record says a person did
 
 Scope: `packages/router/src/verdict.ts` (the verdict vocabulary and its
 headline), `packages/router/src/verify/` (a verb a person runs to review),
@@ -22199,7 +22199,7 @@ as a stated limitation. A person's review of 370 lets session 376 start.
 after the review of session 370 found another blocking thing in round
 10, as session 374 said it would be.)
 
-### Session 376 of 377: Release 3.40.0 (release: 3.40.0)
+### Session 376 of 379: Release 3.40.0 (release: 3.40.0)
 
 The framework publishes sessions 368 to 375 as 3.40.0, and nothing else.
 
@@ -22207,7 +22207,7 @@ It is started with the tree's build, `node packages/router/dist/dabbler.cjs
 session start`, if the installed router is older than session 375: an
 older one does not accept a person's review of session 370.
 
-### Session 377 of 377: A session that closes while Visual Studio is not running ends its engine
+### Session 377 of 379: A session that closes while Visual Studio is not running ends its engine
 
 Scope: `tools/dabbler-visual-studio/` (the engine host and the
 extension), their tests, `tools/dabbler-ai-orchestration/CHANGELOG.md`
@@ -22232,4 +22232,84 @@ when its tab is closed. The three nits of round 10.
 engine ends when its session closes, and never another session's or
 another repository's.
 
-**Releasable.** Yes, in a release session planned after it.
+**Releasable.** Yes, as part of 3.41.0 in session 379.
+
+### Session 378 of 379: A disputed finding can be judged before the cap, when the author asks and a person agrees
+
+Scope: `packages/router/schemas/driver-disposition.schema.json` (the
+author's answer to a round), `packages/router/src/drive.ts` (the ask that
+carries a round's findings, and what follows its answer),
+`packages/router/src/driver.ts` (the stop and its ways on),
+`packages/router/src/verify/disputes.ts` (adjudication before the cap, and
+a person's judgment), `packages/router/src/verify/rounds.ts` and
+`packages/router/src/verify/prompts.ts` (what a later round is shown),
+`packages/router/src/cli/verify.ts`, the record schemas the judgment
+needs, their tests, `docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** The operator asked for this on 2026-11-29. When the author
+disputes a finding and the Primary Reviewer upholds it, the same finding
+comes back in the next round, and the next. `dabbler verify adjudicate`
+refuses until the round cap is reached, and the cap in this repository is
+7. In session 370 the reviewer upheld the same two findings for six
+rounds before the Auxiliary Reviewer could be asked. Every one of those
+rounds cost a model call and the person's time, and none of them could
+change the answer. A dispute that the two parties cannot settle needs a
+third voice when it is plain they cannot settle it, not five rounds
+later.
+
+**Step 1 -- the author asks.** When the author answers a round's findings
+and rejects one, it may also ask for that finding to be judged now. The
+ask that carries the findings says so. The framework records the dispute
+as it does today, then stops for the person. The stop names each finding
+the author wants judged, the reviewer's words and the author's grounds.
+The author may ask at any round, the first included.
+
+**Step 2 -- the person agrees, or does not.** The stop gives three ways
+on, and running one of them is the person's permission:
+
+1. The Auxiliary Reviewer judges the findings: `dabbler verify
+   adjudicate`, which no longer refuses before the cap.
+2. The person judges them: for each finding the person upholds it or
+   overrules it, and gives a reason. The record carries the person's
+   name. This is refused to an engine, as `dabbler verify person-review`
+   is.
+3. Neither: the session carries on, and the next round takes up the
+   dispute as it does today.
+
+The author never runs the first two. A request the person declines costs
+nothing.
+
+**Step 3 -- what a judgment before the cap does.** A finding that is
+overruled is settled: every later round is shown the judgment and may not
+raise that finding again. A finding that is upheld goes back to the
+author as a fix, and the author may not dispute it again. If every
+blocking finding of the round is overruled and nothing is left to fix,
+the session is `VERIFIED`, as it is today when that happens at the cap.
+Otherwise the rounds carry on. A judgment is not a round and does not
+count toward the cap. A finding is judged once. A session may hold more
+than one judgment, each one agreed to by a person.
+
+**Step 4 -- the pages.** `docs/driving-a-session.md` says when the author
+may ask, what the person is shown, and what each judgment does to the
+rounds that follow. The changelog says it in a sentence.
+
+**Non-goals.** A judgment with no person's permission: the framework
+never routes a dispute to the Auxiliary Reviewer by itself before the
+cap, and no setting grants the permission in advance. What happens at
+the cap. The value of the cap. A person's review of the whole session
+(`dabbler verify person-review`), which stays as it is. Letting the
+Auxiliary Reviewer raise a finding of its own.
+
+**Tests.** An answer that asks for a judgment stops for the person and
+names the findings. An adjudication before the cap is accepted, and
+after it the rounds carry on with an upheld finding owed as a fix and an
+overruled one closed to every later round. A person's judgment records
+who and why, and is refused to an engine. Declining carries on to the
+next round with the dispute in front of the reviewer.
+
+**Releasable.** Yes, as part of 3.41.0 in session 379.
+
+### Session 379 of 379: Release 3.41.0 (release: 3.41.0)
+
+The framework publishes sessions 377 and 378 as 3.41.0, and nothing else.

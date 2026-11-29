@@ -26,6 +26,8 @@ import {
   ensureFolderFeed,
   feedAsPushed,
   feedTakesCredential,
+  headUnreleased,
+  isNewerVersion,
   loadDeclaration,
   loadTagRelease,
   packageSession,
@@ -36,6 +38,7 @@ import {
   runAsRecord,
   runStep,
   setScratchRemover,
+  stampRelease,
   taggedCommit,
   type PackagingRun,
 } from "../src/packaging.ts";
@@ -897,5 +900,46 @@ describe("a declared command", () => {
     const ran = runStep("pack", [shim, "console-app"], [shim, "console-app"], { cwd: dir, timeoutSeconds: 60 });
     assert.equal(ran.exitCode, 3, ran.output);
     assert.match(ran.output, /packed console-app/);
+  });
+});
+
+describe("a release stamping its own version", () => {
+  it("orders versions as semver does, and heads a CRLF changelog in CRLF", () => {
+    assert.equal(isNewerVersion("1.0.0-rc.10", "1.0.0-rc.9"), true);
+    assert.equal(isNewerVersion("1.0.0", "1.0.0-rc.10"), true);
+    assert.equal(isNewerVersion("1.0.0-rc.1", "1.0.0"), false);
+    assert.equal(isNewerVersion("1.10.0", "1.9.9"), true);
+    assert.equal(isNewerVersion("1.0.0", "1.0.0"), false);
+    const headed = headUnreleased("# Changelog\r\n\r\n## [Unreleased]\r\n\r\n- A thing.\r\n", "2.0.0", "2026-11-29");
+    assert.equal(headed, "# Changelog\r\n\r\n## [Unreleased]\r\n\r\n## [2.0.0] — 2026-11-29\r\n\r\n- A thing.\r\n");
+  });
+
+  it("writes version.json, runs the stamp, heads the changelog and commits it once; again, it stamps nothing", () => {
+    // The repository's own stamp, which reads the version.json written before it.
+    const stamp = [process.execPath, "-e", "require('fs').writeFileSync('stamped.txt', require('./version.json').version)"];
+    const sandbox = makeAnsweredSandbox({
+      "version.json": JSON.stringify({ "//": "the one version", version: "1.2.0", stamp, changelog: "docs/CHANGELOG.md" }),
+      "docs/CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- A thing.\n\n## [1.2.0] — 2026-11-01\n",
+    });
+    try {
+      assert.equal(stampRelease(sandbox.repo, "1.3.0", "2026-11-29"), null);
+      const version = JSON.parse(readFileSync(join(sandbox.repo, "version.json"), "utf8")) as Record<string, unknown>;
+      assert.deepEqual(version, { "//": "the one version", version: "1.3.0", stamp, changelog: "docs/CHANGELOG.md" });
+      assert.equal(readFileSync(join(sandbox.repo, "stamped.txt"), "utf8"), "1.3.0");
+      assert.match(
+        readFileSync(join(sandbox.repo, "docs", "CHANGELOG.md"), "utf8"),
+        /## \[Unreleased\]\n\n## \[1\.3\.0\] — 2026-11-29\n\n### Added\n\n- A thing\./,
+      );
+      const stamps = () => sandbox.calls.filter((args) => args[0] === "commit" && args.includes("Stamp 1.3.0"));
+      assert.equal(stamps().length, 1);
+      assert.ok(sandbox.calls.some((args) => args[0] === "push"));
+
+      assert.equal(stampRelease(sandbox.repo, "1.3.0", "2026-11-30"), null);
+      assert.equal(stamps().length, 1, "run again, it commits nothing");
+      assert.doesNotMatch(readFileSync(join(sandbox.repo, "docs", "CHANGELOG.md"), "utf8"), /2026-11-30/);
+      assert.match(String(stampRelease(sandbox.repo, "1.2.9", "2026-11-30")), /1\.2\.9 is not newer/);
+    } finally {
+      sandbox.restore();
+    }
   });
 });

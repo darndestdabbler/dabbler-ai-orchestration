@@ -1906,7 +1906,7 @@ describe("what a release session's start refuses", () => {
   const CLEAR = {
     packagingDeclared: true,
     unverified: [],
-    versionFile: { path: "version.json", version: "2.0.0", reason: "" },
+    versionFile: { path: "version.json", version: "2.0.0", reason: "", declared: "2.0.0" },
     rehearsal: null,
   };
 
@@ -1951,9 +1951,14 @@ describe("what a release session's start refuses", () => {
     assert.match(capped, /session 003 carries ISSUES_FOUND, and only a session closed REMEDIATED_AT_CAP, or ISSUES_FOUND short of an adjudication, is reviewed/);
     assert.doesNotMatch(capped, /fixes and verifies it/);
     assert.match(
-      String(judgeReleasePreflight(7, "2.0.1", CLEAR)),
-      /version\.json says 2\.0\.0, and session 007 releases 2\.0\.1.*plan one before session 007/,
+      String(judgeReleasePreflight(7, "1.9.0", CLEAR)),
+      /version\.json says 2\.0\.0, and session 007 releases 1\.9\.0, which is not newer.*change the version in the heading/,
     );
+  });
+
+  it("starts a release whose version file is older, because the release stamps it", () => {
+    assert.equal(judgeReleasePreflight(7, "2.0.1", CLEAR), null);
+    assert.equal(judgeReleasePreflight(7, "2.1.0", { ...CLEAR, versionFile: { ...CLEAR.versionFile, version: null, reason: "stale" } }), null);
   });
 
   it("stops refusing over a session closed at the cap once a review after its close finds it clean", () => {

@@ -416,7 +416,8 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 376 | Release 3.40.0 (release: 3.40.0) | yes | 2026-11-20 |
 | 377 | A session that closes while Visual Studio is not running ends its engine | no | 2026-11-20 |
 | 378 | A disputed finding can be judged before the cap, when the author asks and a person agrees | no | 2026-11-29 |
-| 379 | Release 3.41.0 (release: 3.41.0) | — | not declared |
+| 379 | A release stamps its own version | no | 2026-11-29 |
+| 380 | Release 3.41.0 (release: 3.41.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4194,3 +4195,13 @@ Let the author ask, when it rejects a blocking finding, for that dispute to be j
 
 - 2026-11-29 — step 'judge-before-cap': its files: A person's judgment that overrules every finding writes the terminal adjudication row, and the rounds schema requires a reviewer model on one; it must accept the person named in reviewed_by instead (claude-code (anthropic, claude-opus-5-5))
 - 2026-11-29 — step 'judgment-stop': its files: A stop's code is an enum in driver-run.schema.json, so the judgment-requested stop is added there and its generated type follows (claude-code (anthropic, claude-opus-5-5))
+
+### Session 379 — A release stamps its own version
+
+**Releasable: no.**
+
+Make a release session stamp its own version. packaging.ts gains the stamp: given a release version newer than the one version.json declares, it writes the version into version.json (keeping its other members), runs the repository's own stamp command where `packaging.stamp.argv` declares one (this repository declares `npm run stamp:version`), gives the changelog's `## [Unreleased]` entries a `## [<version>] -- <date>` heading beneath it (the file `packaging.stamp.changelog` names, else CHANGELOG.md at the root where one exists), and commits exactly that as `Stamp <version>` and pushes it; a version.json that already says the version stamps nothing. The release preflight in session.ts no longer refuses a version.json that is older than the heading: it judges the cheap questions first, then stamps, re-reads the facts, and only then rehearses the pack, so the whole suites and the publish run on the stamped tree and the release still changes nothing after its declaration. A heading whose version is not newer than version.json is still refused, now saying to change the heading. The `stamp` key is added to the packaging block's schema and generated types, and dabbler.yaml declares it for this repository. Tests: the stamp is made, committed before the suites, pushed, and the release goes on to publish; started again after the stamp it stamps nothing; a heading not newer than version.json is refused. Then, by hand one last time because session 380 runs the installed 3.40.0, version.json goes to 3.41.0, `npm run stamp:version` is run, and the changelog's Unreleased entries get the 3.41.0 heading, with a sentence saying a release now stamps its own version. docs/driving-a-session.md and docs/schema-reference.md say the release stamps the version and name the `stamp` key.
+
+**Amended after acceptance:**
+
+- 2026-11-29 — step 'preflight-stamps': its files: The installed 3.40.0 router that runs this session and session 380 refuses a packaging.stamp key in dabbler.yaml (packaging: must NOT have additional properties), so the stamp command and changelog are declared in version.json instead, which 3.40.0 reads only for its version; the schema key step 1 added is taken back out. (claude-code (anthropic, claude-opus-5-5))

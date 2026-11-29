@@ -1002,6 +1002,17 @@ drives it through the whole suites, the publish and the close. A work plan
 that names `release` or `hold_release` is refused: an ordinary session never
 publishes. There is no typed declaration and no second door.
 
+**A release stamps its own version.** No ordinary session needs to bump
+it first. Where `version.json` says an older version than the heading, the
+release's start writes the heading's version into it, runs the
+repository's stamp command (`stamp` in `version.json`; this repository's
+is `npm run stamp:version`), and gives the changelog's Unreleased entries
+the version and the date as their heading. It commits that as its own
+commit, `Stamp <version>`, and pushes it before the whole suites run, so
+the suites run on the tree that is published. Started again, it finds the
+version already set and stamps nothing. A heading whose version is not
+newer than `version.json` is refused: change the version in the heading.
+
 **A release that cannot or should not happen is held, by a person:**
 
     dabbler session hold-release --reason "<why>"

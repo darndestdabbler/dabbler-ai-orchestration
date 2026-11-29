@@ -13,7 +13,7 @@
 // recorded command is the declared command, which is the thing anyone
 // reading it wants.
 
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
@@ -916,6 +916,176 @@ export function releaseVersion(repoRoot: string): ReleaseVersion {
     };
   }
   return { version: canonical, reason: "" };
+}
+
+// --- The stamp: a release sets its own version -------------------------------
+//
+// Setting the version is mechanical -- one file written, the manifests copied
+// from it, the changelog's Unreleased entries given a heading -- so a release
+// session does it itself rather than refusing until an ordinary session has.
+
+const VERSION_PARTS = /^(\d+)\.(\d+)\.(\d+)(?:-([\w.]+))?$/;
+
+/** Whether `candidate` is a later version than `current`; a prerelease is below its release. */
+export function isNewerVersion(candidate: string, current: string): boolean {
+  const a = VERSION_PARTS.exec(candidate);
+  const b = VERSION_PARTS.exec(current);
+  if (a === null || b === null) return false;
+  for (let i = 1; i <= 3; i += 1) {
+    const diff = Number(a[i]) - Number(b[i]);
+    if (diff !== 0) return diff > 0;
+  }
+  const [preA, preB] = [a[4], b[4]];
+  if (preA === undefined) return preB !== undefined;
+  if (preB === undefined) return false;
+  // Semver's order: identifier by identifier, a number numerically and below
+  // any word, and a prerelease that is a prefix of another below it.
+  const [idsA, idsB] = [preA.split("."), preB.split(".")];
+  for (let i = 0; i < Math.min(idsA.length, idsB.length); i += 1) {
+    const [x, y] = [idsA[i]!, idsB[i]!];
+    if (x === y) continue;
+    const [numX, numY] = [/^\d+$/.test(x), /^\d+$/.test(y)];
+    if (numX && numY) return Number(x) > Number(y);
+    if (numX !== numY) return numY;
+    return x > y;
+  }
+  return idsA.length > idsB.length;
+}
+
+/**
+ * How a repository stamps its version, declared in version.json beside the
+ * version it stamps: `stamp`, the repository's own command run after the
+ * version is written, and `changelog`, the file whose Unreleased entries get
+ * the version's heading. Both are optional.
+ */
+export interface StampDeclaration {
+  /** The repository's own stamp command, run from the root after version.json is written; null runs none. */
+  readonly argv: readonly string[] | null;
+  /** The changelog whose Unreleased entries get the version's heading, repository-relative. */
+  readonly changelog: string;
+}
+
+/** What a parsed version.json declares of its own stamp. */
+export function readStamp(doc: Record<string, unknown>): StampDeclaration {
+  const changelog = doc["changelog"];
+  if (changelog !== undefined && (typeof changelog !== "string" || changelog.trim() === "")) {
+    throw new PackagingConfigError("version.json's changelog must name a file, relative to the repository");
+  }
+  return {
+    argv: doc["stamp"] === undefined ? null : argvOf({ argv: doc["stamp"] }, "version.json's stamp"),
+    changelog: typeof changelog === "string" ? changelog.trim() : "CHANGELOG.md",
+  };
+}
+
+/** `## [Unreleased]` followed by a heading for `version`, or the text unchanged. */
+export function headUnreleased(text: string, version: string, date: string): string {
+  if (text.includes(`## [${version}]`)) return text;
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  return text.replace(/^## \[Unreleased\][ \t]*(?=\r?$)/m, (heading) => `${heading}${eol}${eol}## [${version}] — ${date}`);
+}
+
+/** The paths `git status` reports changed or untracked, in git's spelling. */
+function changedPaths(root: string): Set<string> {
+  const status = runGit(root, ["status", "--porcelain", "-z", "--untracked-files=all"]);
+  const paths = new Set<string>();
+  const entries = status.code === 0 ? status.stdout.split("\0") : [];
+  for (let i = 0; i < entries.length; i += 1) {
+    const entry = entries[i]!;
+    if (entry.length < 4) continue;
+    paths.add(entry.slice(3));
+    // A rename or copy names its source in the entry after it.
+    if (entry[0] === "R" || entry[0] === "C") i += 1;
+  }
+  return paths;
+}
+
+/**
+ * Undo what a stamp wrote: version.json and the changelog as they were, and
+ * each other path as HEAD has it. Answers the paths it could not put back --
+ * a held index lock refuses every git act here -- which the next start then
+ * finds uncommitted and refuses, naming them, until a person undoes them.
+ */
+function putBack(
+  root: string,
+  written: readonly { readonly path: string; readonly text: string }[],
+  others: readonly string[],
+  staged: boolean,
+): string[] {
+  const left: string[] = [];
+  for (const path of others) {
+    if (runGit(root, ["cat-file", "-e", `HEAD:${path}`]).code === 0) {
+      if (runGit(root, ["checkout", "-q", "HEAD", "--", path]).code !== 0) left.push(path);
+    } else {
+      runGit(root, ["rm", "--cached", "-q", "--ignore-unmatch", "--", path]);
+      rmSync(join(root, ...path.split("/")), { force: true });
+    }
+  }
+  for (const file of written) {
+    writeFileSync(join(root, ...file.path.split("/")), file.text, "utf8");
+    // Unstaged as well where it was added, or the index still holds the stamp's version of it.
+    if (staged && runGit(root, ["reset", "-q", "--", file.path]).code !== 0) left.push(file.path);
+  }
+  return left;
+}
+
+/**
+ * Stamp `version` into the repository, as a release session's start does:
+ * version.json, the repository's stamp command, the changelog's heading,
+ * committed as `Stamp <version>` and pushed where the branch has an upstream.
+ * Nothing is owed, and nothing is done, where version.json already says the
+ * version. A stamp that cannot be committed is put back whole, so the next
+ * start finds it still owed and stamps afresh. Returns null, or why the stamp
+ * did not finish.
+ */
+export function stampRelease(root: string, version: string, date: string): string | null {
+  const declared = canonicalVersion(root);
+  if (declared === version) return null;
+  if (declared === null || !isNewerVersion(version, declared)) {
+    return `version.json says ${declared ?? "no version"}, and ${version} is not newer, so there is nothing to stamp`;
+  }
+  const original = readText(join(root, "version.json"));
+  const doc = JSON.parse(original) as Record<string, unknown>;
+  const stamp = readStamp(doc);
+  // Only what the stamp itself changes is committed or put back; anything the
+  // tree already held is left as it was.
+  const before = changedPaths(root);
+  const written = [{ path: "version.json", text: original }];
+  const stampOwn = () => [...changedPaths(root)].filter((path) => !before.has(path) && !written.some((file) => file.path === path));
+  const failed = (why: string, staged = false): string => {
+    const left = putBack(root, written, stampOwn(), staged);
+    if (left.length === 0) return `${why}; the stamp was put back, so starting the release again stamps ${version} afresh`;
+    return (
+      `${why}; the stamp could not be put back in ${left.join(", ")}. Starting the release again refuses ` +
+      `while they are uncommitted: undo them (\`git checkout HEAD -- <path>\`), and the release stamps ${version} afresh`
+    );
+  };
+  writeFileSync(join(root, "version.json"), `${JSON.stringify({ ...doc, version }, null, 2)}\n`, "utf8");
+  if (stamp.argv !== null) {
+    const ran = runStep("stamp", stamp.argv, stamp.argv, { cwd: root, timeoutSeconds: DEFAULT_TIMEOUT_SECONDS });
+    if (ran.exitCode !== 0) {
+      const said = ran.output.trim().split(/\r?\n/).slice(-5).join("\n");
+      return failed(`the stamp command \`${ran.command}\` failed:\n${said}\n`);
+    }
+  }
+  const changelogPath = join(root, ...stamp.changelog.split("/"));
+  if (existsSync(changelogPath)) {
+    const text = readText(changelogPath);
+    const headed = headUnreleased(text, version, date);
+    if (headed !== text) {
+      written.push({ path: stamp.changelog, text });
+      writeFileSync(changelogPath, headed, "utf8");
+    }
+  }
+  const paths = [...written.map((file) => file.path), ...stampOwn()];
+  const added = runGit(root, ["add", "--", ...paths]);
+  if (added.code !== 0) return failed(`git add failed: ${added.stderr.trim()}`);
+  const committed = runGit(root, ["commit", "-m", `Stamp ${version}`, "--", ...paths]);
+  if (committed.code !== 0) return failed(`git commit failed: ${(committed.stderr || committed.stdout).trim()}`, true);
+  if (runGit(root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]).code !== 0) return null;
+  const pushed = runGit(root, ["push"]);
+  return pushed.code === 0
+    ? null
+    : `the stamp was committed as \`Stamp ${version}\` and the push was refused: ${pushed.stderr.trim()}. Push it, then start the release again`;
 }
 
 /**

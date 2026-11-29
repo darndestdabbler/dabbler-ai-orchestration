@@ -151,11 +151,13 @@ import {
 import {
   PackagingConfigError,
   canonicalVersion,
+  isNewerVersion,
   loadDeclaration,
   loadTagRelease,
   rehearsalPassed,
   rehearsePack,
   releaseVersion,
+  stampRelease,
 } from "./packaging.ts";
 import { refuseIfResolvingFromSource } from "./resolution.ts";
 import { removeStopGate } from "./bootstrap/index.ts";
@@ -1421,8 +1423,17 @@ export interface ReleaseFacts {
   readonly packagingDeclared: boolean;
   /** Sessions closed after the last published release that did not verify. */
   readonly unverified: readonly UnverifiedSession[];
-  /** What the version file says, where the version is kept in one; null where it is not. */
-  readonly versionFile: { readonly path: string; readonly version: string | null; readonly reason: string } | null;
+  /**
+   * What the version file says, where the version is kept in one; null where
+   * it is not. `version` is the one every manifest agrees on, or null with
+   * `reason`; `declared` is what the file itself declares.
+   */
+  readonly versionFile: {
+    readonly path: string;
+    readonly version: string | null;
+    readonly reason: string;
+    readonly declared: string | null;
+  } | null;
   /** What the declared pack did, run into scratch; null where nothing was rehearsed. */
   readonly rehearsal: { readonly passed: boolean; readonly tail: string; readonly log: string } | null;
 }
@@ -1475,12 +1486,20 @@ export function judgeReleasePreflight(number: number, version: string, facts: Re
     );
   }
   const file = facts.versionFile;
-  if (file !== null && file.version !== version) {
-    return (
-      `${file.path} ${file.version === null ? `does not say a version this release can use: ${file.reason}` : `says ${file.version}`}` +
-      `, and session ${shown} releases ${version}. The version is bumped by an ordinary session, never by a ` +
-      `release: plan one before session ${shown} that sets ${file.path} to ${version}, or change the version in the heading.`
-    );
+  if (file !== null && file.version !== version && !releaseStampOwed(file, version)) {
+    if (file.declared === null) {
+      return (
+        `${file.path} does not say a version this release can use: ${file.reason}. Session ${shown} releases ` +
+        `${version}: correct ${file.path}, or change the version in the heading.`
+      );
+    }
+    if (file.declared !== version) {
+      return (
+        `${file.path} says ${file.declared}, and session ${shown} releases ${version}, which is not newer. A ` +
+        "release stamps only a later version than the one it finds: change the version in the heading."
+      );
+    }
+    return `session ${shown} releases ${version}, and ${file.reason}.`;
   }
   const rehearsal = facts.rehearsal;
   if (rehearsal !== null && !rehearsal.passed) {
@@ -1547,25 +1566,41 @@ export function readReleaseFacts(sessionsDir: string, number: number): ReleaseFa
       };
     });
   let versionFile: ReleaseFacts["versionFile"] = null;
+  const declared = canonicalVersion(root);
   if (tag !== null) {
     const agreed = releaseVersion(root);
-    versionFile = { path: "version.json", version: agreed.version, reason: agreed.reason };
+    versionFile = { path: "version.json", version: agreed.version, reason: agreed.reason, declared };
   } else if (existsSync(join(root, "version.json"))) {
-    versionFile = { path: "version.json", version: canonicalVersion(root), reason: "it declares no x.y.z version" };
+    versionFile = { path: "version.json", version: declared, reason: "it declares no x.y.z version", declared };
   }
   return { packagingDeclared, unverified, versionFile, rehearsal: null };
 }
 
+/** The version file is older than the release, so the release stamps it before anything runs. */
+export function releaseStampOwed(file: NonNullable<ReleaseFacts["versionFile"]>, version: string): boolean {
+  return file.declared !== null && isNewerVersion(version, file.declared);
+}
+
 /**
  * The refusal a release session's start meets, or null; an unreadable fact
- * is a refusal in its own words. The pack, the one expensive question, is
- * rehearsed only once the others pass.
+ * is a refusal in its own words. A version file older than the release is
+ * stamped once the cheap questions pass, and the pack, the one expensive
+ * question, is rehearsed on the stamped tree only once the others pass.
  */
 export function releasePreflight(sessionsDir: string, number: number, version: string): string | null {
   try {
-    const facts = readReleaseFacts(sessionsDir, number);
+    let facts = readReleaseFacts(sessionsDir, number);
     const refused = judgeReleasePreflight(number, version, facts);
     if (refused !== null) return refused;
+    if (facts.versionFile !== null && releaseStampOwed(facts.versionFile, version)) {
+      const was = facts.versionFile.declared;
+      const failed = stampRelease(repoRootFromSessionsDir(sessionsDir), version, nowIso().slice(0, 10));
+      if (failed !== null) return `session ${sessionDisplayNumber(number)} releases ${version}, and its stamp did not finish: ${failed}`;
+      writeOut(`start: ${facts.versionFile.path} said ${was}; ${version} is stamped and committed as \`Stamp ${version}\`\n`);
+      facts = readReleaseFacts(sessionsDir, number);
+      const stale = judgeReleasePreflight(number, version, facts);
+      if (stale !== null) return stale;
+    }
     return judgeReleasePreflight(number, version, { ...facts, rehearsal: rehearseRelease(sessionsDir, version) });
   } catch (error) {
     return `the release could not be checked: ${error instanceof Error ? error.message : String(error)}`;

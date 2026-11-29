@@ -12,7 +12,7 @@
 // answers come from the verbs an engine would run, and the verifier answers
 // from files the config names.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, afterEach, describe, it } from "node:test";
 
@@ -524,14 +524,63 @@ async function startRelease(sessionsDir: string): Promise<void> {
 }
 
 describe("a release session", () => {
-  it("asks nothing, runs the whole suites, packs its version, publishes and closes", async () => {
+  it("stamps an older version file at its start, then asks nothing, runs the whole suites, packs its version, publishes and closes", async () => {
     setProviderKeys();
     resetRouter();
     resetRuntimeMode();
-    const repo = makeRepo(RELEASE_SEED, { origin: true });
+    // The repository's own stamp writes a manifest from the version it was given.
+    const stamp = [NODE, "-e", "require('fs').writeFileSync('manifest.json', JSON.stringify({version: require('./version.json').version}))"];
+    const repo = makeRepo(
+      {
+        ...RELEASE_SEED,
+        "version.json": JSON.stringify({ version: "0.9.0", stamp }),
+        "manifest.json": '{"version":"0.9.0"}',
+        "CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n- A thing.\n",
+      },
+      { origin: true },
+    );
     const sessionsDir = join(repo, "docs", "sessions");
     configure([], TESTING, PACK);
+    const tryStart = () => capture(() => Promise.resolve(start(sessionsDir, { engine: RELEASE_ENGINE })));
+    // A commit git refuses leaves nothing of the stamp behind, and registers nothing.
+    const hook = join(repo, ".git", "hooks", "pre-commit");
+    writeFileSync(hook, "#!/bin/sh\nexit 1\n", { encoding: "utf8", mode: 0o755 });
+    const refused = await tryStart();
+    assert.equal(refused.value, EXIT_USAGE, refused.stdout);
+    assert.match(refused.stderr, /git commit failed.*the stamp was put back/s);
+    assert.equal(gitOut(repo, "status", "--porcelain"), "");
+    assert.equal(readSessionState(sessionsDir)?.["currentSession"] ?? null, null);
+    rmSync(hook);
+    // A held index lock refuses the put-back too: what is left is named, and
+    // the next start refuses it until it is undone, so no half stamp is committed.
+    const lock = join(repo, ".git", "index.lock");
+    writeFileSync(lock, "", "utf8");
+    const locked = await tryStart();
+    assert.equal(locked.value, EXIT_USAGE, locked.stdout);
+    assert.match(locked.stderr, /git add failed.*could not be put back in manifest\.json/s);
+    rmSync(lock);
+    const leftover = await tryStart();
+    assert.equal(leftover.value, EXIT_USAGE, leftover.stdout);
+    assert.match(leftover.stderr, /haven't been committed: .*manifest\.json/);
+    assert.equal(gitOut(repo, "log", "-1", "--format=%s"), "seed");
+    git(repo, "checkout", "HEAD", "--", "manifest.json");
     await startRelease(sessionsDir);
+    // The stamp is its own commit, pushed, before anything of the release runs.
+    assert.equal(gitOut(repo, "log", "-1", "--format=%s"), "Stamp 1.0.0");
+    assert.deepEqual(gitOut(repo, "show", "--name-only", "--format=", "HEAD").split("\n").sort(), [
+      "CHANGELOG.md",
+      "manifest.json",
+      "version.json",
+    ]);
+    assert.equal(readFileSync(join(repo, "manifest.json"), "utf8"), '{"version":"1.0.0"}');
+    assert.match(readFileSync(join(repo, "CHANGELOG.md"), "utf8"), /## \[Unreleased\]\n\n## \[1\.0\.0\] — \d{4}-\d{2}-\d{2}\n\n- A thing\./);
+    assert.equal(gitOut(join(repo, "..", "remote.git"), "rev-parse", "HEAD"), gitOut(repo, "rev-parse", "HEAD"));
+    assert.equal((JSON.parse(readFileSync(join(repo, "version.json"), "utf8")) as { version: string }).version, "1.0.0");
+    assert.equal(readRecords(repo).length, 0, "no suite has run yet");
+    // Started again, it finds the version set and stamps nothing.
+    const stamped = gitOut(repo, "rev-parse", "HEAD");
+    await startRelease(sessionsDir);
+    assert.equal(gitOut(repo, "rev-parse", "HEAD"), stamped);
     // Real children, as `session start` meets them: one call carries the
     // release from its declaration to `done`, and no plan is ever asked for.
     restoreJobs();
@@ -551,7 +600,7 @@ describe("a release session", () => {
     assert.deepEqual(whole.map((row) => row.suite).sort(), ["integration", "unit"]);
   });
 
-  it("is judged on what the start pulled, and refuses before registering when origin's version disagrees", async () => {
+  it("is judged on what the start pulled, and refuses before registering when origin's version is not older", async () => {
     setProviderKeys();
     resetRouter();
     resetRuntimeMode();
@@ -561,13 +610,13 @@ describe("a release session", () => {
     configure([], TESTING, PACK);
     const other = join(tempDir("clone-"), "other");
     git(join(repo, ".."), "clone", "-q", join(repo, "..", "remote.git"), other);
-    writeFileSync(join(other, "version.json"), '{"version": "0.9.0"}\n', "utf8");
+    writeFileSync(join(other, "version.json"), '{"version": "1.1.0"}\n', "utf8");
     git(other, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-am", "version moved on origin");
     git(other, "push", "-q", "origin", "HEAD");
 
     const started = await capture(() => Promise.resolve(start(sessionsDir, { engine: RELEASE_ENGINE })));
     assert.equal(started.value, EXIT_USAGE, started.stdout);
-    assert.match(started.stderr, /version\.json says 0\.9\.0, and session 001 releases 1\.0\.0/);
+    assert.match(started.stderr, /version\.json says 1\.1\.0, and session 001 releases 1\.0\.0, which is not newer/);
     assert.equal(readSessionState(sessionsDir)?.["currentSession"] ?? null, null);
   });
 

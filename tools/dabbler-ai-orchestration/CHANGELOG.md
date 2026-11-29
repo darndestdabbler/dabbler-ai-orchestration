@@ -12,8 +12,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.41.0] — 2026-11-29
+
 ### Added
 
+- **A release sets its own version.** A release session whose heading
+  names a later version than `version.json` writes it there, runs the
+  repository's stamp command (named by `stamp` in `version.json`), gives
+  the changelog's Unreleased entries the version's heading, and commits
+  that as `Stamp <version>` before its whole suites run. No ordinary
+  session has to set the version first. A heading whose version is not
+  newer than `version.json` is still refused.
 - **A disputed finding can be judged before the round cap.** When the
   author disputes a blocking finding, it can ask for that dispute to be
   judged now, without waiting for the cap. The session stops for you,

@@ -691,6 +691,24 @@ there — a release session ships it, and nobody is asked.
 asks for a `published` row, and only a tag that actually reached origin
 earns one.
 
+**The version a release publishes is stamped by the release itself**, from
+`version.json`. Where that file declares an older version than the
+session's heading, the release's start writes the new one into it, runs
+the command its `stamp` member names, and gives the `## [Unreleased]`
+entries of the file its `changelog` member names (`CHANGELOG.md` when it
+names none) a `## [<version>] — <date>` heading. It commits all of that as
+`Stamp <version>`. Both members are optional, and they live in the version
+file rather than in `dabbler.yaml` because they describe how that file is
+stamped:
+
+```json
+{
+  "version": "3.41.0",
+  "stamp": ["npm", "run", "stamp:version"],
+  "changelog": "tools/dabbler-ai-orchestration/CHANGELOG.md"
+}
+```
+
 ## Seat catalog lockfile — `copilot-catalog.lock`
 
 Seat-scoped, empirically-probed TOML: the load-bearing record of what a

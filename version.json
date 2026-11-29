@@ -1,0 +1,10 @@
+{
+  "//": "The one version this repository releases. A release session whose heading names a later version writes it here, runs `stamp` (which writes it into every manifest that must carry it) and heads `changelog`'s Unreleased entries, committed as `Stamp <version>`. `npm run check:version` fails when a manifest is stale, and `dabbler release` refuses to tag against one. Never edit the manifests themselves.",
+  "version": "3.41.0",
+  "stamp": [
+    "npm",
+    "run",
+    "stamp:version"
+  ],
+  "changelog": "tools/dabbler-ai-orchestration/CHANGELOG.md"
+}

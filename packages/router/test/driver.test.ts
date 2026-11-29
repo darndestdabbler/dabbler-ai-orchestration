@@ -840,7 +840,9 @@ describe("a stop, as a person reads it", () => {
     ]) {
       const words = renderStop({ kind, code, reason: "x", step_id: "widget" } as never, { session_number: 7, phase: "verify", engine: "cli" });
       const offered = words.choices.find((choice) => choice.command === WAIVE);
-      assert.equal(offered !== undefined, waivable.has(kind), `${code ?? kind}: ${words.ways}`);
+      // A request for judgment has nothing to go past: declining it carries on for nothing.
+      const somethingToGoPast = waivable.has(kind) && code !== "judgment-requested";
+      assert.equal(offered !== undefined, somethingToGoPast, `${code ?? kind}: ${words.ways}`);
       if (offered === undefined) continue;
       assert.match(offered.label, /yours to run, never the engine's/);
       assert.match(offered.cost, /What was unmet stays written as unmet/);
@@ -1050,6 +1052,7 @@ describe("a stop, as a person reads it", () => {
       "cap-disputed",
       "cap-reviewed",
       "cap-terminal-tree-moved",
+      "judgment-requested",
     ];
     const accounts = new Set<string>();
     const firstMoves = new Set<string>();
@@ -1084,6 +1087,21 @@ describe("a stop, as a person reads it", () => {
     assert.match(unreachable.happened, /not reached/);
     assert.doesNotMatch(unreachable.happened, /without a verdict/);
     assert.match(unreachable.choices.map((choice) => choice.command).join(" "), /dabbler configure/);
+  });
+
+  it("offers an author's request for judgment exactly three ways on, each the person's", () => {
+    const words = renderStop(
+      { kind: "verification", code: "judgment-requested", reason: "the author asks for 1 disputed finding(s) of round 2 to be judged now" },
+      { session_number: 7, phase: "dispositions", engine: "cli" },
+    );
+    assert.equal(words.actor, "operator");
+    assert.deepEqual(
+      // The Mechanic, offered at every stop, follows them.
+      words.choices.slice(0, 3).map((choice) => choice.command),
+      ["dabbler verify adjudicate", 'dabbler verify judge --uphold <F> --reason "<why>"', "dabbler verify judge --decline"],
+    );
+    assert.match(words.choices[3]?.command ?? "", /consult --mechanic/);
+    assert.match(words.happened, /the author runs none of them/);
   });
 
   it("offers a round past the cap that still blocks four ways on, a person's review among them, the last naming the review a release waits for", () => {
@@ -1174,7 +1192,7 @@ describe("a stop, as a person reads it", () => {
       ...RUN,
       stop: { kind: "verification", code, reason: "the dispute was refused", at: RUN.updated_at },
     });
-    for (const code of ["no-verdict", "provider-unreachable", "reviewer-unreachable", "dispute-refused", "cap-unresolved", "cap-disputed", "cap-reviewed", "cap-terminal-tree-moved", null]) {
+    for (const code of ["no-verdict", "provider-unreachable", "reviewer-unreachable", "dispute-refused", "cap-unresolved", "cap-disputed", "cap-reviewed", "cap-terminal-tree-moved", "judgment-requested", null]) {
       assert.equal(validateRun(stopped(code)).stop?.code ?? null, code);
     }
     assert.throws(() => validateRun(stopped("verification-went-wrong")), LedgerError);

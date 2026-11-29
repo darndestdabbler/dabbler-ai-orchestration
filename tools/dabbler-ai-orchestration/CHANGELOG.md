@@ -12,6 +12,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A disputed finding can be judged before the round cap.** When the
+  author disputes a blocking finding, it can ask for that dispute to be
+  judged now, without waiting for the cap. The session stops for you,
+  and you choose whether the Auxiliary Reviewer judges it, you judge it
+  yourself (`dabbler verify judge`), or nobody does.
+
 ### Fixed
 
 - **A session's engine ends when the session closes, even if

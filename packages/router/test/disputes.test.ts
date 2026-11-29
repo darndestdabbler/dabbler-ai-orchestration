@@ -3,10 +3,25 @@
 // undisputed. Path arithmetic against a temp directory, and the one git
 // question a config load asks is answered from a table rather than spawned.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it } from "node:test";
+import { after, before, describe, it } from "node:test";
 
-import { adjudicationExclusions, judgeDisputeEvidence, resolveRepoRelative, undisputedBlockingIndices } from "../src/verify/disputes.ts";
+import {
+  adjudicationExclusions,
+  judgeDisputeEvidence,
+  resolveRepoRelative,
+  runAdjudication,
+  runPersonJudgment,
+  undisputedBlockingIndices,
+} from "../src/verify/disputes.ts";
+import { appendDispute, appendRound, readJudgments, readRounds } from "../src/ledger.ts";
+import { capture } from "../src/output.ts";
+import { verifyVerb } from "../src/cli/verify.ts";
+import { EXIT_USAGE } from "../src/verify/errors.ts";
+import { asAPersonsClick } from "../src/session.ts";
+import type { RouteResult } from "../src/route.ts";
+import type { AnswerRow } from "./support/answers.ts";
 import { DISPUTE_EVIDENCE_INLINE_CAP } from "../src/verify/prompts.ts";
 import { writePreferences } from "../src/preferences.ts";
 import { seatLadder } from "../src/route.ts";
@@ -116,6 +131,185 @@ describe("an adjudication over a chosen third voice", () => {
       ungit();
       resetProjectRootCache();
     }
+  });
+});
+
+describe("a judgment before the cap", () => {
+  // Session 2 is in flight after one blocking round with two findings, each
+  // disputed by the author with a request to have it judged now.
+  function repository(): string {
+    const repo = tempDir();
+    seed(repo, {
+      "docs/sessions/session-plan.md": "### Session 2 of 2: The fix\nMake a.ts say two.\n",
+      "docs/sessions/sessions.json": JSON.stringify({
+        schemaVersion: 5,
+        sessions: [
+          { number: 1, title: "Before", status: "complete", verificationVerdict: "VERIFIED" },
+          {
+            number: 2,
+            title: "The fix",
+            status: "in-progress",
+            verificationVerdict: null,
+            startCommit: "5".repeat(40),
+            orchestrator: { engine: "claude-code", provider: "anthropic", model: "claude-opus-5-5" },
+          },
+        ],
+      }),
+      "src/a.ts": "two\n",
+    });
+    const finding = (description: string) => ({
+      severity: "major",
+      description,
+      evidencePaths: ["src/a.ts"],
+      blocking: true,
+    });
+    appendRound(repo, 2, {
+      round: 1,
+      verdict: "ISSUES_FOUND",
+      blocking: true,
+      reviewer_model: "m",
+      reviewer_provider: "openai",
+      orchestrator_provider: "anthropic",
+      findings: [finding("a.ts says one"), finding("a.ts lacks a header")],
+      completion_tree: "b".repeat(40),
+      recorded_at: "2026-11-29T09:30:00.000000-05:00",
+    });
+    for (const index of [0, 1]) {
+      appendDispute(repo, 2, {
+        round: 1,
+        finding_index: index,
+        filed_after_round: 1,
+        grounds: "the plan does not ask for it",
+        evidence_paths: ["src/a.ts"],
+        judgment_requested: true,
+        recorded_at: "2026-11-29T09:40:00.000000-05:00",
+      });
+    }
+    return repo;
+  }
+
+  const sessions = (repo: string) => join(repo, "docs", "sessions");
+  const verdictOf = (repo: string) =>
+    (JSON.parse(readFileSync(join(sessions(repo), "sessions.json"), "utf8")).sessions[1] as Record<string, unknown>)[
+      "verificationVerdict"
+    ];
+
+  let restore: () => void = () => {};
+  /** What changed since round 1, as the fix delta reads it. */
+  let changedSinceRound = "";
+  before(() => {
+    const answers: AnswerRow[] = [
+      [(args) => args[0] === "cat-file" && args[1] === "-e", { code: 128 }],
+      [["rev-parse", "--show-toplevel"], (_args, at) => ({ stdout: at.endsWith("sessions") ? join(at, "..", "..") : at })],
+      [["config", "user.name"], { stdout: "Pat Reviewer\n" }],
+      [["rev-parse", "--verify", "HEAD"], { stdout: "d".repeat(40) }],
+      [["read-tree"], { code: 0 }],
+      [["add"], { code: 0 }],
+      [["rm", "--cached"], { code: 0 }],
+      [["write-tree"], { stdout: "e".repeat(40) }],
+      [["diff", "--no-color"], () => ({ stdout: changedSinceRound })],
+    ];
+    restore = gitAnswers(answers);
+    resetProjectRootCache();
+  });
+  after(() => {
+    restore();
+    resetProjectRootCache();
+  });
+
+  it("has the Auxiliary Reviewer judge only what the author asked, as judgments rather than a round, and refuses an engine", async () => {
+    const repo = repository();
+    const excludedSeen: string[][] = [];
+    const dispatch = (async (_prompt: string, options: { excludeProviders: readonly string[] }) => {
+      excludedSeen.push([...options.excludeProviders]);
+      return {
+        content: "Dispute 1: UPHOLD — a.ts still says one\nDispute 2: OVERRULE — no header is asked for",
+        model_name: "gemini-3.1-pro",
+        provider: "google",
+        transport: "api",
+        truncated: false,
+      } as unknown as RouteResult;
+    }) as unknown as NonNullable<Parameters<typeof runAdjudication>[1]>["dispatch"];
+
+    const refused = await capture(() => runAdjudication(sessions(repo), { engine: true, dispatch }));
+    assert.notEqual(refused.value, 0);
+    assert.match(refused.stderr, /a person's permission, never the engine's/);
+    // A --max-rounds the engine types cannot lower the session's cap past the request.
+    const lowered = await capture(() => runAdjudication(sessions(repo), { engine: true, maxRounds: 1, dispatch }));
+    assert.notEqual(lowered.value, 0);
+    assert.match(lowered.stderr, /a person's permission, never the engine's/);
+    assert.deepEqual(excludedSeen, []);
+    assert.deepEqual(readJudgments(repo, 2), []);
+
+    const run = await capture(() => runAdjudication(sessions(repo), { engine: false, dispatch }));
+    assert.equal(run.value, 0, run.stderr);
+    assert.deepEqual(excludedSeen, [["anthropic", "openai"]]);
+    assert.deepEqual(
+      readJudgments(repo, 2).map((row) => [row["finding_index"], row["outcome"], row["judged_by"], row["by"]]),
+      [
+        [0, "UPHELD", "auxiliary", "gemini-3.1-pro/google"],
+        [1, "OVERRULED", "auxiliary", "gemini-3.1-pro/google"],
+      ],
+    );
+    // A judgment is not a round: nothing is added to the rounds, and one upheld finding leaves the session unverified.
+    assert.equal(readRounds(repo, 2).length, 1);
+    assert.equal(verdictOf(repo), null);
+    // A finding is judged once.
+    const again = await capture(() => runAdjudication(sessions(repo), { engine: false, dispatch }));
+    assert.notEqual(again.value, 0);
+  });
+
+  it("records a person's judgment with who and why, refuses an engine, and is VERIFIED when every finding is overruled", async () => {
+    const repo = repository();
+    const judge = (finding: number, engine: boolean) =>
+      capture(() =>
+        runPersonJudgment(sessions(repo), { finding, outcome: "OVERRULED", reason: "the plan excludes it", engine }),
+      );
+    const refused = await judge(0, true);
+    assert.notEqual(refused.value, 0);
+    assert.match(refused.stderr, /never the engine's/);
+    assert.deepEqual(readJudgments(repo, 2), []);
+
+    const first = await judge(0, false);
+    assert.equal(first.value, 0, first.stderr);
+    const row = readJudgments(repo, 2)[0] as Record<string, unknown>;
+    assert.equal(row["judged_by"], "person");
+    assert.equal(row["by"], "Pat Reviewer");
+    assert.equal(row["reasons"], "the plan excludes it");
+    assert.equal(readRounds(repo, 2).length, 1);
+
+    const second = await judge(1, false);
+    assert.equal(second.value, 0, second.stderr);
+    const terminal = readRounds(repo, 2).at(-1) as Record<string, unknown>;
+    assert.equal(terminal["type"], "adjudication");
+    assert.equal(terminal["verdict"], "VERIFIED");
+    assert.equal(terminal["reviewed_by"], "Pat Reviewer");
+    assert.equal(verdictOf(repo), "VERIFIED");
+  });
+
+  it("leaves a tree that moved after the round to the next round, every finding overruled or not", async () => {
+    const repo = repository();
+    changedSinceRound = "diff --git a/src/a.ts b/src/a.ts\n-two\n+three\n";
+    try {
+      for (const finding of [0, 1]) {
+        const run = await capture(() =>
+          runPersonJudgment(sessions(repo), { finding, outcome: "OVERRULED", reason: "the plan excludes it", engine: false }),
+        );
+        assert.equal(run.value, 0, run.stderr);
+      }
+    } finally {
+      changedSinceRound = "";
+    }
+    assert.equal(readRounds(repo, 2).length, 1);
+    assert.equal(verdictOf(repo), null);
+  });
+
+  it("refuses a finding number that is not wholly a number", async () => {
+    const run = await capture(() =>
+      asAPersonsClick(() => verifyVerb(["judge", "--uphold", "1junk", "--reason", "x", "--sessions-dir", "nowhere"])),
+    );
+    assert.equal(run.value, EXIT_USAGE);
+    assert.match(run.stderr, /say one of --uphold <finding>/);
   });
 });
 

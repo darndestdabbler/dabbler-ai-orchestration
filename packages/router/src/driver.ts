@@ -2082,6 +2082,40 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
       ),
     ],
   },
+  "judgment-requested": {
+    what:
+      "The author disputes a blocking finding and asks for it to be judged now, before the " +
+      "round cap. Whether anyone judges it is a person's to decide; running one of these is " +
+      "your permission, and the author runs none of them.",
+    actor: "operator",
+    moves: (parts) => [
+      {
+        label: "Have the Auxiliary Reviewer judge the findings",
+        cost:
+          "One call to a provider that has neither written nor reviewed this session. It judges " +
+          "only the findings the author asked about and raises none of its own. An upheld finding " +
+          "goes back to the author as a fix it may not dispute again; an overruled one is closed " +
+          "to every later round; every blocking finding overruled is VERIFIED. It is not a round " +
+          `and does not count toward the cap. Then carry on: \`${parts.resume}\`.`,
+        command: "dabbler verify adjudicate",
+      },
+      {
+        label: "Judge them yourself -- yours to run, never the engine's",
+        cost:
+          "Your time and no model call: one finding at a time, upheld as here or overruled with " +
+          "`--overrule <F>`, with your reason and your name on the record, to the same effect as " +
+          `the Auxiliary Reviewer's judgment. Then carry on: \`${parts.resume}\`.`,
+        command: 'dabbler verify judge --uphold <F> --reason "<why>"',
+      },
+      {
+        label: "Judge nothing now",
+        cost:
+          "Nothing. The session carries on, and the next round takes the dispute up beside the " +
+          `reviewer's findings, as it always has. Then carry on: \`${parts.resume}\`.`,
+        command: "dabbler verify judge --decline",
+      },
+    ],
+  },
   "cap-terminal-tree-moved": {
     what:
       "A terminal verification row stands, and this is not the tree that was " +

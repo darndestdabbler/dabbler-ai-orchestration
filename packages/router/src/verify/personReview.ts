@@ -53,7 +53,7 @@ interface Target {
 const PREFIX = "verify person-review";
 
 /** The person's name as git knows it, or null: a review nobody signed is not one. */
-function reviewerName(repoRoot: string): string | null {
+export function reviewerName(repoRoot: string): string | null {
   const name = runGit(repoRoot, ["config", "user.name"]);
   const value = name.code === 0 ? name.stdout.trim() : "";
   return value === "" ? null : value;

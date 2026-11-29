@@ -164,6 +164,8 @@ export interface DisputeSplit {
   /** Keyed `"<round>:<findingIndex>"`. */
   readonly pending: Map<string, Row>;
   readonly settled: Map<string, number>;
+  /** Disputes a judgment before the cap decided -- UPHELD or OVERRULED -- by their judgment row. */
+  readonly judged: Map<string, Row>;
 }
 
 function disputeKey(round: unknown, findingIndex: unknown): string {
@@ -176,15 +178,27 @@ function disputeKey(round: unknown, findingIndex: unknown): string {
  * carry the outcome (re-raised = upheld, absent = withdrawn), so
  * re-presenting the rebuttal would re-litigate a settled point -- the loop
  * this channel exists to end.
+ *
+ * A dispute a judgment decided is neither: the judgment is the answer, and
+ * no round re-weighs it. A DECLINED request decided nothing, so its dispute
+ * goes before the next round as any other does.
  */
 export function splitDisputes(
   rounds: readonly Row[],
   disputes: readonly Row[] | null,
+  judgments: readonly Row[] = [],
 ): DisputeSplit {
   const pending = new Map<string, Row>();
   const settled = new Map<string, number>();
+  const judged = new Map<string, Row>();
+  for (const judgment of judgments) {
+    if (judgment["outcome"] === "UPHELD" || judgment["outcome"] === "OVERRULED") {
+      judged.set(disputeKey(judgment["round"], judgment["finding_index"]), judgment);
+    }
+  }
   for (const dispute of disputes ?? []) {
     const key = disputeKey(dispute["round"], dispute["finding_index"]);
+    if (judged.has(key)) continue;
     const later = rounds
       .filter((row) => Number(row["round"]) > Number(dispute["filed_after_round"]))
       .map((row) => Number(row["round"]));
@@ -194,7 +208,26 @@ export function splitDisputes(
       pending.set(key, dispute);
     }
   }
-  return { pending, settled };
+  return { pending, settled, judged };
+}
+
+/**
+ * How a round re-raises a finding a judgment upheld and the fix did not
+ * resolve. The reviewer, who is the one that knows it is the same finding,
+ * marks it; the author's answer to a marked finding may only be a fix.
+ */
+export const UPHELD_MARKER = "[UPHELD]";
+
+/** Whether a round's finding is one a judgment upheld, re-raised. */
+export function reraisesUpheld(finding: Row): boolean {
+  return /^[\s*_#>-]*\[UPHELD\]/.test(String(finding["description"] ?? ""));
+}
+
+/** Who gave a judgment, as a round is told it. */
+function judgeOf(judgment: Row): string {
+  return judgment["judged_by"] === "person"
+    ? `a person, ${String(judgment["by"])}`
+    : `the Auxiliary Reviewer, ${String(judgment["by"])}`;
 }
 
 function findingsOf(row: Row): Row[] {
@@ -213,9 +246,10 @@ export function priorFindingsBlock(
   rounds: readonly Row[],
   disputes: readonly Row[] | null = null,
   repoRoot: string | null = null,
+  judgments: readonly Row[] = [],
 ): string {
   if (rounds.length === 0) return "";
-  const { pending, settled } = splitDisputes(rounds, disputes ?? []);
+  const { pending, settled, judged } = splitDisputes(rounds, disputes ?? [], judgments);
   const lines: string[] = [
     "#### Prior-round findings (auto-assembled from the run ledger)",
     "",
@@ -244,6 +278,19 @@ export function priorFindingsBlock(
       "",
     );
   }
+  if (judged.size > 0) {
+    lines.splice(
+      2,
+      0,
+      "A finding marked OVERRULED was disputed by the author and judged wrong, " +
+        "with a person's agreement, before the round cap: it is settled, and you " +
+        "may not raise it again in any form. A finding marked UPHELD was judged " +
+        "right and was owed as a fix: say whether the fix resolves it, and if it " +
+        `does not, RE-RAISE it with a description that begins ${UPHELD_MARKER} -- ` +
+        "it stays owed as a fix, and the author may not dispute it again.",
+      "",
+    );
+  }
   for (const row of rounds) {
     const findings = findingsOf(row);
     lines.push(
@@ -255,7 +302,8 @@ export function priorFindingsBlock(
       const description = sliceCodePoints(String(finding["description"] ?? ""), 700);
       const key = disputeKey(row["round"], index);
       const dispute = pending.get(key);
-      const marker = dispute ? " [DISPUTED]" : "";
+      const judgment = judged.get(key);
+      const marker = dispute ? " [DISPUTED]" : judgment ? ` [${String(judgment["outcome"])}]` : "";
       lines.push(`- [${String(severity)}]${marker} ${description}`);
       const scenario = finding["failureScenario"];
       if (scenario) {
@@ -272,6 +320,15 @@ export function priorFindingsBlock(
         for (const cite of (dispute["evidence_paths"] as string[]) ?? []) {
           lines.push(...citedEvidenceLines(repoRoot, cite));
         }
+      } else if (judgment) {
+        lines.push(
+          judgment["outcome"] === "OVERRULED"
+            ? `  - (judged before the cap and OVERRULED by ${judgeOf(judgment)}: ` +
+                `${String(judgment["reasons"])} — settled; do not raise it again)`
+            : `  - (judged before the cap and UPHELD by ${judgeOf(judgment)}: ` +
+                `${String(judgment["reasons"])} — owed as a fix; say whether the fix resolves it, ` +
+                `and re-raise it beginning ${UPHELD_MARKER} if it does not)`,
+        );
       } else if (settled.has(key)) {
         lines.push(
           `  - (disputed; the rebuttal was presented in round ` +
@@ -515,9 +572,10 @@ export function buildTaskBlock(
   failedRunOfRecord: FailedRunOfRecord | null = null,
   contract: ControlFact | null = null,
   planChange = "",
+  judgments: readonly Row[] = [],
 ): string {
   const parts: string[] = [];
-  const prior = priorFindingsBlock(priorRounds, disputes, repoRoot);
+  const prior = priorFindingsBlock(priorRounds, disputes, repoRoot, judgments);
   if (prior) parts.push(prior);
   parts.push(
     `Session ${sessionNumber} of the active session set (verification ` +
@@ -561,11 +619,12 @@ export function adjudicationPrompt(
   repoRoot: string | null,
 ): string {
   const lines: string[] = [
-    "You are the ADJUDICATOR for a verification session that reached " +
-      "its round cap with disputed blocking findings. Two parties are " +
-      "deadlocked: the verifier maintains each finding below; the " +
-      "orchestrator has recorded an evidence-backed dispute against " +
-      "each. Your task is to judge each dispute on its merits.",
+    "You are the ADJUDICATOR for a verification session with disputed " +
+      "blocking findings, called in by a person -- at the round cap, or " +
+      "before it where the orchestrator asked. Two parties disagree: the " +
+      "verifier maintains each finding below; the orchestrator has recorded " +
+      "an evidence-backed dispute against each. Your task is to judge each " +
+      "dispute on its merits.",
     "",
     "You may NOT raise new findings. You are judging the disputes; " +
       "you are not re-reviewing the work.",

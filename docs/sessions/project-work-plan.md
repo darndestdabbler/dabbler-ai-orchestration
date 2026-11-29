@@ -415,6 +415,8 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 375 | A person may review the work, and the record says a person did | no | 2026-11-20 |
 | 376 | Release 3.40.0 (release: 3.40.0) | yes | 2026-11-20 |
 | 377 | A session that closes while Visual Studio is not running ends its engine | no | 2026-11-20 |
+| 378 | A disputed finding can be judged before the cap, when the author asks and a person agrees | no | 2026-11-29 |
+| 379 | Release 3.41.0 (release: 3.41.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4181,3 +4183,14 @@ Release 3.40.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Make the engine host end its own session's engine when that session closes while no Visual Studio holds it. Today only the extension's notice watcher ends a closed session's engine, so a session that closes after Visual Studio was closed leaves its engine running until the host's 24-hour idle limit. The host already knows its repository folder and its session; for a session's engine (never a consult's or a Mechanic's), Visual Studio passes the host the router bundle it carries, and the host follows `dabbler terminal --follow --json` in its folder exactly as the extension's notice watcher does, reading each line through the existing TerminalNotices (given no raised-notices file, since a host's following is one lifetime). One new decision in the Visual Studio library, EngineOpening.HostEnds, says whether a notice ends the host's engine: a session-closed notice for the host's own session of the host's own repository, by the same rule Closes already applies to a tab. When it does and no pane holds the host's seat, the host ends its engine as an End message does; when a pane holds it, Visual Studio is running and its tab ends and closes as it does today. The changelog's Unreleased section says it in a sentence.
+
+### Session 378 — A disputed finding can be judged before the cap, when the author asks and a person agrees
+
+**Releasable: no.**
+
+Let the author ask, when it rejects a blocking finding, for that dispute to be judged now rather than at the round cap, and let a person agree or decline. The author's disposition entry gains an optional `judge` flag, allowed only on a `reject` of a blocking finding (a request on a minor finding is refused), and the dispute row it writes records that judgment was requested. Judgments live in a new append-only ledger, `judgments.jsonl` (one row per finding: UPHELD, OVERRULED or DECLINED, who judged and why), so a judgment is not a round and never counts toward the cap. After an answer that asks for judgment the driver stops with a new `judgment-requested` stop that names each finding, the reviewer's words and the author's grounds, and offers three ways on, each the person's: `dabbler verify adjudicate`, which before the cap now judges just the requested findings through the Auxiliary Reviewer instead of refusing; `dabbler verify judge --uphold|--overrule <F> --reason`, the person's own judgment with their git name on the row; and `dabbler verify judge --decline`, which carries on as today. Both judging verbs are refused to an engine. An upheld finding goes back to the author as a fix it may not dispute again; an overruled one is shown to every later round as settled and not to be raised again; when every blocking finding of the round is overruled and no fix is owed, the session is VERIFIED through the same terminal adjudication row the cap writes. `docs/driving-a-session.md` and the changelog say when the author may ask, what the person sees, and what each judgment does.
+
+**Amended after acceptance:**
+
+- 2026-11-29 — step 'judge-before-cap': its files: A person's judgment that overrules every finding writes the terminal adjudication row, and the rounds schema requires a reviewer model on one; it must accept the person named in reviewed_by instead (claude-code (anthropic, claude-opus-5-5))
+- 2026-11-29 — step 'judgment-stop': its files: A stop's code is an enum in driver-run.schema.json, so the judgment-requested stop is added there and its generated type follows (claude-code (anthropic, claude-opus-5-5))

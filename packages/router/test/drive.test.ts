@@ -26,6 +26,7 @@ import {
   waiterSeenSince,
   watcherReading,
   writeRun,
+  writeDispositions,
   writeWorkPlan,
 } from "../src/driver.ts";
 import { capture, writeErr, writeOut } from "../src/output.ts";
@@ -112,7 +113,7 @@ import {
 import type { SuiteSpec, TestRunRecord } from "../src/testEvidence.ts";
 import { beginJobRecord, jobRecord, jobStatusPath, setJobStarter } from "../src/jobs.ts";
 import { EXIT_BLOCKING, EXIT_FUNDS } from "../src/contracts/exitCodes.ts";
-import { appendReopen, appendRound } from "../src/ledger.ts";
+import { appendJudgment, appendReopen, appendRound, readDisputes } from "../src/ledger.ts";
 import { rewindPhaseFor } from "../src/gates.ts";
 import { judgeLandReadiness, type LandSuiteFact } from "../src/land.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
@@ -417,6 +418,85 @@ describe("a round past the cap that still blocks", () => {
   });
 });
 
+describe("an author's request to have a dispute judged before the cap", () => {
+  /** Round 1 of 3 holds one blocking finding, and the stored answer rejects it asking for judgment. */
+  function requested(): { repo: string; sessionsDir: string } {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      non_goals: ["Anything the step does not name."],
+      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
+      recorded_at: "2026-11-29T09:00:00-05:00",
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "dispositions", seq: 3,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
+      stop: null, lease_epoch: 1, verification: { max_rounds: 3, transport: null },
+      started_at: "2026-11-29T10:00:00-05:00", updated_at: "2026-11-29T10:00:00-05:00",
+    });
+    appendRound(repo, 1, {
+      round: 1, verdict: "ISSUES_FOUND", blocking: true,
+      findings: [{ description: "the widget must return 2", severity: "major", blocking: true }],
+      reviewer_model: "o-gpt", reviewer_provider: "openai", orchestrator_provider: "anthropic",
+      completion_tree: "a".repeat(40), recorded_at: "2026-11-29T10:00:00.000000-05:00",
+    });
+    writeDispositions(repo, 1, {
+      schema_version: 1, session_number: 1, seq: 3, round: 1,
+      dispositions: [
+        { finding_index: 0, action: "reject", reason: "the plan asks for 1", evidence_paths: ["src/widget.py"], judge: true },
+      ],
+      recorded_at: "2026-11-29T10:05:00-05:00",
+    });
+    return { repo, sessionsDir };
+  }
+  const judged = (repo: string, outcome: string) =>
+    appendJudgment(repo, 1, {
+      round: 1, finding_index: 0, outcome, judged_by: "person", by: "Pat",
+      ...(outcome === "DECLINED" ? {} : { reasons: "read it" }),
+      recorded_at: "2026-11-29T10:10:00-05:00",
+    });
+  const next = async (sessionsDir: string): Promise<string> => {
+    const restore = setJobStarter((root, session, options) => jobRecord(root, session, options, process.pid));
+    try {
+      const run = await capture(() => sessionNext(sessionsDir, {}));
+      return run.stdout + run.stderr;
+    } finally {
+      restore();
+    }
+  };
+
+  it("stops for a person, naming the finding, the reviewer's words and the author's grounds", async () => {
+    const { repo, sessionsDir } = requested();
+    const said = await next(sessionsDir);
+    const run = readRun(repo, 1)!;
+    assert.equal(run.stop?.code, "judgment-requested");
+    assert.equal(run.phase, "dispositions");
+    assert.match(said, /the widget must return 2/);
+    assert.match(said, /Disputed on: the plan asks for 1/);
+    assert.equal(readDisputes(repo, 1)[0]?.["judgment_requested"], true);
+  });
+
+  it("carries on to the next round once the person declines, the dispute still in front of the reviewer", async () => {
+    const { repo, sessionsDir } = requested();
+    judged(repo, "DECLINED");
+    await next(sessionsDir);
+    const run = readRun(repo, 1)!;
+    assert.equal(run.stop, null);
+    assert.equal(run.phase, "verify");
+  });
+
+  it("owes an upheld finding as a fix the author may not dispute again", async () => {
+    const { repo, sessionsDir } = requested();
+    judged(repo, "UPHELD");
+    const said = await next(sessionsDir);
+    const instruction = JSON.parse(readFileSync(instructionPath(repo, 1), "utf8")) as { step_id: string; ask: string };
+    assert.equal(instruction.step_id, "fix-round-1", `${JSON.stringify(readRun(repo, 1))}\n${said}`);
+    assert.match(instruction.ask, /UPHELD each: each is owed as a fix, and may not be disputed again/);
+    assert.match(instruction.ask, /the widget must return 2/);
+  });
+});
+
 describe("a fix that landed at the cap unread", () => {
   it("is logged as ended at the cap, unreviewed, never as settled or passed", async () => {
     const { repo, sessionsDir } = makeAnsweredSandbox();
@@ -676,6 +756,27 @@ describe("a stop the framework can cure", () => {
     assert.equal(written.refusals.length, 1);
     assert.match(String(written.refusals[0]), /finding 1 was refused \(exit 2\)/);
     assert.match(String(written.refusals[0]), /over the inline cap/);
+  });
+
+  it("hands the author's request for judgment to the dispute it writes", () => {
+    const root = tempDir("dispute-judge-");
+    const set = {
+      round: 2,
+      seq: 7,
+      dispositions: [
+        { finding_index: 0, action: "reject", reason: "wrong", evidence_paths: ["a.md"], judge: true },
+        { finding_index: 1, action: "reject", reason: "wrong", evidence_paths: ["a.md"] },
+      ],
+    } as unknown as Parameters<typeof recordDisputesFor>[3];
+    const asked: Array<[number, boolean | undefined]> = [];
+    recordDisputesFor(join(root, "docs", "sessions"), root, 1, set, 2, (_dir, request) => {
+      asked.push([request.findingIndex, request.judgmentRequested]);
+      return { exit: 0, refusal: "" };
+    });
+    assert.deepEqual(asked, [
+      [0, true],
+      [1, false],
+    ]);
   });
 
   it("asks for dispositions naming the inline cap a bare cite is refused over", () => {
@@ -1921,10 +2022,49 @@ describe("a disposition set judged before its disputes are written", () => {
       ],
       recorded_at: "2026-09-17T09:00:00-04:00",
     });
-    const refusals = dispositionRefusals(repo, set("docs/plan.md"));
+    const blocking = [{ blocking: true }, { blocking: true }];
+    const refusals = dispositionRefusals(repo, set("docs/plan.md"), blocking);
     assert.equal(refusals.length, 1);
     assert.match(refusals[0]!, /^finding 1: .*cite the relevant passage as docs\/plan\.md:START-END/);
-    assert.deepEqual(dispositionRefusals(repo, set("docs/plan.md:1-1")), []);
+    assert.deepEqual(dispositionRefusals(repo, set("docs/plan.md:1-1"), blocking), []);
+  });
+
+  it("refuses a request for judgment on a minor finding and takes one on a blocking finding", () => {
+    // A minor finding never holds a session back, so a judge has nothing to release.
+    const repo = tempDir();
+    seed(repo, { "docs/plan.md": "the plan" });
+    const set = {
+      schema_version: 1 as const,
+      session_number: 1,
+      seq: 3,
+      round: 1,
+      dispositions: [
+        { finding_index: 0, action: "reject" as const, reason: "wrong", evidence_paths: ["docs/plan.md"], judge: true },
+        { finding_index: 1, action: "reject" as const, reason: "wrong", evidence_paths: ["docs/plan.md"], judge: true },
+      ],
+      recorded_at: "2026-11-29T09:00:00-05:00",
+    };
+    const refusals = dispositionRefusals(repo, set, [{ blocking: true }, { blocking: false }]);
+    assert.equal(refusals.length, 1);
+    assert.match(refusals[0]!, /^finding 1: refused -- a judgment is asked only of a blocking finding/);
+  });
+
+  it("refuses to dispute again a finding the reviewer re-raised as upheld", () => {
+    const repo = tempDir();
+    seed(repo, { "docs/plan.md": "the plan" });
+    const set = {
+      schema_version: 1 as const,
+      session_number: 1,
+      seq: 5,
+      round: 2,
+      dispositions: [{ finding_index: 0, action: "reject" as const, reason: "still wrong", evidence_paths: ["docs/plan.md"] }],
+      recorded_at: "2026-11-29T09:00:00-05:00",
+    };
+    const reraised = [{ blocking: true, description: "**[UPHELD] the widget still returns 1" }];
+    const refusals = dispositionRefusals(repo, set, reraised);
+    assert.equal(refusals.length, 1);
+    assert.match(refusals[0]!, /^finding 0: refused -- the reviewer re-raised it as \[UPHELD\].*Answer it "fix"/);
+    assert.deepEqual(dispositionRefusals(repo, set, [{ blocking: true, description: "the widget returns 1" }]), []);
   });
 });
 

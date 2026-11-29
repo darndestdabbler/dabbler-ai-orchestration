@@ -345,7 +345,7 @@
     "reviewed_by": {
       "type": "string",
       "minLength": 1,
-      "description": "On a 'person_review' row: the person who reviewed the work, as their git user.name read when they ran `dabbler verify person-review`. An engine is refused that verb, so this is never a model."
+      "description": "On a 'person_review' row: the person who reviewed the work, as their git user.name read when they ran `dabbler verify person-review`. On an 'adjudication' row: the person whose judgment before the cap overruled the last blocking finding, through `dabbler verify judge`, in place of a reviewer model. An engine is refused both verbs, so this is never a model."
     },
     "reason": {
       "type": "string",
@@ -632,13 +632,15 @@
           {
             "anyOf": [
               { "required": ["reviewer_model"] },
-              { "required": ["verifier_model"] }
+              { "required": ["verifier_model"] },
+              { "required": ["type", "reviewed_by"], "properties": { "type": { "const": "adjudication" } } }
             ]
           },
           {
             "anyOf": [
               { "required": ["reviewer_provider"] },
-              { "required": ["verifier_provider"] }
+              { "required": ["verifier_provider"] },
+              { "required": ["type", "reviewed_by"], "properties": { "type": { "const": "adjudication" } } }
             ]
           }
         ],

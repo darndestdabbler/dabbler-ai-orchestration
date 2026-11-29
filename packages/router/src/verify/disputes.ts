@@ -32,8 +32,10 @@ import {
   LedgerError,
   TERMINAL_ROW_TYPES,
   appendDispute,
+  appendJudgment,
   appendRound,
   readDisputes,
+  readJudgments,
   readRounds,
   saveRawOutput,
   type Row,
@@ -44,6 +46,7 @@ import { NoCandidateError, RouterError, prose, type RouteResult } from "../route
 import { ROLE_AUXILIARY_REVIEWER, reviewerExclusions } from "../selection.ts";
 import {
   OUTCOME_OVERRULED,
+  OUTCOME_UPHELD,
   VERDICT_ISSUES_FOUND,
   VERDICT_VERIFIED,
   parseAdjudicationResponse,
@@ -199,6 +202,8 @@ export function recordDispute(
     findingIndex: number;
     grounds: string;
     evidence: readonly string[];
+    /** The author asks for this dispute to be judged before the cap. */
+    judgmentRequested?: boolean;
   },
 ): DisputeOutcome {
   const repoRoot = repoRootFor(sessionsDir);
@@ -263,6 +268,7 @@ export function recordDispute(
     filed_after_round: (rounds[rounds.length - 1] as Row)["round"],
     grounds: options.grounds.trim(),
     evidence_paths: cited,
+    ...(options.judgmentRequested === true ? { judgment_requested: true } : {}),
     recorded_at: nowIso("microseconds"),
   };
   try {
@@ -332,143 +338,74 @@ export function undisputedBlockingIndices(
 }
 
 /**
- * Route the session's recorded disputes to a third provider for judgment.
- * Machine-checked preconditions, each refusal naming the unmet one; the
- * outcome is one terminal ledger row the existing `verification_clean` gate
- * already knows how to read.
+ * The disputes over `latest` that the author asked to have judged before the
+ * cap and that no judgment answers yet. A decline answers one too: the
+ * person has said nobody judges it now.
  */
-export async function runAdjudication(
-  sessionsDir: string,
-  options: { maxRounds?: number | null; transport?: string | null } = {},
-): Promise<number> {
-  const { dispatchVerification } = await import("./rounds.ts");
-
-  const repoRoot = repoRootFor(sessionsDir);
-  if (repoRoot === null) {
-    writeErr(`verify adjudicate: not inside a git repository: ${sessionsDir}\n`);
-    return EXIT_STATE;
-  }
-  const state = readSessionState(sessionsDir);
-  const current = (state ?? {})["currentSession"] as number | null | undefined;
-  if (current === null || current === undefined) {
-    writeErr(`verify adjudicate: no session is in flight under ${sessionsDir}.\n`);
-    return EXIT_STATE;
-  }
-
-  let orchestrator: OrchestratorIdentity;
-  try {
-    orchestrator = resolveSessionOrchestratorIdentity(sessionsDir, current);
-  } catch (error) {
-    if (!(error instanceof IdentityResolutionError)) throw error;
-    writeErr(`verify adjudicate: ${error.message}\n`);
-    return EXIT_STATE;
-  }
-
-  const config = loadConfig();
-  const cap = options.maxRounds || verificationRoundCap(config);
-  const rounds = readRounds(repoRoot, current);
-  if (rounds.some((row) => row["type"] === "adjudication")) {
-    writeErr(
-      "verify adjudicate: refused -- unmet precondition: session " +
-        `${current} already carries its adjudication row. One ` +
-        "adjudication per session, ever.\n",
-    );
-    return EXIT_STATE;
-  }
-  const terminal = rounds.find((row) => TERMINAL_ROW_TYPES.has(String(row["type"])));
-  if (terminal !== undefined) {
-    writeErr(
-      `verify adjudicate: refused -- session ${current} already ` +
-        `carries its terminal '${String(terminal["type"])}' row ` +
-        `(${String(terminal["verdict"])}); there is nothing left to ` +
-        "adjudicate. Close the session:\n" +
-        `  dabbler session close --sessions-dir ` +
-        `${sessionsDir}\n`,
-    );
-    return EXIT_STATE;
-  }
-  const latest = rounds.length > 0 ? (rounds[rounds.length - 1] as Row) : null;
-  if (latest === null || Number(latest["round"]) < cap) {
-    const reached = latest !== null ? latest["round"] : 0;
-    writeErr(
-      "verify adjudicate: refused -- unmet precondition: the round " +
-        `cap (${cap}) is not reached (recorded rounds: ${String(reached)}). ` +
-        "Adjudication is the exit from a capped impasse, not a " +
-        "shortcut around remediation.\n",
-    );
-    return EXIT_STATE;
-  }
-  if (!latest["blocking"]) {
-    writeErr(
-      "verify adjudicate: refused -- unmet precondition: the latest " +
-        `round (${String(latest["round"])}) is not blocking; there is no ` +
-        "impasse to adjudicate. Close the session.\n",
-    );
-    return EXIT_STATE;
-  }
-
-  const disputes = readDisputes(repoRoot, current);
-  const byKey = new Map(
-    disputes.map((row) => [
-      `${String(row["round"])}:${String(row["finding_index"])}`,
-      row,
-    ]),
+export function requestedUnjudged(
+  latest: Row,
+  disputes: readonly Row[],
+  judgments: readonly Row[],
+): Row[] {
+  const round = Number(latest["round"]);
+  const answered = new Set(
+    judgments.filter((row) => Number(row["round"]) === round).map((row) => Number(row["finding_index"])),
   );
-  const findings = Array.isArray(latest["findings"])
-    ? (latest["findings"] as Row[])
-    : [];
-  const blockingIndices: number[] = [];
-  findings.forEach((finding, index) => {
-    if (finding["blocking"] !== false) blockingIndices.push(index);
-  });
-  const undisputed = undisputedBlockingIndices(latest, disputes);
-  if (undisputed.length > 0) {
-    writeErr(
-      "verify adjudicate: refused -- unmet precondition: blocking " +
-        `finding(s) ${undisputed.join(", ")} of round ${String(latest["round"])} ` +
-        "carry no recorded dispute. Adjudication judges disputes; record one " +
-        "per finding first:\n" +
-        `  dabbler verify dispute --sessions-dir ` +
-        `${sessionsDir} --round ${String(latest["round"])} --finding <F> ` +
-        '--grounds "..." --evidence <path>\n',
-    );
-    return EXIT_STATE;
-  }
+  return disputes.filter(
+    (row) =>
+      Number(row["round"]) === round &&
+      row["judgment_requested"] === true &&
+      !answered.has(Number(row["finding_index"])),
+  );
+}
 
-  const currentTree = snapshotWorktreeTree(repoRoot);
-  if (currentTree === null) {
-    writeErr(
-      "verify adjudicate: could not snapshot the working tree " +
-        "(failing closed).\n",
-    );
+/** The refusal an engine meets at a judgment before the cap: the permission is a person's. */
+function judgmentIsAPersons(prefix: string): string {
+  return (
+    `${prefix}: refused -- a judgment before the round cap is a person's permission, never the ` +
+    "engine's: the author asked for it, and only a person may agree. Report the step blocked and " +
+    "say a person's judgment is owed.\n"
+  );
+}
+
+/** The current tree and the delta since `latest` was reviewed, or the exit that says why not. */
+function fixDelta(repoRoot: string, latest: Row, prefix: string): { tree: string; diff: string } | number {
+  const tree = snapshotWorktreeTree(repoRoot);
+  if (tree === null) {
+    writeErr(`${prefix}: could not snapshot the working tree (failing closed).\n`);
     return EXIT_CALL_FAILED;
   }
   const diff = runGit(repoRoot, [
     "diff",
     "--no-color",
     String(latest["completion_tree"]),
-    currentTree,
+    tree,
     "--",
     ...buildDiffPathspecs(),
   ]);
   if (diff.code !== 0) {
-    writeErr(`verify adjudicate: fix-delta diff failed: ${diff.stderr}\n`);
+    writeErr(`${prefix}: fix-delta diff failed: ${diff.stderr}\n`);
     return EXIT_CALL_FAILED;
   }
+  return { tree, diff: diff.stdout };
+}
 
-  const disputed: DisputedFinding[] = blockingIndices.map((index) => ({
-    round: Number(latest["round"]),
-    index,
-    finding: findings[index] as Row,
-    dispute: byKey.get(`${String(latest["round"])}:${index}`) as Row,
-  }));
-  const prompt = adjudicationPrompt(disputed, diff.stdout, repoRoot);
-  checkEvidenceCap(prompt);
+/** How the Auxiliary Reviewer is reached; the seam a test stands in for. */
+export type AuxiliaryDispatch = typeof import("./rounds.ts").dispatchVerification;
 
-  const excluded = adjudicationExclusions(orchestrator, rounds);
+/** The Auxiliary Reviewer's answer to `prompt`, or the exit that says why there is none. */
+async function askAuxiliary(
+  sessionsDir: string,
+  prompt: string,
+  excluded: readonly string[],
+  current: number,
+  repoRoot: string,
+  options: { transport?: string | null; dispatch?: AuxiliaryDispatch | null },
+): Promise<RouteResult | number> {
+  const dispatch = options.dispatch ?? (await import("./rounds.ts")).dispatchVerification;
   let result: RouteResult;
   try {
-    result = await dispatchVerification(prompt, {
+    result = await dispatch(prompt, {
       excludeProviders: excluded,
       role: ROLE_AUXILIARY_REVIEWER,
       sessionNumber: current,
@@ -511,7 +448,6 @@ export async function runAdjudication(
     }
     throw error;
   }
-
   if (result.truncated) {
     writeErr(
       "verify adjudicate: the adjudicator response is truncated — " +
@@ -519,6 +455,443 @@ export async function runAdjudication(
     );
     return EXIT_UNAVAILABLE;
   }
+  return result;
+}
+
+/** Whether the author's stored answer to `latest` still owes a fix; unreadable is owed, failing closed. */
+async function fixOwed(repoRoot: string, current: number, latest: Row): Promise<boolean> {
+  const { readDispositions } = await import("../driver.ts");
+  try {
+    const set = readDispositions(repoRoot, current);
+    return set !== null && set.round === Number(latest["round"]) && set.dispositions.some((entry) => entry.action === "fix");
+  } catch (error) {
+    if (error instanceof LedgerError) return true;
+    throw error;
+  }
+}
+
+/** Who judged, as the terminal row and the session's record carry it. */
+interface Judge {
+  readonly row: Row;
+  readonly summary: Record<string, unknown>;
+  readonly said: string;
+}
+
+/**
+ * The judgment that leaves nothing standing: every blocking finding of
+ * `latest` OVERRULED, no fix owed, and nothing reviewable changed since that
+ * round. Then the session is VERIFIED through
+ * the same terminal `adjudication` row the cap writes; otherwise nothing is
+ * written and the rounds carry on. True when it was written.
+ */
+async function settleWhenEveryFindingOverruled(
+  sessionsDir: string,
+  repoRoot: string,
+  current: number,
+  latest: Row,
+  excluded: readonly string[],
+  orchestratorProvider: string,
+  judge: Judge,
+): Promise<boolean> {
+  const round = Number(latest["round"]);
+  const judged = readJudgments(repoRoot, current).filter((row) => Number(row["round"]) === round);
+  const overruled = new Set(
+    judged.filter((row) => row["outcome"] === OUTCOME_OVERRULED).map((row) => Number(row["finding_index"])),
+  );
+  const findings = Array.isArray(latest["findings"]) ? (latest["findings"] as Row[]) : [];
+  const blocking = findings.map((finding, index) => (finding["blocking"] !== false ? index : -1)).filter((index) => index >= 0);
+  if (blocking.length === 0 || !blocking.every((index) => overruled.has(index))) return false;
+  if (await fixOwed(repoRoot, current, latest)) return false;
+  // A judgment answers the findings of the tree that round reviewed. Where a
+  // reviewable file has changed since, no reviewer has read the change, so
+  // the rounds carry on and the next one reads it.
+  const delta = fixDelta(repoRoot, latest, "verify judgment");
+  if (typeof delta === "number" || delta.diff.trim() !== "") return false;
+  const tree = delta.tree;
+  const outcomes = judged
+    .filter((row) => blocking.includes(Number(row["finding_index"])))
+    .map((row) => ({ finding_index: row["finding_index"], outcome: row["outcome"], reasons: row["reasons"] }));
+  appendRound(repoRoot, current, {
+    round: round + 1,
+    type: "adjudication",
+    verdict: VERDICT_VERIFIED,
+    blocking: false,
+    ...judge.row,
+    orchestrator_provider: orchestratorProvider,
+    findings: [],
+    outcomes,
+    excluded_providers: [...excluded],
+    completion_tree: tree,
+    previous_tree: latest["completion_tree"],
+    recorded_at: nowIso("microseconds"),
+  });
+  recordSessionVerification(sessionsDir, current, VERDICT_VERIFIED, { rounds: round + 1, ...judge.summary });
+  appendChangeLogBlock(
+    sessionsDir,
+    `## Session ${current} judgment before the cap — ${VERDICT_VERIFIED} (every disputed ` +
+      `finding OVERRULED)\n\n` +
+      `- Judged by: ${judge.said}\n` +
+      outcomes.map((outcome) => `- Round ${round} finding ${String(outcome.finding_index)}: OVERRULED — ${String(outcome.reasons)}\n`).join(""),
+  );
+  return true;
+}
+
+/**
+ * The Auxiliary Reviewer judges, before the cap, the disputes the author
+ * asked to have judged. Run by a person -- running it is their permission --
+ * and never by the engine. Each outcome is one row of `judgments.jsonl`, not
+ * a round: UPHELD is owed as a fix, OVERRULED is settled for every later
+ * round, and every blocking finding overruled with nothing to fix is VERIFIED.
+ */
+async function adjudicateBeforeCap(
+  sessionsDir: string,
+  repoRoot: string,
+  current: number,
+  orchestrator: OrchestratorIdentity,
+  rounds: readonly Row[],
+  latest: Row,
+  cap: number,
+  options: { transport?: string | null; engine?: boolean; dispatch?: AuxiliaryDispatch | null },
+): Promise<number> {
+  const requested = requestedUnjudged(latest, readDisputes(repoRoot, current), readJudgments(repoRoot, current));
+  if (requested.length === 0) {
+    writeErr(
+      "verify adjudicate: refused -- unmet precondition: the round " +
+        `cap (${cap}) is not reached (recorded rounds: ${String(latest["round"])}), and the author ` +
+        `asked for no dispute of round ${String(latest["round"])} to be judged now that is not judged ` +
+        "already. Adjudication before the cap answers the author's request, and is not a " +
+        "shortcut around remediation.\n",
+    );
+    return EXIT_STATE;
+  }
+  if (options.engine === true) {
+    writeErr(judgmentIsAPersons("verify adjudicate"));
+    return EXIT_USAGE;
+  }
+  const delta = fixDelta(repoRoot, latest, "verify adjudicate");
+  if (typeof delta === "number") return delta;
+  const findings = Array.isArray(latest["findings"]) ? (latest["findings"] as Row[]) : [];
+  const disputed: DisputedFinding[] = requested.map((dispute) => ({
+    round: Number(latest["round"]),
+    index: Number(dispute["finding_index"]),
+    finding: findings[Number(dispute["finding_index"])] as Row,
+    dispute,
+  }));
+  const prompt = adjudicationPrompt(disputed, delta.diff, repoRoot);
+  checkEvidenceCap(prompt);
+  const excluded = adjudicationExclusions(orchestrator, rounds);
+  const result = await askAuxiliary(sessionsDir, prompt, excluded, current, repoRoot, options);
+  if (typeof result === "number") return result;
+
+  const said = `${result.model_name} (${result.provider})`;
+  const judged = parseAdjudicationResponse(result.content, disputed.length);
+  disputed.forEach((entry, position) => {
+    const outcome = judged[position] as { outcome: string; reasons: string };
+    appendJudgment(repoRoot, current, {
+      round: entry.round,
+      finding_index: entry.index,
+      outcome: outcome.outcome,
+      reasons: outcome.reasons,
+      judged_by: "auxiliary",
+      by: `${result.model_name}/${result.provider}`,
+      recorded_at: nowIso("microseconds"),
+    });
+  });
+  const lines = disputed
+    .map(
+      (entry, position) =>
+        `- Round ${entry.round} finding ${entry.index}: ${(judged[position] as { outcome: string }).outcome}` +
+        ` — ${(judged[position] as { reasons: string }).reasons}`,
+    )
+    .join("\n");
+  const verified = await settleWhenEveryFindingOverruled(
+    sessionsDir,
+    repoRoot,
+    current,
+    latest,
+    excluded,
+    orchestrator.effectiveProvider,
+    {
+      row: { reviewer_model: result.model_name, reviewer_provider: result.provider, transport: result.transport },
+      summary: { verifierModel: result.model_name, verifierProvider: result.provider, transport: result.transport },
+      said: `${said} over ${result.transport}`,
+    },
+  );
+  writeOut(
+    `verify adjudicate: the Auxiliary Reviewer, ${said}, judged ${disputed.length} disputed ` +
+      `finding(s) before the cap:\n${lines}\n` +
+      (verified
+        ? `Every blocking finding of round ${String(latest["round"])} is overruled and nothing is owed: ` +
+          `session ${current} is ${VERDICT_VERIFIED}.\n`
+        : "A judgment is not a round. An upheld finding goes back to the author as a fix it may not " +
+          "dispute again, an overruled one is closed to every later round, and the rounds carry on.\n"),
+  );
+  return EXIT_OK;
+}
+
+/**
+ * A person judges, before the cap, one dispute the author asked to have
+ * judged -- or declines to have any judged now. Refused to an engine: the
+ * judgment is a person's, and the row names them.
+ */
+export async function runPersonJudgment(
+  sessionsDir: string,
+  options: {
+    readonly finding: number | null;
+    readonly outcome: typeof OUTCOME_UPHELD | typeof OUTCOME_OVERRULED | null;
+    readonly reason: string | null;
+    readonly engine: boolean;
+  },
+): Promise<number> {
+  const prefix = "verify judge";
+  if (options.engine) {
+    writeErr(judgmentIsAPersons(prefix));
+    return EXIT_USAGE;
+  }
+  const repoRoot = repoRootFor(sessionsDir);
+  if (repoRoot === null) {
+    writeErr(`${prefix}: not inside a git repository: ${sessionsDir}\n`);
+    return EXIT_STATE;
+  }
+  const current = (readSessionState(sessionsDir) ?? {})["currentSession"] as number | null | undefined;
+  if (current === null || current === undefined) {
+    writeErr(`${prefix}: no session is in flight under ${sessionsDir}.\n`);
+    return EXIT_STATE;
+  }
+  const rounds = readRounds(repoRoot, current);
+  const latest = rounds.at(-1);
+  const { effectiveCap } = await import("./rounds.ts");
+  const cap = effectiveCap(repoRoot, current, verificationRoundCap(loadConfig()));
+  if (latest === undefined || TERMINAL_ROW_TYPES.has(String(latest["type"])) || Number(latest["round"]) >= cap) {
+    writeErr(
+      `${prefix}: refused -- a judgment before the cap answers the author's request over a round below ` +
+        `the cap (${cap}); ${latest === undefined ? "no round is recorded" : `the latest is round ${String(latest["round"])}`}. ` +
+        "At the cap, the cap's own stop says the ways on.\n",
+    );
+    return EXIT_STATE;
+  }
+  const requested = requestedUnjudged(latest, readDisputes(repoRoot, current), readJudgments(repoRoot, current));
+  const round = Number(latest["round"]);
+  const { reviewerName } = await import("./personReview.ts");
+  const who = reviewerName(repoRoot);
+  if (who === null) {
+    writeErr(`${prefix}: refused -- git knows no user.name here, and a judgment nobody signed is not one.\n`);
+    return EXIT_STATE;
+  }
+
+  if (options.outcome === null) {
+    if (requested.length === 0) {
+      writeErr(`${prefix}: refused -- the author asked for no judgment of round ${round} that is still unanswered.\n`);
+      return EXIT_STATE;
+    }
+    for (const dispute of requested) {
+      appendJudgment(repoRoot, current, {
+        round,
+        finding_index: dispute["finding_index"],
+        outcome: "DECLINED",
+        judged_by: "person",
+        by: who,
+        recorded_at: nowIso("microseconds"),
+      });
+    }
+    writeOut(
+      `${prefix}: declined by ${who}. Nobody judges round ${round}'s dispute(s) now; the next round ` +
+        "takes them up beside the reviewer's findings, as it always has.\n",
+    );
+    return EXIT_OK;
+  }
+
+  const finding = options.finding;
+  const reason = (options.reason ?? "").trim();
+  if (finding === null || reason === "") {
+    writeErr(`${prefix}: --uphold or --overrule takes a finding's number, and --reason is required.\n`);
+    return EXIT_USAGE;
+  }
+  if (!requested.some((dispute) => Number(dispute["finding_index"]) === finding)) {
+    const open = requested.map((dispute) => String(dispute["finding_index"]));
+    writeErr(
+      `${prefix}: refused -- finding ${finding} of round ${round} is not one the author asked to have judged, ` +
+        "or it is judged already; a finding is judged once. " +
+        `Still to judge: ${open.length > 0 ? open.join(", ") : "none"}.\n`,
+    );
+    return EXIT_STATE;
+  }
+  appendJudgment(repoRoot, current, {
+    round,
+    finding_index: finding,
+    outcome: options.outcome,
+    reasons: reason,
+    judged_by: "person",
+    by: who,
+    recorded_at: nowIso("microseconds"),
+  });
+  let excluded: string[] = [];
+  let authorProvider = "unknown";
+  try {
+    const orchestrator = resolveSessionOrchestratorIdentity(sessionsDir, current);
+    excluded = adjudicationExclusions(orchestrator, rounds);
+    authorProvider = orchestrator.effectiveProvider;
+  } catch (error) {
+    if (!(error instanceof IdentityResolutionError)) throw error;
+  }
+  const verified =
+    excluded.length > 0 &&
+    (await settleWhenEveryFindingOverruled(sessionsDir, repoRoot, current, latest, excluded, authorProvider, {
+      row: { reviewed_by: who },
+      summary: { reviewedBy: who },
+      said: who,
+    }));
+  const left = requested.length - 1;
+  writeOut(
+    `${prefix}: round ${round} finding ${finding} ${options.outcome} by ${who} — ${reason}\n` +
+      (verified
+        ? `Every blocking finding of round ${round} is overruled and nothing is owed: session ${current} is ${VERDICT_VERIFIED}.\n`
+        : left > 0
+          ? `${left} finding(s) the author asked about are still to judge, or to decline.\n`
+          : options.outcome === OUTCOME_UPHELD
+            ? "The finding goes back to the author as a fix it may not dispute again.\n"
+            : "The finding is closed to every later round.\n"),
+  );
+  return EXIT_OK;
+}
+
+/**
+ * Route the session's recorded disputes to a third provider for judgment.
+ * Machine-checked preconditions, each refusal naming the unmet one; the
+ * outcome is one terminal ledger row the existing `verification_clean` gate
+ * already knows how to read. Below the cap it judges only the disputes the
+ * author asked to have judged, and is a person's to run.
+ */
+export async function runAdjudication(
+  sessionsDir: string,
+  options: {
+    maxRounds?: number | null;
+    transport?: string | null;
+    /** The caller is an engine: a judgment before the cap is refused it. */
+    engine?: boolean;
+    dispatch?: AuxiliaryDispatch | null;
+  } = {},
+): Promise<number> {
+
+  const repoRoot = repoRootFor(sessionsDir);
+  if (repoRoot === null) {
+    writeErr(`verify adjudicate: not inside a git repository: ${sessionsDir}\n`);
+    return EXIT_STATE;
+  }
+  const state = readSessionState(sessionsDir);
+  const current = (state ?? {})["currentSession"] as number | null | undefined;
+  if (current === null || current === undefined) {
+    writeErr(`verify adjudicate: no session is in flight under ${sessionsDir}.\n`);
+    return EXIT_STATE;
+  }
+
+  let orchestrator: OrchestratorIdentity;
+  try {
+    orchestrator = resolveSessionOrchestratorIdentity(sessionsDir, current);
+  } catch (error) {
+    if (!(error instanceof IdentityResolutionError)) throw error;
+    writeErr(`verify adjudicate: ${error.message}\n`);
+    return EXIT_STATE;
+  }
+
+  const config = loadConfig();
+  const { effectiveCap } = await import("./rounds.ts");
+  // A standing reopen grant is the cap in force, here as everywhere a round is counted.
+  const cap = effectiveCap(repoRoot, current, options.maxRounds || verificationRoundCap(config));
+  // Whether a person's permission is owed reads the session's own cap: a
+  // --max-rounds typed on this call cannot lower it past an author's request.
+  const sessionCap = effectiveCap(repoRoot, current, verificationRoundCap(config));
+  const rounds = readRounds(repoRoot, current);
+  if (rounds.some((row) => row["type"] === "adjudication")) {
+    writeErr(
+      "verify adjudicate: refused -- unmet precondition: session " +
+        `${current} already carries its adjudication row. One ` +
+        "adjudication per session, ever.\n",
+    );
+    return EXIT_STATE;
+  }
+  const terminal = rounds.find((row) => TERMINAL_ROW_TYPES.has(String(row["type"])));
+  if (terminal !== undefined) {
+    writeErr(
+      `verify adjudicate: refused -- session ${current} already ` +
+        `carries its terminal '${String(terminal["type"])}' row ` +
+        `(${String(terminal["verdict"])}); there is nothing left to ` +
+        "adjudicate. Close the session:\n" +
+        `  dabbler session close --sessions-dir ` +
+        `${sessionsDir}\n`,
+    );
+    return EXIT_STATE;
+  }
+  const latest = rounds.length > 0 ? (rounds[rounds.length - 1] as Row) : null;
+  if (latest === null) {
+    writeErr(
+      "verify adjudicate: refused -- unmet precondition: the round " +
+        `cap (${cap}) is not reached (recorded rounds: 0). ` +
+        "Adjudication is the exit from a capped impasse, not a " +
+        "shortcut around remediation.\n",
+    );
+    return EXIT_STATE;
+  }
+  if (options.engine === true && Number(latest["round"]) < sessionCap) {
+    writeErr(judgmentIsAPersons("verify adjudicate"));
+    return EXIT_USAGE;
+  }
+  if (Number(latest["round"]) < cap) {
+    return adjudicateBeforeCap(sessionsDir, repoRoot, current, orchestrator, rounds, latest, cap, options);
+  }
+  if (!latest["blocking"]) {
+    writeErr(
+      "verify adjudicate: refused -- unmet precondition: the latest " +
+        `round (${String(latest["round"])}) is not blocking; there is no ` +
+        "impasse to adjudicate. Close the session.\n",
+    );
+    return EXIT_STATE;
+  }
+
+  const disputes = readDisputes(repoRoot, current);
+  const byKey = new Map(
+    disputes.map((row) => [
+      `${String(row["round"])}:${String(row["finding_index"])}`,
+      row,
+    ]),
+  );
+  const findings = Array.isArray(latest["findings"])
+    ? (latest["findings"] as Row[])
+    : [];
+  const blockingIndices: number[] = [];
+  findings.forEach((finding, index) => {
+    if (finding["blocking"] !== false) blockingIndices.push(index);
+  });
+  const undisputed = undisputedBlockingIndices(latest, disputes);
+  if (undisputed.length > 0) {
+    writeErr(
+      "verify adjudicate: refused -- unmet precondition: blocking " +
+        `finding(s) ${undisputed.join(", ")} of round ${String(latest["round"])} ` +
+        "carry no recorded dispute. Adjudication judges disputes; record one " +
+        "per finding first:\n" +
+        `  dabbler verify dispute --sessions-dir ` +
+        `${sessionsDir} --round ${String(latest["round"])} --finding <F> ` +
+        '--grounds "..." --evidence <path>\n',
+    );
+    return EXIT_STATE;
+  }
+
+  const delta = fixDelta(repoRoot, latest, "verify adjudicate");
+  if (typeof delta === "number") return delta;
+  const currentTree = delta.tree;
+
+  const disputed: DisputedFinding[] = blockingIndices.map((index) => ({
+    round: Number(latest["round"]),
+    index,
+    finding: findings[index] as Row,
+    dispute: byKey.get(`${String(latest["round"])}:${index}`) as Row,
+  }));
+  const prompt = adjudicationPrompt(disputed, delta.diff, repoRoot);
+  checkEvidenceCap(prompt);
+
+  const excluded = adjudicationExclusions(orchestrator, rounds);
+  const result = await askAuxiliary(sessionsDir, prompt, excluded, current, repoRoot, options);
+  if (typeof result === "number") return result;
 
   const roundNumber = Number(latest["round"]) + 1;
   const rawPath = saveRawOutput(repoRoot, current, roundNumber, result.content);

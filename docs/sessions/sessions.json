@@ -7485,14 +7485,45 @@
         "identityProvenance": "direct"
       },
       "verificationVerdict": "VERIFIED",
-      "startCommit": "cd617b89cdd24840ee218b7331da5e6c32844b58",
-      "frameworkVersion": "3.40.0",
       "verification": {
         "rounds": 1,
         "verifierModel": "gpt-6.1-terra",
         "verifierProvider": "openai",
         "transport": "api"
+      },
+      "frameworkVersion": "3.40.0",
+      "startCommit": "cd617b89cdd24840ee218b7331da5e6c32844b58"
+    },
+    {
+      "number": 378,
+      "title": "A disputed finding can be judged before the cap, when the author asks and a person agrees",
+      "status": "in-progress",
+      "startedAt": "2026-11-29T13:43:49.928000-05:00",
+      "completedAt": null,
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-5",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "startCommit": "dc7c7b2d562a7fd4f06e5a2314ddea84cc50da72",
+      "frameworkVersion": "3.40.0",
+      "verification": {
+        "rounds": 2,
+        "verifierModel": "gpt-6.1-terra",
+        "verifierProvider": "openai",
+        "transport": "api"
       }
+    },
+    {
+      "number": 379,
+      "title": "Release 3.41.0 (release: 3.41.0)",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
     }
   ]
 }

@@ -21,6 +21,10 @@
       "minItems": 1,
       "items": { "type": "string", "minLength": 1 }
     },
+    "judgment_requested": {
+      "type": "boolean",
+      "description": "The author asked for this dispute to be judged before the round cap. A person agrees or declines; the judgment, if any, is in judgments.jsonl. Absent on a dispute that asked for nothing."
+    },
     "recorded_at": { "type": "string", "minLength": 1 }
   }
 }

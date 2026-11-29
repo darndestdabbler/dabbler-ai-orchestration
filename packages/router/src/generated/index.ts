@@ -14,6 +14,7 @@ export * from "./driver-instruction.ts";
 export * from "./driver-report.ts";
 export * from "./driver-run.ts";
 export * from "./driver-work-plan.ts";
+export * from "./judgments.ts";
 export * from "./packaging.ts";
 export * from "./progress-projection.ts";
 export * from "./review-claims.ts";

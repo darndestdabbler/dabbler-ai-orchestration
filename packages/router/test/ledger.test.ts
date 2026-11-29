@@ -11,6 +11,8 @@ import { platformNewlines } from "../src/journal.ts";
 import {
   LedgerError,
   appendDispute,
+  appendJudgment,
+  readJudgments,
   appendAdvice,
   appendException,
   readAdvice,
@@ -168,6 +170,20 @@ describe("appending to the ledger", () => {
     };
     appendDispute(repo, 1, { ...row });
     assert.throws(() => appendDispute(repo, 1, { ...row }), /at most once/);
+  });
+
+  it("judges a finding once, and refuses a judgment with no reasons", () => {
+    const repo = tempDir();
+    const row = {
+      round: 1, finding_index: 0, outcome: "OVERRULED", reasons: "the plan excludes it",
+      judged_by: "person", by: "A Person", recorded_at: "2026-11-29T00:00:00+00:00",
+    };
+    appendJudgment(repo, 1, { ...row });
+    assert.deepEqual(readJudgments(repo, 1), [row]);
+    assert.throws(() => appendJudgment(repo, 1, { ...row, outcome: "UPHELD" }), /judged once/);
+    assert.throws(() => appendJudgment(repo, 1, { ...row, finding_index: 1, reasons: undefined }), LedgerError);
+    // A decline judges nothing, so it carries no reasons.
+    appendJudgment(repo, 1, { ...row, finding_index: 2, outcome: "DECLINED", reasons: undefined });
   });
 
   it("reads a waiver back as written, finds it by its stop, and refuses a second of one stop", () => {

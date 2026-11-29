@@ -92,6 +92,7 @@ import {
   appendRound,
   effectiveBaseline,
   readDisputes,
+  readJudgments,
   readRounds,
   standingReopen,
   type ReopenGrant,
@@ -1003,6 +1004,7 @@ export async function runRound(
         ? (facts.controls.find((fact) => fact.kind === KIND_CONTRACT) ?? null)
         : null,
       pastCap ? planChangeBlock(sessionsDir, current, repoRoot, priorRounds[priorRounds.length - 1] as Row, changed) : "",
+      readJudgments(repoRoot, current),
     ),
     "session-verification",
     evidence,

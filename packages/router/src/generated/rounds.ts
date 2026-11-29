@@ -114,7 +114,7 @@ export type Rounds = {
   };
   type?: "adjudication" | "waive" | "remediated_at_cap" | "person_review";
   /**
-   * On a 'person_review' row: the person who reviewed the work, as their git user.name read when they ran `dabbler verify person-review`. An engine is refused that verb, so this is never a model.
+   * On a 'person_review' row: the person who reviewed the work, as their git user.name read when they ran `dabbler verify person-review`. On an 'adjudication' row: the person whose judgment before the cap overruled the last blocking finding, through `dabbler verify judge`, in place of a reviewer model. An engine is refused both verbs, so this is never a model.
    */
   reviewed_by?: string;
   /**

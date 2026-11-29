@@ -454,7 +454,8 @@
         "cap-unresolved",
         "cap-disputed",
         "cap-reviewed",
-        "cap-terminal-tree-moved"
+        "cap-terminal-tree-moved",
+        "judgment-requested"
       ]
     },
     "stopStepId": {

@@ -33,6 +33,10 @@ export type DriverDisposition = {
      * Repository-relative cites, optionally `path:START-END`. Required on `reject`: a prose-only dispute is refused, so a prose-only rejection is refused here first.
      */
     evidence_paths?: string[];
+    /**
+     * On a `reject` of a blocking finding only: the author asks for the dispute to be judged now rather than at the round cap. The session stops for a person, who agrees or declines; a request on a minor finding is refused, because a minor finding never holds a session back.
+     */
+    judge?: boolean;
   }>;
   recorded_at: string;
 };

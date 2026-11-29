@@ -666,7 +666,10 @@ The same shape carries the Primary Reviewer's findings. When a round is blocking
 you are asked for a **disposition** per finding — `fix`, or `reject` with
 a reason and evidence paths — as JSON. A `fix` becomes a step named
 `fix-round-<N>`, checked by every plan step's checks; a `reject` becomes a
-dispute the next round must engage. A red run of record comes back the
+dispute the next round must engage. A `reject` of a blocking finding may
+also carry `"judge": true`, which asks for the dispute to be judged now
+rather than at the cap — see
+[A dispute judged before the cap](#a-dispute-judged-before-the-cap). A red run of record comes back the
 same way, as a step named `fix-run-of-record`: your fix is judged and
 checked like any step, verified again, and only then is the suite run
 again. The step the framework is waiting on is written on `run.json` as
@@ -1286,6 +1289,56 @@ and say so — do not step around it.
 someone who is not at the keyboard, stop calling `next`. Nothing expires.
 The session resumes from the phase it is in, and nothing already accepted
 is asked for again.
+
+### A dispute judged before the cap
+
+When the author disputes a finding and the Primary Reviewer upholds it, the
+same finding comes back round after round, and only the cap used to end
+that. The author does not have to wait for the cap. When it answers a
+round's findings it may add `"judge": true` to a `reject`, asking for that
+dispute to be judged now.
+
+- **When it may ask.** At any round, the first included, and only of a
+  **blocking** finding. A minor finding never holds a session back, so
+  there is nothing to judge: an answer that asks for one is refused.
+- **What happens next.** The dispute is recorded as it always is, and the
+  session stops for you (stop code `judgment-requested`). The stop names
+  each finding the author wants judged, in the reviewer's words, beside the
+  author's grounds and what they cite.
+- **The three ways on.** Running one of them is your permission. The
+  author runs none of them, and each is refused to an engine.
+  1. **The Auxiliary Reviewer judges them**: `dabbler verify adjudicate`.
+     One call to a provider that has neither written nor reviewed the
+     session. It judges only the findings the author asked about, and
+     raises none of its own.
+  2. **You judge them**: `dabbler verify judge --uphold <F> --reason
+     "<why>"`, or `--overrule <F>`, once for each finding. No model is
+     called, and the record carries your name and your reason.
+  3. **Neither**: `dabbler verify judge --decline`. It costs nothing. The
+     next round takes the dispute up beside the reviewer's findings, as it
+     did before.
+
+  Then carry on with `dabbler session next`.
+- **What a judgment does to the rounds that follow.**
+  - An **overruled** finding is settled. Every later round is shown the
+    judgment, who gave it and why, and is told not to raise the finding
+    again.
+  - An **upheld** finding goes back to the author as a fix, and the author
+    may not dispute it again. The next round is shown the judgment and says
+    whether the fix resolves it. If the fix does not, the reviewer raises it
+    again marked `[UPHELD]`, and the author can only answer that `fix`.
+  - If **every** blocking finding of the round is overruled, no fix is
+    owed, and nothing reviewable has changed since the round, the session
+    is `VERIFIED`, recorded the same way as an adjudication at the cap.
+    Otherwise the rounds carry on, and the next round reads whatever
+    changed.
+  - A judgment is not a round and does not count toward the cap. A finding
+    is judged once, and a session may hold more than one judgment, each
+    agreed to by a person.
+
+The framework never sends a dispute to be judged before the cap by itself,
+and no setting gives that permission in advance. At the cap nothing changes:
+a request made in the cap's own round is answered by the cap's stop, below.
 
 ### At the cap: the last fix is reviewed, once
 

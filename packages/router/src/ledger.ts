@@ -140,6 +140,10 @@ export function validateDispute(record: Row): Row {
   return validateAgainst(record, "disputes.schema.json", "dispute");
 }
 
+export function validateJudgment(record: Row): Row {
+  return validateAgainst(record, "judgments.schema.json", "judgment");
+}
+
 export function validateReanchor(record: Row): Row {
   return validateAgainst(record, "baseline-reanchor.schema.json", "baseline re-anchor");
 }
@@ -556,6 +560,36 @@ export function appendDispute(
     );
   }
   appendJsonl(disputesPath(repoRoot, sessionNumber), record);
+  return record;
+}
+
+// --- judgments.jsonl ---------------------------------------------------------
+
+export function judgmentsPath(repoRoot: string, sessionNumber: number): string {
+  return join(sessionRunDir(repoRoot, sessionNumber), "judgments.jsonl");
+}
+
+export function readJudgments(repoRoot: string, sessionNumber: number): Row[] {
+  return readJsonl(judgmentsPath(repoRoot, sessionNumber), validateJudgment);
+}
+
+/**
+ * Append one validated judgment of a disputed finding. A finding is judged
+ * once: a second row for the same round and finding is a judge overruling a
+ * judge, and nothing in the loop asks for that.
+ */
+export function appendJudgment(repoRoot: string, sessionNumber: number, record: Row): Row {
+  validateJudgment(record);
+  const clash = readJudgments(repoRoot, sessionNumber).some(
+    (row) => row["round"] === record["round"] && row["finding_index"] === record["finding_index"],
+  );
+  if (clash) {
+    throw new LedgerError(
+      `finding ${String(record["finding_index"])} of round ${String(record["round"])} ` +
+        `already carries a judgment for session ${sessionNumber}; a finding is judged once`,
+    );
+  }
+  appendJsonl(judgmentsPath(repoRoot, sessionNumber), record);
   return record;
 }
 

@@ -1,7 +1,8 @@
 // `dabbler verify …` -- the cross-provider verification loop's command line.
 //
-// Eight commands share one entry point: the bare round, `dispute`,
-// `adjudicate`, `prepare`, `reanchor`, `reopen`, `person-review` and `step`.
+// Nine commands share one entry point: the bare round, `dispute`,
+// `adjudicate`, `judge`, `prepare`, `reanchor`, `reopen`, `person-review` and
+// `step`.
 // A ninth, `waive`, exists only to be refused by name -- a person's review
 // replaces it, and "invalid choice" would read like an oversight rather than
 // a decision.
@@ -12,7 +13,8 @@ import {
   EXIT_OK,
   EXIT_USAGE,
 } from "../verify/errors.ts";
-import { recordDispute, runAdjudication } from "../verify/disputes.ts";
+import { recordDispute, runAdjudication, runPersonJudgment } from "../verify/disputes.ts";
+import { OUTCOME_OVERRULED, OUTCOME_UPHELD } from "../verdict.ts";
 import { runPrepare } from "../verify/prepare.ts";
 import { runReanchor } from "../verify/reanchor.ts";
 import { reviewClosedSession, runReopen } from "../verify/reopen.ts";
@@ -122,6 +124,8 @@ function usage(): string {
     "usage: dabbler verify [--sessions-dir DIR] [--max-rounds N] [--transport T]",
     "       dabbler verify dispute --round N --finding F --grounds TEXT --evidence PATH",
     "       dabbler verify adjudicate [--max-rounds N] [--transport T]",
+    "       dabbler verify judge (--uphold F | --overrule F) --reason TEXT",
+    "       dabbler verify judge --decline",
     "       dabbler verify prepare [--claims FILE]",
     "       dabbler verify reanchor --commit COMMIT --reason TEXT",
     "       dabbler verify reopen --rounds N --reason TEXT",
@@ -144,6 +148,12 @@ function usage(): string {
     "closed session that ended at the cap unverified. Without --reason it shows",
     "what a reviewer would be shown and changes nothing; with it, the verdict is",
     "REVIEWED_BY_PERSON, signed with git's user.name, which a release accepts.",
+    "",
+    "judge answers the author's request to have a dispute judged before the cap,",
+    "and is a person's, never an engine's: --uphold sends the finding back to the",
+    "author as a fix, --overrule closes it to every later round, and --decline",
+    "leaves the dispute to the next round. adjudicate below the cap has the",
+    "Auxiliary Reviewer answer the same request instead.",
     "",
   ].join("\n");
 }
@@ -235,7 +245,42 @@ async function adjudicateMain(argv: readonly string[]): Promise<number> {
   if (transport === "invalid") return transportRefusal("dabbler verify adjudicate");
   const resolved = resolvedSessions("verify adjudicate", parsed);
   if ("code" in resolved) return resolved.code;
-  return runAdjudication(resolved.dir, { maxRounds, transport });
+  return runAdjudication(resolved.dir, { maxRounds, transport, engine: !personIsPresent() });
+}
+
+async function judgeMain(argv: readonly string[]): Promise<number> {
+  // `--decline` is this command's one switch, taken out before the shared
+  // parser, which knows no switch but help.
+  const decline = argv.includes("--decline");
+  const parsed = parseArgs(
+    argv.filter((token) => token !== "--decline"),
+    [SESSIONS_DIR, "--uphold", "--overrule", "--reason"],
+  );
+  if (typeof parsed === "string") {
+    writeErr(`dabbler verify judge: ${parsed}\n`);
+    return EXIT_USAGE;
+  }
+  const uphold = parsed.values.get("--uphold");
+  const overrule = parsed.values.get("--overrule");
+  const chosen = [decline, uphold !== undefined, overrule !== undefined].filter(Boolean).length;
+  // Strictly a number: `1junk` names no finding, and reading it as 1 would judge one nobody named.
+  const written = uphold ?? overrule ?? "";
+  const finding = /^\d+$/.test(written) ? Number(written) : Number.NaN;
+  if (chosen !== 1 || (!decline && Number.isNaN(finding))) {
+    writeErr(
+      "dabbler verify judge: say one of --uphold <finding>, --overrule <finding> (each with --reason), " +
+        "or --decline\n",
+    );
+    return EXIT_USAGE;
+  }
+  const resolved = resolvedSessions("verify judge", parsed);
+  if ("code" in resolved) return resolved.code;
+  return runPersonJudgment(resolved.dir, {
+    finding: decline ? null : finding,
+    outcome: decline ? null : uphold !== undefined ? OUTCOME_UPHELD : OUTCOME_OVERRULED,
+    reason: parsed.values.get("--reason") ?? null,
+    engine: !personIsPresent(),
+  });
 }
 
 async function prepareMain(argv: readonly string[]): Promise<number> {
@@ -411,6 +456,7 @@ export async function verifyVerb(argv: string[]): Promise<number> {
   const [first, ...rest] = argv;
   if (first === "dispute") return disputeMain(rest);
   if (first === "adjudicate") return adjudicateMain(rest);
+  if (first === "judge") return judgeMain(rest);
   if (first === "waive") {
     writeErr(
       "verify waive: refused -- there is no waiver. A waiver " +

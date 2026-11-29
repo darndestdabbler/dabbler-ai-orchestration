@@ -164,6 +164,7 @@ import {
   type Row,
   latestRound,
   readDisputes,
+  readJudgments,
   readPackaging,
   readRounds,
   waiverOf,
@@ -203,8 +204,8 @@ import {
   type SuiteSpec,
   type TestRunRecord,
 } from "./testEvidence.ts";
-import { judgeDisputeEvidence, recordDispute } from "./verify/disputes.ts";
-import { DISPUTE_EVIDENCE_INLINE_CAP } from "./verify/prompts.ts";
+import { judgeDisputeEvidence, recordDispute, requestedUnjudged } from "./verify/disputes.ts";
+import { DISPUTE_EVIDENCE_INLINE_CAP, UPHELD_MARKER, reraisesUpheld } from "./verify/prompts.ts";
 import {
   EXIT_BLOCKING,
   EXIT_CALL_FAILED,
@@ -220,6 +221,7 @@ import {
   PHASE_CAP_REVIEW,
   blockingFindings,
   capDisputedRefusal,
+  effectiveCap,
   noRoundReason,
 } from "./verify/rounds.ts";
 import { readTaskDeclaration, releasabilityOf, sessionIsReleasable } from "./writers.ts";
@@ -424,8 +426,12 @@ export function dispositionAsk(round: number, sessionNumber: number): string {
     'wrong>", "evidence_paths": ["<repository-relative path, or path:START-END>"]}]}. ' +
     `A cited file over ${DISPUTE_EVIDENCE_INLINE_CAP.toLocaleString("en-US")} bytes is cited ` +
     "as path:START-END. A reject becomes a dispute the next round must engage, and a " +
-    "dispute without evidence is refused. Change no file now: the fixes are asked for as a " +
-    "step after your answer."
+    "dispute without evidence is refused. A reject of a BLOCKING finding may add " +
+    '"judge": true to ask for that dispute to be judged now rather than at the round cap: ' +
+    "the session stops for a person, who may have the Auxiliary Reviewer judge it, judge it " +
+    "themselves, or decline, and an upheld finding comes back to you as a fix you may not " +
+    `dispute again; a later round re-raises it beginning ${UPHELD_MARKER}, and that is answered ` +
+    '"fix". Change no file now: the fixes are asked for as a step after your answer.'
   );
 }
 
@@ -1226,6 +1232,7 @@ export function recordDisputesFor(
       findingIndex: entry.finding_index,
       grounds: String(entry.reason),
       evidence: [...(entry.evidence_paths ?? [])],
+      judgmentRequested: entry.judge === true,
     });
     if (outcome.exit !== EXIT_OK) {
       // In the refusing verb's own words. An exit code alone sent session
@@ -1727,13 +1734,45 @@ function describeFinding(index: number, finding: Row): string {
  * Why a disposition set cannot be recorded, one reason per refused dispute,
  * judged by the rule `recordDispute` applies, so a set this accepts is never
  * refused when its disputes are written. Empty when every dispute can be.
+ *
+ * A request for judgment is refused on a finding the round does not mark
+ * blocking: a minor finding never holds a session back, so there is nothing
+ * a judge could release.
  */
-export function dispositionRefusals(repoRoot: string, set: DriverDisposition): string[] {
-  return set.dispositions
+export function dispositionRefusals(
+  repoRoot: string,
+  set: DriverDisposition,
+  findings: readonly Row[],
+): string[] {
+  const evidence = set.dispositions
     .filter((entry) => entry.action === "reject")
     .map((entry) => [entry.finding_index, judgeDisputeEvidence(repoRoot, entry.evidence_paths ?? []).refusal] as const)
     .filter(([, refusal]) => refusal !== "")
     .map(([index, refusal]) => `finding ${index}: ${refusal}`);
+  const minor = set.dispositions
+    .filter((entry) => entry.judge === true && findings[entry.finding_index]?.["blocking"] !== true)
+    .map(
+      (entry) =>
+        `finding ${entry.finding_index}: refused -- a judgment is asked only of a blocking finding; ` +
+        "a minor finding never holds the session back, so there is nothing to judge. Drop " +
+        '"judge" from it.',
+    );
+  const owed = set.dispositions
+    .filter((entry) => entry.action === "reject" && reraisesUpheld(findings[entry.finding_index] ?? {}))
+    .map(
+      (entry) =>
+        `finding ${entry.finding_index}: refused -- the reviewer re-raised it as ${UPHELD_MARKER}: a ` +
+        "judgment upheld it and the fix did not resolve it, so it is owed as a fix and may not be " +
+        'disputed again. Answer it "fix".',
+    );
+  return [...evidence, ...minor, ...owed];
+}
+
+/** The findings of `latest` a judgment upheld: each owed as a fix the author may not dispute again. */
+export function upheldByJudgment(latest: Row, judgments: readonly Row[]): number[] {
+  return judgments
+    .filter((row) => Number(row["round"]) === Number(latest["round"]) && row["outcome"] === "UPHELD")
+    .map((row) => Number(row["finding_index"]));
 }
 
 /**
@@ -4484,7 +4523,7 @@ class Driver {
 
     // A stored answer is judged like a new one: a loop resumed after a
     // refusal would otherwise record the same refused dispute again.
-    let refusals: string[] = set === null ? [] : dispositionRefusals(this.repoRoot, set);
+    let refusals: string[] = set === null ? [] : dispositionRefusals(this.repoRoot, set, findings);
     // A set the ledger has already judged still owes its disputes: they are
     // written before it is acted on, and what the ledger refuses refuses
     // the answer.
@@ -4514,7 +4553,7 @@ class Driver {
           { seq: instruction.seq, round: roundNumber, dispositions: answered.dispositions.length },
           `judging the dispositions of round ${roundNumber}`,
         );
-        refusals.push(...dispositionRefusals(this.repoRoot, answered));
+        refusals.push(...dispositionRefusals(this.repoRoot, answered, findings));
         // The disputes this set implies are written HERE, before it is
         // accepted: one the ledger refuses refuses the answer with it.
         if (refusals.length === 0) refusals.push(...this.recordDisputesOf(answered, roundNumber));
@@ -4533,7 +4572,27 @@ class Driver {
     this.setRejections(0);
     this.log("dispositions-accepted", dispositionsAcceptedFields(set));
 
-    this.setPhase(set.dispositions.some((entry) => entry.action === "fix") ? "fix" : "verify");
+    // The author asked for a dispute to be judged now. Below the cap that is
+    // a person's to agree to or decline, so the session stops for them; at
+    // the cap the cap's own stop follows and offers the adjudication anyway.
+    const judgments = readJudgments(this.repoRoot, this.sessionNumber);
+    const unanswered = requestedUnjudged(round, readDisputes(this.repoRoot, this.sessionNumber), judgments);
+    const cap = effectiveCap(
+      this.repoRoot,
+      this.sessionNumber,
+      this.run.verification?.max_rounds || verificationRoundCap(this.config()),
+    );
+    if (unanswered.length > 0 && roundNumber < cap) {
+      throw new Stop(
+        "verification",
+        `the author asks for ${unanswered.length} disputed finding(s) of round ${roundNumber} to be ` +
+          "judged now, before the round cap, and only a person may agree to that or decline it",
+        "judgment-requested",
+        disputedFindingsBrief(round, unanswered),
+      );
+    }
+    const upheld = upheldByJudgment(round, judgments);
+    this.setPhase(set.dispositions.some((entry) => entry.action === "fix") || upheld.length > 0 ? "fix" : "verify");
   }
 
   /**
@@ -4564,15 +4623,31 @@ class Driver {
     }
     const roundNumber = Number(round["round"]);
     const findings = Array.isArray(round["findings"]) ? (round["findings"] as Row[]) : [];
-    const chosen = set.dispositions
-      .filter((entry) => entry.action === "fix")
-      .map((entry) => describeFinding(entry.finding_index, findings[entry.finding_index] ?? {}));
+    const fixes = set.dispositions.filter((entry) => entry.action === "fix").map((entry) => entry.finding_index);
+    const chosen = fixes.map((index) => describeFinding(index, findings[index] ?? {}));
+    const upheld = upheldByJudgment(round, readJudgments(this.repoRoot, this.sessionNumber))
+      .filter((index) => !fixes.includes(index))
+      .map((index) => describeFinding(index, findings[index] ?? {}));
+    const owed = [
+      ...(chosen.length === 0
+        ? []
+        : [
+            `Verification round ${roundNumber} found the following, and you chose to fix each ` +
+              "of them:\n" +
+              chosen.map((line) => `  ${line}`).join("\n"),
+          ]),
+      ...(upheld.length === 0
+        ? []
+        : [
+            `You disputed the following finding(s) of round ${roundNumber}, and the judgment a ` +
+              "person agreed to UPHELD each: each is owed as a fix, and may not be disputed again:\n" +
+              upheld.map((line) => `  ${line}`).join("\n"),
+          ]),
+    ];
     await this.runStep({
       id: `fix-round-${roundNumber}`,
       ask:
-        `Verification round ${roundNumber} found the following, and you chose to fix each ` +
-        "of them:\n" +
-        chosen.map((line) => `  ${line}`).join("\n") +
+        owed.join("\n\n") +
         "\n\nMake the fixes. The framework will run every step's checks and another " +
         "verification round on what you changed; the complete suite follows as the run of record. " +
         `A check that your fix outgrows is not fought. ${ACCEPTED_CHECK_WAYS}`,

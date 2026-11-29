@@ -45,12 +45,20 @@
             "minItems": 1,
             "items": { "type": "string", "minLength": 1 },
             "description": "Repository-relative cites, optionally `path:START-END`. Required on `reject`: a prose-only dispute is refused, so a prose-only rejection is refused here first."
+          },
+          "judge": {
+            "type": "boolean",
+            "description": "On a `reject` of a blocking finding only: the author asks for the dispute to be judged now rather than at the round cap. The session stops for a person, who agrees or declines; a request on a minor finding is refused, because a minor finding never holds a session back."
           }
         },
         "allOf": [
           {
             "if": { "properties": { "action": { "const": "reject" } } },
             "then": { "required": ["reason", "evidence_paths"] }
+          },
+          {
+            "if": { "properties": { "action": { "const": "fix" } } },
+            "then": { "not": { "required": ["judge"] } }
           }
         ]
       }

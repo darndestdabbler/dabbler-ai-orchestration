@@ -94,6 +94,47 @@ describe("the prior-findings block", () => {
     const settled = priorFindingsBlock([...rounds, { round: 2, verdict: "VERIFIED", findings: [] }], disputes, null);
     assert.ok(settled.includes("the rebuttal was presented in round 2") && !settled.includes("engage the rebuttal"));
   });
+
+  it("shows an overruled finding as closed to the round, and puts a declined dispute up as it always has", () => {
+    const repo = tempDir();
+    seed(repo, { "cite.py": "the line\n" });
+    const rounds = [
+      {
+        round: 1,
+        verdict: "ISSUES_FOUND",
+        findings: [
+          { severity: "major", description: "the widget is wrong", blocking: true },
+          { severity: "major", description: "the gadget is wrong", blocking: true },
+        ],
+      },
+    ];
+    const disputes = [0, 1].map((index) => ({
+      round: 1, finding_index: index, filed_after_round: 1, grounds: "it is right", evidence_paths: ["cite.py"], judgment_requested: true,
+    }));
+    const judgments = [
+      { round: 1, finding_index: 0, outcome: "OVERRULED", reasons: "the plan excludes it", judged_by: "person", by: "Pat" },
+      { round: 1, finding_index: 1, outcome: "DECLINED", judged_by: "person", by: "Pat" },
+    ];
+    const block = priorFindingsBlock(rounds, disputes, repo, judgments);
+    assert.ok(block.includes("- [major] [OVERRULED] the widget is wrong"), block);
+    assert.ok(block.includes("OVERRULED by a person, Pat: the plan excludes it — settled; do not raise it again"), block);
+    assert.ok(block.includes("may not raise it again in any form"), block);
+    // Declined decided nothing: the dispute is in front of the reviewer for UPHOLD or WITHDRAW.
+    assert.ok(block.includes("- [major] [DISPUTED] the gadget is wrong"), block);
+    assert.ok(block.includes("engage the rebuttal"), block);
+    const { pending, judged } = splitDisputes(rounds, disputes, judgments);
+    assert.deepEqual([...pending.keys()], ["1:1"]);
+    assert.deepEqual([...judged.keys()], ["1:0"]);
+  });
+
+  it("asks for an upheld finding the fix did not resolve to be re-raised marked [UPHELD]", () => {
+    const rounds = [{ round: 1, verdict: "ISSUES_FOUND", findings: [{ severity: "major", description: "the widget is wrong", blocking: true }] }];
+    const judgments = [{ round: 1, finding_index: 0, outcome: "UPHELD", reasons: "it is wrong", judged_by: "auxiliary", by: "m/google" }];
+    const block = priorFindingsBlock(rounds, [], null, judgments);
+    assert.ok(block.includes("- [major] [UPHELD] the widget is wrong"), block);
+    assert.ok(block.includes("UPHELD by the Auxiliary Reviewer, m/google: it is wrong"), block);
+    assert.ok(block.includes("RE-RAISE it with a description that begins [UPHELD]"), block);
+  });
 });
 
 describe("the task block a round opens with", () => {

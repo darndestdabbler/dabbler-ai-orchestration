@@ -21684,7 +21684,7 @@ with the two real engines, before anything is built on it. If its page
 does not say go, 369 to 372 are re-planned by the operator, with
 Microsoft's WPF terminal control as the next candidate.
 
-### Session 368 of 379: An engine pane in Visual Studio takes the keys
+### Session 368 of 380: An engine pane in Visual Studio takes the keys
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (an Engine
 tool window, its terminal page and its key handling),
@@ -21743,7 +21743,7 @@ makes Ctrl+C a copy; a zero size is never sent. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 369 of 379: An engine outlives Visual Studio
+### Session 369 of 380: An engine outlives Visual Studio
 
 Scope: `tools/dabbler-visual-studio/` (a new project, the engine host: a
 small program shipped in the package; the pane's connection to it; the
@@ -21799,7 +21799,7 @@ has one. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 370 of 379: Start Session opens the engine inside Visual Studio
+### Session 370 of 380: Start Session opens the engine inside Visual Studio
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (`EngineTab.cs`,
 `SessionStarter.cs`, the Engine window, an options page),
@@ -21848,7 +21848,7 @@ engine is attached to; a finished session's tab is the one closed.
 
 **Releasable.** No.
 
-### Session 371 of 379: A Dabbler layout, and the way back
+### Session 371 of 380: A Dabbler layout, and the way back
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (the layout
 command, the package's window registrations, the options page),
@@ -21948,7 +21948,7 @@ with the verb 372 adds. It is not a step of either session: a session
 cannot review another while it is in flight, and the review is the
 operator's to buy.
 
-### Session 372 of 379: A session closed at the cap can be reviewed again
+### Session 372 of 380: A session closed at the cap can be reviewed again
 
 Scope: `packages/router/src/verify/reopen.ts`,
 `packages/router/src/verify/rounds.ts`, `packages/router/src/cli/verify.ts`,
@@ -22016,7 +22016,7 @@ router does not have the verb, so it is run from the tree:
 
 If the round finds something, that is a session planned before 373.
 
-### Session 373 of 379: A fix made at the cap is reviewed before the session closes
+### Session 373 of 380: A fix made at the cap is reviewed before the session closes
 
 Scope: `packages/router/src/verify/rounds.ts` (`terminateAtCap`,
 `noRoundReason`), `packages/router/src/drive.ts` and
@@ -22078,7 +22078,7 @@ the round as a plan change; an unreviewed ending is not called passed.
 
 **Releasable.** Yes, as 3.40.0 in session 375.
 
-### Session 374 of 379: A session that ends also ends its engine whose tab was closed
+### Session 374 of 380: A session that ends also ends its engine whose tab was closed
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (`EndSessionEngines`), `tools/dabbler-visual-studio/Dabbler.VisualStudio/EngineHost.cs`,
@@ -22129,7 +22129,7 @@ A clean round makes 370 `VERIFIED` and session 375 can start. If the
 round finds another blocking thing, no third fix is planned: session 376
 is moved ahead of the release, and the operator reviews 370.
 
-### Session 375 of 379: A person may review the work, and the record says a person did
+### Session 375 of 380: A person may review the work, and the record says a person did
 
 Scope: `packages/router/src/verdict.ts` (the verdict vocabulary and its
 headline), `packages/router/src/verify/` (a verb a person runs to review),
@@ -22199,7 +22199,7 @@ as a stated limitation. A person's review of 370 lets session 376 start.
 after the review of session 370 found another blocking thing in round
 10, as session 374 said it would be.)
 
-### Session 376 of 379: Release 3.40.0 (release: 3.40.0)
+### Session 376 of 380: Release 3.40.0 (release: 3.40.0)
 
 The framework publishes sessions 368 to 375 as 3.40.0, and nothing else.
 
@@ -22207,7 +22207,7 @@ It is started with the tree's build, `node packages/router/dist/dabbler.cjs
 session start`, if the installed router is older than session 375: an
 older one does not accept a person's review of session 370.
 
-### Session 377 of 379: A session that closes while Visual Studio is not running ends its engine
+### Session 377 of 380: A session that closes while Visual Studio is not running ends its engine
 
 Scope: `tools/dabbler-visual-studio/` (the engine host and the
 extension), their tests, `tools/dabbler-ai-orchestration/CHANGELOG.md`
@@ -22232,9 +22232,9 @@ when its tab is closed. The three nits of round 10.
 engine ends when its session closes, and never another session's or
 another repository's.
 
-**Releasable.** Yes, as part of 3.41.0 in session 379.
+**Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 378 of 379: A disputed finding can be judged before the cap, when the author asks and a person agrees
+### Session 378 of 380: A disputed finding can be judged before the cap, when the author asks and a person agrees
 
 Scope: `packages/router/schemas/driver-disposition.schema.json` (the
 author's answer to a round), `packages/router/src/drive.ts` (the ask that
@@ -22311,8 +22311,70 @@ overruled one closed to every later round. A person's judgment records
 who and why, and is refused to an engine. Declining carries on to the
 next round with the dispute in front of the reviewer.
 
-**Releasable.** Yes, as part of 3.41.0 in session 379.
+**Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 379 of 379: Release 3.41.0 (release: 3.41.0)
+### Session 379 of 380: A release stamps its own version
 
-The framework publishes sessions 377 and 378 as 3.41.0, and nothing else.
+Scope: `packages/router/src/session.ts` (the release preflight),
+`packages/router/src/drive.ts` (what a release session runs, and in what
+order), the stamp itself wherever it fits the modules that exist, the
+configuration that names a repository's own stamp command if one is
+needed, their tests, `dabbler.yaml`, `version.json` and the manifests
+`npm run stamp:version` writes, `docs/driving-a-session.md`, `AGENTS.md`
+if a line there says a version is bumped by an ordinary session,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** The operator asked for this on 2026-11-29, after the fourth
+release refused to start with `version.json says 3.40.0, and session 379
+releases 3.41.0`. A release refuses unless an ordinary session before it
+has already set the version, and nothing reminds whoever writes the plan
+to add that step. Each time it is forgotten, the person has to stop, plan
+an extra session and run it. Setting the version is mechanical: a file
+is written, the manifests are copied from it, and the changelog's
+`Unreleased` heading gets the version and the date. Mechanical work is
+the framework's, so the release does it itself. Sol and Gemini 4 Argon
+were asked and both recommended this over the two alternatives:
+stamping at the land of whichever session comes before a release, which
+breaks when a session is inserted between them, and refusing a plan
+without a stamp step, which still asks someone to remember.
+
+**Step 1 -- the release stamps the version.** When a release session
+starts and `version.json` does not say the version in its heading, the
+start no longer refuses. The framework writes the version, runs the
+repository's stamp (in this repository `npm run stamp:version`), and
+gives the changelog's `Unreleased` entries a heading with the version and
+the date. It commits that as its own commit, `Stamp <version>`, before
+the whole suites run, so the suites run on the tree that is published.
+Run again after a failure, it finds the version already set and stamps
+nothing. A release whose version already matches is unchanged. A version
+the heading names that is not newer than the one in `version.json` is
+still refused.
+
+**Step 2 -- this release, by hand.** The `dabbler` that runs session 380
+is the installed 3.40.0, which still refuses a version it was not handed.
+So this session also sets `version.json` to 3.41.0, runs `npm run
+stamp:version` and gives the changelog's `Unreleased` entries the 3.41.0
+heading, as earlier sessions did, one last time.
+
+**Step 3 -- the pages.** `docs/driving-a-session.md` and any other page
+or managed-body line that says a version is bumped by an ordinary session
+say instead that the release stamps it. The changelog says it in a
+sentence.
+
+**Non-goals.** Choosing the version: the heading still names it, and the
+plan still proposes it for the person to approve. What a release does
+after the stamp. Publishing anything in this session. A release with no
+version file, which has nothing to stamp.
+
+**Tests.** A release session whose version file says an older version is
+stamped, its stamp commit is made before the suites run, and it goes on
+to publish. Run again after the stamp, it stamps nothing. A heading whose
+version is not newer than the version file is refused.
+
+**Releasable.** Yes, as part of 3.41.0 in session 380.
+
+### Session 380 of 380: Release 3.41.0 (release: 3.41.0)
+
+The framework publishes sessions 377, 378 and 379 as 3.41.0, and nothing
+else.
+

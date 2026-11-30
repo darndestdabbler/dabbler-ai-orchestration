@@ -21684,7 +21684,7 @@ with the two real engines, before anything is built on it. If its page
 does not say go, 369 to 372 are re-planned by the operator, with
 Microsoft's WPF terminal control as the next candidate.
 
-### Session 368 of 380: An engine pane in Visual Studio takes the keys
+### Session 368 of 383: An engine pane in Visual Studio takes the keys
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (an Engine
 tool window, its terminal page and its key handling),
@@ -21743,7 +21743,7 @@ makes Ctrl+C a copy; a zero size is never sent. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 369 of 380: An engine outlives Visual Studio
+### Session 369 of 383: An engine outlives Visual Studio
 
 Scope: `tools/dabbler-visual-studio/` (a new project, the engine host: a
 small program shipped in the package; the pane's connection to it; the
@@ -21799,7 +21799,7 @@ has one. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 370 of 380: Start Session opens the engine inside Visual Studio
+### Session 370 of 383: Start Session opens the engine inside Visual Studio
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (`EngineTab.cs`,
 `SessionStarter.cs`, the Engine window, an options page),
@@ -21848,7 +21848,7 @@ engine is attached to; a finished session's tab is the one closed.
 
 **Releasable.** No.
 
-### Session 371 of 380: A Dabbler layout, and the way back
+### Session 371 of 383: A Dabbler layout, and the way back
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (the layout
 command, the package's window registrations, the options page),
@@ -21948,7 +21948,7 @@ with the verb 372 adds. It is not a step of either session: a session
 cannot review another while it is in flight, and the review is the
 operator's to buy.
 
-### Session 372 of 380: A session closed at the cap can be reviewed again
+### Session 372 of 383: A session closed at the cap can be reviewed again
 
 Scope: `packages/router/src/verify/reopen.ts`,
 `packages/router/src/verify/rounds.ts`, `packages/router/src/cli/verify.ts`,
@@ -22016,7 +22016,7 @@ router does not have the verb, so it is run from the tree:
 
 If the round finds something, that is a session planned before 373.
 
-### Session 373 of 380: A fix made at the cap is reviewed before the session closes
+### Session 373 of 383: A fix made at the cap is reviewed before the session closes
 
 Scope: `packages/router/src/verify/rounds.ts` (`terminateAtCap`,
 `noRoundReason`), `packages/router/src/drive.ts` and
@@ -22078,7 +22078,7 @@ the round as a plan change; an unreviewed ending is not called passed.
 
 **Releasable.** Yes, as 3.40.0 in session 375.
 
-### Session 374 of 380: A session that ends also ends its engine whose tab was closed
+### Session 374 of 383: A session that ends also ends its engine whose tab was closed
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (`EndSessionEngines`), `tools/dabbler-visual-studio/Dabbler.VisualStudio/EngineHost.cs`,
@@ -22129,7 +22129,7 @@ A clean round makes 370 `VERIFIED` and session 375 can start. If the
 round finds another blocking thing, no third fix is planned: session 376
 is moved ahead of the release, and the operator reviews 370.
 
-### Session 375 of 380: A person may review the work, and the record says a person did
+### Session 375 of 383: A person may review the work, and the record says a person did
 
 Scope: `packages/router/src/verdict.ts` (the verdict vocabulary and its
 headline), `packages/router/src/verify/` (a verb a person runs to review),
@@ -22199,7 +22199,7 @@ as a stated limitation. A person's review of 370 lets session 376 start.
 after the review of session 370 found another blocking thing in round
 10, as session 374 said it would be.)
 
-### Session 376 of 380: Release 3.40.0 (release: 3.40.0)
+### Session 376 of 383: Release 3.40.0 (release: 3.40.0)
 
 The framework publishes sessions 368 to 375 as 3.40.0, and nothing else.
 
@@ -22207,7 +22207,7 @@ It is started with the tree's build, `node packages/router/dist/dabbler.cjs
 session start`, if the installed router is older than session 375: an
 older one does not accept a person's review of session 370.
 
-### Session 377 of 380: A session that closes while Visual Studio is not running ends its engine
+### Session 377 of 383: A session that closes while Visual Studio is not running ends its engine
 
 Scope: `tools/dabbler-visual-studio/` (the engine host and the
 extension), their tests, `tools/dabbler-ai-orchestration/CHANGELOG.md`
@@ -22234,7 +22234,7 @@ another repository's.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 378 of 380: A disputed finding can be judged before the cap, when the author asks and a person agrees
+### Session 378 of 383: A disputed finding can be judged before the cap, when the author asks and a person agrees
 
 Scope: `packages/router/schemas/driver-disposition.schema.json` (the
 author's answer to a round), `packages/router/src/drive.ts` (the ask that
@@ -22313,7 +22313,7 @@ next round with the dispute in front of the reviewer.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 379 of 380: A release stamps its own version
+### Session 379 of 383: A release stamps its own version
 
 Scope: `packages/router/src/session.ts` (the release preflight),
 `packages/router/src/drive.ts` (what a release session runs, and in what
@@ -22373,8 +22373,172 @@ version is not newer than the version file is refused.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 380 of 380: Release 3.41.0 (release: 3.41.0)
+### Session 380 of 383: Release 3.41.0 (release: 3.41.0)
 
 The framework publishes sessions 377, 378 and 379 as 3.41.0, and nothing
+else.
+
+### Session 381 of 383: Only the person's session plan says what a session will not do
+
+Scope: `packages/router/schemas/driver-work-plan.schema.json` and the
+type generated from it, `packages/router/src/driver.ts` (the work plan,
+and the dropped non-goal), `packages/router/src/drive.ts` (the ask for a
+work plan, the rule that refuses one, and the line under every step's
+ask), `packages/router/src/session.ts` and
+`packages/router/src/cli/session.ts` (`session plan amend
+--drop-non-goal`), `packages/router/src/verify/prompts.ts` (what a round
+is shown of the work plan), `packages/router/prompt-templates/verification.md`
+(the reviewer's two rules about non-goals),
+`packages/router/src/transcript.ts` only if a record already written
+stops rendering, their tests and any fixture that carries a non-goal,
+`docs/driving-a-session.md`, the pages under `docs/guide/` that describe
+non-goals, `tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** The operator asked on 2026-11-30 whether a reviewer can push the
+author into breaking a non-goal. It can, and the records of six
+repositories for November show why. The framework refuses a work plan
+that names no non-goal, so the author always invents at least one, and
+nobody approves what it invents. The reviewer is then told two things
+about that list: work a non-goal covers is a blocking finding, and a
+non-goal that narrows the session plan is a blocking finding. So the
+author's own guess is held against it in both directions. In the blog's
+session 9 the reviewer said the published site's links were broken, and
+then blocked the fix for two rounds because it changed the blog tool; "no
+change to the blog tool" was the author's own sentence, and the person's
+plan for that session has no non-goals at all. The trainer's session 13
+had no possible fix until a person dropped the author's non-goal. In this
+repository's session 370 the person's plan named three non-goals, the
+author added a fourth, and the reviewer attacked the fourth for seven
+rounds. The reviewer blocked on a non-goal in seven sessions that month.
+One of those was a real catch, in session 328, and that non-goal was in
+the person's plan. The author's invented ones caught nothing. Sol and
+Gemini 4 Argon were asked twice, the second time whether this was
+over-engineered. Both chose deleting the author's list outright over
+reviewing it before the work starts, and over keeping it as advice the
+reviewer reads: a review on every session pays for the few that go
+wrong, and an adversarial reviewer argues over any list it is shown.
+
+**Step 1 -- the work plan names no non-goals.** The ask for a work plan
+no longer asks for `non_goals`, the rule that refuses a plan without one
+is removed, and a step's ask no longer ends with the list. A work plan is
+its task and its steps. A plan already on the record that carries
+non-goals is still read, and its transcript still renders.
+
+**Step 2 -- the drop goes with it.** `session plan amend
+--drop-non-goal` is removed, with the record it wrote and what a round
+was told about a dropped one. There is nothing of the author's left to
+drop. A non-goal in the person's plan that the work has to cross is a
+change to the plan, and a person decides it by the ways a finding
+already has.
+
+**Step 3 -- what the reviewer holds the work to.** The reviewer is shown
+the session's section of the session plan, as it is today, and the work
+plan's task. Its two rules become rules about the person's plan and
+nothing else. Work that the section's **Non-goals** paragraph covers is
+a blocking finding, as it is today. Work the section requires and the
+work lacks is a blocking finding, whatever the author's task paragraph
+says. Work beyond the task that no non-goal in the section names stays a
+nit, as it is today.
+
+**Step 4 -- the pages.** `docs/driving-a-session.md` and the guide say
+that the session plan is where a session's non-goals are written and
+approved, and no longer describe the author's list or the drop. The
+changelog says it in a sentence.
+
+**Non-goals.** A review of the work plan before the work starts. Any
+change to the plans of other repositories, most of which name no
+non-goals: a session there is held to its task, and its extra work is
+noted and not blocked, until its plan names one. Any change to how a
+session plan is written or approved; `dabbler consult` already asks for
+a **Non-goals** paragraph in each section. Making work beyond the task a
+blocking finding. Rewriting a record already written.
+
+**Tests.** A work plan with no non-goals is accepted. `session plan
+amend --drop-non-goal` is refused as an argument the command does not
+have. A round's prompt for a session whose section names a non-goal
+shows the section and no list of the author's. A work plan on the record
+from before this session, with non-goals and a dropped one, is still
+read and still renders. The tests of the removed rule and the removed
+drop are deleted with them.
+
+**Releasable.** Yes, as part of 3.42.0 in session 383.
+
+### Session 382 of 383: The reviewer answers last round's question, and a person's judgment changes a plan
+
+Scope: `packages/router/src/verify/prompts.ts` (what a round is told
+where the session's section changed, and what a fix round is told about
+the findings before it), `packages/router/prompt-templates/verification.md`
+where it says the same things, `packages/router/src/drive.ts` only for
+the sentence the author reads with a round's findings, their tests,
+`docs/driving-a-session.md`, `docs/guide/verification.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Two sentences in what the reviewer is told cost three sessions
+between four and seven rounds each in November. The first: where a
+session's section of the plan changed during the session, the reviewer is
+told "nothing shown here grants a contract change: that is the contract
+control's alone to read." The contract control holds build files in a
+maintained repository. It has nothing to say about plan text. In the
+configurator's session 83 the person decided mid-session that a notation
+had been misnamed, the author recorded the decision and amended the
+plan, and the reviewer raised the same finding seven times, each time
+asking that "contract control formally amends" the requirement. Nothing
+could meet it, and the Auxiliary Reviewer overruled it at the cap. The
+second: a fix round is told to re-raise a finding that persists, and
+nothing tells it that the finding is the one it wrote. In the trainer's
+session 26 one finding came back three times marked as re-raised, with a
+harder acceptance criterion each time: no gap at a loop's boundary, then
+no gap when a frame is late, then no gap while the browser tab is in the
+background. The configurator's session 34 did the same for five rounds.
+Sol and Gemini 4 Argon both kept these two changes when asked what to
+cut. Both cut a third, the framework sending a repeated dispute to
+judgment by itself, as machinery added before session 378's judgment has
+been tried; it is not in this plan.
+
+**Step 1 -- a changed plan and who may change it.** Where the session's
+section changed during the session, the round is no longer told about the
+contract control. It is told what is true: a change that removes or
+weakens what the section asked for at the start is reported as a
+finding, and a person's judgment on that finding, given with `dabbler
+verify judge` or at an adjudication a person called, is what settles it.
+The acceptance criterion of such a finding asks for that judgment or for
+the work, and for nothing that does not exist. The sentence the author
+reads with a round's findings says that a finding about a change a person
+approved is answered by rejecting it and asking for it to be judged, as
+session 378 allows. What a round is told about a maintained repository's
+build files is unchanged.
+
+**Step 2 -- a finding is closed by its own criterion.** A fix round
+answers, for each blocking finding of the round before, whether the
+acceptance criterion written then now passes. Where it passes, the
+finding is resolved. A harder case of the same thing is a new finding
+and not a re-raised one: it states its own violation of the session
+plan, its own impact and its own evidence, and it blocks only if it
+clears the "so what?" test by itself. A defect the first criterion was
+too weak to reach may be raised that way, though it is older than the
+fix.
+
+**Step 3 -- the pages.** `docs/driving-a-session.md` and
+`docs/guide/verification.md` say what closes a finding and how a plan
+changed mid-session is settled. The changelog says it in a sentence.
+
+**Non-goals.** Sending a dispute to judgment without the author asking
+and a person agreeing: session 378's non-goal stands. Any check by the
+framework that a round kept to its earlier criterion; this is what the
+reviewer is told, and nothing enforces it. Any change to the contract
+control or to what a maintained repository is held to. The round cap.
+Telling a decision a person typed from one the author typed.
+
+**Tests.** A round's prompt for a session whose section changed does not
+name the contract control, and names a person's judgment. A fix round's
+prompt asks whether each earlier criterion passes. The tests that pin
+the replaced sentences are changed with them, and none is added for
+wording alone.
+
+**Releasable.** Yes, as part of 3.42.0 in session 383.
+
+### Session 383 of 383: Release 3.42.0 (release: 3.42.0)
+
+The framework publishes sessions 381 and 382 as 3.42.0, and nothing
 else.
 

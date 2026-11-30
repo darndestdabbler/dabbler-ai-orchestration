@@ -1275,6 +1275,34 @@ someone who is not at the keyboard, stop calling `next`. Nothing expires.
 The session resumes from the phase it is in, and nothing already accepted
 is asked for again.
 
+### What closes a finding
+
+Every blocking finding carries an **acceptance criterion**: the closed
+question that settles whether it is fixed. The round after a fix answers,
+for each blocking finding of the round before, whether that criterion now
+passes, and where it passes the finding is resolved. A reviewer may not
+keep a finding open by asking for more each round.
+
+A **harder case of the same thing** is a new finding, not the old one
+re-raised. It states its own violation of the session plan, its own impact
+and its own evidence, and it blocks only if it clears the "so what?" test
+by itself. A defect the first criterion was too weak to reach may be
+raised that way, though it is older than the fix. Nothing in the framework
+checks that a round kept to its earlier criterion: this is what the
+reviewer is told.
+
+**A plan changed during the session.** Where the session's section of
+`session-plan.md` differs from the text at the session's start, the
+reviewer is shown both and holds the work to the start. A change that
+removes or weakens what the section asked for is reported as a finding,
+and a person's judgment settles it: `dabbler verify judge`, or an
+adjudication a person called. That finding's acceptance criterion asks for
+the judgment or for the work, and for nothing else. When a person approved
+the change, the author answers the finding by rejecting it with `"judge":
+true`, and the session stops for that person, as below. What a maintained
+repository's build files are held to is a separate matter, read by the
+contract control.
+
 ### A dispute judged before the cap
 
 When the author disputes a finding and the Primary Reviewer upholds it, the

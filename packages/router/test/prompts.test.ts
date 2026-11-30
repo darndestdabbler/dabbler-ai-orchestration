@@ -80,6 +80,9 @@ describe("the prior-findings block", () => {
     const rounds = [{ round: 1, verdict: "ISSUES_FOUND", findings: [{ severity: "major", description: "the widget is wrong", acceptanceCriterion: "does the widget print 3?" }] }];
     const block = priorFindingsBlock(rounds);
     assert.ok(block.includes("- [major] the widget is wrong\n  - Acceptance criterion: does the widget print 3?"));
+    // A finding is closed by its own criterion, not re-raised with a harder one.
+    assert.ok(block.includes("answer whether the acceptance criterion written then now passes"), block);
+    assert.ok(!block.includes("if it persists"), block);
   });
 
   it("carries a pending rebuttal and its evidence beside the finding, and tells the verifier not to re-adjudicate a settled one", () => {
@@ -181,7 +184,8 @@ describe("the task block a round opens with", () => {
       assert.ok(held >= 0 && now > held);
       assert.ok(block.slice(held, now).includes("Build the widget, with tests."));
       assert.ok(block.slice(now).includes("1. Build the widget.\n"));
-      assert.ok(block.includes("relaxes nothing") && block.includes("grants a contract change"));
+      assert.ok(block.includes("relaxes nothing") && block.includes("dabbler verify judge"));
+      assert.ok(!/contract control/.test(block), block);
     } finally {
       restore();
     }

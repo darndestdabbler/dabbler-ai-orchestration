@@ -430,7 +430,9 @@ export function dispositionAsk(round: number, sessionNumber: number): string {
     "the session stops for a person, who may have the Auxiliary Reviewer judge it, judge it " +
     "themselves, or decline, and an upheld finding comes back to you as a fix you may not " +
     `dispute again; a later round re-raises it beginning ${UPHELD_MARKER}, and that is answered ` +
-    '"fix". Change no file now: the fixes are asked for as a step after your answer.'
+    '"fix". A finding about a change to the session plan that a person approved is answered by ' +
+    'rejecting it with "judge": true, so a person judges it. ' +
+    "Change no file now: the fixes are asked for as a step after your answer."
   );
 }
 

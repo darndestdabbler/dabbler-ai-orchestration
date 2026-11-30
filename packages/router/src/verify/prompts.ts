@@ -26,7 +26,8 @@ import { amendmentEntries, amendmentLine, decisionEntries } from "../writers.ts"
  * The session's section as committed at its start commit, which is what the
  * session is held to. Where the working tree's section differs, both are
  * shown, each named, and the reviewer is told the later text relaxes
- * nothing. The tree's text alone where the start commit has no plan.
+ * nothing and that a person's judgment settles a finding about the change.
+ * The tree's text alone where the start commit has no plan.
  */
 export function specExcerpt(sessionsDir: string, sessionNumber: number, repoRoot: string | null = null): string {
   let tree: string | null;
@@ -54,9 +55,10 @@ export function specExcerpt(sessionsDir: string, sessionNumber: number, repoRoot
     now ?? "(the working tree's session plan has no section for this session)",
     "",
     "A difference relaxes nothing by being there: where the text now removes or weakens something " +
-      "the text at the start asked for, report that as a finding, and a person decides it by the ways " +
-      "a finding already has. Nothing shown here grants a contract change: that is the contract " +
-      "control's alone to read.",
+      "the text at the start asked for, report that as a finding. A person's judgment on that finding " +
+      "-- given with `dabbler verify judge`, or at an adjudication a person called -- is what settles " +
+      "it: its acceptance criterion asks for that judgment or for the work, and for nothing that does " +
+      "not exist.",
   ].join("\n");
 }
 
@@ -236,9 +238,11 @@ function findingsOf(row: Row): Row[] {
 }
 
 /**
- * Prior rounds' findings, blocking ones marked unresolved -- a re-raised
- * unresolved point is not resurrection; a new finding must be a new defect
- * within the fix delta. A disputed finding carries the orchestrator's
+ * Prior rounds' findings, each closed by its own acceptance criterion: the
+ * round answers whether that criterion now passes, and a harder case of the
+ * same thing is a new finding that must clear the "so what?" test by itself,
+ * rather than the old one re-raised with a stricter bar. Any other new
+ * finding must be a defect within the fix delta. A disputed finding carries the orchestrator's
  * rebuttal beside it exactly once, so a scope dispute converges instead of
  * being re-raised forever.
  */
@@ -253,10 +257,17 @@ export function priorFindingsBlock(
   const lines: string[] = [
     "#### Prior-round findings (auto-assembled from the run ledger)",
     "",
-    "Findings from this session's prior verification rounds. New " +
-      "findings must be NEW defects within the fix delta. Re-evaluate " +
-      "each unresolved finding: if it persists, RE-RAISE it; if the " +
-      "remediation resolves it, say so.",
+    "Findings from this session's prior verification rounds. For each " +
+      "blocking finding of the round before this one, answer whether the " +
+      "acceptance criterion written then now passes: where it passes, the " +
+      "finding is resolved.",
+    "",
+    "A harder case of the same thing is a NEW finding, not a re-raised one: " +
+      "it states its own violation of the session plan, its own impact and its " +
+      "own evidence, and blocks only if it clears the \"so what?\" test by " +
+      "itself. A defect the first criterion was too weak to reach may be raised " +
+      "that way though it is older than the fix; any other new finding must be " +
+      "a defect within the fix delta.",
     "",
     "Where the remediation did exactly what a prior round DEMANDED and that is " +
       "what created the defect you are about to raise, say so instead — name the " +

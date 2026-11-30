@@ -47,9 +47,14 @@ named after them. The prompt template is
 - **Round 1** is shown the whole change: the complete diff of the working
   tree against the last commit, and the content of every new file.
 - **Each later round** is shown only the fix: the diff from the tree the
-  previous round saw. The previous findings come back with it, so the
-  reviewer judges whether each one was fixed, and a new finding is allowed
-  only inside the lines the fix changed.
+  previous round saw. The previous findings come back with it, and for
+  each blocking one the reviewer answers whether the acceptance criterion
+  it wrote then now passes; where it passes, the finding is resolved. A
+  new finding is allowed only inside the lines the fix changed, with one
+  exception: a harder case of the same thing, which the first criterion
+  was too weak to reach, may be raised as a new finding. It is not the old
+  one re-raised, and it blocks only if it clears the "so what?" test by
+  itself.
 
 Before a round is sent, the repository's compile, typecheck and lint
 controls run, and a red one refuses the round without sending it.
@@ -61,6 +66,14 @@ a blocking finding, and so is work the section requires that the session
 did not do. Work beyond the task that no non-goal names is a nit. A
 non-goal the work has to cross is a change to the plan, and a person
 decides it.
+
+Where the session's section changes during the session, the reviewer is
+shown it as it read at the start and as it reads now, and holds the work
+to the start. A change that removes or weakens what the section asked for
+is a finding, and your judgment settles it: `dabbler verify judge`, or an
+adjudication you call. When you approved the change, the author answers
+the finding by rejecting it with `"judge": true`, and the session stops
+for you to judge it.
 
 **A Word document.** When a session's plan asks for a `.docx`, the author
 writes the document itself and reads it before reporting the step, rather

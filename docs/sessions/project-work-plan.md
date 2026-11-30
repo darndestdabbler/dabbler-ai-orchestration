@@ -419,7 +419,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 379 | A release stamps its own version | no | 2026-11-29 |
 | 380 | Release 3.41.0 (release: 3.41.0) | yes | 2026-11-29 |
 | 381 | Only the person's session plan says what a session will not do | no | 2026-11-30 |
-| 382 | The reviewer answers last round's question, and a person's judgment changes a plan | — | not declared |
+| 382 | The reviewer answers last round's question, and a person's judgment changes a plan | no | 2026-11-30 |
 | 383 | Release 3.42.0 (release: 3.42.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
@@ -4224,3 +4224,9 @@ Stop asking the author for non-goals. The work plan becomes its task and its ste
 **Amended after acceptance:**
 
 - 2026-11-30 — step 'remove-drop-non-goal': its checks: The parser takes any --flag value pair, so the removed flag is refused through RETIRED_FLAGS, which names it; the check now looks for the drop's code and help line rather than the flag's name (claude-code (anthropic, claude-opus-5-5))
+
+### Session 382 — The reviewer answers last round's question, and a person's judgment changes a plan
+
+**Releasable: no.**
+
+Change two things a verification round is told, and one sentence the author reads. Where the session's section of the session plan changed during the session, `specExcerpt` in `packages/router/src/verify/prompts.ts` stops telling the reviewer that a contract change is the contract control's to read; it says that a change removing or weakening what the section asked for at the start is reported as a finding, that a person's judgment on that finding -- given with `dabbler verify judge` or at an adjudication a person called -- is what settles it, and that the finding's acceptance criterion asks for that judgment or for the work and for nothing that does not exist. `dispositionAsk` in `packages/router/src/drive.ts` adds that a finding about a plan change a person approved is answered by rejecting it with `"judge": true`. The prior-findings block a fix round reads replaces 'if it persists, RE-RAISE it' with: for each blocking finding of the round before, answer whether the acceptance criterion written then now passes; where it passes the finding is resolved; a harder case of the same thing is a new finding with its own violation, impact and evidence, blocking only if it clears the "so what?" test by itself, and a defect the first criterion was too weak to reach may be raised that way though it is older than the fix. The verification template's acceptance-criterion line says the same in a sentence. What a round is told about a maintained repository's build files (`contractBlock`) is unchanged. `docs/driving-a-session.md`, `docs/guide/verification.md` and the changelog say what closes a finding and how a plan changed mid-session is settled.

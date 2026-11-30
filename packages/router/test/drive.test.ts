@@ -778,10 +778,12 @@ describe("a stop the framework can cure", () => {
     ]);
   });
 
-  it("asks for dispositions naming the inline cap a bare cite is refused over", () => {
+  it("asks for dispositions naming the inline cap a bare cite is refused over, and a person's judgment for an approved plan change", () => {
     // Sessions 33 and 57 were refused twice each: the ask called the range
     // optional, and the ledger refused a large file cited without one.
-    assert.match(dispositionAsk(2, 7), /A cited file over 16,384 bytes is cited as path:START-END/);
+    const ask = dispositionAsk(2, 7);
+    assert.match(ask, /A cited file over 16,384 bytes is cited as path:START-END/);
+    assert.match(ask, /change to the session plan that a person approved is answered by rejecting it with "judge": true/);
   });
 
   it("names a file of this session and round, and asks the answer to say both", () => {

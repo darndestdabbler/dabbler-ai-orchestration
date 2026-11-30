@@ -18,6 +18,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   work plan is its task and its steps and names no non-goals; the reviewer
   holds the work to the session plan's **Non-goals** paragraph and to what
   the section requires, and `session plan amend --drop-non-goal` is gone.
+- **A finding is closed by its own acceptance criterion, and a person's
+  judgment settles a changed plan.** A fix round answers whether each
+  earlier criterion now passes, and a harder case of the same thing is a
+  new finding that must stand on its own; a change to the session's
+  section during the session is settled by `dabbler verify judge` or an
+  adjudication a person called, not by the contract control.
 
 ## [3.41.0] — 2026-11-29
 

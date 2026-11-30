@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.42.0] — 2026-11-30
+
 ### Changed
 
 - **Only the person's session plan says what a session will not do.** A

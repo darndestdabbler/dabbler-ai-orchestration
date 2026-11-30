@@ -104,7 +104,6 @@ const NAMED = {
 const PLAN = {
   session_number: 1,
   task: "Make widget() return 2.",
-  non_goals: ["Anything the step does not name."],
   steps: [
     {
       id: "widget",
@@ -2624,7 +2623,6 @@ describe("a step reported blocked, resumed past", () => {
     writeSettings(repo, settings);
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      non_goals: ["Anything the step does not name."],
       steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: [NODE, "-e", "0"] }] }],
       recorded_at: "2026-11-11T10:00:00-05:00",
     });
@@ -2701,7 +2699,6 @@ describe("a stop a person waived, gone past", () => {
     writeSettings(repo, { [SETTING_MECHANIC]: "attended" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      non_goals: ["Anything the step does not name."],
       steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: [NODE, "-e", "process.exit(1)"] }] }],
       recorded_at: "2026-11-11T10:00:00-05:00",
     });

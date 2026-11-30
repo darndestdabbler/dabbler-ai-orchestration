@@ -425,7 +425,6 @@ describe("an author's request to have a dispute judged before the cap", () => {
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      non_goals: ["Anything the step does not name."],
       steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
       recorded_at: "2026-11-29T09:00:00-05:00",
     });
@@ -1096,7 +1095,6 @@ describe("a step's answer, taken up", () => {
       "process.exit(w.owner==='job'?0:1)";
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      non_goals: ["Anything the step does not name."],
       steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", owner] }] }],
       recorded_at: "2026-11-16T10:00:00-05:00",
     });
@@ -1179,7 +1177,6 @@ describe("a check that fails", () => {
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      non_goals: ["Anything the step does not name."],
       steps: [
         { id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "process.exit(1)"] }] },
         { id: "two", ask: "Polish it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] },
@@ -1350,7 +1347,6 @@ describe("a red run of record and what the close demands of the suite", () => {
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      non_goals: ["Anything the step does not name."],
       steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
       recorded_at: "2026-11-09T10:00:00-05:00",
     });
@@ -2112,19 +2108,6 @@ describe("the framework's own lines, printed and written down", () => {
     // The fields are the pairs the caller passed, so the printed form can
     // be made from the row and the row never has to be parsed back out.
     assert.equal(recorded[0].fields["mode"], "pull");
-  });
-});
-
-describe("the plan ask's rule for a non-goal", () => {
-  it("says a non-goal may not cut required work, and defers only to a session the plan names", async () => {
-    const { sessionsDir } = makeAnsweredSandbox();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-
-    const asked = await capture(() => sessionNext(sessionsDir, {}));
-
-    const ask = String(JSON.parse(asked.stdout).ask);
-    assert.match(ask, /A non-goal may not exclude what the session's section requires/);
-    assert.match(ask, /defer work only to a later session the plan names/);
   });
 });
 

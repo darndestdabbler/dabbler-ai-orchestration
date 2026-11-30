@@ -1699,7 +1699,6 @@ describe("a report that answers an instruction already replaced", () => {
 describe("an answer file, which says whose it is", () => {
   const PLAN_BODY = {
     task: "Make the widget real.",
-    non_goals: ["Anything the step does not name."],
     steps: [{ id: "widget", ask: "Make the widget real.", files: ["src/widget.py"], checks: [{ argv: [process.execPath, "-e", "0"] }] }],
   };
 
@@ -2512,7 +2511,7 @@ describe("a defect report of a stop the framework caused", () => {
     });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, recorded_at: "2026-11-11T09:05:00-05:00", task: "Build the widget.",
-      non_goals: ["Nothing else."], steps: [{ id: "build-widget", ask: "Build it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-v"] }] }],
+      steps: [{ id: "build-widget", ask: "Build it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-v"] }] }],
     });
     writeFileSync(
       join(sessionsDir, "mechanic-log.md"),

@@ -187,23 +187,30 @@ describe("the task block a round opens with", () => {
     }
   });
 
-  it("carries the accepted work plan's task and non-goals, and nothing for a session with no plan", () => {
-    // The reviewer holds the work to what the engine said it would and
-    // would NOT do; a typed session has no plan and the block is as before.
+  it("carries the section's non-goals and the work plan's task, and no list of the author's", () => {
+    // A session's non-goals are the person's, in the session plan. A plan
+    // recorded while the author still named its own, and dropped one, has
+    // neither list shown; a typed session has no plan and the block is as before.
     const repo = tempDir();
-    seed(repo, { "docs/sessions/session-plan.md": "### Session 1 of 1: First things\n1. Build the widget.\n" });
+    seed(repo, {
+      "docs/sessions/session-plan.md":
+        "### Session 1 of 1: First things\n1. Build the widget.\n\n**Non-goals.** A second widget.\n",
+    });
     const sessionsDir = join(repo, "docs", "sessions");
     assert.ok(!buildTaskBlock(sessionsDir, 1, 1, [], null, repo).includes("work plan"));
     writeWorkPlan(repo, 1, {
       schema_version: 1,
       session_number: 1,
       task: "Make the widget real.",
-      non_goals: ["A second widget."],
+      non_goals: ["The author's own boundary."],
+      dropped_non_goals: [{ text: "The persistence module.", reason: "the app cannot run without it" }],
       recorded_at: "2026-09-14T05:00:00-04:00",
       steps: [{ id: "widget", ask: "Make it.", files: ["src/w.ts"], checks: [{ argv: ["true"] }] }],
     });
     const block = buildTaskBlock(sessionsDir, 1, 1, [], null, repo);
-    assert.ok(block.includes("Task: Make the widget real.") && block.includes("- A second widget."));
+    assert.ok(block.includes("**Non-goals.** A second widget."), block);
+    assert.ok(block.includes("Task: Make the widget real."), block);
+    assert.ok(!block.includes("The author's own boundary.") && !block.includes("The persistence module."), block);
   });
 
   it("tells the reviewer of a session with a work plan that the session plan outranks it", () => {
@@ -216,14 +223,13 @@ describe("the task block a round opens with", () => {
       schema_version: 1,
       session_number: 1,
       task: "Make the widget real.",
-      non_goals: ["The widget itself."],
       recorded_at: "2026-10-27T05:00:00-04:00",
       steps: [{ id: "widget", ask: "Make it.", files: ["src/w.ts"], checks: [{ argv: ["true"] }] }],
     });
     const template = readFileSync(join(import.meta.dirname, "..", "prompt-templates", "verification.md"), "utf8");
     const prompt = buildVerificationPrompt(template, buildTaskBlock(sessionsDir, 1, 1, [], null, repo), "code-review", "done");
-    assert.ok(prompt.includes("- The widget itself."), prompt);
-    assert.match(prompt, /A non-goal that excludes, narrows or defers something the session plan requires of this session is itself a blocking \*\*Completeness\*\* finding/);
+    assert.match(prompt, /Work the section requires and the work lacks is a blocking \*\*Completeness\*\* finding, whatever the task paragraph says/);
+    assert.match(prompt, /Work that the section's \*\*Non-goals\*\* paragraph covers is a blocking finding/);
     assert.match(prompt, /Deferral is acceptable only to a later session the plan names/);
     assert.match(prompt, /replaces a boundary — an in-memory database, a stubbed client, a partial seed — ask for evidence that the shipped configuration and the real path are exercised at least once/);
   });
@@ -237,30 +243,6 @@ describe("the task block a round opens with", () => {
     assert.match(prompt, /the finish of a user interface or a document [^]*is part of what was asked for, and is never work beyond the task/);
     assert.match(prompt, /A block headed \*\*Word document text\*\* is that document's content [^]*and not its appearance/);
     assert.match(prompt, /a person judges how the document looks/);
-  });
-
-  it("carries a dropped non-goal with its reason, so the round judges the reason", () => {
-    // Round 3 blocked a one-line fix as a non-goal violation and round 4
-    // blocked the revert, because the plan could not say the non-goal had
-    // been falsified. A drop is shown, with its reason, to every round after.
-    const repo = tempDir();
-    seed(repo, { "docs/sessions/session-plan.md": "### Session 1 of 1: First things\n1. Build the widget.\n" });
-    const sessionsDir = join(repo, "docs", "sessions");
-    writeWorkPlan(repo, 1, {
-      schema_version: 1,
-      session_number: 1,
-      task: "Make the widget real.",
-      dropped_non_goals: [
-        { text: "The persistence module.", reason: "the console app cannot run without its one line" },
-      ],
-      recorded_at: "2026-09-17T05:00:00-04:00",
-      steps: [{ id: "widget", ask: "Make it.", files: ["src/w.ts"], checks: [{ argv: ["true"] }] }],
-    });
-    // Shown even with no surviving non-goal, which is what dropping the last
-    // one leaves behind.
-    const block = buildTaskBlock(sessionsDir, 1, 1, [], null, repo);
-    assert.ok(block.includes("Non-goals DROPPED during this session"), block);
-    assert.ok(block.includes("The persistence module. — dropped: the console app cannot run"), block);
   });
 
   it("carries the decisions recorded during this session, and not another session's", () => {

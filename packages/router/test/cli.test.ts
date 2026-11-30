@@ -206,22 +206,18 @@ describe("dabbler session, the whole surface", () => {
     assert.match(amend.err, /session start/);
   });
 
-  it("refuses --drop-non-goal beside a step or a round cap: one amendment per call", async () => {
-    // Three amendments, and each carries its own reason: what a step is
-    // measured against, how many reviews the tree may have, and what the
-    // work is held to. Two in one call is a reason that covers neither.
+  it("refuses --drop-non-goal as an argument plan amend does not have", async () => {
+    // Refused rather than read as `--flag value`: beside --step it would
+    // otherwise amend the step and drop nothing, in silence.
     const { sessionsDir } = makeAnsweredSandbox();
-    for (const other of [["--step", "x"], ["--max-rounds", "4"]]) {
-      const amend = await run(() =>
-        sessionVerb([
-          "plan", "amend", "--sessions-dir", sessionsDir,
-          "--drop-non-goal", "A second widget.", "--reason", "r", ...other,
-        ]),
-      );
-      assert.equal(amend.code, 2, amend.err);
-      assert.match(amend.err, /--drop-non-goal: not allowed with argument/);
-      assert.match(amend.err, new RegExp(other[0]!));
-    }
+    const amend = await run(() =>
+      sessionVerb([
+        "plan", "amend", "--sessions-dir", sessionsDir,
+        "--step", "x", "--drop-non-goal", "A second widget.", "--reason", "r",
+      ]),
+    );
+    assert.equal(amend.code, 2, amend.err);
+    assert.match(amend.err, /argument --drop-non-goal: gone/);
   });
 
   it("refuses a subcommand that does not exist, and says so differently", async () => {
@@ -478,7 +474,6 @@ describe("dabbler session report --next", () => {
       JSON.stringify({
         session_number: 1,
         task: "Make the widget real.",
-        non_goals: ["Anything the step does not name."],
         steps: [{ id: "widget", ask: "Make the widget real.", files: ["src/widget.py"], checks: [{ argv: [process.execPath, "-e", "0"] }] }],
       }),
       "utf8",

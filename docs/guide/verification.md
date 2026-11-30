@@ -39,7 +39,7 @@ would use and the layer that chose it.
 ## What the reviewer is sent
 
 Every round, the reviewer is sent the session's section of the plan word
-for word, the work plan's task and its non-goals, the decisions recorded
+for word, the work plan's task, the decisions recorded
 during the session, and the list of changed source files that have no test
 named after them. The prompt template is
 `packages/router/prompt-templates/verification.md`.
@@ -54,8 +54,13 @@ named after them. The prompt template is
 Before a round is sent, the repository's compile, typecheck and lint
 controls run, and a red one refuses the round without sending it.
 
-The reviewer judges work against the plan, including its non-goals: work
-the plan's non-goals rule out is a finding like any other.
+The reviewer judges work against the session plan's section. A session's
+non-goals are written there, in its **Non-goals** paragraph, and approved
+with the plan; the work plan names none. Work that paragraph rules out is
+a blocking finding, and so is work the section requires that the session
+did not do. Work beyond the task that no non-goal names is a nit. A
+non-goal the work has to cross is a change to the plan, and a person
+decides it.
 
 **A Word document.** When a session's plan asks for a `.docx`, the author
 writes the document itself and reads it before reporting the step, rather

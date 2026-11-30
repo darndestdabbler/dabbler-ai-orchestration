@@ -28,7 +28,7 @@ AI, a reviewer, or the framework. The decisions log records which.
 
 | File | What it holds |
 | --- | --- |
-| `driver/plan.json` | The work plan the engine declared and the framework accepted. |
+| `driver/plan.json` | The work plan the engine declared and the framework accepted: its task and its steps. A session's non-goals are in `session-plan.md`, not here. |
 | `driver/amendments.jsonl` | Each change to that plan, with its reason and who asked. |
 | `driver/events.jsonl` | Every line the framework printed: each instruction, check, test run, phase, commit and push. |
 | `driver/run.json` | Where the session stands, and the stop if it stopped. |

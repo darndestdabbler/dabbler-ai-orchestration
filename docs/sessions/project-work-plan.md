@@ -418,6 +418,9 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 378 | A disputed finding can be judged before the cap, when the author asks and a person agrees | no | 2026-11-29 |
 | 379 | A release stamps its own version | no | 2026-11-29 |
 | 380 | Release 3.41.0 (release: 3.41.0) | yes | 2026-11-29 |
+| 381 | Only the person's session plan says what a session will not do | no | 2026-11-30 |
+| 382 | The reviewer answers last round's question, and a person's judgment changes a plan | — | not declared |
+| 383 | Release 3.42.0 (release: 3.42.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4211,3 +4214,13 @@ Make a release session stamp its own version. packaging.ts gains the stamp: give
 **Releasable: yes.**
 
 Release 3.41.0: the framework packs and publishes what is on the trunk.
+
+### Session 381 — Only the person's session plan says what a session will not do
+
+**Releasable: no.**
+
+Stop asking the author for non-goals. The work plan becomes its task and its steps: the plan ask no longer names `non_goals`, the acceptance rule that refuses a plan without one (`judgeWorkPlanNonGoals`, rule `plan-non-goals`) is removed, and a step's ask no longer ends with the list. `session plan amend --drop-non-goal` is removed with `dropNonGoal` and the session-level option behind it, so the command refuses it as an argument it does not have. The reviewer is shown the session's section of the session plan and the work plan's task only; the verification template's two non-goal rules become rules about the person's plan: work the section's **Non-goals** paragraph covers is blocking, work the section requires and the work lacks is blocking whatever the task paragraph says, and work beyond the task that no non-goal in the section names stays a nit. The schema keeps `non_goals` and `dropped_non_goals` as members a recorded plan may carry, read as recorded, so an older plan is still read and its transcript still renders. `docs/driving-a-session.md`, the guide pages that mention non-goals and the changelog say the session plan is where a session's non-goals are written and approved.
+
+**Amended after acceptance:**
+
+- 2026-11-30 — step 'remove-drop-non-goal': its checks: The parser takes any --flag value pair, so the removed flag is refused through RETIRED_FLAGS, which names it; the check now looks for the drop's code and help line rather than the flag's name (claude-code (anthropic, claude-opus-5-5))

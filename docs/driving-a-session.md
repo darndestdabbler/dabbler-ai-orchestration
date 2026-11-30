@@ -207,39 +207,16 @@ answer now asks, and that a `wait` never reaches the engine.
   amended by nobody: they were measured once, and nothing measures them
   again.
 
-- **A non-goal the work falsifies is dropped, not disputed.** Non-goals are
-  declared before the work, and the work can prove one of them wrong — the
-  change the plan said it would not make turns out to be the only way the
-  work can meet its own contract. Until there was a verb for that, the plan
-  could not say so, and the rounds deadlocked: one round blocks the touch
-  as a non-goal violation, the fix is reverted, and the next round blocks
-  the reverted state because the thing no longer runs. Both rounds are
-  right on their own terms and they demand opposite things, and the only
-  exit anyone found was to dispute a finding that was true — which teaches
-  the author to reject correct findings and launders a scope change
-  through the adjudicator instead of recording it as one.
-
-  ```
-  dabbler session plan amend --sessions-dir docs/sessions \
-      --drop-non-goal "<the non-goal, word for word as declared>" \
-      --reason "<why the work falsified it>"
-  ```
-
-  Both arguments are required. The text must match a declared non-goal; one
-  that matches none is refused and the refusal names every non-goal the plan
-  declares, so the next call is typeable straight off it. It is refused
-  beside `--step` and beside `--max-rounds` — one amendment per call, each
-  with its own reason.
-
-  **Drop-only: nothing adds a non-goal.** Adding one mid-session would put
-  finished, reviewed work retroactively out of scope.
-
-  **It is not a gate, and it does not settle anything.** Every round from
-  there is shown the drop with the reason given, beside the non-goals still
-  standing, and judges the reason — a reviewer that finds the reason poor
-  blocks it the way it blocks any finding, and the dispute and adjudication
-  path is unchanged. The AI runs the amendment itself: what keeps the record
-  honest is what the reviewer is shown, not who is allowed to type.
+- **A session's non-goals are written in the session plan.** Each
+  section's **Non-goals** paragraph is where a person says what that
+  session will not do, and they are approved with the plan. The work plan
+  names none: it is the task and the steps. The reviewer is shown the
+  section and the task, and holds the work to the section — work its
+  **Non-goals** paragraph covers is a blocking finding, work it requires
+  and the work lacks is a blocking finding whatever the task paragraph
+  says, and work beyond the task that no non-goal in the section names is
+  a nit. A non-goal the work has to cross is a change to the plan, and a
+  person decides it by the ways a finding already has.
 
 ## An existing repository
 
@@ -541,11 +518,8 @@ one.
 
 ## Answering
 
-The first instruction asks for a work plan — the task in a paragraph,
-at least one non-goal
-(what the session will NOT do, which the reviewer holds the work to), and
-the ordered steps,
-each with the files it will touch and at least one mechanical check that
+The first instruction asks for a work plan — the task in a paragraph and
+the ordered steps, each with the files it will touch and at least one mechanical check that
 proves it. Write it as JSON somewhere outside the tracked tree, carrying
 `"session_number": 1` beside those members, and hand the file over:
 
@@ -566,14 +540,14 @@ The next call accepts it, declares the session from it, and asks for the
 first step:
 
 ```
-dabbler [11:31:21] plan-accepted steps=["widget"] non_goals=1
+dabbler [11:31:21] plan-accepted steps=["widget"]
 declare: session 001 declared; releasable=no.
 dabbler [11:31:21] phase phase=work
 dabbler [11:31:22] instruction-issued seq=2 kind=step step=widget
 ```
 
 A step's instruction carries, in order: the step's ask as the plan wrote
-it, the plan's non-goals, the files the step declared — each marked
+it, the files the step declared — each marked
 `exists` or `new`, read from the tree as the instruction is issued — the
 time-limit line for any test command, and how to report. The mark is
 there because an author that does not know a file already exists derives

@@ -187,10 +187,13 @@ describe("one session's transcript", () => {
   });
 
   it("lays out the work plan: task, one row per step with its ask, files, checks and acceptance, then non-goals", () => {
+    // A plan recorded while the author still named non-goals, and dropped
+    // one, is read and rendered as it was recorded.
     const root = repoWithASession();
     writeWorkPlan(root, 5, {
       schema_version: 1, session_number: 5, task: "Render the **plan**.", recorded_at: "2026-10-16T09:01:00-04:00",
       non_goals: ["Any script on the page"],
+      dropped_non_goals: [{ text: "Any style sheet", reason: "the page needed one" }],
       steps: [
         { id: "events", ask: "Write `events.jsonl`.", files: ["src/a.ts", "src/a.test.ts"], checks: [{ argv: ["node", "--test", "a"] }] },
         { id: "unused-step", ask: "Never reached.", files: ["src/z.ts"], checks: [{ argv: ["npm", "test"] }] },

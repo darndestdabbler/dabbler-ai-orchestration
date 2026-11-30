@@ -120,7 +120,7 @@ command.
 Every round, the reviewer is sent:
 
 - the session's section of the plan, word for word;
-- the work plan's task and non-goals;
+- the work plan's task;
 - the decisions recorded during the session;
 - the diff: on round 1, the whole change and the content of every new
   file; on each later round, only the fix, with the previous findings;

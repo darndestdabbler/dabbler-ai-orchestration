@@ -349,11 +349,13 @@ export function sliceCodePoints(text: string, limit: number): string {
 }
 
 /**
- * The accepted work plan's task and non-goals, after the session plan's
- * excerpt: the plan is what the engine declared it would and would NOT do,
- * and the reviewer holds the work to both. A session with no plan on its
- * record -- a typed session -- adds nothing, and so does one whose plan
- * cannot be read: the round is the reviewer's, not the record's.
+ * The accepted work plan's task, after the session plan's excerpt. Only the
+ * task: a session's non-goals are its section of the session plan's, which
+ * a person approved, and a list the author wrote -- an older plan may still
+ * carry one -- is not shown, because the reviewer is held to the person's
+ * plan. A session with no plan on its record -- a typed session -- adds
+ * nothing, and so does one whose plan cannot be read: the round is the
+ * reviewer's, not the record's.
  */
 export function workPlanBlock(repoRoot: string | null, sessionNumber: number): string {
   if (repoRoot === null) return "";
@@ -364,31 +366,7 @@ export function workPlanBlock(repoRoot: string | null, sessionNumber: number): s
     return "";
   }
   if (plan === null) return "";
-  const lines = ["#### The work plan the session was declared from", "", `Task: ${plan.task}`];
-  const nonGoals = plan.non_goals ?? [];
-  if (nonGoals.length > 0) {
-    lines.push(
-      "",
-      "Non-goals -- what this session will NOT do. Work that a named one covers is " +
-        "unreviewed surface nobody asked for:",
-    );
-    for (const goal of nonGoals) lines.push(`- ${goal}`);
-  }
-  // A non-goal is declared before the work and the work can falsify it. The
-  // drop is a scope change recorded AS one, and it is shown here so the
-  // round meets an explained change rather than an unexplained violation of
-  // a constraint it was told to hold the work to.
-  const dropped = plan.dropped_non_goals ?? [];
-  if (dropped.length > 0) {
-    lines.push(
-      "",
-      "Non-goals DROPPED during this session, with the reason given. The work is no " +
-        "longer held to these -- judge the REASON, not the fact that the work crosses " +
-        "them:",
-    );
-    for (const entry of dropped) lines.push(`- ${entry.text} — dropped: ${entry.reason}`);
-  }
-  return lines.join("\n");
+  return ["#### The work plan the session was declared from", "", `Task: ${plan.task}`].join("\n");
 }
 
 /**

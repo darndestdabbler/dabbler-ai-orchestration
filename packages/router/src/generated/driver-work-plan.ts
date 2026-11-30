@@ -28,11 +28,11 @@ export type DriverWorkPlan = {
    */
   hold_release?: string;
   /**
-   * What this session will NOT do: the exclusions its section of the session plan states, or the nearest concrete boundary of the task where it states none. Judged at acceptance, where a plan without at least one is refused naming the member -- an engine that cannot name one has not understood the scope -- and the reviewer holds the work to the list. Optional here so that a plan recorded before the member existed is read as it was recorded: the record is never refused after the fact.
+   * An older plan's member, read as it was recorded and asked for by nothing: the author's own list of what the session would not do. A session's non-goals are written and approved in its section of the session plan, and the reviewer is held to that section, not to this list.
    */
   non_goals?: string[];
   /**
-   * The non-goals this session declared and then dropped, each with the reason given. A non-goal is declared before the work and the work can falsify it; dropping it is a scope change recorded as one, rather than a true finding disputed away. The work is no longer held to these, and the reviewer is shown both lists -- so what it judges is the reason. Written only by `session plan amend --drop-non-goal`, which is drop-only: nothing adds a non-goal mid-session, because that would put finished, reviewed work retroactively out of scope.
+   * An older plan's member, read as it was recorded and written by nothing: the author's non-goals that were dropped during the session, each with the reason given.
    */
   dropped_non_goals?: {
     /**

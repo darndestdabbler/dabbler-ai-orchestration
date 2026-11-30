@@ -90,7 +90,6 @@ import {
   readWorkPlan,
   isWorkPhase,
   judgeWorkPlanRelease,
-  judgeWorkPlanNonGoals,
   planPath,
   takeInterrupt,
   transcriptPath,
@@ -1091,8 +1090,6 @@ const RULE = {
   checkFailed: "check-failed",
   configMalformed: "config-malformed",
   noWorkPlan: "no-work-plan",
-  /** The plan names nothing it will not do. */
-  planNonGoals: "plan-non-goals",
   /** The plan holds its release with no reason. */
   planRelease: "plan-release",
   /** A check names something this machine cannot spawn. */
@@ -3421,7 +3418,6 @@ class Driver {
       "command. The file carries exactly these members and no other:\n" +
       `  session_number  ${this.sessionNumber} -- this session's number: it says the file is this session's answer\n` +
       "  task       one paragraph: what this session will do -- it becomes the declaration\n" +
-      "  non_goals   a list of at least one: what this session will NOT do -- the exclusions its section of the session plan states, or the nearest concrete boundary of the task where it states none. An engine that cannot name one has not understood the scope; the reviewer holds the work to the list. A non-goal may not exclude what the session's section requires, and may defer work only to a later session the plan names: the session plan outranks this list, and the reviewer reads one that cuts required work as missing work\n" +
       '  steps       an ordered list; each step is {"id": "<lowercase-slug>", "ask": "<what ' +
       'to do, in words>", "files": ["<every repository-relative file the step creates or ' +
       'changes>"], "checks": [{"argv": ["<program>", "<argument>", ...]}]}\n' +
@@ -3525,7 +3521,6 @@ class Driver {
         // it. A refused plan is handed back with the judge's own words, and
         // the file is removed so the next answer is judged afresh.
         const planReasons = [
-          ...judgeWorkPlanNonGoals(plan).map((reason) => refusal(RULE.planNonGoals, reason)),
           ...judgeWorkPlanRelease(plan).map((reason) => refusal(RULE.planRelease, reason)),
           ...judgeCheckPrograms(plan).map((reason) => refusal(RULE.planCheckProgram, reason)),
         ];
@@ -3553,10 +3548,7 @@ class Driver {
     }
     this.plan = plan;
     this.setRejections(0);
-    this.log("plan-accepted", {
-      steps: plan.steps.map((step) => step.id),
-      non_goals: (plan.non_goals ?? []).length,
-    });
+    this.log("plan-accepted", { steps: plan.steps.map((step) => step.id) });
     this.placePlannedRepositories(plan);
 
     if (readTaskDeclaration(this.sessionsDir, this.sessionNumber) === null) {
@@ -3658,27 +3650,9 @@ class Driver {
     this.setPhase("preverify");
   }
 
-  /**
-   * The plan's non-goals under every step's ask, so the author holds them
-   * during the work and not only before it. A step asked before a plan is
-   * accepted -- there is none -- carries nothing.
-   *
-   * Read from disk ahead of the cached plan: `plan amend --drop-non-goal`
-   * writes there and the driver's copy does not move, so a cached read made
-   * the ask and the verification round disagree about the same plan -- the
-   * ask still naming a non-goal the round had been told was dropped.
-   */
-  private nonGoalsLine(): string {
-    const nonGoals =
-      (readWorkPlan(this.repoRoot, this.sessionNumber) ?? this.plan)?.non_goals ?? [];
-    if (nonGoals.length === 0) return "";
-    return `\n\nNon-goals of this session, which the reviewer holds the work to: ${nonGoals.join("; ")}`;
-  }
-
   private stepAsk(spec: StepSpec, rejected: boolean): string {
     return (
       spec.ask +
-      this.nonGoalsLine() +
       stepFilesLine(this.repoRoot, spec.files) +
       "\n\nEvery test command you run has a time limit, and a test never starts a build and " +
       "never waits on a process without a timeout." +

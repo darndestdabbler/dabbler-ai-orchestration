@@ -12,6 +12,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Only the person's session plan says what a session will not do.** A
+  work plan is its task and its steps and names no non-goals; the reviewer
+  holds the work to the session plan's **Non-goals** paragraph and to what
+  the section requires, and `session plan amend --drop-non-goal` is gone.
+
 ## [3.41.0] — 2026-11-29
 
 ### Added

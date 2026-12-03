@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.42.1] — 2026-12-03
+
 ### Fixed
 
 - **The Visual Studio extension is published for the first time.** Its

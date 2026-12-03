@@ -7613,9 +7613,9 @@
     {
       "number": 384,
       "title": "The Visual Studio extension's tags are accepted, and a release asks whether it was published",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-03T11:49:59.956000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-03T12:19:10.285000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

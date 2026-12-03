@@ -14033,6 +14033,13 @@
       "what": "step 'unserved-stop-and-waiver': its files",
       "reason": "driver.test.ts lists the waivable stop kinds by hand and every stop's ways on; the new waivable kind must be named there or the test fails.",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 385,
+      "dateTime": "2026-12-03T15:56:12.272000-05:00",
+      "task": "Release 3.42.1: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

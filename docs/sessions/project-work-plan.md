@@ -422,7 +422,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 382 | The reviewer answers last round's question, and a person's judgment changes a plan | no | 2026-11-30 |
 | 383 | Release 3.42.0 (release: 3.42.0) | yes | 2026-11-30 |
 | 384 | The Visual Studio extension's tags are accepted, and a release asks whether it was published | no | 2026-12-03 |
-| 385 | Release 3.42.1 (release: 3.42.1) | — | not declared |
+| 385 | Release 3.42.1 (release: 3.42.1) | yes | 2026-12-03 |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4251,3 +4251,9 @@ Make the Visual Studio extension publishable and make a release session find out
 - 2026-12-03 — step 'unserved-stop-and-waiver': its files: A new stop kind must be named in the closed stop-kind enums of driver-run and session-exception schemas (and the projection's description) and in their generated types, or a stop of that kind and its waiver cannot be written. (claude-code (anthropic, claude-opus-5-5))
 - 2026-12-03 — step 'unserved-stop-and-waiver': its files: Regenerating the types also writes generated/packaging.ts, which the previous step's new 'unserved' property in packaging.schema.json left stale (npm run check:types would fail). (claude-code (anthropic, claude-opus-5-5))
 - 2026-12-03 — step 'unserved-stop-and-waiver': its files: driver.test.ts lists the waivable stop kinds by hand and every stop's ways on; the new waivable kind must be named there or the test fails. (claude-code (anthropic, claude-opus-5-5))
+
+### Session 385 — Release 3.42.1 (release: 3.42.1)
+
+**Releasable: yes.**
+
+Release 3.42.1: the framework packs and publishes what is on the trunk.

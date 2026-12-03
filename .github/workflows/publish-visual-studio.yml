@@ -99,6 +99,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Also holds the manifest's <Tags> to semicolon-separated tags of 50
+      # characters or fewer: VsixPublisher reads a comma-separated line as
+      # one tag and refuses one over 50 (VsixPub0023), which refused every
+      # publish from 3.37.0 to 3.42.0. `Test` runs the same check on every
+      # push, so the publish is not the first to find it.
       - name: Every manifest carries version.json's version
         run: npm run check:version
 

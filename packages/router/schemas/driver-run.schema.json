@@ -437,6 +437,7 @@
         "funds",
         "land",
         "publish",
+        "unserved",
         "close",
         "interrupted",
         "crash"

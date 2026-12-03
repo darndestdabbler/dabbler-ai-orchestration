@@ -110,6 +110,24 @@ function stampLock(text: string, version: string): string {
   return `${JSON.stringify(lock, null, 2)}\n`;
 }
 
+/**
+ * The Visual Studio manifest's tags that VsixPublisher would refuse.
+ *
+ * The VSIX 2.0 schema separates `<Tags>` with semicolons, and VsixPublisher
+ * refuses any one tag longer than 50 characters (VsixPub0023). A
+ * comma-separated line is read as ONE tag, so it is caught here as one too
+ * long -- on every push, rather than by the publish.
+ */
+const MAX_TAG_LENGTH = 50;
+
+function overlongTags(manifest: string): string[] {
+  const line = /<Tags>([^<]*)<\/Tags>/.exec(manifest)?.[1] ?? "";
+  return line
+    .split(";")
+    .map((tag) => tag.trim())
+    .filter((tag) => tag.length > MAX_TAG_LENGTH);
+}
+
 // `process.exitCode`, never `process.exit()`: this runs through `run-ts.mjs`'s
 // dynamic import, and exiting from inside one while stdout is still draining
 // crashes on Windows with libuv's `UV_HANDLE_CLOSING` assertion -- a control
@@ -132,6 +150,14 @@ function main(): number {
   const stale = stamped.filter((file) => file.text !== read(file.path));
 
   if (check) {
+    const overlong = overlongTags(read(VISUAL_STUDIO_MANIFEST));
+    for (const tag of overlong) {
+      process.stderr.write(
+        `  tag        ${JSON.stringify(tag)} is ${tag.length} characters in ${VISUAL_STUDIO_MANIFEST}; ` +
+          `the Marketplace refuses a tag longer than ${MAX_TAG_LENGTH}, and tags are separated by semicolons\n`,
+      );
+    }
+    if (overlong.length > 0) return 1;
     if (stale.length === 0) {
       process.stdout.write(`check:version: ${stamped.length} manifest(s) carry ${version}\n`);
       return 0;

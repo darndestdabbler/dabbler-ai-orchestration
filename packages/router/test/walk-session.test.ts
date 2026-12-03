@@ -27,6 +27,7 @@ import { registerSessionStart } from "../src/writers.ts";
 import { judgeSuiteDeclaration } from "../src/gates.ts";
 import type { DriverInstruction } from "../src/generated/index.ts";
 import { appendPackaging, appendRound, readPackaging, readRounds } from "../src/ledger.ts";
+import { setServedAsking } from "../src/packaging.ts";
 import { capture } from "../src/output.ts";
 import { detectOutOfBandWrite } from "../src/evidence.ts";
 import { readRawSessionState, readSessionState } from "../src/progress.ts";
@@ -727,6 +728,58 @@ describe("a release session", () => {
       assert.equal(prompts.length, 1);
     } finally {
       unsetMechanic();
+      await settleJobs();
+    }
+  });
+
+  it("stops where the Marketplace does not serve its second identity, records no published row, and closes once it is served", async () => {
+    setProviderKeys();
+    resetRouter();
+    resetRuntimeMode();
+    const servedAs = [
+      { identity: "pub.code", workflow: ".github/workflows/code.yml" },
+      { identity: "pub.studio", workflow: ".github/workflows/studio.yml" },
+    ];
+    const repo = makeRepo(
+      { ...RELEASE_SEED, "version.json": JSON.stringify({ version: "1.0.0", served_as: servedAs }) },
+      { origin: true },
+    );
+    const sessionsDir = join(repo, "docs", "sessions");
+    configure([], TESTING, PACK);
+    await startRelease(sessionsDir);
+    // The gallery and its clock, as the publish job meets them.
+    let studioServed = false;
+    let clock = 0;
+    const unsetAsking = setServedAsking({
+      ask: async (identity) =>
+        identity === "pub.code" || studioServed ? { kind: "served" } : { kind: "not-served", newest: null },
+      waitSeconds: 120,
+      everySeconds: 60,
+      now: () => clock,
+      sleep: async (ms) => void (clock += ms),
+    });
+    try {
+      let driven = await next(sessionsDir);
+      for (let call = 0; call < 6 && readRun(repo, 1)?.stop == null; call += 1) {
+        await settleJobs();
+        driven = await next(sessionsDir);
+      }
+      const stop = readRun(repo, 1)?.stop;
+      assert.equal(stop?.kind, "unserved", driven.err);
+      assert.ok(String(stop?.reason).includes("pub.studio, published by .github/workflows/studio.yml"), stop?.reason);
+      assert.ok(!String(stop?.reason).includes("pub.code, published by"), stop?.reason);
+      assert.ok(!readPackaging(repo, 1).some((row) => row["outcome"] === "published"), "a published row before it was served");
+
+      // Served now -- the job was approved, or re-run -- and asked again, it publishes and closes.
+      studioServed = true;
+      for (let call = 0; call < 6 && driven.instruction?.kind !== "done"; call += 1) {
+        await settleJobs();
+        driven = await next(sessionsDir);
+      }
+      assert.equal(driven.instruction?.kind, "done", driven.err);
+      assert.equal(readPackaging(repo, 1).at(-1)?.["outcome"], "published");
+    } finally {
+      unsetAsking();
       await settleJobs();
     }
   });

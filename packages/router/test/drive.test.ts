@@ -106,6 +106,7 @@ import {
   clearBeatIfMine,
   redSuitesOwingAFix,
   phasePastWaiver,
+  unservedStopReason,
   suitesTheLandHolds,
   type RegistrationFacts,
   type StepSpec,
@@ -119,6 +120,7 @@ import { judgeLandReadiness, type LandSuiteFact } from "../src/land.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
 import { readProjectGraph } from "../src/projectGraph.ts";
 import { checkRunGreen } from "../src/checks.ts";
+import { SERVED_WAIT_SECONDS } from "../src/packaging.ts";
 import type { RouterConfig } from "../src/config.ts";
 import { PHASE_CAP_REVIEW, capDisputedRefusal } from "../src/verify/rounds.ts";
 import type { DriverInstruction, DriverReport } from "../src/generated/index.ts";
@@ -803,6 +805,8 @@ describe("the deadline every framework job runs against", () => {
     assert.equal(jobDeadlineSeconds([600, 200], "verification"), 1800);
     // A job that usually takes four seconds is not hung at twelve.
     assert.equal(jobDeadlineSeconds([4], "close"), JOB_DEADLINE_FLOOR_SECONDS);
+    // A publish waits on a person and the Marketplace, however quick its tag push was.
+    assert.ok(jobDeadlineSeconds([4], "publish") > SERVED_WAIT_SECONDS);
     // A record that could not say says nothing.
     assert.equal(jobDeadlineSeconds([0, Number.NaN], "close"), JOB_DEADLINE_SECONDS["close"]);
   });
@@ -1866,6 +1870,19 @@ describe("going on past a waived stop", () => {
     assert.equal(phasePastWaiver({ kind: "verification", at: AT }, waiverOf("verification"), "verify"), "run-of-record");
     assert.equal(phasePastWaiver({ kind: "close", at: AT }, waiverOf("close"), "close"), "close");
     assert.equal(phasePastWaiver({ kind: "rejected-thrice", at: AT }, waiverOf("rejected-thrice"), "work"), "work");
+  });
+
+  it("stops a release the Marketplace does not serve, naming each identity, and goes on from its waiver to the close", () => {
+    const reason = unservedStopReason({
+      outcome: "refused",
+      refusal: "vsix-v3.1.4 is on origin, and the Marketplace does not serve 3.1.4.",
+      unserved: [{ identity: "pub.studio", workflow: ".github/workflows/publish-studio.yml" }],
+    });
+    assert.ok((reason ?? "").includes("pub.studio, published by .github/workflows/publish-studio.yml"), reason ?? "");
+    assert.match(reason ?? "", /dabbler session waive/);
+    // A refusal of any other kind is the publish stop it always was.
+    assert.equal(unservedStopReason({ outcome: "refused", refusal: "401" }), null);
+    assert.equal(phasePastWaiver({ kind: "unserved", at: AT }, waiverOf("unserved"), "publish"), "close");
   });
 
   it("does not carry a waiver to the next stop", () => {

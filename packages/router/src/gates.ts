@@ -1077,6 +1077,7 @@ export function rewindPhaseFor(
 const GATE_OF_WAIVED_STOP: Readonly<Record<string, string>> = {
   tests: "test_run_fresh",
   verification: "verification_clean",
+  unserved: GATE_PUBLISHED_WHEN_RELEASABLE,
 };
 
 /**

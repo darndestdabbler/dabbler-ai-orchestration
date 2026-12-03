@@ -168,6 +168,7 @@ import {
   readRounds,
   waiverOf,
 } from "./ledger.ts";
+import { SERVED_WAIT_SECONDS } from "./packaging.ts";
 import { readSessionState, sessionDisplayNumber, stalledAfterSeconds } from "./progress.ts";
 import {
   EXIT_BOUNDARY,
@@ -394,7 +395,25 @@ export function phasePastWaiver(
   if (stop.kind === "tests") return "land";
   if (stop.kind === "verification") return "run-of-record";
   if (stop.kind === "close" || stop.kind === "rejected-thrice") return phase;
+  if (stop.kind === "unserved") return "close";
   return null;
+}
+
+/**
+ * The stop a release comes to when its tag is on origin and the Marketplace
+ * does not serve it under every identity `version.json` names, read from the
+ * packaging row that says so; null for any other row.
+ */
+export function unservedStopReason(row: Row | undefined): string | null {
+  const unserved = row?.["unserved"];
+  if (!Array.isArray(unserved) || unserved.length === 0) return null;
+  return (
+    `${String(row?.["refusal"] ?? "the Marketplace does not serve this release")} ` +
+    `Not served: ${unserved.map((entry) => `${String((entry as Row)["identity"])}, published by ${String((entry as Row)["workflow"])}`).join("; ")}. ` +
+    "Approve the job in GitHub, or re-run it there if it failed, then ask for the next instruction: the Marketplace " +
+    "is asked again. Or, on a person's authority, `dabbler session waive --reason \"<why>\"` closes the release " +
+    "with the record naming what was not served."
+  );
 }
 
 /**
@@ -944,7 +963,11 @@ export function jobDeadlineSeconds(history: readonly number[], name: string): nu
   if (measured.length === 0) {
     return JOB_DEADLINE_SECONDS[jobFamily(name)] ?? JOB_DEADLINE_DEFAULT_SECONDS;
   }
-  return Math.max(JOB_DEADLINE_FLOOR_SECONDS, Math.ceil(Math.max(...measured) * JOB_DEADLINE_FACTOR));
+  // A publish waits on a person's approval and the Marketplace for up to
+  // SERVED_WAIT_SECONDS, however quick its history was: a tag push takes
+  // seconds, and three times that would end the job mid-wait.
+  const floor = jobFamily(name) === "publish" ? SERVED_WAIT_SECONDS + JOB_DEADLINE_FLOOR_SECONDS : JOB_DEADLINE_FLOOR_SECONDS;
+  return Math.max(floor, Math.ceil(Math.max(...measured) * JOB_DEADLINE_FACTOR));
 }
 
 /**
@@ -5077,6 +5100,10 @@ class Driver {
       //
       // The cost of the literal was not the wording: six distinct refusals
       // read as one, and the rewind below keys on the refusal too.
+      // The tag is on origin and the Marketplace does not serve the release:
+      // its own stop, whose ways on are asking again and a person's waiver.
+      const unserved = unservedStopReason(readPackaging(this.repoRoot, this.sessionNumber).at(-1));
+      if (unserved !== null) throw new Stop("unserved", unserved);
       const refused = jobLogTail(this.repoRoot, this.sessionNumber, "publish");
       // A release session changed nothing and has no earlier phase to go
       // back to, and a stopped run resumes in the phase it stopped in: a

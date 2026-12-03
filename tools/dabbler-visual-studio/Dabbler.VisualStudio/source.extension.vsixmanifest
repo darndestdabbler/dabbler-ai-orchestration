@@ -8,7 +8,7 @@
     <License>LICENSE</License>
     <GettingStartedGuide>https://github.com/darndestdabbler/dabbler-ai-orchestration/blob/master/docs/guide/visual-studio.md</GettingStartedGuide>
     <Icon>darndest-dabbler-icon.png</Icon>
-    <Tags>AI, agents, code review, Claude, Copilot, sessions, testing</Tags>
+    <Tags>AI;agents;code review;Claude;Copilot;sessions;testing</Tags>
   </Metadata>
   <Installation>
     <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.14,19.0)">

@@ -13994,6 +13994,45 @@
       "dateTime": "2026-11-30T13:31:03.884000-05:00",
       "task": "Release 3.42.0: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 384,
+      "dateTime": "2026-12-03T11:52:49.661000-05:00",
+      "task": "Make the Visual Studio extension publishable and make a release session find out whether it was. The manifest's `<Tags>` are written semicolon-separated, the separator Microsoft's VSIX 2.0 schema reference names (checked against that reference, not guessed), each tag 50 characters or fewer, and `npm run check:version` also fails on a manifest tag longer than 50 characters. `version.json` names what this repository's release is served as -- `darndestdabbler.dabbler-ai-orchestration` and `DarndestDabbler.dabbler-ai-orchestration-visual-studio`, each with the workflow that publishes it -- and the identity hard-coded in `release.ts` is removed; `dabbler release --verify-install` asks the Marketplace about each identity named and says, for each, whether the version is served. A tag release whose repository names identities asks the Marketplace for each, for a bounded time, before its `published` row is written; where the time runs out the row is a refusal naming each identity not served, and the release session stops on a new waivable stop whose ways on are `dabbler session next` (asks again) and `dabbler session waive --reason` (a person's, closing the release with the record naming what was not served). A repository that names no identity is published by its tag, as today. `docs/driving-a-session.md`, the workflow's comments and the changelog say so.",
+      "releasable": false
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 384,
+      "dateTime": "2026-12-03T11:57:18.218000-05:00",
+      "what": "step 'packaging-asks-before-published': its files",
+      "reason": "A refused row that names the identities not served needs an 'unserved' property in the packaging record's schema, which forbids properties it does not name.",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 384,
+      "dateTime": "2026-12-03T12:00:45.907000-05:00",
+      "what": "step 'unserved-stop-and-waiver': its files",
+      "reason": "A new stop kind must be named in the closed stop-kind enums of driver-run and session-exception schemas (and the projection's description) and in their generated types, or a stop of that kind and its waiver cannot be written.",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 384,
+      "dateTime": "2026-12-03T12:01:02.986000-05:00",
+      "what": "step 'unserved-stop-and-waiver': its files",
+      "reason": "Regenerating the types also writes generated/packaging.ts, which the previous step's new 'unserved' property in packaging.schema.json left stale (npm run check:types would fail).",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 384,
+      "dateTime": "2026-12-03T12:03:19.093000-05:00",
+      "what": "step 'unserved-stop-and-waiver': its files",
+      "reason": "driver.test.ts lists the waivable stop kinds by hand and every stop's ways on; the new waivable kind must be named there or the test fails.",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
     }
   ]
 }

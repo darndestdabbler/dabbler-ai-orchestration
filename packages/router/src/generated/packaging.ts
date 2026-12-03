@@ -43,6 +43,13 @@ export type Packaging = {
    * What pack produced, named relative to the run's own output directory. Absolute paths are deliberately absent: they carry a machine's home directory into a record that gets read elsewhere.
    */
   artifacts?: string[];
+  /**
+   * The identities version.json's served_as names that the Marketplace did not serve this version under when the asking ran out, each with the workflow that publishes it. Present only on a refusal: the tag reached origin, and what it should have published is not served.
+   */
+  unserved?: {
+    identity: string;
+    workflow: string;
+  }[];
   recorded_at: string;
   /**
    * The close gates as they stood when packaging asked them. Recorded because 'the order was satisfied' is a claim, and this is the evidence for it.

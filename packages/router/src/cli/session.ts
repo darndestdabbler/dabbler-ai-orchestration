@@ -252,8 +252,8 @@ const OPTIONS: Record<string, readonly string[]> = {
     "  may never be falsified. It writes one row naming the stop as the framework",
     "  wrote it, your reason and who was working; `session next` then goes past that",
     "  stop and no other. What was unmet stays written as unmet. Only a step refused",
-    "  three times, a test run, a verification and a close are waived; a release",
-    "  session is not.",
+    "  three times, a test run, a verification and a close are waived; of a release",
+    "  session, only a tag the Marketplace does not serve ('unserved').",
   ],
   launch: [
     "  --for PURPOSE            required: session | consult | mechanic",

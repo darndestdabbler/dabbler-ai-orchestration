@@ -744,7 +744,7 @@ describe("a stop, as a person reads it", () => {
 
   it("offers the waiver on each stop with something to go past, as the person's, and on no other", () => {
     const WAIVE = 'dabbler session waive --reason "<why>"';
-    const waivable = new Set(["rejected-thrice", "tests", "verification", "close"]);
+    const waivable = new Set(["rejected-thrice", "tests", "verification", "close", "unserved"]);
     for (const [kind, code] of [
       ...KINDS.map((kind) => [kind, null] as const),
       ...CODES.map((code) => ["verification", code] as const),

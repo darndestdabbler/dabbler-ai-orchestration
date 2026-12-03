@@ -425,7 +425,7 @@
             "additionalProperties": false,
             "required": ["kind", "stepId", "unmet", "by", "reason", "at"],
             "properties": {
-              "kind": { "type": "string", "description": "The stop's kind: rejected-thrice, tests, verification or close." },
+              "kind": { "type": "string", "description": "The stop's kind: rejected-thrice, tests, verification, close or unserved." },
               "stepId": { "type": ["string", "null"] },
               "unmet": { "type": "string", "description": "What was unmet, as the framework wrote the stop." },
               "by": { "type": "string", "description": "Who authorised going on." },

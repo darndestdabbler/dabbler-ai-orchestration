@@ -1,13 +1,16 @@
-// The release tag: what an answer means, what would ship, and what the
-// Marketplace says it serves. Nobody is asked: a session ships unless its
-// plan held it, and the tag is made by the publish phase or by this verb.
+// The release tag: what an answer means, what would ship, and whether the
+// Marketplace serves it under each identity named. Nobody is asked: a session
+// ships unless its plan held it, and the tag is made by the publish phase or
+// by this verb.
 
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { servedVersions } from "../src/cli/release.ts";
+import { checkInstall } from "../src/cli/release.ts";
+import { capture } from "../src/output.ts";
+
 import { canonicalVersion, packageVersion, releaseVersion, tagsFor } from "../src/packaging.ts";
 import { tempDir } from "./support/answers.ts";
 
@@ -126,42 +129,37 @@ describe("reading what would ship", () => {
   });
 });
 
-describe("what the Marketplace says it serves", () => {
-  it("reads the versions out of a gallery answer, newest first", () => {
-    // The parsing is here and the network call is not: a test that asked the
-    // Marketplace would be a test of the Marketplace, green or red for
-    // reasons that have nothing to do with this repository.
-    assert.deepEqual(
-      servedVersions({
-        results: [
-          {
-            extensions: [
-              {
-                extensionName: "dabbler-ai-orchestration",
-                versions: [{ version: "2.0.0" }, { version: "1.0.4" }],
-              },
-            ],
-          },
+describe("asking the Marketplace by hand", () => {
+  it("asks about each identity version.json names, and refuses when one is not served", async () => {
+    const root = tempDir("verify-install-");
+    writeFileSync(
+      join(root, "version.json"),
+      JSON.stringify({
+        version: "3.0.0",
+        served_as: [
+          { identity: "pub.one", workflow: "one.yml" },
+          { identity: "Pub.two", workflow: "two.yml" },
         ],
       }),
-      ["2.0.0", "1.0.4"],
     );
-  });
-
-  it("separates a query that matched nothing from an answer it cannot read", () => {
-    // Two different facts, and only one of them is about the release. A
-    // query that matched no extension IS "the Marketplace serves nothing";
-    // an answer in a shape this reader does not recognise says nothing at
-    // all, and reporting it as a missing version would tell an operator
-    // mid-release that their publish failed on the evidence of a schema
-    // change.
-    assert.deepEqual(servedVersions({ results: [] }), []);
-    assert.deepEqual(servedVersions({ results: [{ extensions: [] }] }), []);
-    for (const unreadable of [{}, null, { results: {} }, { results: [{}] }]) {
-      assert.deepEqual(servedVersions(unreadable), null);
+    const asked: string[] = [];
+    const realFetch = globalThis.fetch;
+    // The gallery's answer, canned per identity: the first serves 3.0.0, the
+    // second only 2.9.0. A test that asked the Marketplace would be a test of it.
+    globalThis.fetch = (async (_url: unknown, init?: { body?: string }) => {
+      const identity = JSON.parse(String(init?.body)).filters[0].criteria[0].value as string;
+      asked.push(identity);
+      const version = identity === "pub.one" ? "3.0.0" : "2.9.0";
+      return new Response(JSON.stringify({ results: [{ extensions: [{ versions: [{ version }] }] }] }));
+    }) as typeof fetch;
+    try {
+      const said = await capture(() => checkInstall(root, "3.0.0"));
+      assert.equal(said.value, 1);
+      assert.deepEqual(asked, ["pub.one", "Pub.two"]);
+      assert.match(said.stdout, /serves 3\.0\.0 for pub\.one/);
+      assert.match(said.stdout, /does not serve 3\.0\.0 for Pub\.two; the newest it serves is 2\.9\.0\. two\.yml publishes it/);
+    } finally {
+      globalThis.fetch = realFetch;
     }
-    // A recognised shape whose version entries are not versions is empty,
-    // not unreadable: the rows are there and none of them names one.
-    assert.deepEqual(servedVersions({ results: [{ extensions: [{ versions: [{}, 3] }] }] }), []);
   });
 });

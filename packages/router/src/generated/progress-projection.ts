@@ -282,7 +282,7 @@ export type ProgressProjectionSession = {
    */
   exceptions?: Array<{
     /**
-     * The stop's kind: rejected-thrice, tests, verification or close.
+     * The stop's kind: rejected-thrice, tests, verification, close or unserved.
      */
     kind: string;
     stepId: string | null;

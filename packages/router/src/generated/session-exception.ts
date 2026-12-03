@@ -27,9 +27,9 @@ export type SessionExceptionWaiver = {
    */
   stop: {
     /**
-     * The kinds with something to go past. Every other stop has its own way on, and a waiver cannot make a push or a provider answer.
+     * The kinds with something to go past. Every other stop has its own way on, and a waiver cannot make a push or a provider answer. `unserved` is the one release stop: a tag on origin whose release the Marketplace does not serve.
      */
-    kind: "rejected-thrice" | "tests" | "verification" | "close";
+    kind: "rejected-thrice" | "tests" | "verification" | "close" | "unserved";
     code: string | null;
     step_id: string | null;
     /**

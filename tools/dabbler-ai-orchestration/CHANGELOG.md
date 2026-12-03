@@ -12,6 +12,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Visual Studio extension is published for the first time.** Its
+  Marketplace tags were written comma-separated, which Microsoft's
+  publishing tool read as one tag too long and refused on every release
+  from 3.37.0; they are semicolon-separated now, and `npm run
+  check:version` refuses a tag over 50 characters.
+- **A release asks the Marketplace before it says published.** Where
+  `version.json` names what a release is served as, a release session
+  asks the Marketplace whether each extension serves the version, and
+  stops naming any that does not; `dabbler release --verify-install` asks
+  about each one.
+
 ## [3.42.0] — 2026-11-30
 
 ### Changed

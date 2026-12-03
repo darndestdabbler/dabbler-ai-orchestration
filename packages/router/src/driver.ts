@@ -1483,7 +1483,8 @@ function rollbackChoice(): StopChoice {
 /**
  * Going past the stop on a person's authority: a rule may be waived and a
  * record may never be falsified, so the cost says what is let through and
- * what the record will say. Never a release session's, which the verb refuses.
+ * what the record will say. Of a release session's stops, only `unserved`:
+ * the verb refuses the rest.
  */
 function waiveChoice(letThrough: string): StopChoice {
   return {
@@ -1509,6 +1510,9 @@ const WAIVE_VERIFICATION = waiveChoice(
 const WAIVE_CLOSE = waiveChoice(
   "The gates this close named are recorded as waived, and the close completes this session and no other.",
 );
+const WAIVE_UNSERVED = waiveChoice(
+  "The release goes on to the close with its tag on origin and the identities the Marketplace did not serve named in the record, and the close's publication gate reads the waiver instead of refusing.",
+);
 
 /**
  * Reviewing the work yourself: a way on from a verification stop that costs
@@ -1532,7 +1536,13 @@ const PERSON_REVIEW: StopChoice = {
  * kind with nothing to go past.
  */
 export function waiverConsequence(kind: string): string | null {
-  const choice = ({ "rejected-thrice": WAIVE_STEP, tests: WAIVE_TESTS, verification: WAIVE_VERIFICATION, close: WAIVE_CLOSE } as Record<string, StopChoice>)[kind];
+  const choice = ({
+    "rejected-thrice": WAIVE_STEP,
+    tests: WAIVE_TESTS,
+    verification: WAIVE_VERIFICATION,
+    close: WAIVE_CLOSE,
+    unserved: WAIVE_UNSERVED,
+  } as Record<string, StopChoice>)[kind];
   return choice === undefined ? null : choice.cost;
 }
 
@@ -1732,6 +1742,20 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
           "Carry on afterwards and the session closes as held.",
         command: "dabbler session hold-release --reason \"<why>\"",
       },
+      rollbackChoice(),
+      cancelChoice(),
+    ],
+  },
+  unserved: {
+    what: "The release tag is on origin, and the Marketplace does not serve the release under every identity version.json names.",
+    actor: "operator",
+    moves: (parts) => [
+      carryOn(
+        parts,
+        "Approve the publish job in GitHub, or re-run it there if it failed, then carry on",
+        "The Marketplace is asked again, for the same bounded time; nothing is pushed or tagged again.",
+      ),
+      WAIVE_UNSERVED,
       rollbackChoice(),
       cancelChoice(),
     ],
@@ -2150,6 +2174,7 @@ export const WAIVABLE_STOP_KINDS: ReadonlySet<string> = new Set([
   "tests",
   "verification",
   "close",
+  "unserved",
 ]);
 
 /**

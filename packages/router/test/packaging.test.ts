@@ -23,6 +23,7 @@ import {
   OUTCOME_PUBLISHED,
   OUTCOME_REFUSED,
   PackagingConfigError,
+  confirmServed,
   ensureFolderFeed,
   feedAsPushed,
   feedTakesCredential,
@@ -37,6 +38,8 @@ import {
   rehearsePack,
   runAsRecord,
   runStep,
+  servedAs,
+  servedVersions,
   setScratchRemover,
   stampRelease,
   taggedCommit,
@@ -548,6 +551,64 @@ describe("a release that is a tag", () => {
       restore();
     }
   });
+
+  it("is published only once the Marketplace serves every identity version.json names", async () => {
+    // Six releases of the Visual Studio extension were refused by its
+    // publishing tool while each one recorded `published` from its tag.
+    const { sessionsDir, repo, restore } = taggable();
+    try {
+      const tagged = packageSession(sessionsDir, { config: TAG_CONFIG() });
+      assert.equal(tagged.outcome, OUTCOME_PUBLISHED, String(tagged.refusal));
+      // Named nothing: published by its tag, as before.
+      assert.equal(await confirmServed(repo, tagged, { ask: async () => ({ kind: "not-served", newest: null }) }), tagged);
+
+      writeFileSync(
+        join(repo, "version.json"),
+        JSON.stringify({
+          version: RELEASING,
+          served_as: [
+            { identity: "pub.code", workflow: "publish-code.yml" },
+            { identity: "pub.studio", workflow: "publish-studio.yml" },
+          ],
+        }),
+      );
+      let studioServed = false;
+      const ask = async (identity: string) =>
+        identity === "pub.code" || studioServed
+          ? ({ kind: "served" } as const)
+          : ({ kind: "not-served", newest: "3.1.3" } as const);
+      // A clock the pauses move, so the wait is measured as it is in a release.
+      let clock = 0;
+      const timed = { waitSeconds: 120, everySeconds: 60, now: () => clock, sleep: async (ms: number) => void (clock += ms) };
+      const quick = { ...timed, ask };
+
+      const refused = await confirmServed(repo, tagged, quick);
+      assert.equal(refused.outcome, OUTCOME_REFUSED);
+      assert.deepEqual(refused.unserved, [{ identity: "pub.studio", workflow: "publish-studio.yml" }]);
+      assert.match(refused.refusal, /pub\.studio \(the Marketplace serves 3\.1\.3, not 3\.1\.4; publish-studio\.yml publishes it\)/);
+      assert.doesNotMatch(refused.refusal, /pub\.code/);
+      assert.deepEqual(validatePackaging(runAsRecord(refused))["unserved"], refused.unserved);
+
+      // Asks that time out every time end on the clock, and say nothing was learned rather than "not served".
+      clock = 0;
+      let asks = 0;
+      const timingOut = async () => {
+        asks += 1;
+        clock += 60_000;
+        return { kind: "unknown", why: "the Marketplace could not be reached: timeout" } as const;
+      };
+      const unknown = await confirmServed(repo, tagged, { ...timed, ask: timingOut });
+      assert.ok(clock <= 180_000 && asks <= 4, `asked ${asks} times over ${clock} ms`);
+      assert.match(unknown.refusal, /pub\.studio \(nothing was learned: the Marketplace could not be reached: timeout;/);
+      assert.doesNotMatch(unknown.refusal, /serves no version|serves [\d.]+, not/);
+
+      // Asked again once it is served, the release is published.
+      studioServed = true;
+      assert.equal((await confirmServed(repo, tagged, quick)).outcome, OUTCOME_PUBLISHED);
+    } finally {
+      restore();
+    }
+  });
 });
 
 describe("the publication", () => {
@@ -941,5 +1002,58 @@ describe("a release stamping its own version", () => {
     } finally {
       sandbox.restore();
     }
+  });
+});
+
+describe("what the Marketplace says it serves", () => {
+  it("reads the versions out of a gallery answer, newest first", () => {
+    // The parsing is here and the network call is not: a test that asked the
+    // Marketplace would be a test of the Marketplace, green or red for
+    // reasons that have nothing to do with this repository.
+    assert.deepEqual(
+      servedVersions({
+        results: [
+          {
+            extensions: [
+              {
+                extensionName: "dabbler-ai-orchestration",
+                versions: [{ version: "2.0.0" }, { version: "1.0.4" }],
+              },
+            ],
+          },
+        ],
+      }),
+      ["2.0.0", "1.0.4"],
+    );
+  });
+
+  it("separates a query that matched nothing from an answer it cannot read", () => {
+    // Two different facts, and only one of them is about the release. A
+    // query that matched no extension IS "the Marketplace serves nothing";
+    // an answer in a shape this reader does not recognise says nothing at
+    // all, and reporting it as a missing version would tell an operator
+    // mid-release that their publish failed on the evidence of a schema
+    // change.
+    assert.deepEqual(servedVersions({ results: [] }), []);
+    assert.deepEqual(servedVersions({ results: [{ extensions: [] }] }), []);
+    for (const unreadable of [{}, null, { results: {} }, { results: [{}] }]) {
+      assert.deepEqual(servedVersions(unreadable), null);
+    }
+    // A recognised shape whose version entries are not versions is empty,
+    // not unreadable: the rows are there and none of them names one.
+    assert.deepEqual(servedVersions({ results: [{ extensions: [{ versions: [{}, 3] }] }] }), []);
+  });
+});
+
+describe("what a release is served as", () => {
+  it("reads version.json's served_as, names none where it says nothing, and refuses a malformed entry", () => {
+    const root = tempDir("served-as-");
+    const write = (doc: unknown) => writeFileSync(join(root, "version.json"), JSON.stringify(doc));
+    write({ version: "1.0.0" });
+    assert.deepEqual(servedAs(root), []);
+    write({ version: "1.0.0", served_as: [{ identity: "pub.ext", workflow: "publish.yml" }] });
+    assert.deepEqual(servedAs(root), [{ identity: "pub.ext", workflow: "publish.yml" }]);
+    write({ version: "1.0.0", served_as: [{ identity: "no-publisher", workflow: "publish.yml" }] });
+    assert.throws(() => servedAs(root), PackagingConfigError);
   });
 });

@@ -16,6 +16,7 @@ import {
   type Rehearsal,
   PackagingConfigError,
   PackagingError,
+  confirmServed,
   feedTakesCredential,
   loadDeclaration,
   packageSession,
@@ -312,6 +313,10 @@ export async function packagingVerb(argv: string[]): Promise<number> {
   let run: PackagingRun;
   try {
     run = packageSession(sessionsDir, { dryRun: parsed.dryRun, version: parsed.version ?? null });
+    // Before the record: a `published` row is earned by the Marketplace
+    // serving the release under every identity version.json names.
+    const root = repoRootFor(sessionsDir);
+    if (!parsed.dryRun && root !== null) run = await confirmServed(root, run);
   } catch (error) {
     if (error instanceof PackagingError || error instanceof PackagingConfigError) {
       writeErr(`packaging: ${error.message}\n`);

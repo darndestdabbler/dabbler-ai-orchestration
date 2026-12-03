@@ -229,6 +229,8 @@ export interface PackagingRun {
    * beside them is not a fact the ledger answers for.
    */
   readonly notes: readonly string[];
+  /** The identities the Marketplace did not serve when the asking ran out; only on a refusal. */
+  readonly unserved?: readonly ServedAs[];
 }
 
 export function runIsPublished(run: PackagingRun): boolean {
@@ -257,6 +259,9 @@ export function runAsRecord(run: PackagingRun): Row {
     record["post_tree_digest"] = run.postTreeDigest;
   }
   if (run.artifacts.length > 0) record["artifacts"] = [...run.artifacts];
+  if (run.unserved !== undefined && run.unserved.length > 0) {
+    record["unserved"] = run.unserved.map(({ identity, workflow }) => ({ identity, workflow }));
+  }
   if (run.gates.length > 0) {
     record["gates"] = run.gates.map((gate) => ({
       name: gate.name,
@@ -860,6 +865,223 @@ export function canonicalVersion(repoRoot: string): string | null {
     return null;
   }
 }
+
+/** An identity a release must be served under, and the workflow that publishes it. */
+export interface ServedAs {
+  /** `<publisher>.<name>`, as the Marketplace gallery knows the extension. */
+  readonly identity: string;
+  /** The repository-relative workflow file that publishes it, named in a stop. */
+  readonly workflow: string;
+}
+
+/**
+ * What `version.json`'s `served_as` says this repository's release is served
+ * as -- empty where it names nothing, which is every repository that does
+ * not publish to the Marketplace. A fact about the repository and not the
+ * router, which ships to repositories that publish nothing.
+ */
+export function servedAs(repoRoot: string): ServedAs[] {
+  let doc: Record<string, unknown>;
+  try {
+    doc = JSON.parse(readText(join(repoRoot, "version.json"))) as Record<string, unknown>;
+  } catch {
+    return [];
+  }
+  const declared = doc["served_as"];
+  if (declared === undefined) return [];
+  const malformed = () =>
+    new PackagingConfigError(
+      'version.json\'s served_as must be a list of {"identity": "<publisher>.<name>", "workflow": "<file>"}',
+    );
+  if (!Array.isArray(declared)) throw malformed();
+  return declared.map((entry) => {
+    const { identity, workflow } = (entry ?? {}) as Record<string, unknown>;
+    if (typeof identity !== "string" || !/^[^.\s]+\.[^.\s]+$/.test(identity)) throw malformed();
+    if (typeof workflow !== "string" || workflow.trim() === "") throw malformed();
+    return { identity, workflow };
+  });
+}
+
+const MARKETPLACE_QUERY =
+  "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery";
+
+/**
+ * The versions the Marketplace says it serves, newest first, from its own
+ * answer.
+ *
+ * Split out as a pure function so the SUITE can hold the parsing over a
+ * canned payload while the check itself reaches the network: a test that
+ * asked the Marketplace would be a test of the Marketplace.
+ */
+export function servedVersions(payload: unknown): string[] | null {
+  const results = (payload as { results?: unknown[] })?.results;
+  // Null and not an empty list: an answer this reader does not recognise
+  // says nothing about what is published, and "the Marketplace serves no
+  // version" is a claim. A changed schema would otherwise be reported as a
+  // missing release, which is the wrong thing to tell somebody mid-release.
+  if (!Array.isArray(results)) return null;
+  const first = results[0];
+  const extensions = (first as { extensions?: unknown[] })?.extensions;
+  if (first !== undefined && !Array.isArray(extensions)) return null;
+  const extension = Array.isArray(extensions) ? extensions[0] : undefined;
+  const versions = (extension as { versions?: unknown[] })?.versions;
+  // A query that matched no extension answers with no rows, and that IS
+  // "serves nothing" rather than an unreadable answer.
+  if (extension === undefined) return [];
+  if (!Array.isArray(versions)) return null;
+  return versions
+    .map((entry) => (entry as { version?: unknown })?.version)
+    .filter((version): version is string => typeof version === "string" && version !== "");
+}
+
+/**
+ * What the Marketplace answered about one identity: the version is served;
+ * it is not (with the newest it does serve, if any); or nothing was learned,
+ * and why -- which is a different sentence from "not served".
+ */
+export type Served =
+  | { readonly kind: "served" }
+  | { readonly kind: "not-served"; readonly newest: string | null }
+  | { readonly kind: "unknown"; readonly why: string };
+
+/**
+ * Ask the Marketplace whether it serves `version` of `identity`.
+ *
+ * A workflow reporting success and a registry serving the version are
+ * different facts; set 133 found the gap once, and six releases of the
+ * Visual Studio extension were refused by its publishing tool while every
+ * release session recorded `published`. A read, and only a read.
+ */
+export async function marketplaceServes(identity: string, version: string): Promise<Served> {
+  let payload: unknown;
+  try {
+    const response = await fetch(MARKETPLACE_QUERY, {
+      method: "POST",
+      headers: {
+        // The gallery API answers only to a version it knows; 3.0-preview.1
+        // is what `vsce` itself asks for.
+        Accept: "application/json;api-version=3.0-preview.1",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        filters: [{ criteria: [{ filterType: 7, value: identity }], pageNumber: 1, pageSize: 1 }],
+        // 0x1: include versions. The flags are a bitmask the gallery defines.
+        flags: 0x1,
+      }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!response.ok) return { kind: "unknown", why: `the Marketplace answered ${response.status}` };
+    payload = await response.json();
+  } catch (error) {
+    return {
+      kind: "unknown",
+      why: `the Marketplace could not be reached: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+  const served = servedVersions(payload);
+  if (served === null) return { kind: "unknown", why: "the Marketplace answered in a shape this reader does not recognise" };
+  return served.includes(version) ? { kind: "served" } : { kind: "not-served", newest: served[0] ?? null };
+}
+
+/**
+ * How long a release asks the Marketplace before it stops. The publish job
+ * waits on a person's approval in GitHub and then takes minutes, so this is
+ * a bound on a person and a gallery, not on a process. Measured on the
+ * clock, not in asks: one ask that times out takes as long as the gallery's
+ * own timeout, and the publish job's deadline is set from this number.
+ */
+export const SERVED_WAIT_SECONDS = 20 * 60;
+const SERVED_ASK_EVERY_SECONDS = 60;
+
+export interface ConfirmServedOptions {
+  /** Asks one identity; the Marketplace unless a test answers instead. */
+  readonly ask?: (identity: string, version: string) => Promise<Served>;
+  readonly waitSeconds?: number;
+  readonly everySeconds?: number;
+  readonly sleep?: (ms: number) => Promise<void>;
+  /** The clock the wait is measured on, in milliseconds. */
+  readonly now?: () => number;
+}
+
+let servedAsking: ConfirmServedOptions = {};
+
+/**
+ * Stand in for the Marketplace and the clock wherever `confirmServed` is
+ * reached without options -- the `packaging` verb a release session runs.
+ * Returns the restore.
+ */
+export function setServedAsking(options: ConfirmServedOptions): () => void {
+  const held = servedAsking;
+  servedAsking = options;
+  return () => {
+    servedAsking = held;
+  };
+}
+
+/**
+ * A published release, kept published only once the Marketplace serves its
+ * version under every identity `version.json` names.
+ *
+ * A tag on origin is what CI publishes FROM, not proof that it did: six
+ * releases of the Visual Studio extension were refused by its publishing
+ * tool while each session recorded `published`. So the row waits on the
+ * question that is the fact. Where the wait runs out, the run becomes a
+ * refusal naming each identity not found served and the workflow that
+ * publishes it. A run that did not publish, or a repository that names no
+ * identity, is returned as it came.
+ */
+export async function confirmServed(
+  root: string,
+  run: PackagingRun,
+  options: ConfirmServedOptions = servedAsking,
+): Promise<PackagingRun> {
+  if (run.outcome !== OUTCOME_PUBLISHED) return run;
+  const identities = servedAs(root);
+  const version = canonicalVersion(root);
+  if (identities.length === 0 || version === null) return run;
+  const ask = options.ask ?? marketplaceServes;
+  const waitSeconds = options.waitSeconds ?? SERVED_WAIT_SECONDS;
+  const everySeconds = options.everySeconds ?? SERVED_ASK_EVERY_SECONDS;
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+  const now = options.now ?? Date.now;
+  const until = now() + waitSeconds * 1000;
+  type NotServed = Exclude<Served, { readonly kind: "served" }>;
+  let pending: readonly ServedAs[] = identities;
+  let unanswered: readonly NotServed[] = [];
+  for (;;) {
+    const answers = await Promise.all(pending.map(({ identity }) => ask(identity, version)));
+    pending = pending.filter((_, index) => answers[index]!.kind !== "served");
+    unanswered = answers.filter((answer): answer is NotServed => answer.kind !== "served");
+    if (pending.length === 0) return run;
+    // No ask starts that the wait would end during its pause.
+    if (now() + everySeconds * 1000 > until) break;
+    await sleep(everySeconds * 1000);
+  }
+  // "Not served" is a fact the Marketplace stated; "unknown" is a question it
+  // did not answer, and is never reported as the other.
+  const each = pending.map(({ identity, workflow }, index) => {
+    const answer = unanswered[index]!;
+    const said =
+      answer.kind === "unknown"
+        ? `nothing was learned: ${answer.why}`
+        : answer.newest === null
+          ? "the Marketplace serves no version of it"
+          : `the Marketplace serves ${answer.newest}, not ${version}`;
+    return `${identity} (${said}; ${workflow} publishes it)`;
+  });
+  const minutes = Math.round(waitSeconds / 60);
+  return {
+    ...run,
+    outcome: OUTCOME_REFUSED,
+    refusal:
+      `${run.artifacts.join(", ") || "the release"} went out, and after ${minutes} minute(s) of asking, ` +
+      `${version} was not found served under ${each.join("; ")}. A publish that waits on its approval ` +
+      "in GitHub, or failed and was re-run there, is asked about again by asking for the next instruction.",
+    steps: [],
+    unserved: pending,
+  };
+}
+
 
 /**
  * The repository's ONE version, and whether every manifest carries it.

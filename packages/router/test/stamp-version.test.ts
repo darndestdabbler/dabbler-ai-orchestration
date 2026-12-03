@@ -69,4 +69,27 @@ describe("stamp-version", () => {
     assert.equal(readFileSync(join(root, VS_MANIFEST), "utf8"), vsManifest("3.37.0", "'"));
     assert.equal(stamp(root, "--check").status, 0);
   });
+
+  it("fails the check on a manifest tag longer than the Marketplace takes", () => {
+    const root = copyWithStaleVisualStudioManifest();
+    assert.equal(stamp(root).status, 0);
+    const commaJoined = "AI, agents, code review, Claude, Copilot, sessions, testing";
+    const manifest = readFileSync(join(root, VS_MANIFEST), "utf8").replace(
+      "</Metadata>",
+      `  <Tags>${commaJoined}</Tags>\n  </Metadata>`,
+    );
+    seed(root, { [VS_MANIFEST]: manifest });
+
+    const checked = stamp(root, "--check");
+    assert.equal(checked.status, 1, checked.stdout + checked.stderr);
+    assert.match(checked.stderr, new RegExp(`"${commaJoined}" is ${commaJoined.length} characters`));
+
+    // One overlong tag among semicolon-separated ones is named alone.
+    const overlong = "x".repeat(51);
+    seed(root, { [VS_MANIFEST]: manifest.replace(commaJoined, `AI;${overlong};testing`) });
+    const one = stamp(root, "--check");
+    assert.equal(one.status, 1, one.stdout + one.stderr);
+    assert.match(one.stderr, new RegExp(`"${overlong}" is 51 characters`));
+    assert.doesNotMatch(one.stderr, /"AI"|"testing"/);
+  });
 });

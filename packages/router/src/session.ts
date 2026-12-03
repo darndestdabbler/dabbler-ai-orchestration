@@ -4447,7 +4447,10 @@ export interface WaiveCliOptions {
  * plan, because with no plan there is no work to accept.
  */
 function unwaivable(sessionsDir: string, repoRoot: string, current: number, stop: NonNullable<DriverRun["stop"]>): string | null {
-  if (releaseSessionVersion(sessionsDir, current) !== null) {
+  // A release's one waivable stop is a tag on origin whose release the
+  // Marketplace does not serve: the record names each identity, and the
+  // close says it was let through.
+  if (releaseSessionVersion(sessionsDir, current) !== null && stop.kind !== "unserved") {
     return "a release session is not waived past: an unpublished release is not closed as one";
   }
   if (!WAIVABLE_STOP_KINDS.has(stop.kind)) {

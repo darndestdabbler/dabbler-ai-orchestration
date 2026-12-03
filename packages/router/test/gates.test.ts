@@ -30,11 +30,16 @@ import {
   previewPaths,
   rewindPhaseFor,
   runGates,
+  waivedGates,
   type NoChangeFacts,
   type PushFacts,
   type VerificationFacts,
 } from "../src/gates.ts";
 import { LEDGER_ABSENT } from "../src/evidence.ts";
+import { snapshotWorktreeTree } from "../src/journal.ts";
+import { appendException } from "../src/ledger.ts";
+import { registerSessionStart } from "../src/writers.ts";
+import { makeAnsweredSandbox } from "./support/answers.ts";
 import { type SuiteLoadResult, type SuiteSpec, freshnessVerdict } from "../src/testEvidence.ts";
 
 const SESSIONS = "docs/sessions";
@@ -489,5 +494,27 @@ describe("a session that changed nothing: the judge over its facts", () => {
     assert.equal(tree(" M docs/sessions/session-plan.md\n"), false);
     assert.equal(tree(" M docs/sessions/sessions.json\n"), true);
     assert.equal(addsNothing({ paths: [], error: "git status failed: boom" }), false);
+  });
+});
+
+describe("a waived release the Marketplace did not serve", () => {
+  it("covers the publication gate, naming the person's row", () => {
+    const { sessionsDir, repo, restore } = makeAnsweredSandbox({});
+    try {
+      registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic" });
+      appendException(repo, 1, {
+        schema_version: 1,
+        session_number: 1,
+        stop: { kind: "unserved", code: null, step_id: null, reason: "pub.studio is not served", at: "2026-12-03T12:00:00-05:00" },
+        reason: "the Marketplace is down; the tag is out",
+        by: "the operator",
+        recorded_at: "2026-12-03T12:05:00-05:00",
+        commit: "a".repeat(40),
+        tree: snapshotWorktreeTree(repo),
+      });
+      assert.match(waivedGates(sessionsDir).get("published_when_releasable") ?? "", /the Marketplace is down/);
+    } finally {
+      restore();
+    }
   });
 });

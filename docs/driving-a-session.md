@@ -998,6 +998,30 @@ feed, and it is refused once the session has published. The `publish` stop
 offers it as its second way on. Before it existed a release that could not
 succeed left two exits, publish or cancel.
 
+**A release asks the Marketplace before it says published.** A tag on
+origin is what CI publishes from, not proof that it did: six releases of
+the Visual Studio extension were refused by Microsoft's publishing tool
+while each release session recorded `published`. Where `version.json`
+names `served_as` — each Marketplace identity the release must be served
+under, with the workflow that publishes it — the release session, once the
+tag is on origin, asks the Marketplace about each identity, once a minute
+for up to twenty minutes, because the publish job waits for a person's
+approval in GitHub and then takes some minutes. The `published` row is
+written when every identity serves the version. Otherwise the session
+stops on `unserved`, naming each identity not served and its workflow.
+Its ways on:
+
+- `dabbler session next` asks again — for a publish that was only slow,
+  waited on its approval, or failed and was re-run in GitHub. Nothing is
+  tagged or pushed again.
+- `dabbler session waive --reason "<why>"` is a person's: the release
+  closes, and the record names what the Marketplace did not serve. Of a
+  release session's stops, this is the only one a person may go past.
+
+A repository that names no `served_as` is asked nothing and is published
+by its tag, as before. `dabbler release --verify-install` asks the same
+question by hand and prints one line per identity.
+
 **Ending a session by force is a person's act, whichever engine asks.**
 `session cancel --force` and `session close --force` are refused to an
 engine in the same words, as `session hold-release` is: report the step

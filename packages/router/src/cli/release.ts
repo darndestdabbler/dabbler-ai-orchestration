@@ -22,7 +22,14 @@
 
 import { repoRootFor, resolveSessionsDir, SessionsRootNotFoundError } from "../evidence.ts";
 import { runGit } from "../journal.ts";
-import { pushReleaseTag, releaseVersion, tagsFor } from "../packaging.ts";
+import {
+  PackagingConfigError,
+  marketplaceServes,
+  pushReleaseTag,
+  releaseVersion,
+  servedAs,
+  tagsFor,
+} from "../packaging.ts";
 import { writeErr, writeOut } from "./output.ts";
 
 const EXIT_OK = 0;
@@ -40,7 +47,8 @@ function usage(): string {
     "",
     "options:",
     "  --dry-run                print what it would tag and stop",
-    "  --verify-install         ask the Marketplace what it actually serves",
+    "  --verify-install         ask the Marketplace whether it serves this version",
+    "                           under each identity version.json's served_as names",
     "  --sessions-dir PATH      the sessions root; derived from the cwd when absent",
     "  -h, --help               show this message",
     "",
@@ -103,7 +111,7 @@ async function run(argv: string[]): Promise<number> {
   }
   const version = agreed.version;
 
-  if (verifyInstall) return checkInstall(version);
+  if (verifyInstall) return checkInstall(root, version);
 
   const tags = tagsFor("publish", version);
   writeOut(`release: ${version} ships as, in order:\n`);
@@ -137,142 +145,51 @@ async function run(argv: string[]): Promise<number> {
   writeOut(
     "\nCI publishes from this tag, and the `marketplace` environment asks a " +
       "person to approve the job before it runs. `dabbler release " +
-      "--verify-install` then asks the Marketplace what it actually serves, " +
-      "which is the check that a green workflow and a published extension " +
-      "are the same fact.\n",
+      "--verify-install` then asks the Marketplace whether it serves this " +
+      "version under each identity `version.json` names, which is the check " +
+      "that a green workflow and a published extension are the same fact.\n",
   );
   return EXIT_OK;
 }
 
 /**
- * The extension identity the Marketplace knows this product by.
- *
- * Publisher and name, exactly as `package.json` declares them, because that
- * pair is what a `vsix-v*` tag publishes and what an operator installs.
+ * Ask the Marketplace whether it serves `version` under each identity this
+ * repository names, one line each. Refused where any is not served, where
+ * nothing was learned about one, or where the repository names none -- then
+ * there is nothing to ask, and nothing asked is not a release confirmed.
  */
-export const MARKETPLACE_ID = "darndestdabbler.dabbler-ai-orchestration";
-
-const MARKETPLACE_QUERY =
-  "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery";
-
-/**
- * The versions the Marketplace says it serves, newest first, from its own
- * answer.
- *
- * Split out as a pure function so the SUITE can hold the parsing over a
- * canned payload while the check itself reaches the network: a test that
- * asked the Marketplace would be a test of the Marketplace.
- */
-export function servedVersions(payload: unknown): string[] | null {
-  const results = (payload as { results?: unknown[] })?.results;
-  // Null and not an empty list: an answer this reader does not recognise
-  // says nothing about what is published, and "the Marketplace serves no
-  // version" is a claim. A changed schema would otherwise be reported as a
-  // missing release, which is the wrong thing to tell somebody mid-release.
-  if (!Array.isArray(results)) return null;
-  const first = results[0];
-  const extensions = (first as { extensions?: unknown[] })?.extensions;
-  if (first !== undefined && !Array.isArray(extensions)) return null;
-  const extension = Array.isArray(extensions) ? extensions[0] : undefined;
-  const versions = (extension as { versions?: unknown[] })?.versions;
-  // A query that matched no extension answers with no rows, and that IS
-  // "serves nothing" rather than an unreadable answer.
-  if (extension === undefined) return [];
-  if (!Array.isArray(versions)) return null;
-  return versions
-    .map((entry) => (entry as { version?: unknown })?.version)
-    .filter((version): version is string => typeof version === "string" && version !== "");
-}
-
-/**
- * Ask the Marketplace what it actually serves.
- *
- * The step that separates "CI went green" from "somebody can install this".
- * A workflow reporting success and a registry serving the version are
- * different facts, and set 133 found the gap between them once already: a
- * publish job stayed green while the package never reached one of its
- * registries. This asked npm until 2026-09-02; npm is retired, and the
- * Marketplace is the registry this product has.
- *
- * A read, and only a read. Failure to REACH the Marketplace is reported as
- * exactly that: a machine with no network has discovered nothing about what
- * is published, which is a different sentence from "the version is missing".
- */
-export async function checkInstall(version: string): Promise<number> {
-  let payload: unknown;
+export async function checkInstall(root: string, version: string): Promise<number> {
+  let identities;
   try {
-    const response = await fetch(MARKETPLACE_QUERY, {
-      method: "POST",
-      headers: {
-        // The gallery API answers only to a version it knows; 3.0-preview.1
-        // is what `vsce` itself asks for.
-        Accept: "application/json;api-version=3.0-preview.1",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        filters: [
-          {
-            criteria: [{ filterType: 7, value: MARKETPLACE_ID }],
-            pageNumber: 1,
-            pageSize: 1,
-          },
-        ],
-        // 0x1 (versions) + 0x2 (files) is what a version listing needs; the
-        // flags are a bitmask the gallery defines and `vsce` uses the same.
-        flags: 0x1,
-      }),
-      signal: AbortSignal.timeout(60_000),
-    });
-    if (!response.ok) {
-      writeOut(
-        `release: the Marketplace answered ${response.status} for ` +
-          `${MARKETPLACE_ID}, so nothing was learned about what it serves.\n`,
-      );
-      return EXIT_REFUSED;
-    }
-    payload = await response.json();
+    identities = servedAs(root);
   } catch (error) {
+    if (!(error instanceof PackagingConfigError)) throw error;
+    writeErr(`release: refused -- ${error.message}\n`);
+    return EXIT_REFUSED;
+  }
+  if (identities.length === 0) {
     writeOut(
-      "release: the Marketplace could not be reached, so nothing was learned " +
-        `about what it serves: ${error instanceof Error ? error.message : String(error)}\n`,
+      "release: version.json names no identity under served_as, so there is " +
+        "nothing to ask the Marketplace about.\n",
     );
     return EXIT_REFUSED;
   }
-
-  const served = servedVersions(payload);
-  if (served === null) {
-    // An answer this reader cannot make sense of establishes nothing about
-    // what is published. Reporting it as "no version is served" would tell
-    // an operator mid-release that their publish failed, on the evidence of
-    // a schema change.
+  let every = true;
+  for (const { identity, workflow } of identities) {
+    const served = await marketplaceServes(identity, version);
+    if (served.kind === "served") {
+      writeOut(`release: the Marketplace serves ${version} for ${identity}.\n`);
+      continue;
+    }
+    every = false;
     writeOut(
-      "release: the Marketplace answered in a shape this reader does not " +
-        "recognise, so nothing was learned about what it serves. That is not " +
-        "the same as it serving nothing.\n",
+      served.kind === "unknown"
+        ? `release: ${served.why}, so nothing was learned about ${identity}. That is not the same as it serving nothing.\n`
+        : `release: the Marketplace does not serve ${version} for ${identity}` +
+            (served.newest === null ? ", nor any version of it" : `; the newest it serves is ${served.newest}`) +
+            `. ${workflow} publishes it: it may not have finished, may be waiting for its approval, or may have failed.\n`,
     );
-    return EXIT_REFUSED;
   }
-  if (served.length === 0) {
-    writeOut(
-      `release: the Marketplace serves no version of ${MARKETPLACE_ID}. If a ` +
-        "publish workflow just ran, it either has not finished, is waiting " +
-        "for the environment's approval, or went green without publishing -- " +
-        "which has happened before, and is why this asks the Marketplace " +
-        "rather than trusting a job status.\n",
-    );
-    return EXIT_REFUSED;
-  }
-  if (!served.includes(version)) {
-    writeOut(
-      `release: the Marketplace serves ${served[0]} for ${MARKETPLACE_ID}, and ` +
-        `this repository builds ${version}. What is published is not what is ` +
-        "here.\n",
-    );
-    return EXIT_REFUSED;
-  }
-  writeOut(
-    `release: the Marketplace serves ${version} for ${MARKETPLACE_ID}. It is ` +
-      "installable, and the CLI ships inside it.\n",
-  );
-  return EXIT_OK;
+  return every ? EXIT_OK : EXIT_REFUSED;
 }
+

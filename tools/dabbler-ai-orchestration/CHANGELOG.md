@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.42.2] — 2026-12-04
+
 ### Fixed
 
 - **The Visual Studio extension names its publisher as the Marketplace

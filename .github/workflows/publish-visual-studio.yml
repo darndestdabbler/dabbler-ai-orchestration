@@ -20,6 +20,12 @@ name: Publish the Visual Studio extension to the Visual Studio Marketplace
 #      https://marketplace.visualstudio.com/manage/publishers/DarndestDabbler
 #      confirm you are its owner. Nothing new is created; if that page does
 #      not open, create a publisher with that exact id there.
+#      The publisher has two names, and each file takes one:
+#      publishManifest.json's `publisher` is the id, `DarndestDabbler`,
+#      which the item's Marketplace name is made from; the vsixmanifest
+#      Identity's `Publisher` is the display name, `Darndest Dabbler`,
+#      because the Marketplace refuses an upload whose author name differs
+#      from the publisher's display name (VsixPub0029).
 #   2. The token. VsixPublisher takes an Azure DevOps personal access token
 #      with the **Marketplace > Publish** scope and **All accessible
 #      organizations**, the same kind `vsce` takes. The `marketplace`

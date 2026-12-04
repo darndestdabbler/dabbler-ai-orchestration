@@ -12,6 +12,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Visual Studio extension names its publisher as the Marketplace
+  does.** 3.42.1 did not publish it: its manifest named the publisher by
+  its id, `DarndestDabbler`, and the Marketplace refused the upload
+  because it requires the publisher's display name, `Darndest Dabbler`,
+  which the manifest now carries.
+
 ## [3.42.1] — 2026-12-03
 
 ### Fixed

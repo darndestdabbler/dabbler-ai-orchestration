@@ -7649,9 +7649,9 @@
     {
       "number": 386,
       "title": "The Visual Studio extension names its publisher as the Marketplace does",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-04T09:30:16.815000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-04T09:35:02.409000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

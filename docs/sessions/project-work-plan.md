@@ -424,7 +424,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 384 | The Visual Studio extension's tags are accepted, and a release asks whether it was published | no | 2026-12-03 |
 | 385 | Release 3.42.1 (release: 3.42.1) | yes | 2026-12-03 |
 | 386 | The Visual Studio extension names its publisher as the Marketplace does | no | 2026-12-04 |
-| 387 | Release 3.42.2 (release: 3.42.2) | — | not declared |
+| 387 | Release 3.42.2 (release: 3.42.2) | yes | 2026-12-04 |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4265,3 +4265,9 @@ Release 3.42.1: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Make the Visual Studio extension's manifest name its publisher the way the Marketplace does, so the next publish is not refused with VsixPub0029. The manifest's Identity carries Publisher="DarndestDabbler", the publisher's ID; the Marketplace holds that attribute to the publisher's display name, "Darndest Dabbler". The attribute becomes the display name; publishManifest.json keeps "publisher": "DarndestDabbler", the ID the item's Marketplace name is made from, and the Identity's Id is unchanged because Visual Studio knows an installed extension by it. The publish workflow's comments then say which of the two names goes where, and the changelog says in a sentence why 3.42.1 did not publish the Visual Studio extension. The Visual Studio guide is left as it is: it tells a person to install from the Marketplace, which is what session 387's publish makes true, and does not claim the extension is there now.
+
+### Session 387 — Release 3.42.2 (release: 3.42.2)
+
+**Releasable: yes.**
+
+Release 3.42.2: the framework packs and publishes what is on the trunk.

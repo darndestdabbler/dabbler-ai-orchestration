@@ -21684,7 +21684,7 @@ with the two real engines, before anything is built on it. If its page
 does not say go, 369 to 372 are re-planned by the operator, with
 Microsoft's WPF terminal control as the next candidate.
 
-### Session 368 of 385: An engine pane in Visual Studio takes the keys
+### Session 368 of 387: An engine pane in Visual Studio takes the keys
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (an Engine
 tool window, its terminal page and its key handling),
@@ -21743,7 +21743,7 @@ makes Ctrl+C a copy; a zero size is never sent. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 369 of 385: An engine outlives Visual Studio
+### Session 369 of 387: An engine outlives Visual Studio
 
 Scope: `tools/dabbler-visual-studio/` (a new project, the engine host: a
 small program shipped in the package; the pane's connection to it; the
@@ -21799,7 +21799,7 @@ has one. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 370 of 385: Start Session opens the engine inside Visual Studio
+### Session 370 of 387: Start Session opens the engine inside Visual Studio
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (`EngineTab.cs`,
 `SessionStarter.cs`, the Engine window, an options page),
@@ -21848,7 +21848,7 @@ engine is attached to; a finished session's tab is the one closed.
 
 **Releasable.** No.
 
-### Session 371 of 385: A Dabbler layout, and the way back
+### Session 371 of 387: A Dabbler layout, and the way back
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (the layout
 command, the package's window registrations, the options page),
@@ -21948,7 +21948,7 @@ with the verb 372 adds. It is not a step of either session: a session
 cannot review another while it is in flight, and the review is the
 operator's to buy.
 
-### Session 372 of 385: A session closed at the cap can be reviewed again
+### Session 372 of 387: A session closed at the cap can be reviewed again
 
 Scope: `packages/router/src/verify/reopen.ts`,
 `packages/router/src/verify/rounds.ts`, `packages/router/src/cli/verify.ts`,
@@ -22016,7 +22016,7 @@ router does not have the verb, so it is run from the tree:
 
 If the round finds something, that is a session planned before 373.
 
-### Session 373 of 385: A fix made at the cap is reviewed before the session closes
+### Session 373 of 387: A fix made at the cap is reviewed before the session closes
 
 Scope: `packages/router/src/verify/rounds.ts` (`terminateAtCap`,
 `noRoundReason`), `packages/router/src/drive.ts` and
@@ -22078,7 +22078,7 @@ the round as a plan change; an unreviewed ending is not called passed.
 
 **Releasable.** Yes, as 3.40.0 in session 375.
 
-### Session 374 of 385: A session that ends also ends its engine whose tab was closed
+### Session 374 of 387: A session that ends also ends its engine whose tab was closed
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (`EndSessionEngines`), `tools/dabbler-visual-studio/Dabbler.VisualStudio/EngineHost.cs`,
@@ -22129,7 +22129,7 @@ A clean round makes 370 `VERIFIED` and session 375 can start. If the
 round finds another blocking thing, no third fix is planned: session 376
 is moved ahead of the release, and the operator reviews 370.
 
-### Session 375 of 385: A person may review the work, and the record says a person did
+### Session 375 of 387: A person may review the work, and the record says a person did
 
 Scope: `packages/router/src/verdict.ts` (the verdict vocabulary and its
 headline), `packages/router/src/verify/` (a verb a person runs to review),
@@ -22199,7 +22199,7 @@ as a stated limitation. A person's review of 370 lets session 376 start.
 after the review of session 370 found another blocking thing in round
 10, as session 374 said it would be.)
 
-### Session 376 of 385: Release 3.40.0 (release: 3.40.0)
+### Session 376 of 387: Release 3.40.0 (release: 3.40.0)
 
 The framework publishes sessions 368 to 375 as 3.40.0, and nothing else.
 
@@ -22207,7 +22207,7 @@ It is started with the tree's build, `node packages/router/dist/dabbler.cjs
 session start`, if the installed router is older than session 375: an
 older one does not accept a person's review of session 370.
 
-### Session 377 of 385: A session that closes while Visual Studio is not running ends its engine
+### Session 377 of 387: A session that closes while Visual Studio is not running ends its engine
 
 Scope: `tools/dabbler-visual-studio/` (the engine host and the
 extension), their tests, `tools/dabbler-ai-orchestration/CHANGELOG.md`
@@ -22234,7 +22234,7 @@ another repository's.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 378 of 385: A disputed finding can be judged before the cap, when the author asks and a person agrees
+### Session 378 of 387: A disputed finding can be judged before the cap, when the author asks and a person agrees
 
 Scope: `packages/router/schemas/driver-disposition.schema.json` (the
 author's answer to a round), `packages/router/src/drive.ts` (the ask that
@@ -22313,7 +22313,7 @@ next round with the dispute in front of the reviewer.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 379 of 385: A release stamps its own version
+### Session 379 of 387: A release stamps its own version
 
 Scope: `packages/router/src/session.ts` (the release preflight),
 `packages/router/src/drive.ts` (what a release session runs, and in what
@@ -22373,12 +22373,12 @@ version is not newer than the version file is refused.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 380 of 385: Release 3.41.0 (release: 3.41.0)
+### Session 380 of 387: Release 3.41.0 (release: 3.41.0)
 
 The framework publishes sessions 377, 378 and 379 as 3.41.0, and nothing
 else.
 
-### Session 381 of 385: Only the person's session plan says what a session will not do
+### Session 381 of 387: Only the person's session plan says what a session will not do
 
 Scope: `packages/router/schemas/driver-work-plan.schema.json` and the
 type generated from it, `packages/router/src/driver.ts` (the work plan,
@@ -22463,7 +22463,7 @@ drop are deleted with them.
 
 **Releasable.** Yes, as part of 3.42.0 in session 383.
 
-### Session 382 of 385: The reviewer answers last round's question, and a person's judgment changes a plan
+### Session 382 of 387: The reviewer answers last round's question, and a person's judgment changes a plan
 
 Scope: `packages/router/src/verify/prompts.ts` (what a round is told
 where the session's section changed, and what a fix round is told about
@@ -22537,12 +22537,12 @@ wording alone.
 
 **Releasable.** Yes, as part of 3.42.0 in session 383.
 
-### Session 383 of 385: Release 3.42.0 (release: 3.42.0)
+### Session 383 of 387: Release 3.42.0 (release: 3.42.0)
 
 The framework publishes sessions 381 and 382 as 3.42.0, and nothing
 else.
 
-### Session 384 of 385: The Visual Studio extension's tags are accepted, and a release asks whether it was published
+### Session 384 of 387: The Visual Studio extension's tags are accepted, and a release asks whether it was published
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest`
 (the tags), `packages/router/scripts/stamp-version.ts` (what `npm run
@@ -22635,7 +22635,7 @@ are changed with it.
 person runs changes except a release that used to close on a failed
 publish.
 
-### Session 385 of 385: Release 3.42.1 (release: 3.42.1)
+### Session 385 of 387: Release 3.42.1 (release: 3.42.1)
 
 The framework publishes session 384 as 3.42.1, the Visual Studio
 extension to the Visual Studio Marketplace for the first time, and
@@ -22649,4 +22649,66 @@ upload, so the publisher and the `VSCE_PAT` token have not yet been tried
 for this extension; they are the ones the VS Code extension publishes
 with. If the Visual Studio extension is still not served, the workflow's
 log says why, and the fix is a session of its own.
+
+### Session 386 of 387: The Visual Studio extension names its publisher as the Marketplace does
+
+Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest`
+(the `Publisher` attribute), `.github/workflows/publish-visual-studio.yml`
+only where its comments say what the publisher is,
+`docs/guide/visual-studio.md` if it says the extension is on the
+Marketplace, `tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** The operator looked for the Visual Studio extension on the
+Marketplace on 2026-12-04 and it was not there. Session 385 pushed the
+tag for 3.42.1 and `publish-visual-studio.yml` failed again, at a new
+line: `VsixPub0029 : An error occurred while communicating with the
+marketplace: UploadFile: Publisher display name (Darndest Dabbler) in
+Marketplace and Author name (DarndestDabbler) in the extension need to be
+the same to publish the extension.` Session 384's tags were accepted:
+this is the first upload to reach the Marketplace, and the first time it
+compared the two names. The manifest's `Identity` carries
+`Publisher="DarndestDabbler"`, which is the publisher's ID. The
+Marketplace holds that attribute to the publisher's display name, which
+has a space. Session 385 closed all the same because the router that ran
+it was the installed 3.42.0, which did not yet ask the Marketplace; the
+installed router is now 3.42.1 and does.
+
+**Step 1 -- the publisher.** The manifest's `Identity` says
+`Publisher="Darndest Dabbler"`, the display name the Marketplace quoted.
+`publishManifest.json` keeps `"publisher": "DarndestDabbler"`: that one
+is the publisher's ID, and it is what the item's name on the Marketplace
+is made from. The `Identity`'s `Id` is not changed, because Visual Studio
+knows an installed extension by it.
+
+**Step 2 -- the pages.** The workflow's comments say which of the two
+names goes where. The changelog says in a sentence why 3.42.1 did not
+publish the Visual Studio extension.
+
+**Non-goals.** Publishing: session 387. Renaming the publisher on the
+Marketplace to match the manifest: the VS Code extension's listing shows
+that name. A check that reads the publisher's display name from the
+Marketplace before a publish: the release session now asks whether the
+version is served, and that finds this or any other refusal. Any change
+to the tags, the token, or the listing's text.
+
+**Tests.** None is added: one attribute's value is not a behavior of the
+router, and the fact it must equal lives on the Marketplace. `npm run
+check:version` passes as it does today. The proof is session 387.
+
+**Releasable.** Yes, as 3.42.2 in session 387: a patch, because nothing
+a person runs changes.
+
+### Session 387 of 387: Release 3.42.2 (release: 3.42.2)
+
+The framework publishes session 386 as 3.42.2, the Visual Studio
+extension to the Visual Studio Marketplace for the first time, and
+nothing else.
+
+The `dabbler` that runs this session is the installed 3.42.1, so this is
+the first release that asks the Marketplace before it records
+`published`. It waits while the operator approves the `marketplace`
+environment in GitHub for both publish jobs. If the Visual Studio
+extension is still not served when the wait runs out, the session stops
+`unserved` and names it; the workflow's log says why, and the fix is a
+session of its own.
 

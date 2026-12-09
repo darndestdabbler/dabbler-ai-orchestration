@@ -435,7 +435,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 395 | The Work Explorer in Visual Studio shows the status icons | no | 2026-12-09 |
 | 396 | Dabbler Layout says when it cannot work, and recovers from a lost record | no | 2026-12-09 |
 | 397 | Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right | no | 2026-12-09 |
-| 398 | Release 3.43.0 (release: 3.43.0) | — | not declared |
+| 398 | Release 3.43.0 (release: 3.43.0) | yes | 2026-12-09 |
 | 399 | A stopped session continues from its own row, keeps its anchor, and has one engine | — | not declared |
 | 400 | A commit made mid-step is refused under the session driver, and Set Up pushes | — | not declared |
 | 401 | A model the vehicle cannot run is said on its row, and refused before a launch | — | not declared |
@@ -448,6 +448,10 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 408 | A step's file is one git will commit, and the framework's own build files are not blamed on the author | — | not declared |
 | 409 | A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled | — | not declared |
 | 410 | Release 3.43.2 (release: 3.43.2) | — | not declared |
+| 411 | A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock | — | not declared |
+| 412 | The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite | — | not declared |
+| 413 | A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside | — | not declared |
+| 414 | Release 3.43.3 (release: 3.43.3) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4377,3 +4381,9 @@ Make Dabbler: Layout in Visual Studio say why whenever a use changes nothing, an
 **Releasable: no.**
 
 Lay Visual Studio out as VS Code is when Dabbler: Layout is applied: Dabbler Configuration at the top of the left edge, the Dabbler Work Explorer below it in the same column, the engine's tabs in the editor area as today, and the Dabbler Terminal alone down the right edge. Because no public call re-docks a window a profile has already placed (sessions 371 and 390), the Work Explorer and the Dabbler Terminal each take a new tool-window identity, and DabblerPackage registers the Work Explorer linked below the Configuration window and the Terminal linked to the right of the document well; Configuration keeps its left-edge registration. DabblerLayout's list of the windows it shows names all four -- Configuration, Work Explorer, Terminal, then the engine -- in the order they are shown, Configuration first so the Work Explorer has the window it links to, and the engine last so its tab is in front; DabblerLayoutCommand shows them by that list and its way back is unchanged. Its test is updated to name the four. Section 10 of docs/uat/uat-visual-studio.md is walked again on Visual Studio 2026 at 1080 lines with a real engine tab and what was seen is written up, including any placement registration cannot reach and the nearest kept; the guide's Dabbler Layout section and the changelog say the new arrangement.
+
+### Session 398 — Release 3.43.0 (release: 3.43.0)
+
+**Releasable: yes.**
+
+Release 3.43.0: the framework packs and publishes what is on the trunk.

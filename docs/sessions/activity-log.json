@@ -14188,6 +14188,13 @@
       "dateTime": "2026-12-09T13:53:54.872000-05:00",
       "task": "Lay Visual Studio out as VS Code is when Dabbler: Layout is applied: Dabbler Configuration at the top of the left edge, the Dabbler Work Explorer below it in the same column, the engine's tabs in the editor area as today, and the Dabbler Terminal alone down the right edge. Because no public call re-docks a window a profile has already placed (sessions 371 and 390), the Work Explorer and the Dabbler Terminal each take a new tool-window identity, and DabblerPackage registers the Work Explorer linked below the Configuration window and the Terminal linked to the right of the document well; Configuration keeps its left-edge registration. DabblerLayout's list of the windows it shows names all four -- Configuration, Work Explorer, Terminal, then the engine -- in the order they are shown, Configuration first so the Work Explorer has the window it links to, and the engine last so its tab is in front; DabblerLayoutCommand shows them by that list and its way back is unchanged. Its test is updated to name the four. Section 10 of docs/uat/uat-visual-studio.md is walked again on Visual Studio 2026 at 1080 lines with a real engine tab and what was seen is written up, including any placement registration cannot reach and the nearest kept; the guide's Dabbler Layout section and the changelog say the new arrangement.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 398,
+      "dateTime": "2026-12-09T14:27:32.217000-05:00",
+      "task": "Release 3.43.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

@@ -7885,23 +7885,29 @@
         "identityProvenance": "direct"
       },
       "verificationVerdict": "VERIFIED",
-      "startCommit": "c13894422ead8af200fc80961b2e099d3d6f24e6",
-      "frameworkVersion": "3.42.2",
       "verification": {
         "rounds": 1,
         "verifierModel": "gpt-6.1-terra",
         "verifierProvider": "openai",
         "transport": "api"
-      }
+      },
+      "frameworkVersion": "3.42.2",
+      "startCommit": "c13894422ead8af200fc80961b2e099d3d6f24e6"
     },
     {
       "number": 398,
       "title": "Release 3.43.0 (release: 3.43.0)",
-      "status": "not-started",
-      "startedAt": null,
-      "completedAt": null,
-      "orchestrator": null,
-      "verificationVerdict": null
+      "status": "complete",
+      "startedAt": "2026-12-09T14:27:31.852000-05:00",
+      "completedAt": "2026-12-09T14:45:00.358000-05:00",
+      "orchestrator": {
+        "engine": "framework",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": null,
+      "startCommit": "c38abb63f50fd9ad125631d74896562aaca52e08",
+      "frameworkVersion": "3.42.2",
+      "noChange": true
     },
     {
       "number": 399,
@@ -8005,6 +8011,42 @@
     {
       "number": 410,
       "title": "Release 3.43.2 (release: 3.43.2)",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
+    },
+    {
+      "number": 411,
+      "title": "A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
+    },
+    {
+      "number": 412,
+      "title": "The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
+    },
+    {
+      "number": 413,
+      "title": "A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
+    },
+    {
+      "number": 414,
+      "title": "Release 3.43.3 (release: 3.43.3)",
       "status": "not-started",
       "startedAt": null,
       "completedAt": null,

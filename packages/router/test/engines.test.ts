@@ -18,6 +18,7 @@ import {
   builtInEngine,
   claudeCodeRefusedModel,
   claudeCodeServedModel,
+  copilotRefusedModel,
   engineAliases,
   engineListsModel,
   preflightRefusedModel,
@@ -303,6 +304,17 @@ describe("engineListsModel", () => {
     assert.equal(engineListsModel("claude-code", ["claude-opus-5-5-20261101"], "claude-opus-5.5"), true);
     assert.equal(engineListsModel("claude-code", ["claude-opus-5-5"], "claude-sonnet-5-5"), false);
     assert.equal(engineListsModel("copilot", [], "anything"), true);
+  });
+});
+
+describe("copilotRefusedModel", () => {
+  it("reads the seat's refusal of its model, as the Copilot shape does, and nothing out of an ordinary line", () => {
+    const refusal = 'stderr: Execution failed: Model "claude-fable-5-1" is not available.';
+    assert.equal(copilotRefusedModel(refusal), "claude-fable-5-1");
+    const shape = engineShape("copilot", "claude-fable-5-1");
+    if (typeof shape === "string") throw new Error(shape);
+    assert.equal(shape.refusedModel(refusal), "claude-fable-5-1");
+    assert.equal(copilotRefusedModel("stderr: AI Credits 0 (1s)"), null);
   });
 });
 

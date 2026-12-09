@@ -1327,6 +1327,246 @@ for by the operator while the walk ran, not met by it: 11 and 12.
 Nothing here is planned yet. The sessions named in this table are
 proposals, for the operator to approve when the plan is amended.
 
+### 11.5 The walk again, on 3.43.1's tree
+
+Walked on 2026-12-09 by session 403, after sessions 399 to 402 took
+findings 1 to 10. It was the same walk on a second new repository, with
+the same engine and author.
+
+| What | This machine |
+| --- | --- |
+| Visual Studio | Community 2026 18.12 (`18.12.12405.243`), the `DabblerProbe` instance, as in 11.1 |
+| The extension | Built from this tree at `06005e43` (router 3.43.0, carrying sessions 399 to 402), installed with `VSIXInstaller.exe /quiet /rootSuffix:DabblerProbe` after the old one was uninstalled, then `/updateconfiguration` |
+| Node, git | 25.8.1, 2.51.0.windows.2 |
+| The engine | GitHub Copilot CLI 1.0.124, `claude-sonnet-5.5` |
+| The repository | `C:\temp\s403-greenfield`, new: one `Hl7Files.slnx` holding `<Solution />`, committed as `Empty solution` and pushed to a bare `C:\temp\s403-greenfield-origin.git` |
+
+Visual Studio was started as in 11.1: with the environment Explorer gives
+a new program, and VS Code's folders off PATH. One difference was the
+operator's choice for this walk. `COPILOT_ALLOW_ALL=1` was set in Visual
+Studio's environment, so the engines it opened ran their tools without
+asking. 11.2 has already recorded what Copilot asks a person to approve,
+and this walk is about what Dabbler does. Copilot still asks whether to
+trust a folder. That question was answered **Yes** for session 1, and
+**Yes, and remember this folder** for session 2.
+
+**Opening and Set Up.** The solution opened with no Dabbler Engine tab.
+The editor was empty. The Configuration window's heading was one line,
+*"claude-code · api"*, with **Update the Catalog** under it. **Set Up
+Dabbler in This Solution** gave the dialog of 11.1 within a few seconds,
+with **Start Session 1** and **Later**. Its commit, `Set up Dabbler`,
+carried the same five files, `posture: greenfield`, no suite, and
+`.dabbler/` and `.vs/` ignored. **The commit was on `origin` at once.**
+The router's follower, `dabbler terminal --follow --json`, which Visual
+Studio had started before Set Up, was still running afterwards.
+
+**Choosing the engine and the model.** **Set the Authoring Vehicle** on
+the Vehicle row offered *"claude-code, claude"* and *"copilot,
+copilot"*. That is how UI Automation names them now, by label and
+description. Picking copilot committed and pushed `Configure engine`.
+The rows then read:
+
+| Row | What it said |
+| --- | --- |
+| Authoring Model | `claude-opus-5-5 · machine default — not listed by copilot ⚠` |
+| Mechanic Model | `claude-fable-5-1 · machine default — not listed by copilot ⚠` |
+
+**Set the Authoring Model** offered the seat's list, *"claude-sonnet-5.5,
+anthropic · medium price"* first. Picking it committed and pushed
+`Configure authoringModel`. The Mechanic Model was left on its API
+spelling on purpose, to try **Open a Mechanic** on it later.
+
+**Session 1.** **Start Session** on the repository's row asked nothing.
+It opened one *GitHub Copilot* tab. Its host ran with `--session 1
+--router …\router\dabbler.cjs`, and Copilot with `--allow-tool
+shell(dabbler:*)`. After folder trust, `dabbler session next` ran without
+a question. The engine asked for the brief, with a second tab,
+**Production split**, that offers equal answers: *"Application calls an
+API tier which alone reaches the database"*, *"Application reaches the
+database itself"*, *"No database"*, *"Whatever an existing system
+already does"* and *"Other"*. The brief went in as one paragraph, and
+**No database** was chosen.
+
+The engine then **wrote `docs/planning/brief.md` before it answered the
+plan**. The framework refused the declaration (a `tree` stop, at
+17:49:38): *"You can't start a session while there are new or changed
+files that haven't been committed: docs/planning/brief.md ... a plan is
+answered before any file changes"*. A bar across the editor said
+*"session 001 is paused (tree) — ... You act next."*, and the Dabbler
+Terminal showed the stop and its ways on.
+
+- **The framework called its unattended Mechanic in on this stop, on
+  `claude-fable-5-1`.** Copilot refused the model in one second. Its
+  transcript, `mechanic-1.log`, reads *"Execution failed: Model
+  "claude-fable-5-1" is not available."* The attempt is recorded as
+  `failed`, and its memo says the Mechanic made no change and wrote no
+  memo. The row had warned about this model, and **Open a Mechanic**
+  refuses it (see below), but the framework's own call went ahead with
+  it. This is finding 14 (section 11.6).
+- The engine committed the brief itself (`Add solution brief`), and
+  answered the plan again eight seconds after the stop. The framework
+  took the answer and went on.
+
+From there it ran straight through. Session 1 had one step,
+`write-solution-plan`. Verification found **VERIFIED** in round 1. It
+landed as `f39a44e` at 17:50:24, closed at 17:50:27, and its transcript
+is `0b45a55`. **At the close** the bar *"Dabbler: session 001 is
+closed."* came, with **Show in Work Explorer**. The Dabbler Terminal
+followed the close to *"next is session 002"*. The engine ended and its
+tab closed. Findings 2 and 3 did not come back.
+
+**Session 2.** **Start Session** on session 2's row opened one new tab,
+with a host for `--session 2`. Registered at 17:50:55, landed as
+`8380932` at 17:52:25, closed, transcript `9a139d3`: about 90 seconds.
+It planned sessions 3 to 7: 3 *Adopt the solution*, 4 *Packaging*, 5 the
+parser and segment validation, 6 the listing, and 7 *Release 1.0.0
+(release: 1.0.0)*. Its engine ended and its tab closed at the close.
+
+**Session 3, the skeleton.** It was started from its own row at 17:52:57,
+with one tab and a host for `--session 3`. The plan had three steps:
+`projects`, `architecture-test` and `declare-suite`.
+
+**A commit from Git Changes, mid-step.** At 17:53:25, with `projects`
+open, a note of the person's own (`NOTES.md`) was committed with
+**Commit All** as *"Add notes about the sample feeds"*. Git Changes said
+*"Commit a6cc9fcb created locally."* Nothing refused it. The commit took
+`NOTES.md` and the router's own `sessions.json`, `activity-log.json` and
+`project-work-plan.md`. **Finding 6 came back, in Visual Studio only.**
+The guard is right: run by hand in the repository with the router
+reachable, `dabbler verify step guard-commit` exited 4 with *"commit
+refused -- step projects of session 3 is open."* But Set Up's
+pre-commit hook calls `dabbler` by name. Visual Studio's PATH has no
+`dabbler` on a machine where the extension is the only Dabbler, because
+the extension puts its router first on PATH only for its own terminals.
+So Git Changes' git ran the hook, the hook got 127 (*router not on
+PATH*), and the hook lets that through by design. Section 14's walk had
+put a `dabbler` shim first on Visual Studio's PATH, so that walk could
+not meet this. This is finding 15 (section 11.6).
+
+**Visual Studio and the engine's files.** The engine then wrote the
+projects into `Hl7Files.slnx`, and Visual Studio raised *File
+Modification Detected*. It was answered **Ignore**, as the guide says,
+and nothing failed to load.
+
+**Stop Session.** At 17:54:18, **Stop Session** on 003's row asked *"Why
+stop session 003? The reason is recorded on the stop."*. The reason
+given was *walk 403: stopped mid-step*. By then all three steps had been
+accepted, and the stop ended the verification job that had just
+started.
+
+- The Work Explorer's notice: *"interrupt: stop requested for session 003
+  (instruction 4); the driver ends the running invocation and halts --
+  the session stays in flight, and Continue Session on its row carries it
+  on."* It no longer names `session drive`.
+- The bar: *"Dabbler: session 003 is paused (interrupted) — walk 403:
+  stopped mid-step. The engine or you act next."*
+- The record: `mechanic-not-called`, *"a person asked the session to
+  stop"*.
+- The engine said it had not resumed, because the stop looked
+  deliberate.
+- **003's row offered Continue Session**, Cancel, Rollback, Consult,
+  Stop Session, **Open a Mechanic**, Check this stop and Report this
+  stop to Dabbler.
+
+**Open a Mechanic, on the API spelling.** A warning box, and no tab:
+*"launch: refused -- Mechanic Model is set to 'claude-fable-5-1', which
+GitHub Copilot does not list. `dabbler configure --mechanic-model <id>`
+changes it, and `dabbler configuration options` lists what this machine
+may choose. Nothing was opened."*
+
+**Set the Mechanic Model** offered *"same as Authoring Model"* and the
+seat's list. Picking `claude-fable-5.1` wrote `.vscode/settings.json`,
+and configure said *"left for session 3 to commit when it lands"*. The
+row then read `claude-fable-5.1`.
+
+**Open a Mechanic, on the seat's spelling.** A second tab, *Mechanic —
+GitHub Copilot — s403-greenfield*, which ran:
+
+```text
+copilot --model claude-fable-5.1 --allow-tool shell(dabbler:*) -i "Run `dabbler consult --sessions-dir docs/sessions --mechanic` and do what the brief it prints says."
+```
+
+The Mechanic read the status, the
+record, the instruction and git. It said, correctly: *"This is an
+operator-initiated interruption, not a defect in the work or the
+framework. Resume from verify"*. It changed no file and wrote no log
+entry. The seat's counter in that tab went from 58.41 to 82.58 AI
+credits.
+
+**Continue Session.** Choosing it on 003's row brought the engine's own
+tab forward. No engine started, and there was still one engine host for
+the session. `startCommit` stayed `9a139d3`, session 2's transcript,
+which is before the person's commit. Told to carry on, the engine ran
+`session next`, and the run resumed at verify.
+
+- Verification found **VERIFIED in round 1**. The review diff ran from
+  the anchor that held, so it carried the engine's `.slnx` edit, and there
+  was no false Major (finding 9).
+- The run of record ran `dotnet test --blame-hang-timeout 5m` whole
+  (*"dotnet declares no select"*) and passed.
+- The session landed as `ea3c95b` at 17:59:15, with the Mechanic Model
+  setting in it, and closed. Its transcript is `889582e`. From the start
+  to the close took 6 minutes 24 seconds, about four of them stopped.
+
+**At the close:** the bar *"session 003 is closed."* came, the Work
+Explorer read *"3/7"*, and the author's engine ended and its tab closed.
+**The Mechanic's tab ran on after the close**, as in 11.3, because its
+host has no `--session`. **Tools > Dabbler: End Engine** ended it, with
+*"The engine has exited with code 1. Its row in the Dabbler Work
+Explorer starts it again."*
+
+**Also seen:**
+
+- **The Dabbler Terminal stopped following.** At session 1's close it
+  showed the newest line. From session 2's start onwards it sat at the
+  top of its history, at session 001's first lines, with its scroll
+  position at 0, and nobody had scrolled it. Its rows were all there.
+  `TerminalControl` stops following when the scroll offset moves while
+  the list's height does not, which a person's scroll does. Something
+  else moved it here, and the cause was not found (finding 16).
+- The bars for sessions 001 and 002 being closed stayed across the editor
+  after later sessions started, so three bars stood there at the end.
+- Right after the session 1 close, Git Changes listed four added files
+  that git had already committed. It caught up later. This is Visual
+  Studio's own refresh.
+
+**Against section 11.4's findings:**
+
+| # | Came back? |
+| --- | --- |
+| 1 | No. No empty engine tab when the solution opened. |
+| 2 | No. `dabbler` commands ran without asking. |
+| 3 | No. The follower outlived Set Up. The Terminal, the bars and the engine's end all worked in sessions 1 and 2. |
+| 4 | No. The model rows say *"not listed by copilot ⚠"*, with no `()`. |
+| 5 | No. Picker items are named by their label and description. |
+| 6 | **Yes, in Visual Studio.** The guard is never reached from Git Changes, because `dabbler` is not on Visual Studio's PATH (finding 15). |
+| 7 | Not Dabbler's. *File Modification Detected* came, and **Ignore** avoided it. |
+| 8 | No, for **Open a Mechanic**. **But the framework's unattended Mechanic still launched on the unlisted model** (finding 14). |
+| 9 | No. Continue Session was offered, `startCommit` held, and round 1 passed. |
+| 10 | Half. One engine per session, each with `--session`, ending at the close. A Mechanic's tab still runs on after the close. |
+
+**Not walked:** a second engine, and Visual Studio 2022 (both non-goals).
+Copilot's per-tool approval prompts were not met, because of
+`COPILOT_ALLOW_ALL`; 11.2 records them. Sessions 4 to 7 of the walk
+repository were left not started.
+
+### 11.6 What the second walk found
+
+Findings 1 to 5 and 9 did not come back, and finding 8 did not come back
+for **Open a Mechanic**. Finding 7 is Visual Studio's own, and
+**Ignore** avoided it. The new findings are numbered on from section
+11.4.
+
+| # | Finding | Outcome |
+| --- | --- | --- |
+| 14 | The framework's unattended Mechanic was launched on `claude-fable-5-1`, a model the Copilot seat does not list. Copilot refused it in a second, and the record said only that the Mechanic changed nothing and wrote no memo. The Copilot engine shape read no refusal of its model (`refusedModel: () => null`), because an exit code was meant to say it. The driver does not read the exit code there. | **Fixed here**: `packages/router/src/engines.ts` reads the seat's own sentence, *Model "…" is not available*, in `copilotRefusedModel`. The Copilot shape uses it, so the driver's existing refusal path undoes the attempt, and the stop names the model, the setting that chose it and `dabbler configure --mechanic-model`, as it already did for Claude Code. Tested by `copilotRefusedModel` in `packages/router/test/engines.test.ts`. |
+| 15 | A **Commit All** in Git Changes mid-step went through, and took the router's state files with it. The guard refuses correctly when it runs, but it never ran. The pre-commit hook calls `dabbler` by name, and Visual Studio's PATH has no `dabbler` where the extension is the only Dabbler. The hook lets *router not on PATH* (127) through by design. Finding 6 is back for Visual Studio users. | **For planning**: *The commit guard runs from Visual Studio's Git Changes*. A commit that lands mid-step is a wrong result. The fix needs the hook to reach a router that is not on PATH, which is a choice between Set Up writing the router's place into the hook and the extension putting its router on the user's PATH. Neither is small enough to take here. |
+| 16 | The Dabbler Terminal stopped following from session 2 onwards. It sat at the top of its history, at scroll position 0, though nobody scrolled it. | **For planning**: *The Dabbler Terminal keeps following*. A person has to scroll to the newest line every time. The cause was not found, so nothing is patched here. `TerminalControl` stops following when the scroll offset moves and the list's height does not, and something other than a person moved it. |
+| 17 | A Mechanic's tab runs on after the session closes, because its host is started with no `--session`. This is the rest of finding 10. | **Recorded, not planned.** A Mechanic is a person's own conversation, which they may still be reading at the close. **Tools > Dabbler: End Engine** ends it. It waits for a second report. |
+| 18 | The bars saying sessions 001 and 002 were closed stayed across the editor while later sessions ran, so three stood there at the end. | **Recorded, not planned.** This is cosmetic, and each bar has its close button. |
+| 19 | The engine wrote `docs/planning/brief.md` before it answered the plan, and the framework stopped the session (`tree`). The engine committed the brief and answered again eight seconds later. | **Not Dabbler's.** It was the engine's order of work, the refusal was correct and said what to do, and the engine did that. |
+| 20 | Right after a close, Git Changes listed files git had already committed. | **Not Dabbler's.** This is Visual Studio's own refresh, and it caught up. |
+
 ## 12. The status pictures in the Work Explorer
 
 ### What was seen on 2026-12-09

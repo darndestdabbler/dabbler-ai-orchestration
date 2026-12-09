@@ -65,6 +65,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   Its Start was read as `System.Windows.Controls.ListBoxItem`. Each one
   is now read by its label and description. An item that is not offered
   also says why.
+- **When the framework calls in a Mechanic on a model the Copilot seat
+  does not list, the stop says so.** Copilot refuses a model it does not
+  list, such as `claude-fable-5-1`, before it does any work. The
+  framework's own Mechanic used to record that as a Mechanic that changed
+  nothing and wrote no memo. Now the stop names the refused model, the
+  setting that chose it, and `dabbler configure --mechanic-model` to
+  change it, as Claude Code's refusal already did.
 
 ## [3.43.0] — 2026-12-09
 

@@ -695,11 +695,10 @@ export function engineShape(engine: string, model: string | null): EngineShape |
         ],
         render: (line) => line,
         sessionId: () => null,
-        // The seat needs no reading: an unknown `--model` is refused with
-        // exit 1, before any billed call, and an exit code needs no
-        // interpretation. A second mechanism for a fact the status already
-        // states is a second place for it to be stated wrongly.
-        refusedModel: () => null,
+        // An unknown `--model` is refused before any billed call, and the
+        // driver reads no exit code to learn that: a Mechanic called in on
+        // a model the seat does not list ended as "no change, no memo".
+        refusedModel: copilotRefusedModel,
         // The seat reports no conversation id, so its own `events.jsonl`
         // cannot be tied to the invocation this process just made -- and the
         // newest file on disk is the wrong one whenever two sessions run. It
@@ -938,6 +937,17 @@ export function claudeCodeRefusedModel(line: string): string | null {
 
 /** The CLI's own sentence for a model its bundled catalog does not describe. */
 const CATALOG_REFUSAL = /"([^"]+)" isn't described by this version's model catalog/;
+
+/**
+ * The Copilot seat's refusal of its own `--model`, and the id it names.
+ * Measured on Copilot CLI 1.0.124, 2026-12-09:
+ * `Execution failed: Model "claude-fable-5-1" is not available.`
+ */
+export function copilotRefusedModel(line: string): string | null {
+  return SEAT_REFUSAL.exec(line)?.[1] ?? null;
+}
+
+const SEAT_REFUSAL = /Model "([^"]+)" is not available/;
 
 /**
  * A spawn that asks a CLI whether it knows a model, and bills nothing.

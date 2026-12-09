@@ -440,7 +440,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 400 | A commit made mid-step is refused under the session driver, and Set Up pushes | no | 2026-12-09 |
 | 401 | A model the vehicle cannot run is said on its row, and refused before a launch | no | 2026-12-09 |
 | 402 | Visual Studio's engine tab and pickers say what they are | no | 2026-12-09 |
-| 403 | The Visual Studio greenfield walk is repeated on 3.43.1's tree | — | not declared |
+| 403 | The Visual Studio greenfield walk is repeated on 3.43.1's tree | no | 2026-12-09 |
 | 404 | Release 3.43.1 (release: 3.43.1) | — | not declared |
 | 405 | Asking for an instruction twice is not a refusal, and an answer is never dropped | — | not declared |
 | 406 | The Mechanic is called only where it can help, and changes nothing outside the working tree | — | not declared |
@@ -4416,3 +4416,13 @@ A model the engine that runs it does not list is said on its Configuration row a
 **Releasable: no.**
 
 Make Visual Studio's Dabbler Engine tab and the Dabbler pickers say what they are. The Dabbler Engine tool window is registered as transient, so Visual Studio no longer restores an empty engine tab from a saved layout; an engine that outlived Visual Studio is still offered back by the bar when the solution opens. Every item in the Configuration pickers and the Compare-with-start list is named for UI Automation by its label (and description), instead of reading as System.Windows.Controls.ListBoxItem, with a withheld item's name adding why it is withheld; the spoken name is decided in Dabbler.VisualStudio.Core as PickItem.ToString, as the tree rows' already are, and tested there. The walk is recorded in docs/uat/uat-visual-studio.md and the change in the changelog's Unreleased section.
+
+### Session 403 — The Visual Studio greenfield walk is repeated on 3.43.1's tree
+
+**Releasable: no.**
+
+Repeat section 11's Visual Studio greenfield walk on this tree, which carries sessions 399 to 402: build the extension from this tree, install it into the isolated DabblerProbe instance of Visual Studio 2026, and take a new repository holding one empty .slnx from Set Up to a closed skeleton session with GitHub Copilot as the engine, trying a mid-step Commit All in Git Changes, Stop Session, Continue Session and Open a Mechanic on the way. A new subsection of section 11 of docs/uat/uat-visual-studio.md records what each did, set against findings 1 to 10 of section 11.4, and anything not walked and why. A finding with a small, plain cause is fixed here with its test and a changelog line under Unreleased; anything else is recorded on the page and named for planning.
+
+**Amended after acceptance:**
+
+- 2026-12-09 — step 'what-it-found': its files: Finding 14 has a small plain cause: the Copilot shape reads no model refusal, so the unattended Mechanic's refusal on an unlisted model is lost; fixed in engines.ts with its test and a changelog line (claude-code (anthropic, claude-opus-5-5))

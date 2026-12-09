@@ -19,8 +19,9 @@ namespace Dabbler.VisualStudio
     /// line, as the VS Code extension's terminal shows them.
     /// </summary>
     // A profile places a window once, where its registration says, and
-    // keeps it there; this identity is the one registered on the right.
-    [Guid("5f0b8e3c-2a71-4d96-b4e8-7c13d9a62f05")]
+    // keeps it there; this identity is the one registered alone on the
+    // right edge, the whole height beside the editor.
+    [Guid("494792f9-c703-4fee-8d7d-5f71e1de629c")]
     public sealed class TerminalWindow : ToolWindowPane
     {
         private readonly TerminalRows rows = new TerminalRows();

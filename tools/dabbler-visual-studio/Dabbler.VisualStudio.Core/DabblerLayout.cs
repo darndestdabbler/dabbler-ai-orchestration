@@ -39,6 +39,9 @@ namespace Dabbler.VisualStudio.Core
         WorkExplorer,
         Terminal,
         Configuration,
+
+        /// <summary>The tab of the session's engine, in the editor area.</summary>
+        Engine,
     }
 
     /// <summary>
@@ -73,12 +76,17 @@ namespace Dabbler.VisualStudio.Core
     {
         private const string Prefix = "Dabbler: before the layout, over ";
 
-        /// <summary>The windows the layout shows, in the order it shows them.</summary>
+        /// <summary>
+        /// The windows the layout shows, in the order it shows them:
+        /// Configuration before the Work Explorer, which is placed below it,
+        /// and the engine last, so that its tab is the one in front.
+        /// </summary>
         public static IReadOnlyList<LayoutWindow> Shows { get; } = new[]
         {
+            LayoutWindow.Configuration,
             LayoutWindow.WorkExplorer,
             LayoutWindow.Terminal,
-            LayoutWindow.Configuration,
+            LayoutWindow.Engine,
         };
 
         /// <summary>

@@ -156,13 +156,16 @@ one sentence.
 ## Dabbler Layout
 
 **Tools > Dabbler: Layout**, or **Ctrl+Shift+Alt+L**, or the button on
-the Work Explorer's toolbar, arranges Dabbler's windows for a session:
+the Work Explorer's toolbar, arranges Dabbler's windows for a session as
+VS Code arranges them:
 
-- the **Work Explorer** beside the Solution Explorer,
-- the session's **engine tab** in the middle, in front,
-- the **Dabbler Terminal** on the right, under the Solution Explorer,
-- **Dabbler Configuration** on the left edge, so the engine, the models
-  and the vehicle the session runs with are in view without a click.
+- **Dabbler Configuration** at the top of the left edge, so the engine,
+  the models and the vehicle the session runs with are in view without a
+  click,
+- the **Work Explorer** below it, in the same column,
+- the session's **engine tab** in the editor area, in front,
+- the **Dabbler Terminal** on the right of the editor, as tall as the
+  editor is.
 
 Before it moves anything it records your arrangement, and **using it
 again puts back exactly what you had**, every window where it was. The
@@ -171,16 +174,23 @@ after the layout, such as **Diagnostic Tools** at a first debugging run,
 is not in the record, so it stays where Visual Studio put it. The record is Dabbler's own: it never
 appears among your saved layouts.
 
-The Dabbler Terminal goes on the right, and Dabbler Configuration on the
-left edge, the whole height beside the editor, the first time Visual
-Studio shows each. After that each stays wherever you put it, as any
-window does, and the layout shows it there. Configuration starts narrow,
-so its longest model names are cut short; drag its edge once to widen
-it, and Visual Studio keeps the width.
+Each window goes to that place the first time Visual Studio shows it,
+whichever way you open it. After that each stays wherever you put it, as
+any window does, and the layout shows it there. The Terminal sits between
+the editor and whatever Visual Studio already keeps on the right, such as
+the Solution Explorer, rather than at the outer edge: that is the one
+place Visual Studio offers beside the editor in every arrangement. If an
+earlier version of Dabbler put the Work Explorer beside the Solution
+Explorer or the Terminal under it, this version's windows are new to
+Visual Studio and go to the places above. The left-hand windows start
+narrow, so the longest model names are cut short; drag the column's edge
+once to widen it, and Visual Studio keeps the width.
 
 **Tools > Options > Dabbler > Engine**, *Apply the Dabbler layout when a
 session starts*, off in a new install, makes Start Session and Continue
-Session apply the layout once the engine's tab is open. A start never
+Session apply the layout once they have started the engine and opened
+its tab. Continue Session on a session whose engine is still running
+only brings that engine's tab back, and moves nothing else. A start never
 takes the layout back off; the command does. With it off, a start opens
 the engine's tab and moves nothing else.
 

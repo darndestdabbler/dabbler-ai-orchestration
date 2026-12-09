@@ -60,6 +60,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   a 1080-line display, too short to show any of its rows. It is shown at
   a start that applies the layout, as from the command, and using the
   command again puts your windows back exactly, as before.
+- **In Visual Studio, Dabbler: Layout now arranges the windows as VS Code
+  does.** Configuration is at the top of the left edge, with the Work
+  Explorer below it, and the Dabbler Terminal is down the right of the
+  editor, as tall as the editor. The engine's tab stays in the editor
+  between them. The Work Explorer and the Terminal are new windows to
+  Visual Studio, so they go to these places the first time it shows them,
+  even where an earlier version put the Work Explorer beside the Solution
+  Explorer and the Terminal under it. Using the command again puts your
+  windows back exactly, as before.
 - **The Dabbler Configuration window in Visual Studio opens on one
   line.** Its top reads what a session is run with, such as
   `copilot · api`, as the root row does in VS Code. The paragraphs that

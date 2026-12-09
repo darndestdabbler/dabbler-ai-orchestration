@@ -17,9 +17,10 @@ namespace Dabbler.VisualStudio
     /// first use records the developer's arrangement as a window
     /// configuration, which Visual Studio puts back exactly and which never
     /// joins the layouts Window > Apply Window Layout lists, and then
-    /// arranges Dabbler's windows: the Work Explorer beside the Solution
-    /// Explorer, the session's engine in the middle, the Dabbler Terminal on
-    /// the right and the Dabbler Configuration window on the left edge. The
+    /// arranges Dabbler's windows as VS Code's are: the Dabbler Configuration
+    /// window at the top of the left edge with the Work Explorer below it,
+    /// the session's engine in the editor, and the Dabbler Terminal alone
+    /// down the right edge. The
     /// next use puts the recorded arrangement back, and ends
     /// no engine. A window moves only where its registration puts it the
     /// first time a profile shows it; no call re-docks a window already
@@ -101,16 +102,19 @@ namespace Dabbler.VisualStudio
             await ApplyAsync();
         }
 
-        /// <summary>
-        /// The Dabbler windows shown, the engine's tab last so that it is the
-        /// one in front.
-        /// </summary>
+        /// <summary>The Dabbler windows shown in the order the layout gives.</summary>
         private async Task ApplyAsync()
         {
             foreach (var window in DabblerLayout.Shows)
             {
-                await package.ShowToolWindowAsync(TypeOf(window), 0, create: true, package.DisposalToken);
+                if (window == LayoutWindow.Engine) await ShowEngineAsync();
+                else await package.ShowToolWindowAsync(TypeOf(window), 0, create: true, package.DisposalToken);
             }
+        }
+
+        /// <summary>The tab of the engine of a session, or of any engine, brought forward; none where no tab holds one.</summary>
+        private async Task ShowEngineAsync()
+        {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
             var attached = package.EngineWindows.Where(pane => pane.Pipe != null).ToList();
             var engine = attached.FirstOrDefault(pane => pane.Session != null) ?? attached.FirstOrDefault();
@@ -121,7 +125,8 @@ namespace Dabbler.VisualStudio
         {
             LayoutWindow.WorkExplorer => typeof(WorkExplorerWindow),
             LayoutWindow.Terminal => typeof(TerminalWindow),
-            _ => typeof(ConfigurationWindow),
+            LayoutWindow.Configuration => typeof(ConfigurationWindow),
+            _ => throw new ArgumentOutOfRangeException(nameof(window)),
         };
 
         /// <summary>

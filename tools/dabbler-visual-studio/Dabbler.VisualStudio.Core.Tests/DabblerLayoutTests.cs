@@ -95,11 +95,11 @@ namespace Dabbler.VisualStudio.Core.Tests
         }
 
         [Fact]
-        public void Shows_the_configuration_window_with_the_work_explorer_and_the_terminal()
+        public void Shows_configuration_before_the_work_explorer_below_it_then_the_terminal_and_the_engine_last()
         {
-            Assert.Contains(LayoutWindow.Configuration, DabblerLayout.Shows);
-            Assert.Contains(LayoutWindow.WorkExplorer, DabblerLayout.Shows);
-            Assert.Contains(LayoutWindow.Terminal, DabblerLayout.Shows);
+            Assert.Equal(
+                new[] { LayoutWindow.Configuration, LayoutWindow.WorkExplorer, LayoutWindow.Terminal, LayoutWindow.Engine },
+                DabblerLayout.Shows);
         }
 
         [Fact]

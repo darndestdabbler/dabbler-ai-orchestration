@@ -868,6 +868,49 @@ window arrangement does not matter):
 
 Send back the message text at step 3, and what step 4 showed.
 
+### The VS Code arrangement, tried on 2026-12-09
+
+Session 397 gave the Work Explorer and the Dabbler Terminal new window
+identities and registered them in new places: the Work Explorer linked
+below the Configuration window, and the Terminal linked to the right of
+the document well. Its build was installed into the same `DabblerProbe`
+instance, on Visual Studio Community 2026 18.12 and a 1920 by 1080
+display, with the `C:\temp\s390-contoso` clone opened as its solution
+(`src\ContosoUniversity.sln`). It was driven through the DTE, and the
+Work Explorer's row menu through UI Automation. That profile had placed
+both windows' earlier identities: the Work Explorer in the Solution
+Explorer's group, and the Terminal under it. It had Configuration on the
+left edge, and Chat, Solution Explorer and Git Changes in one group on the
+right.
+
+| Move | What Visual Studio showed (left, top, width, height in pixels) |
+| --- | --- |
+| Visual Studio started | Configuration on the left edge (7, 90, 192 by 713), Output along the bottom, the right-hand group (346 by 888). No window of the old identities, and none listed by the DTE. |
+| **Dabbler: Layout** | Configuration at the top of the left edge (192 by 338), showing every row: Authoring AI, Reviewing AI, API Keys. The Work Explorer below it in the same column (7, 459, 192 by 314), showing the repository's row and, expanded, In Progress, Not Started and Complete. The Dabbler Terminal right of the editor (1361, 90, 198 by 713), showing *terminal-opened* and SESSION 006. The editor between them (1146 wide). A record, *Dabbler: before the layout, over Design*. |
+| **Continue Session** on session 006's row | An engine tab, *Claude Code*, in the editor between the two columns, with a real `claude` at its folder-trust question, left unanswered: the four windows in view together. |
+| **Dabbler: Layout** again | The recorded arrangement, to the pixel: Configuration back to 192 by 713. The Work Explorer and the Terminal gone, since neither was showing before. The engine's tab still open, its `claude` still running. The record deleted. |
+| **View > Other Windows** | Dabbler Work Explorer, Dabbler Terminal and Dabbler Configuration, once each: nothing from the old identities. |
+| *Apply the Dabbler layout when a session starts* **True**; the engine's tab closed; **Continue Session** | The tab back, attached to the same engine, and **no layout**: Continue Session on a session whose engine is running brings its tab back and starts nothing, so it is not a start. This was so before this session. The guide now says it, and the walk below no longer expects otherwise. |
+| **Dabbler: End Engine**, then **Continue Session** | A new engine in the tab, and the layout applied, as from the command: Configuration over the Work Explorer on the left, the Terminal right of the editor, a record listed. |
+| **Dabbler: Layout** | The arrangement from before that start: the Work Explorer still below Configuration, since it was showing then; the Terminal gone; the engine's tab open; the record deleted. |
+
+**Where the Terminal could not go.** The operator asked for the Terminal
+alone down the right edge, from top to bottom. Registration offers it
+the right of the document well, and that is where it went: as tall as
+the editor (713 pixels), between the editor and Visual Studio's own
+right-hand group, with Output running beneath it. The outer edge, or
+the full height of the window, would mean linking it to some other
+window, such as the Solution Explorer. That would put the Solution
+Explorer between the editor and the Terminal, and would follow the
+Solution Explorer wherever a developer keeps it. **The right of the
+document well was kept**: it is beside the engine's tab in every
+arrangement. A developer who wants the Terminal at the outer edge drags
+it there once, and Visual Studio keeps it there.
+
+The engine was ended at the last step by the walk's own keystroke (an
+Escape sent to close a menu reached the engine's folder-trust question),
+not by the layout.
+
 ### The walk, for a person
 
 On a solution with Dabbler set up and a session that can be started,
@@ -879,14 +922,14 @@ with the extension installed from section 1's build:
 2. **Start Session** on the session's row. **Expect** an Engine tab in
    the editor area, in front, and no other window moved or shown: the
    Dabbler Terminal is not brought up.
-3. Press **Ctrl+Shift+Alt+L**. **Expect** the Work Explorer beside the
-   Solution Explorer, the engine's tab in front, the Dabbler Terminal
-   on the right, under the Solution Explorer -- on a machine where an
-   earlier version put it under Output, too, since it is a new window to
-   Visual Studio -- and **Dabbler Configuration** on the left edge, the
-   whole height, showing this repository's engine, vehicle and models
-   without a click, even where an earlier version had it as a tab beside
-   the Work Explorer.
+3. Press **Ctrl+Shift+Alt+L**. **Expect** **Dabbler Configuration** at
+   the top of the left edge, showing this repository's engine, vehicle
+   and models without a click; the **Work Explorer** below it in the same
+   column, showing its rows; the engine's tab in the editor, in front;
+   and the **Dabbler Terminal** right of the editor, as tall as it is.
+   Expect this even where an earlier version put the Work Explorer
+   beside the Solution Explorer and the Terminal under it, since this
+   version's windows are new to Visual Studio.
 4. Start your own project under the debugger (**F5**), let it run a
    moment, and stop it (**Shift+F5**). **Expect** Visual Studio's
    debugging arrangement while it runs, and the Dabbler layout back when
@@ -897,8 +940,10 @@ with the extension installed from section 1's build:
    still working in it.
 6. Turn *Apply the Dabbler layout when a session starts* to **True**,
    close the engine's tab, and **Continue Session** on the row. **Expect**
-   the tab back, attached to the same engine, and the layout applied.
-   Press **Ctrl+Shift+Alt+L** to put your windows back.
+   the tab back, attached to the same engine, and nothing else moved: it
+   is not a start. Then **Tools > Dabbler: End Engine**, and **Continue
+   Session** again. **Expect** a new engine in the tab and the layout
+   applied. Press **Ctrl+Shift+Alt+L** to put your windows back.
 7. Turn the option back to **False**.
 
 Send back what each step showed where it differs from **Expect**, and a

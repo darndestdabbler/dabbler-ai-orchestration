@@ -16,7 +16,10 @@ namespace Dabbler.VisualStudio
     /// prints for the git repository holding the open solution, shown again
     /// whole each time the router prints it.
     /// </summary>
-    [Guid("6a1f6c55-3d1e-4f7b-9a43-0c5e2b8f71d4")]
+    // A profile places a window once, where its registration says, and
+    // keeps it there; this identity is the one registered below the
+    // Configuration window on the left.
+    [Guid("d808b905-30d8-432e-8153-8dd924e9b087")]
     public sealed class WorkExplorerWindow : ToolWindowPane
     {
         private readonly WorkExplorerTree tree = new WorkExplorerTree();

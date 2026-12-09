@@ -26,14 +26,16 @@ namespace Dabbler.VisualStudio
     [PackageRegistration(UseManagedResourcesOnly = true, AllowsBackgroundLoading = true)]
     [ProvideAutoLoad(VSConstants.UICONTEXT.SolutionExists_string, PackageAutoLoadFlags.BackgroundLoad)]
     [ProvideMenuResource("Menus.ctmenu", 1)]
-    // Docked beside the Solution Explorer, as VS Code's sits in its explorer.
-    [ProvideToolWindow(typeof(WorkExplorerWindow), Style = VsDockStyle.Tabbed, Window = "3ae79031-e1bc-11d0-8f78-00a0c9110057")]
-    // On the right, under the Solution Explorer and the Work Explorer, as Dabbler Layout arranges it.
-    [ProvideToolWindow(typeof(TerminalWindow), Style = VsDockStyle.Linked, Orientation = ToolWindowOrientation.Bottom, Window = "3ae79031-e1bc-11d0-8f78-00a0c9110057")]
-    // On the left edge, the whole height beside the editor, so its rows are in
-    // view with the Work Explorer and the Dabbler Terminal on the right: a third
-    // window in that column left it too short to show any row at 1080 lines.
+    // Laid out as VS Code is: Configuration at the top of the left edge, the
+    // Work Explorer below it in that column, the engines' tabs in the editor,
+    // and the Dabbler Terminal alone down the right edge. A profile places
+    // each window once, by these, the first time it is shown.
+    // The left edge, beside the editor.
     [ProvideToolWindow(typeof(ConfigurationWindow), Style = VsDockStyle.Linked, Orientation = ToolWindowOrientation.Left, Window = VSConstants.WellKnownWindowReferences.DocumentWell)]
+    // Below the Configuration window, in the same column.
+    [ProvideToolWindow(typeof(WorkExplorerWindow), Style = VsDockStyle.Linked, Orientation = ToolWindowOrientation.Bottom, Window = "07b02119-5a40-4158-96d1-b3778a013678")]
+    // The right edge, the whole height beside the editor.
+    [ProvideToolWindow(typeof(TerminalWindow), Style = VsDockStyle.Linked, Orientation = ToolWindowOrientation.Right, Window = VSConstants.WellKnownWindowReferences.DocumentWell)]
     // A tab in the editor area, where a file opens: one per engine.
     [ProvideToolWindow(typeof(EngineWindow), Style = VsDockStyle.MDI, MultiInstances = true)]
     // Tools > Options > Dabbler > Engine: where an engine opens.

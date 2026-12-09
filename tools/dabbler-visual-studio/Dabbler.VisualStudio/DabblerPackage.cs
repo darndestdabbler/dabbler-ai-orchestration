@@ -30,8 +30,10 @@ namespace Dabbler.VisualStudio
     [ProvideToolWindow(typeof(WorkExplorerWindow), Style = VsDockStyle.Tabbed, Window = "3ae79031-e1bc-11d0-8f78-00a0c9110057")]
     // On the right, under the Solution Explorer and the Work Explorer, as Dabbler Layout arranges it.
     [ProvideToolWindow(typeof(TerminalWindow), Style = VsDockStyle.Linked, Orientation = ToolWindowOrientation.Bottom, Window = "3ae79031-e1bc-11d0-8f78-00a0c9110057")]
-    // Beside the Work Explorer, as VS Code's Configuration section sits under its tree.
-    [ProvideToolWindow(typeof(ConfigurationWindow), Style = VsDockStyle.Tabbed, Window = "3ae79031-e1bc-11d0-8f78-00a0c9110057")]
+    // On the left edge, the whole height beside the editor, so its rows are in
+    // view with the Work Explorer and the Dabbler Terminal on the right: a third
+    // window in that column left it too short to show any row at 1080 lines.
+    [ProvideToolWindow(typeof(ConfigurationWindow), Style = VsDockStyle.Linked, Orientation = ToolWindowOrientation.Left, Window = VSConstants.WellKnownWindowReferences.DocumentWell)]
     // A tab in the editor area, where a file opens: one per engine.
     [ProvideToolWindow(typeof(EngineWindow), Style = VsDockStyle.MDI, MultiInstances = true)]
     // Tools > Options > Dabbler > Engine: where an engine opens.

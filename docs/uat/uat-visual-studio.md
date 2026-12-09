@@ -779,6 +779,47 @@ where Visual Studio put it, which the guide says.
 No engine was running in that instance, so the engine's tab coming to
 the front was not seen there.
 
+### The Configuration window, tried on 2026-12-09
+
+Session 390 added Dabbler Configuration to what the layout shows. The
+build was installed into the same `DabblerProbe` instance as above, on
+Visual Studio Community 2026 18.12 and a 1920 by 1080 display, with a
+throwaway clone of the section 7 solution (`C:\temp\s390-contoso`, no
+remote), and driven through the DTE and UI Automation.
+
+| Where it was registered | What Visual Studio showed after **Dabbler: Layout** |
+| --- | --- |
+| On the right, linked above the Dabbler Terminal (`Style = Linked`, `Orientation = Top`, the Terminal's window) | Exactly there: the Work Explorer's group 453 pixels tall, Configuration 169, the Terminal 175, all 346 wide. In 169 pixels Configuration showed its heading and the first of its explanatory paragraphs; **none of its rows** -- engine, vehicle, models -- was in view without scrolling. |
+| On the left edge (`Style = Linked`, `Orientation = Left`, `Window = DocumentWell`) | The whole height beside the editor, 713 pixels by 192: every row in view -- the Authoring AI with its vehicle and models, the Reviewing AI with the Primary and Auxiliary models, the API keys -- with the longest model names cut at the right edge. |
+| The left edge with `Width = 360` added to the registration | The same 192 pixels: Visual Studio does not read that width for a linked window. |
+
+**The left edge was kept**: it is the one place where what a session
+will run with is read without a click, which is what the window is in
+the layout for. A person who wants the full model names drags its edge
+once, and Visual Studio keeps the width.
+
+Then, with that build:
+
+| Move | What Visual Studio showed |
+| --- | --- |
+| **Start Session** on session 006's row in the Work Explorer | An engine tab, *Claude Code*, in the editor area, with a real `claude` process at its folder-trust question (left unanswered, so the engine did no work). |
+| **Dabbler: Layout** | Dabbler Configuration on the left edge showing the repository's rows (*Authoring Model, claude-opus-5-5 (anthropic) · this repository*), the engine's tab in the middle, the Work Explorer and the Dabbler Terminal on the right: the four in view together. A record, *Dabbler: before the layout, over Design*. |
+| **Dabbler: Layout** again | The recorded arrangement: Configuration gone, since it was not showing before the layout; the Work Explorer and the Terminal where they were, since they were; the engine's tab still open; the record deleted. |
+| **Dabbler: End Engine** | The `claude` process ended. |
+
+**Found on the way: a record Visual Studio lost.** The first probe was
+ended from outside (`Stop-Process`) while the layout was applied. At
+the next start Visual Studio still listed the record in
+`WindowLayouts\Windows.index`, but had never written its `.winprf`
+file, and from then on **Dabbler: Layout did nothing, and said
+nothing**: the activity log (`devenv /log <file>`) showed *Failed to load
+window configuration ... Could not find file 'Dabbler_ before the
+layout, over Design_....winprf'*, and no record appeared through the
+DTE. Removing that one entry from `Windows.index` with Visual Studio
+closed put it right. A Visual Studio that crashes while the layout is
+applied would leave a developer there; this session changes nothing
+about it.
+
 ### The walk, for a person
 
 On a solution with Dabbler set up and a session that can be started,
@@ -791,17 +832,21 @@ with the extension installed from section 1's build:
    the editor area, in front, and no other window moved or shown: the
    Dabbler Terminal is not brought up.
 3. Press **Ctrl+Shift+Alt+L**. **Expect** the Work Explorer beside the
-   Solution Explorer, the engine's tab in front, and the Dabbler Terminal
+   Solution Explorer, the engine's tab in front, the Dabbler Terminal
    on the right, under the Solution Explorer -- on a machine where an
    earlier version put it under Output, too, since it is a new window to
-   Visual Studio.
+   Visual Studio -- and **Dabbler Configuration** on the left edge, the
+   whole height, showing this repository's engine, vehicle and models
+   without a click, even where an earlier version had it as a tab beside
+   the Work Explorer.
 4. Start your own project under the debugger (**F5**), let it run a
    moment, and stop it (**Shift+F5**). **Expect** Visual Studio's
    debugging arrangement while it runs, and the Dabbler layout back when
    it stops, with nothing from Dabbler on either.
 5. Press the Work Explorer toolbar's layout button. **Expect** your
-   windows as they were at step 1, the engine's tab still open, and the
-   engine still working in it.
+   windows as they were at step 1 -- Dabbler Configuration gone if it
+   was not showing then -- the engine's tab still open, and the engine
+   still working in it.
 6. Turn *Apply the Dabbler layout when a session starts* to **True**,
    close the engine's tab, and **Continue Session** on the row. **Expect**
    the tab back, attached to the same engine, and the layout applied.

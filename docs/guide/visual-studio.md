@@ -160,7 +160,9 @@ the Work Explorer's toolbar, arranges Dabbler's windows for a session:
 
 - the **Work Explorer** beside the Solution Explorer,
 - the session's **engine tab** in the middle, in front,
-- the **Dabbler Terminal** on the right, under the Solution Explorer.
+- the **Dabbler Terminal** on the right, under the Solution Explorer,
+- **Dabbler Configuration** on the left edge, so the engine, the models
+  and the vehicle the session runs with are in view without a click.
 
 Before it moves anything it records your arrangement, and **using it
 again puts back exactly what you had**, every window where it was. The
@@ -169,9 +171,12 @@ after the layout, such as **Diagnostic Tools** at a first debugging run,
 is not in the record, so it stays where Visual Studio put it. The record is Dabbler's own: it never
 appears among your saved layouts.
 
-The Dabbler Terminal goes on the right the first time Visual Studio
-shows it. After that it stays wherever you put it, as any window does,
-and the layout shows it there.
+The Dabbler Terminal goes on the right, and Dabbler Configuration on the
+left edge, the whole height beside the editor, the first time Visual
+Studio shows each. After that each stays wherever you put it, as any
+window does, and the layout shows it there. Configuration starts narrow,
+so its longest model names are cut short; drag its edge once to widen
+it, and Visual Studio keeps the width.
 
 **Tools > Options > Dabbler > Engine**, *Apply the Dabbler layout when a
 session starts*, off in a new install, makes Start Session and Continue

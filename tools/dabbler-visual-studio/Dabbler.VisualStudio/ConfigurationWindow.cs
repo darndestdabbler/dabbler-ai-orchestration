@@ -20,7 +20,9 @@ namespace Dabbler.VisualStudio
     /// this machine's defaults alone where there is none, shown again whole
     /// each time the router prints them.
     /// </summary>
-    [Guid("e8b5f0d2-7c41-4a9e-b3d6-2f1a8c94e605")]
+    // A profile places a window once, where its registration says, and
+    // keeps it there; this identity is the one registered on the left edge.
+    [Guid("07b02119-5a40-4158-96d1-b3778a013678")]
     public sealed class ConfigurationWindow : ToolWindowPane
     {
         // Whether this Visual Studio has read an unread catalog without being asked; main thread only.

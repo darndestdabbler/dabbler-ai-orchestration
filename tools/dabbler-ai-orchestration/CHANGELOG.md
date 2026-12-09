@@ -12,6 +12,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Dabbler Layout in Visual Studio shows the Dabbler Configuration
+  window.** The engine, the models and the vehicle a session runs with
+  are in view beside the Work Explorer, the engine's tab and the Dabbler
+  Terminal, with no click. The window docks on the left edge, the whole
+  height beside the editor, the first time Visual Studio shows it; a
+  third window in the right-hand column left it about 170 pixels tall on
+  a 1080-line display, too short to show any of its rows. It is shown at
+  a start that applies the layout, as from the command, and using the
+  command again puts your windows back exactly, as before.
+
 ## [3.42.3] — 2026-12-09
 
 ### Fixed

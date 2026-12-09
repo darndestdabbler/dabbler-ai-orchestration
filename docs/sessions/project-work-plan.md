@@ -427,7 +427,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 387 | Release 3.42.2 (release: 3.42.2) | yes | 2026-12-04 |
 | 388 | A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do | no | 2026-12-09 |
 | 389 | Release 3.42.3 (release: 3.42.3) | yes | 2026-12-09 |
-| 390 | Dabbler Layout shows the Configuration window, and it stays in view | — | not declared |
+| 390 | Dabbler Layout shows the Configuration window, and it stays in view | no | 2026-12-09 |
 | 391 | A new repository is walked in Visual Studio, from Set Up to a closed skeleton | — | not declared |
 | 392 | The production split is asked once, every answer is equal, and the answer is kept | — | not declared |
 | 393 | A person hands a stopped session to another AI, and the record says who wrote what | — | not declared |
@@ -4296,3 +4296,13 @@ Fix GitHub issue 15: a new Visual Studio repository holding only an empty soluti
 **Releasable: yes.**
 
 Release 3.42.3: the framework packs and publishes what is on the trunk.
+
+### Session 390 — Dabbler Layout shows the Configuration window, and it stays in view
+
+**Releasable: no.**
+
+Dabbler Layout shows the Dabbler Configuration window with the Work Explorer, the session's engine and the Dabbler Terminal, all in view at once. The Configuration window takes a new identity (a new Guid, as the Dabbler Terminal did in session 371, since no public call moves a window a profile has already placed) and a registration that docks it under the Work Explorer's group on the right, above the Dabbler Terminal, as VS Code's Configuration section sits under its tree. DabblerLayout in Core names the windows the layout shows, the Configuration window among them, in the order they are shown, and DabblerLayoutCommand shows each of them before bringing the engine's tab to the front, at a start as from the command; the way back is unchanged and puts the developer's windows back exactly. Section 10 of the walk page is walked again on Visual Studio 2026 with the Configuration window: the four windows in view together, the Configuration window showing the repository's rows, and the way back restoring the recorded arrangement; if three windows in one column leave any too small to read at 1080 lines, the left edge is tried and the page says which was kept and why. The guide's layout section and the changelog's Unreleased entry say it.
+
+**Amended after acceptance:**
+
+- 2026-12-09 — step 'walk-and-pages': its files and checks: The walk found the one-column placement too short at 1080 lines to show any Configuration row (169 px), so per the session plan the left edge was tried and kept; the registration, identity and the comments naming the place move with it, so the step builds and tests them (claude-code (anthropic, claude-opus-5-5))

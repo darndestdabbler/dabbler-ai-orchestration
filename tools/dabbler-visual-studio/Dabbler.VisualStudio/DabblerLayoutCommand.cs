@@ -18,7 +18,8 @@ namespace Dabbler.VisualStudio
     /// joins the layouts Window > Apply Window Layout lists, and then
     /// arranges Dabbler's windows: the Work Explorer beside the Solution
     /// Explorer, the session's engine in the middle, the Dabbler Terminal on
-    /// the right. The next use puts the recorded arrangement back, and ends
+    /// the right and the Dabbler Configuration window on the left edge. The
+    /// next use puts the recorded arrangement back, and ends
     /// no engine. A window moves only where its registration puts it the
     /// first time a profile shows it; no call re-docks a window already
     /// placed (docs/uat/uat-visual-studio.md section 9).
@@ -76,13 +77,22 @@ namespace Dabbler.VisualStudio
         /// </summary>
         private async Task ApplyAsync()
         {
-            await package.ShowToolWindowAsync(typeof(WorkExplorerWindow), 0, create: true, package.DisposalToken);
-            await package.ShowToolWindowAsync(typeof(TerminalWindow), 0, create: true, package.DisposalToken);
+            foreach (var window in DabblerLayout.Shows)
+            {
+                await package.ShowToolWindowAsync(TypeOf(window), 0, create: true, package.DisposalToken);
+            }
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
             var attached = package.EngineWindows.Where(pane => pane.Pipe != null).ToList();
             var engine = attached.FirstOrDefault(pane => pane.Session != null) ?? attached.FirstOrDefault();
             if (engine != null) ErrorHandler.ThrowOnFailure(((IVsWindowFrame)engine.Frame).Show());
         }
+
+        private static System.Type TypeOf(LayoutWindow window) => window switch
+        {
+            LayoutWindow.WorkExplorer => typeof(WorkExplorerWindow),
+            LayoutWindow.Terminal => typeof(TerminalWindow),
+            _ => typeof(ConfigurationWindow),
+        };
 
         /// <summary>
         /// The arrangement recorded before the layout, put back exactly and

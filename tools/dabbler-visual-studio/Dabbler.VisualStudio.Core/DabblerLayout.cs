@@ -14,6 +14,14 @@ namespace Dabbler.VisualStudio.Core
         GoBack,
     }
 
+    /// <summary>A Dabbler window the layout shows.</summary>
+    public enum LayoutWindow
+    {
+        WorkExplorer,
+        Terminal,
+        Configuration,
+    }
+
     /// <summary>
     /// One use of the command: the move, the window configuration that holds
     /// the developer's arrangement, and the configuration that was active
@@ -45,6 +53,14 @@ namespace Dabbler.VisualStudio.Core
     public static class DabblerLayout
     {
         private const string Prefix = "Dabbler: before the layout, over ";
+
+        /// <summary>The windows the layout shows, in the order it shows them.</summary>
+        public static IReadOnlyList<LayoutWindow> Shows { get; } = new[]
+        {
+            LayoutWindow.WorkExplorer,
+            LayoutWindow.Terminal,
+            LayoutWindow.Configuration,
+        };
 
         /// <summary>
         /// Apply where <paramref name="configurations"/> holds no record,

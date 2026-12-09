@@ -41,6 +41,14 @@ namespace Dabbler.VisualStudio.Core.Tests
         }
 
         [Fact]
+        public void Shows_the_configuration_window_with_the_work_explorer_and_the_terminal()
+        {
+            Assert.Contains(LayoutWindow.Configuration, DabblerLayout.Shows);
+            Assert.Contains(LayoutWindow.WorkExplorer, DabblerLayout.Shows);
+            Assert.Contains(LayoutWindow.Terminal, DabblerLayout.Shows);
+        }
+
+        [Fact]
         public void AtStart_applies_the_layout_only_where_the_option_says_and_never_takes_it_back()
         {
             var applied = new[] { "Design", "Debug", "NoToolWin", DabblerLayout.Use(VisualStudios, "Design").Record };

@@ -60,7 +60,9 @@ namespace Dabbler.VisualStudio.Core.Tests
             var tree = new ConfigurationTree();
             tree.Show(Document());
 
-            Assert.Equal("claude-code · api\n\nWhat a session is run with.\n\nai-model-catalog: 7h old", tree.Header);
+            // One line at the top, as VS Code's root row reads; the paragraphs are its tooltip.
+            Assert.Equal("claude-code · api", tree.Header);
+            Assert.Equal("What a session is run with.\n\nai-model-catalog: 7h old", tree.HeaderTooltip);
             Assert.Equal(new[] { "Authoring AI", "API Keys" }, tree.Roots.Select(node => node.Label));
             Assert.All(tree.Roots, node => Assert.True(node.IsExpanded));
             // The root's own action is a button under the header.

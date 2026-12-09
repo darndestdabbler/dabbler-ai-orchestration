@@ -242,12 +242,23 @@ const ENGINE_LAUNCH: Readonly<
       readonly promptArgs: ((sentence: string) => string[]) | null;
       readonly modelFlag: string | null;
       readonly modelRequired: boolean;
+      /** What the CLI is told it may run without asking a person. */
+      readonly grantArgs: readonly string[];
     }
   >
 > = {
-  "claude-code": { label: "Claude Code", promptArgs: (sentence) => [sentence], modelFlag: "--model", modelRequired: false },
-  copilot: { label: "GitHub Copilot", promptArgs: (sentence) => ["-i", sentence], modelFlag: "--model", modelRequired: true },
-  codex: { label: "Codex", promptArgs: null, modelFlag: null, modelRequired: false },
+  "claude-code": { label: "Claude Code", promptArgs: (sentence) => [sentence], modelFlag: "--model", modelRequired: false, grantArgs: [] },
+  copilot: {
+    label: "GitHub Copilot",
+    promptArgs: (sentence) => ["-i", sentence],
+    modelFlag: "--model",
+    modelRequired: true,
+    // Every instruction is answered by a `dabbler` command. Without this
+    // the first one waits on a person's approval in a tab that may be
+    // behind another window, before the framework has said anything.
+    grantArgs: ["--allow-tool", "shell(dabbler:*)"],
+  },
+  codex: { label: "Codex", promptArgs: null, modelFlag: null, modelRequired: false, grantArgs: [] },
 };
 
 /** What an engine's CLI is opened for: a session's author, a consult, or a Mechanic. */
@@ -353,7 +364,7 @@ export function launchLine(request: LaunchRequest): EngineLaunch | string {
   const modelArgs = cli.modelFlag !== null && wanted !== "" ? [cli.modelFlag, wanted] : [];
   return {
     program,
-    args: [...modelArgs, ...(cli.promptArgs !== null ? cli.promptArgs(sentence) : [])],
+    args: [...modelArgs, ...cli.grantArgs, ...(cli.promptArgs !== null ? cli.promptArgs(sentence) : [])],
     cwd: request.repoRoot,
     // Inherited by every command the AI spawns, so the router tells an
     // engine from a person whichever engine this is.

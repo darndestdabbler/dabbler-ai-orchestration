@@ -19,8 +19,8 @@
     </Style>
   </UserControl.Resources>
   <DockPanel>
-    <!-- The root row's words: what the session is run with, and the model catalog's age. -->
-    <TextBlock DockPanel.Dock="Top" Text="{Binding Header}" TextWrapping="Wrap" Margin="8,6,8,6" Opacity="0.8" />
+    <!-- The root row's one line; its tooltip carries the model catalog's age. -->
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Header}" ToolTip="{Binding HeaderTooltip}" TextWrapping="Wrap" Margin="8,6,8,6" Opacity="0.8" />
     <!-- The root row's own actions, such as Update the Catalog: the root is the header, not a row. -->
     <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Actions}" Margin="8,0,8,6">
       <ItemsControl.ItemsPanel>

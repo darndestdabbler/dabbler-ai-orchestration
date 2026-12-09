@@ -6,7 +6,7 @@
 // Without `--follow` it looks once and exits, which is what a person asking
 // "where is this session" wants; with it, it keeps looking until interrupted.
 
-import { repoRootFor, resolveSessionsDir, SessionsRootNotFoundError } from "../evidence.ts";
+import { repoRootFor, repoRootFromSessionsDir, resolveSessionsDir, SessionsRootNotFoundError } from "../evidence.ts";
 import type { ThemeKind } from "../transcript.ts";
 import { TerminalLines } from "../views/terminalLines.ts";
 import { writeErr, writeOut } from "./output.ts";
@@ -100,7 +100,10 @@ export function terminalVerb(argv: string[]): Promise<number> {
   let root: string | null;
   try {
     sessionsDir = resolveSessionsDir(parsed.sessionsDir);
-    root = repoRootFor(sessionsDir);
+    // A derived sessions root sits in a repository already proved, and need
+    // not exist yet: a follower started before Set Up must still be there
+    // when Set Up writes it.
+    root = parsed.sessionsDir ? repoRootFor(sessionsDir) : repoRootFromSessionsDir(sessionsDir);
   } catch (error) {
     if (!(error instanceof SessionsRootNotFoundError)) throw error;
     writeErr(`terminal: ${error.message}\n`);

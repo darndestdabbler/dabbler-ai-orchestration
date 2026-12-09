@@ -97,6 +97,7 @@ namespace Dabbler.VisualStudio.Core
     public sealed class ConfigurationTree : INotifyPropertyChanged
     {
         private string? header;
+        private string? headerTooltip;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -105,7 +106,7 @@ namespace Dabbler.VisualStudio.Core
         /// <summary>The root row's actions this extension runs, such as Update the Catalog: the buttons under the header.</summary>
         public ObservableCollection<ConfigurationAction> Actions { get; } = new ObservableCollection<ConfigurationAction>();
 
-        /// <summary>The root's description and tooltip, which carries the model catalog's age; null before a document.</summary>
+        /// <summary>The root's one-line description, as VS Code's root row reads; null before a document.</summary>
         public string? Header
         {
             get => header;
@@ -114,6 +115,18 @@ namespace Dabbler.VisualStudio.Core
                 if (header == value) return;
                 header = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Header)));
+            }
+        }
+
+        /// <summary>The root's tooltip, which carries the model catalog's age: shown on hover, as VS Code shows it.</summary>
+        public string? HeaderTooltip
+        {
+            get => headerTooltip;
+            private set
+            {
+                if (headerTooltip == value) return;
+                headerTooltip = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HeaderTooltip)));
             }
         }
 
@@ -143,8 +156,8 @@ namespace Dabbler.VisualStudio.Core
             foreach (var node in nodes) Roots.Add(node);
             Actions.Clear();
             foreach (var action in root.Actions.Where(action => ConfigurationNode.RunnableActions.Contains(action.Id))) Actions.Add(action);
-            var parts = new[] { root.Description, root.Tooltip }.Where(part => !string.IsNullOrWhiteSpace(part)).Select(part => part!.Trim());
-            Header = string.Join("\n\n", parts);
+            Header = string.IsNullOrWhiteSpace(root.Description) ? null : root.Description!.Trim();
+            HeaderTooltip = string.IsNullOrWhiteSpace(root.Tooltip) ? null : root.Tooltip!.Trim();
         }
 
         /// <summary>Clears the tree and its header, as before any document.</summary>
@@ -153,6 +166,7 @@ namespace Dabbler.VisualStudio.Core
             Roots.Clear();
             Actions.Clear();
             Header = null;
+            HeaderTooltip = null;
         }
 
         private static IEnumerable<ConfigurationNode> Walk(IEnumerable<ConfigurationNode> nodes)

@@ -428,11 +428,13 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 388 | A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do | no | 2026-12-09 |
 | 389 | Release 3.42.3 (release: 3.42.3) | yes | 2026-12-09 |
 | 390 | Dabbler Layout shows the Configuration window, and it stays in view | no | 2026-12-09 |
-| 391 | A new repository is walked in Visual Studio, from Set Up to a closed skeleton | — | not declared |
+| 391 | A new repository is walked in Visual Studio, from Set Up to a closed skeleton | no | 2026-12-09 |
 | 392 | The production split is asked once, every answer is equal, and the answer is kept | — | not declared |
 | 393 | A person hands a stopped session to another AI, and the record says who wrote what | — | not declared |
 | 394 | A person replaces the steps a stopped session has not yet done | — | not declared |
-| 395 | Release 3.43.0 (release: 3.43.0) | — | not declared |
+| 395 | The Work Explorer in Visual Studio shows the status icons | — | not declared |
+| 396 | Dabbler Layout says when it cannot work, and recovers from a lost record | — | not declared |
+| 397 | Release 3.43.0 (release: 3.43.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4306,3 +4308,14 @@ Dabbler Layout shows the Dabbler Configuration window with the Work Explorer, th
 **Amended after acceptance:**
 
 - 2026-12-09 — step 'walk-and-pages': its files and checks: The walk found the one-column placement too short at 1080 lines to show any Configuration row (169 px), so per the session plan the left edge was tried and kept; the registration, identity and the comments naming the place move with it, so the step builds and tests them (claude-code (anthropic, claude-opus-5-5))
+
+### Session 391 — A new repository is walked in Visual Studio, from Set Up to a closed skeleton
+
+**Releasable: no.**
+
+Walk a new repository in Visual Studio 2026 from Set Up to a closed skeleton session, as the reporter of issue 15 did, and write what it found into a new section 11 of docs/uat/uat-visual-studio.md. The extension is built from this tree and installed into an experimental Visual Studio instance; a new repository outside this one, holding only an empty solution, is set up from the Work Explorer, its Configuration window and Dabbler Layout are recorded, and with the GitHub Copilot CLI and claude-sonnet-5.5 as the author its session 1 and session 2 are run, then the first numbered session that writes the projects and declares the suite, during which a commit from Git Changes, Stop Session and the Mechanic are each tried once. Every stop, refusal and thing a person had to work out is recorded with the line the framework printed. A finding whose fix is small and whose cause is plain is fixed here with its test and a changelog line; every other one is recorded on the page and planned as its own session, and the page says which was which. docs/guide/visual-studio.md changes only where the walk shows it wrong.
+
+**Amended after acceptance:**
+
+- 2026-12-09 — step 'findings': its files: The walk's small fixes: the terminal follower before Set Up (finding 3), Copilot's grant for dabbler commands (finding 2), and the Configuration header's text (the operator's ask) (claude-code (anthropic, claude-opus-5-5))
+- 2026-12-09 — step 'findings': its files: The extension's launch tests read Copilot's argv, which now carries the dabbler grant (claude-code (anthropic, claude-opus-5-5))

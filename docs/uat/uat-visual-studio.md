@@ -856,6 +856,384 @@ with the extension installed from section 1's build:
 Send back what each step showed where it differs from **Expect**, and a
 screenshot after steps 3 and 5.
 
+## 11. The walk: a new repository, from Set Up to a closed skeleton
+
+Walked on 2026-12-09 by session 391. Issue 15 was the first report from a
+new repository in Visual Studio, and it found four defects in one session;
+section 7 had walked an existing solution under the maintenance posture,
+and nobody had opened an empty repository in Visual Studio, set it up and
+run its first sessions. The reporter's setup was the yardstick: a new
+repository holding one empty `.slnx`, the GitHub Copilot CLI as the
+engine, `claude-sonnet-5.5` as the author.
+
+### 11.1 The machine and the repository as found
+
+| What | This machine |
+| --- | --- |
+| Windows | Windows 11 Pro 10.0.26300 |
+| Visual Studio | Visual Studio Community 2026 18.12 (`18.12.12405.243`), the isolated `DabblerProbe` instance of sections 9 and 10 (`/rootsuffix DabblerProbe`), so the developer's own profile was never touched |
+| The extension | built from this tree at `1d21f4ff` by section 1 (router 3.42.3, with session 388's and 390's changes), installed with `VSIXInstaller.exe /quiet /rootSuffix:DabblerProbe`, then `devenv /rootsuffix DabblerProbe /updateconfiguration` |
+| Node | 25.8.1 |
+| git | 2.51.0.windows.2 |
+| The engine | GitHub Copilot CLI 1.0.123, installed by winget (`...\WinGet\Links\copilot.EXE`), logged in |
+| The repository | `C:\temp\s391-greenfield`, new: `git init -b main`, one file `Hl7Files.slnx` holding `<Solution />` as the reporter's did, committed as `Empty solution` and pushed to a bare repository beside it standing in for GitHub |
+
+Visual Studio was started as section 7 starts it: with the environment
+Explorer gives a new program, and VS Code's folders off PATH. It was
+driven through its DTE and UI Automation, as sections 9 and 10 were.
+
+**Opening the solution.** `Hl7Files.slnx` opened with no prompt. The Work
+Explorer said *"This repository is not set up for Dabbler yet. Setting it
+up installs nothing: it writes the guidance files, the ignore rule and
+the first two sessions, and commits them."* with **Set Up Dabbler in This
+Solution**. The probe profile also restored a *Dabbler Engine* tab left
+open by session 390's walk: an empty tab, drawing nothing and saying
+nothing, with no engine behind it (finding 1, section 11.4).
+
+**Set Up.** One click, and within a few seconds a dialog: *"Dabbler is
+set up in this solution, and committed. Session 1 authors the project
+plan and will ask you what the project is; session 2 breaks it into
+numbered sessions."* with **Start Session 1** and **Later**. The commit,
+`Set up Dabbler`, carried five files: `.gitignore`, `AGENTS.md`,
+`CLAUDE.md`, `dabbler.yaml` and `docs/sessions/session-plan.md`.
+
+- `dabbler.yaml` read **`posture: greenfield`** and declared **no test
+  suite**, saying why: nothing in the repository says how its tests run.
+  Issue 15's empty solution read as code is fixed (session 388).
+- `.gitignore` carried `.dabbler/` and **`.vs/`** (session 388).
+- The Dabbler Session pane of the Output window held set-up's own
+  account: the managed sections, the ignore rules, the round refspecs on
+  `origin`, the commit guard installed in `.git\hooks\pre-commit`, the
+  posture, no packaging, and *"now choose Start Session on this
+  repository's row in the Work Explorer"*.
+- **Set Up committed and did not push.** The status bar read one commit
+  outgoing, and `origin` stayed at `Empty solution`.
+- The Work Explorer turned to *"s391-greenfield · 2 planned · nothing has
+  run here yet"*.
+
+**Later** was pressed, to choose the engine first.
+
+**The Configuration window**, opened from **View > Other Windows**, came
+up on the left edge, the whole height, as session 390 placed it. Its
+heading read *"claude-code · api"*, then three paragraphs (what the
+window is, the catalog's age and place, what **Update the Catalog**
+costs) and the button, and below them the rows, every one this machine's
+default:
+
+| Row | What it said |
+| --- | --- |
+| Authoring AI | `claude-code · claude-opus-5-5` |
+| Vehicle | `claude-code · machine default` |
+| Authoring Model | `claude-opus-5-5 (anthropic) · machine default` |
+| Mechanic Model | `claude-fable-5-1` |
+| Mechanic | `unattended` |
+| Reviewing AI | `api · gpt-6.1-terra` |
+| Vehicle | `api · machine default` |
+| Primary Model | `gpt-6.1-terra (openai) · machine default` |
+| Auxiliary Model | `gemini-4-argon (google) · machine default` |
+| API Keys | `3 of 3 available`, each key's variable named as set |
+
+At 192 pixels wide each row's value is cut at the right edge, as session
+390 recorded; the paragraphs above the rows take the top half of the
+window.
+
+**Dabbler Layout** with every Dabbler window already showing moved
+nothing on the screen and made its record, *Dabbler: before the layout,
+over Design*. Pressed again, it deleted the record and moved nothing:
+`Design`, `Debug` and `NoToolWin` again, `Design` active.
+
+### 11.2 Session 1 and session 2
+
+**Choosing the engine and the model.** Right-clicking the Authoring AI's
+**Vehicle** row offered **Set the Authoring Vehicle** and **Keep as
+Machine Default**. The first asked *"Which engine runs the next
+session?"* over two choices, `claude-code` and `copilot`, each with the
+program it found. Picking `copilot` wrote `"dabbler.engine": "copilot"`
+into `.vscode/settings.json`, committed it as `Configure engine` and
+pushed it, Set Up's commit with it; the row turned to *"copilot · this
+repository"*.
+
+- **The Authoring Model row then read `claude-opus-5-5 () · machine
+  default`**: the machine's default is spelled as the Anthropic API
+  spells it, the Copilot seat lists no such id, and the provider came out
+  as empty brackets (finding 4).
+- **Set the Authoring Model** listed the seat's own catalog, 26 models,
+  `claude-sonnet-5.5` first, each with its vendor and price category, and
+  said the list is a suggestion the CLI validates. Picking
+  `claude-sonnet-5.5` committed and pushed `Configure authoringModel`;
+  the rows read *"copilot · claude-sonnet-5.5"* and *"claude-sonnet-5.5
+  (anthropic) · this repository"*.
+- **Both pickers' items read as `System.Windows.Controls.ListBoxItem`**
+  to UI Automation, so a screen reader says the class name for every
+  choice, as section 7 found for the tree rows (finding 5).
+- The **Mechanic Model** row stayed `claude-fable-5-1`, also an API
+  spelling, with no layer named.
+
+**Session 1.** **Start Session** on the repository's row asked nothing
+(the tree was clean) and opened the engine in the empty *Dabbler Engine*
+tab the profile had restored, now titled *GitHub Copilot*. The launch,
+from the Dabbler Commands pane:
+
+```text
+copilot --model claude-sonnet-5.5 -i "Run `dabbler session next --sessions-dir docs/sessions` once. ..."
+env: DABBLER_ENGINE_TERMINAL=1
+```
+
+What a person then had to answer, in the engine's tab, in order:
+
+| What Copilot asked | What was answered |
+| --- | --- |
+| *"Confirm folder trust ... Do you trust the files in this folder?"* | **Yes** (the Copilot CLI's own question, as section 7 met Claude Code's) |
+| *"Get next session instruction: `dabbler session next --sessions-dir docs/sessions` -- Do you want to run this command?"* | **Yes, and don't ask again for `dabbler` in this repo** |
+| Every read the engine made with PowerShell, such as `Get-ChildItem -Recurse ... ; Get-Content Hl7Files.slnx`, each with *"This PowerShell construct requires full-script review; command-level approvals are unavailable."* | **Yes**, each time |
+| *"Copilot needs information. There's no brief (docs/planning/brief.md is missing) and Hl7Files.slnx is empty. Please describe the solution: purpose, users, what it must do, out of scope, success criteria, and any existing plan/notes."*, with a second tab, **Production split**, filled in with *"Application tier calls an API tier; only the API tier talks to the database."* | The brief, in one paragraph; the default cleared (**Esc**) and replaced with *"One process only: a console tool that calls a class library ... No database, no API tier, no service."*; **Tab** between the two and **Enter** to send |
+| *"Create file ... plan-s1.json ... Do you want to create ...?"* | **Yes, and don't ask again for file operations in this repo** |
+
+**Nothing in Dabbler told the engine it could run Dabbler's own commands
+without asking**, so the first instruction waited on a person before the
+framework had said anything, and would have waited unseen in a tab
+behind another window (finding 2). Claude Code's launch carries no such
+grant either; it runs under the auto mode a developer sets for it.
+
+The engine ran the plan's answer command before it had written the
+answer file -- *Shell "Submit work plan" exited (code 2)* -- then wrote
+the file and ran it again. That is the engine's own order of work, and
+the framework's refusal said what was missing.
+
+From the session's own record: registered at 11:18:45, the plan
+accepted at 11:25:44 (seven minutes, nearly all of them the brief and the
+approvals above), two steps -- the brief, `docs/planning/brief.md`, and
+the solution plan, `docs/planning/solution-plan.md` -- each accepted at
+its first report, verification **VERIFIED** in round 1 by
+`gpt-6.1-terra`, landed as `62c76ef` at 11:26:37 and closed by 11:26:40,
+transcript `e683744`. No refusal, no stop. The plan read the empty
+solution as having nothing to restructure and named three projects:
+`Hl7Files.Core`, `Hl7Files.Cli` and `Hl7Files.Tests`.
+
+**What Visual Studio showed meanwhile.** The Work Explorer followed the
+session throughout (*"Session 001 is in flight -- waiting"*, then
+*Verification*, then **Complete**). Three things did not happen:
+
+- **The Dabbler Terminal stayed empty** for the whole session.
+- **No bar across the editor said the session had closed.**
+- **The engine did not end, and its tab did not close**: `copilot` was
+  still running in it after the close, where the guide says *"When the
+  session closes, its engine ends and its tab closes."*
+
+All three have one cause (finding 3). The Terminal window and the
+watcher that raises the editor's bars and ends a session's engine each
+start `dabbler terminal --follow --json` in the repository when the
+solution opens. Here that was **before Set Up**, and the router then
+exited at once, code 2, with *"terminal: not inside a git repository"*:
+it asked git for the root of `docs/sessions`, a folder that did not yet
+exist. Nothing starts either follower again until the solution is opened
+again. Reproduced outside Visual Studio in a second new repository with
+nothing but an empty `.slnx`.
+
+**Session 2.** **Start Session** on session 2's row opened a **second**
+*GitHub Copilot* tab beside the first, whose engine was still running.
+Copilot asked to trust the folder again (the first answer had been the
+plain **Yes**; this time **Yes, and remember this folder**). The rule for
+`dabbler` held: `session next` ran without asking. One PowerShell read
+asked once more; the files were written without asking.
+
+From its record: registered at 11:29:07, the plan accepted at 11:30:15,
+two steps -- a challenge of the plan's cuts added to the solution plan,
+and sessions 3 to 8 appended to `session-plan.md` -- verification
+**VERIFIED** in round 1, landed as `338c32f` and closed by 11:31:45,
+transcript `082a861`: 2 minutes 38 seconds, no refusal, no stop. Again
+the Terminal stayed empty, no bar came, and the engine ran on in its tab.
+The Work Explorer read *"2/8"*, six sessions **Not Started**.
+
+The sessions it planned: 3 *Adopt the solution* (the three projects, an
+architecture test, and the suite declared as `dotnet test
+--blame-hang-timeout 5m`, `expensive: true`, `covers: ["."]` -- the
+shape issue 15's first attempt was refused for lacking), 4 the parser,
+5 the console tool, 6 packaging, 7 a README, and 8 *Release 0.1.0
+(release: 0.1.0)*, its version proposed for the person to approve.
+
+Issue 15's own defect did not come back: nothing in either session asked
+for a test suite, and nothing refused for the lack of one.
+
+### 11.3 The skeleton session, a commit and a stop
+
+The solution was closed and opened again before session 3, so the two
+followers of finding 3 started in a repository that had `docs/sessions`.
+From then on the Dabbler Terminal followed every move, and the editor
+showed each bar.
+
+**Start Session** on session 3's row at 11:34:07 opened the engine in a
+new *GitHub Copilot* tab. Its host was started with `--session 3`. The
+plan was accepted at 11:34:25 with three steps: `add-projects`,
+`architecture-tests` and `declare-suite`.
+
+**Visual Studio and the engine's files.** The engine wrote the three
+projects into `Hl7Files.slnx` before it created them. Visual Studio said
+*"The solution 'Hl7Files' has been modified outside the environment"*
+and offered **Reload** and **Ignore**. **Reload** loaded a solution
+whose projects did not yet exist: *"One or more projects in the solution
+were not loaded correctly"*, and an Output pane full of *"The project
+file could not be loaded"*. The projects appeared once the engine had
+written them and the solution was reloaded again (finding 7). Nothing in
+Dabbler caused this, and nothing in Dabbler can prevent it. A person who
+answers **Ignore** until the step is accepted avoids it.
+
+**A commit from Git Changes, mid-step.** At 11:35:06, with
+`add-projects` still open, a note of the person's own (`NOTES.md`) was
+committed with **Commit All** in Git Changes as *"Add notes about the
+sample feeds"*. Nothing refused it. The commit took:
+
+- the person's `NOTES.md`;
+- the engine's unfinished `Hl7Files.slnx`;
+- the router's own state files: `sessions.json`, `activity-log.json` and
+  `project-work-plan.md`.
+
+The pre-commit hook Set Up installs runs `dabbler verify step
+guard-commit`. That reads `step-execution.jsonl`, a file the session
+driver never writes, so it found no open step and exited 0. Run by hand
+with `add-projects` open, it exited 0 again. **The commit guard guards
+nothing under the driver** (finding 6).
+
+The framework took it calmly. `add-projects` was accepted at its first
+report, at 11:37:23, on its own check (`dotnet build Hl7Files.slnx`).
+The other two steps were accepted by 11:38:35. The engine asked once to
+run `dotnet test`, and was answered **Yes, and don't ask again for
+`dotnet test` in this repo**.
+
+**Stop Session.** At 11:38:39, four seconds into verification, **Stop
+Session** on session 3's row asked *"Why stop session 003? The reason is
+recorded on the stop."* It ran:
+
+```text
+dabbler session interrupt --sessions-dir ...\docs\sessions --session-number 3 --stop --reason "Walk: trying Stop Session mid-step"
+```
+
+The verification job ended, and the record says `mechanic-not-called`,
+*"a person asked the session to stop"*. What Visual Studio showed:
+
+- **A bar across the editor**: *"Dabbler: session 003 is paused
+  (interrupted) — Walk: trying Stop Session mid-step the engine or you
+  act(s) next."* The reason runs into the sentence after it with no stop
+  between them.
+- **A notice on the Work Explorer**: *"interrupt: stop requested for
+  session 003 ... the session stays in flight, and `session drive`
+  re-runs it."* A person in Visual Studio has no `session drive`.
+- **The engine said, in its tab,** that the session was paused by a
+  person, that it had not restarted it *"since a stop isn't mine to
+  override"*, and that `dabbler session next` continues it.
+- **Session 3's row lost Continue Session.** At the stop it offered
+  Cancel, Rollback, Consult, Stop Session, Open a Mechanic, **Check this
+  stop** and **Report this stop to Dabbler**.
+
+**Open a Mechanic** opened a third tab, *Mechanic — GitHub Copilot —
+s391-greenfield*:
+
+```text
+copilot --model claude-fable-5-1 -i "Run `dabbler consult --sessions-dir docs/sessions --mechanic` and do what the brief it prints says."
+```
+
+Copilot answered at once: *"Execution failed: Model "claude-fable-5-1"
+is not available."* The Mechanic Model row's value is the Anthropic
+API's spelling, which the seat does not list. The seat spells it
+`claude-fable-5.1`. Nothing checked it against the seat before the
+launch (finding 8). A person had to type `/model claude-fable-5.1` in
+the tab and paste the opening instruction again.
+
+The Mechanic then read the status, `run.json`, the outstanding
+instruction and git. It said, correctly: *"Nothing is broken"*, the stop
+was a person's, and the author's `dabbler session next` resumes it at
+verify. It changed no file, and asked whether to write a diagnosis-only
+entry in `mechanic-log.md`. It was told not to. The seat reported 78.88
+AI credits for the Mechanic's tab, three times the author's 24.6 to that
+point.
+
+**Resuming.** Session 3's row had no Continue Session. The repository's
+row offered **Start Session**, and a person looking for a way on takes
+it. At 11:42:10 it opened a **fourth** tab, *GitHub Copilot*, whose host
+had **no** `--session`. The run resumed at verify, *"progress-resumed
+past=interrupted"*.
+
+That Start Session also registered session 3 again. Registering writes
+the session's start commit as the HEAD it finds, so the anchor moved
+from `082a861` (session 2's transcript) to `b0a9eb1`, the person's
+commit (finding 9). The review diff is taken from that anchor. It
+therefore no longer carried the engine's `Hl7Files.slnx` edit, which had
+gone into the person's commit.
+
+- **Round 1** (`gpt-6.1-terra`, 11:43:14) found **ISSUES_FOUND**. Its
+  one Major: *"The projects were not added to the solution ... neither
+  the status nor the complete diff shows it changed."* That is true of
+  the diff it was given, and false of the tree. It also had two nits.
+- **The engine disputed the Major** on the grounds that
+  `Hl7Files.slnx` lists all three projects. It fixed both nits: the
+  architecture test now reads the solution's projects, and the stale
+  *"No suite is declared"* comment is gone from `dabbler.yaml`. Each of
+  its PowerShell reads asked for approval again.
+- **Round 2** (11:49) found **VERIFIED**, and *"WITHDRAW[s] Round 1's
+  disputed missing-project finding"*. One round was spent on the moved
+  anchor.
+
+The run of record ran the declared suite whole (*"dotnet declares no
+select"*) and passed. The session landed as `b2f507c` at 11:49:17,
+closed as `f547857` at 11:49:19, and the transcript is `5a3c0a4`. The
+close pushed `main`, the person's commit with it, which Set Up's commit
+had not been until the first Configure. From the first registration to
+the close took 15 minutes 12 seconds, about four of them stopped.
+
+**At the close:**
+
+- The bar *"Dabbler: session 003 is closed."* came, with **Show in Work
+  Explorer**.
+- The Dabbler Terminal printed the close, ending *"next is session 004
+  -- 5 of 8 left to run"*.
+- The Work Explorer read *"3/8"*.
+- **The engine started with `--session 3` ended and its tab closed**, as
+  the guide says it should. Finding 3 alone had stopped this in sessions
+  1 and 2.
+- **The engine Start Session resumed it with**, which had no session,
+  ran on in its tab, as did the Mechanic's (finding 10).
+
+**Once, unexplained.** At 11:36:15 the Dabbler Commands pane showed
+*"The router printed something that is not a configuration document:
+Unterminated string ... choices[88].value, line 1, position 163518"*.
+The Configuration window started its follower again on its own, and the
+window was right afterwards. The cause was not found and is not guessed
+at here.
+
+### 11.4 What this walk found
+
+Three sessions ran from an empty `.slnx` to a closed skeleton with a
+declared suite. That is the path issue 15's reporter could not finish,
+and its defect did not come back. Two of the findings below were asked
+for by the operator while the walk ran, not met by it: 11 and 12.
+
+| # | Finding | Outcome |
+| --- | --- | --- |
+| 1 | The *Dabbler Engine* tab Visual Studio restores from a saved layout is empty, and says nothing about why or what fills it. | **To plan**: *A restored engine tab says what it is waiting for*. |
+| 2 | Copilot was opened with no grant for `dabbler`, so a session's first instruction waited on a person before the framework had said anything. | **Fixed here**: `packages/router/src/engines.ts` gives Copilot `--allow-tool shell(dabbler:*)`, for every purpose. Tested in `packages/router/test/engines.test.ts` and the extension's `commandFlows.test.ts`. |
+| 3 | `dabbler terminal --follow` exited at once, code 2, in a repository Set Up had not yet written. So in sessions 1 and 2 the Terminal stayed empty, no close bar came, and the engine did not end at the close. | **Fixed here**: `packages/router/src/cli/terminal.ts` takes the repository from the sessions root it derived, and that root need not exist yet. Tested in `packages/router/test/terminal.test.ts`, which fails without the fix. A follow built from this tree stayed up in a repository with no `docs/sessions`. |
+| 4 | The Authoring Model row read `claude-opus-5-5 () · machine default`: an API spelling of a model on a Copilot vehicle, and an empty provider. | **To plan** with 8: *Configuration rows read a model in the spelling of the vehicle that runs it*. |
+| 5 | The pickers' items read as `System.Windows.Controls.ListBoxItem` to UI Automation, as the tree rows did in section 7. | **To plan**: *The Visual Studio windows name their items for a screen reader*. |
+| 6 | The pre-commit guard reads `step-execution.jsonl`, which the session driver never writes. So a **Commit All** in Git Changes mid-step committed the engine's unfinished work and the router's own state files, and nothing refused it. | **To plan**: *The commit guard reads the driver's record*. A router rule, and the guard's v1 incident decides what it must refuse. |
+| 7 | **Reload** after the engine had written projects into the `.slnx`, but before it created them, gave *"One or more projects ... not loaded correctly"*. | **Not Dabbler's.** `docs/guide/visual-studio.md` corrected: it said SDK-style projects raise no File Modification Detected, and it now says what to answer for a solution file. |
+| 8 | **Open a Mechanic** launched `copilot --model claude-fable-5-1`, and the seat refused it: *"Model ... is not available"*. The Mechanic Model row carries the API's spelling. | **To plan** with 4. |
+| 9 | At a stop, the session's row had no **Continue Session**, so the person used **Start Session** on the repository's row. That registered the session again and moved its start commit onto the person's own commit. Round 1 then never saw the engine's `.slnx` edit and raised a false Major, which cost a round. The stop's notice names `session drive`, which Visual Studio has no way to run. | **To plan**: *A stopped session continues from its own row, and keeps its anchor*. |
+| 10 | The engine that Start Session opened at 9 had no `--session`, and ran on after the close, as did the Mechanic's. A second engine for one session is what the guide says never happens. | **To plan** with 9. |
+| 11 | The Configuration window stood several paragraphs of text above its rows, which VS Code's panel does not do. | **Fixed here**: `ConfigurationTree.cs` puts only the root's one line in `Header`, and the paragraphs in a new `HeaderTooltip`, which `ConfigurationControl.xaml` shows on hover. Tested in `ConfigurationTreeTests.cs`. |
+| 12 | The operator would rather have Configuration as a tab beside the Work Explorer than on the left edge. | **For the operator**: it reverses session 390's placement, so it goes to the operator to decide before it is planned, and fits session 396, which already reworks Dabbler Layout. |
+| 13 | The Configuration window's follower once read a document cut off at 163,518 characters, and started again. | **Recorded**: seen once, cause not found, not patched. |
+
+**Smaller things, for the sessions above to take in passing:**
+
+- Set Up commits but does not push. The first Configure pushes both.
+- The paused bar runs the stop's reason into *"the engine or you act(s)
+  next"* with nothing between them.
+- The Mechanic's tab cost 78.88 AI credits to say that nothing was
+  broken.
+
+Nothing here is planned yet. The sessions named in this table are
+proposals, for the operator to approve when the plan is amended.
+
 ## What was not walked
 
 - Visual Studio 2022: this machine has only Visual Studio 2026. See

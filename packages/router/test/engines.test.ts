@@ -310,8 +310,9 @@ describe("launchLine", () => {
       // The flag before the prompt: Claude Code's prompt is a positional.
       assert.deepEqual(claude.args.slice(0, 2), ["--model", "claude-opus-5-20260901"]);
       assert.match(claude.args[2] ?? "", sentences[purpose]);
-      assert.deepEqual(copilot.args.slice(0, 3), ["--model", "gpt-5.6-luna", "-i"]);
-      assert.match(copilot.args[3] ?? "", sentences[purpose]);
+      // Copilot may run dabbler's own commands without asking a person.
+      assert.deepEqual(copilot.args.slice(0, 5), ["--model", "gpt-5.6-luna", "--allow-tool", "shell(dabbler:*)", "-i"]);
+      assert.match(copilot.args[5] ?? "", sentences[purpose]);
       // Codex's help was never read: no argv it may not take, and the sentence is typed.
       assert.deepEqual(codex.args, []);
       assert.match(codex.typed ?? "", sentences[purpose]);

@@ -23,6 +23,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   a 1080-line display, too short to show any of its rows. It is shown at
   a start that applies the layout, as from the command, and using the
   command again puts your windows back exactly, as before.
+- **The Dabbler Configuration window in Visual Studio opens on one
+  line.** Its top reads what a session is run with, such as
+  `copilot · api`, as the root row does in VS Code. The paragraphs that
+  stood under it, including the model catalog's age, are its tooltip.
+- **GitHub Copilot is opened allowed to run `dabbler`'s own commands.**
+  Every instruction a session gives is answered by one, and until now
+  the first one waited on your approval in the engine's tab before the
+  framework had said anything. Other commands still ask, as before.
+
+### Fixed
+
+- **The Dabbler Terminal follows a solution opened before Set Up.**
+  Visual Studio starts it when the solution opens; in a repository Set
+  Up had not yet written, it stopped at once, so the Terminal stayed
+  empty, no bar said a session had closed, and a closed session's engine
+  did not end. It now waits for the sessions Set Up writes.
 
 ## [3.42.3] — 2026-12-09
 

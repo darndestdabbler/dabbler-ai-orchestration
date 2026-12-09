@@ -239,6 +239,13 @@ prompts, not Dabbler's:
   dialog is modal, so the Dabbler windows behind it cannot be used until
   you answer it. Answer **Reload All**. No Visual Studio option quiets it,
   and SDK-style projects do not raise it.
+- **The solution file changing raises it too**, with *"The solution ...
+  has been modified outside the environment"* and **Reload** or
+  **Ignore**. An engine adding projects writes them into the `.sln` or
+  `.slnx` before it creates them. If you reload at that moment, Visual
+  Studio reports that projects could not be loaded. Answer **Ignore**
+  while the step runs, and reload the solution once the step is
+  accepted.
 - **Inconsistent Line Endings** appears where the engine writes line
   endings unlike the rest of a file. A `.gitattributes` or `.editorconfig`
   that settles line endings stops it at the source.

@@ -76,6 +76,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   Up had not yet written, it stopped at once, so the Terminal stayed
   empty, no bar said a session had closed, and a closed session's engine
   did not end. It now waits for the sessions Set Up writes.
+- **The Work Explorer in Visual Studio shows the status pictures.** Not
+  Started, In Progress, Cancelled and Complete are drawn on the buckets,
+  the sessions and the steps of the session in flight, as in VS Code.
+  None was drawn before: the router names each picture with its
+  extension, and Visual Studio added `.svg` again and looked for
+  `in-progress.svg.svg`, which does not exist. Changing the theme
+  redraws the pictures in the new theme's colours, without collapsing
+  any rows.
 
 ## [3.42.3] — 2026-12-09
 

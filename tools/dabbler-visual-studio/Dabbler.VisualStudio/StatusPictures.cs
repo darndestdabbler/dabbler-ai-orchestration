@@ -36,7 +36,7 @@ namespace Dabbler.VisualStudio
             if (!(value is WorkExplorerIcon icon)) return null;
             if (icon.Kind == "file" && icon.Slug != null)
             {
-                var picture = Picture(icon.Slug);
+                var picture = Picture(icon);
                 return picture == null ? null : new System.Windows.Controls.Image { Source = picture, Width = Size, Height = Size };
             }
             if (icon.Kind == "theme" && icon.Id != null)
@@ -63,12 +63,12 @@ namespace Dabbler.VisualStudio
             }
         }
 
-        /// <summary>The picture for <paramref name="slug"/> in the theme the tool window is drawn in.</summary>
-        private static ImageSource? Picture(string slug)
+        /// <summary>The picture for <paramref name="icon"/> in the theme the tool window is drawn in.</summary>
+        private static ImageSource? Picture(WorkExplorerIcon icon)
         {
             var background = VSColorTheme.GetThemedColor(EnvironmentColors.ToolWindowBackgroundColorKey);
             var theme = background.GetBrightness() < 0.5 ? "dark" : "light";
-            return Pictures.GetOrAdd(Path.Combine(theme, slug + ".svg"), file => Read(Path.Combine(MediaFolder, file)));
+            return Pictures.GetOrAdd(icon.PictureFile(theme)!, file => Read(Path.Combine(MediaFolder, file)));
         }
 
         /// <summary>

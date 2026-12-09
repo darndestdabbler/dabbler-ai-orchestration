@@ -14151,6 +14151,29 @@
       "dateTime": "2026-12-09T13:01:57.115000-05:00",
       "task": "Let a person replace the steps a stopped session has not yet done. `dabbler session plan amend --remaining-file <path> --reason \"<why>\"` reads a list of steps in the work plan's step shape (id, ask, files, checks), refuses an engine (it is a person's verb), refuses a run that has not stopped or is past its steps phase, refuses a file that names an accepted step, and judges the new checks as the plan phase does; it then rewrites the driven work plan as the accepted steps followed by the new ones, appends one row to amendments.jsonl carrying the replaced steps, the new steps, the reason and who, and records the amendment in the activity log. On resume the outstanding answer of a replaced step is left behind, so the next instruction is the first new step and accepted steps stay as they were. Each verification round's work-plan block shows the steps as amended with each replacement's reason, while the session's section of the session plan stays what the session is held to. driving-a-session.md, the consult brief and the changelog name the verb.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 395,
+      "dateTime": "2026-12-09T13:18:09.539000-05:00",
+      "task": "Make the Work Explorer in Visual Studio draw the four status pictures (Not Started, In Progress, Cancelled, Complete). The router names each picture by its file name with the extension (`in-progress.svg`) and StatusPictures added `.svg` again, so it opened `in-progress.svg.svg`, found nothing, and drew no icon. The rule that turns a `file` icon's slug into the file to open moves to WorkExplorerIcon in Dabbler.VisualStudio.Core as one small method that adds nothing to the router's name, StatusPictures reads through it, and a test gives it the router's slug and finds the file that ships under tools/dabbler-ai-orchestration/media. Then the walk on Visual Studio 2026, dark and light, is written up as a short new section of docs/uat/uat-visual-studio.md, and the changelog says the pictures now draw.",
+      "releasable": false
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 395,
+      "dateTime": "2026-12-09T13:22:47.140000-05:00",
+      "what": "step 'walk': its files",
+      "reason": "The walk found the pictures kept the old theme's colours after Tools > Theme > Light (white rings on white) until the tree reloads; redrawing the rows on VSColorTheme.ThemeChanged, as TerminalControl already does, is a three-line fix in the Work Explorer's control",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 395,
+      "dateTime": "2026-12-09T13:22:47.369000-05:00",
+      "what": "step 'walk': its checks",
+      "reason": "The walk step now changes WorkExplorerControl.xaml.cs, so its checks build the solution and prove the rows redraw on a theme change",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
     }
   ]
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Newtonsoft.Json;
 
 namespace Dabbler.VisualStudio.Core
@@ -111,8 +112,19 @@ namespace Dabbler.VisualStudio.Core
         [JsonProperty("color")]
         public string? Color { get; private set; }
 
+        /// <summary>The picture's file name, extension included, as the router names it.</summary>
         [JsonProperty("slug")]
         public string? Slug { get; private set; }
+
+        /// <summary>
+        /// The picture's path under the media folder for <paramref name="theme"/>
+        /// (`light` or `dark`): the router's name with nothing added, since it
+        /// already carries its extension. Null for an icon with no slug.
+        /// </summary>
+        public string? PictureFile(string theme)
+        {
+            return Slug == null ? null : Path.Combine(theme, Slug);
+        }
     }
 
     /// <summary>One action: the `dabbler` command it runs, or the file it opens, and what it needs from a person first.</summary>

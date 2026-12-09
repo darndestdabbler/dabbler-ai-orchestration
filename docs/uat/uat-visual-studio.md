@@ -1234,6 +1234,45 @@ for by the operator while the walk ran, not met by it: 11 and 12.
 Nothing here is planned yet. The sessions named in this table are
 proposals, for the operator to approve when the plan is amended.
 
+## 12. The status pictures in the Work Explorer
+
+### What was seen on 2026-12-09
+
+Before session 395, the Work Explorer drew no status picture anywhere.
+The router names each one with its extension (`in-progress.svg`), and
+the extension added `.svg` again, so it looked for `in-progress.svg.svg`
+and drew nothing. Session 395's build was installed into the
+`DabblerProbe` instance from section 10 (Visual Studio Community 2026),
+with its rows expanded through UI Automation and the theme changed
+through **Tools > Theme**. Two solutions were used:
+`C:\temp\s390-contoso` (five sessions complete, session 006 in flight,
+007 not started) and a throwaway copy of a repository that has a
+cancelled session.
+
+| Theme | What the Work Explorer showed |
+| --- | --- |
+| Dark | In Progress, a green half-disc in a white ring, on its bucket, on session 006, and on its **Plan** step; Complete, a white-ringed green tick, on its bucket, on sessions 001 to 005, and on the **Register** step; Not Started, an empty white ring, on its bucket, on session 007, and on the **Work**, **Verify**, **Test** and **Close** steps; Cancelled, a grey disc with a white cross, on its bucket and its session. |
+| Light, with Visual Studio started in it | The same pictures on the same rows, ringed in dark grey and drawn on the light background. |
+
+**Found on the way, and fixed in this session:** when the theme was
+changed from Dark to Light with the tree open, the rows kept the dark
+theme's pictures. Their white rings disappeared against the light
+background until the tree was drawn again. Each picture is chosen for
+the theme when its row is drawn, so the Work Explorer now redraws its
+rows when Visual Studio's theme changes. With that build, changing from
+Light to Dark with the tree open showed the dark pictures at once, and
+every expanded row stayed expanded.
+
+### The walk, for a person
+
+1. With a session in flight, open the Work Explorer and expand the
+   bucket, the session and its steps. **Expect** a picture before each
+   bucket, each session and each step, matching VS Code's Work Explorer
+   on the same repository.
+2. **Tools > Theme**, and choose a light theme if you were on a dark one,
+   or a dark one if you were on a light one. **Expect** every picture to
+   change to the new theme's colours at once, with no row collapsed.
+
 ## What was not walked
 
 - Visual Studio 2022: this machine has only Visual Studio 2026. See

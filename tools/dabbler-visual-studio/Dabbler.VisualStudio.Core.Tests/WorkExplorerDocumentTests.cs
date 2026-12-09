@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Dabbler.VisualStudio.Core;
 using Xunit;
 
@@ -15,11 +16,11 @@ namespace Dabbler.VisualStudio.Core.Tests
     ""error"": ""The progress could not be read."",
     ""children"": [{
       ""id"": ""bucket:C:/repo/in-progress"", ""kind"": ""bucket"", ""label"": ""In Progress"", ""description"": ""1"",
-      ""tooltip"": ""**In Progress**"", ""icon"": { ""kind"": ""file"", ""slug"": ""in-progress"" },
+      ""tooltip"": ""**In Progress**"", ""icon"": { ""kind"": ""file"", ""slug"": ""in-progress.svg"" },
       ""collapsible"": ""expanded"", ""contextValue"": "";bucket;"", ""click"": null, ""actions"": [],
       ""children"": [{
         ""id"": ""session:C:/repo/7"", ""kind"": ""session"", ""label"": ""7: Rows"", ""description"": ""step 2 of 4"",
-        ""tooltip"": ""**Session 7**"", ""icon"": { ""kind"": ""file"", ""slug"": ""done"" },
+        ""tooltip"": ""**Session 7**"", ""icon"": { ""kind"": ""file"", ""slug"": ""done.svg"" },
         ""collapsible"": ""collapsed"", ""contextValue"": "";session;act-cancel;"",
         ""click"": { ""id"": ""open-plan"", ""title"": ""Open Plan"", ""argv"": null,
           ""opens"": { ""file"": ""docs/sessions/session-plan.md"", ""line"": 12, ""fragment"": null },
@@ -59,7 +60,7 @@ namespace Dabbler.VisualStudio.Core.Tests
             Assert.Equal("**In Progress**", bucket.Tooltip);
             Assert.Equal("expanded", bucket.Collapsible);
             Assert.Equal("file", bucket.Icon!.Kind);
-            Assert.Equal("in-progress", bucket.Icon.Slug);
+            Assert.Equal("in-progress.svg", bucket.Icon.Slug);
             Assert.Null(bucket.Error);
 
             var session = Assert.Single(bucket.Children);
@@ -67,7 +68,7 @@ namespace Dabbler.VisualStudio.Core.Tests
             Assert.Equal("7: Rows", session.Label);
             Assert.Equal("collapsed", session.Collapsible);
             Assert.Equal(";session;act-cancel;", session.ContextValue);
-            Assert.Equal("done", session.Icon!.Slug);
+            Assert.Equal("done.svg", session.Icon!.Slug);
             Assert.Null(session.Click!.Argv);
             Assert.Equal("docs/sessions/session-plan.md", session.Click.Opens!.File);
             Assert.Equal(12, session.Click.Opens.Line);
@@ -91,6 +92,22 @@ namespace Dabbler.VisualStudio.Core.Tests
 
             var refused = Assert.Throws<FormatException>(() => WorkExplorerDocument.Parse(@"{ ""schemaVersion"": 2, ""repositories"": [] }"));
             Assert.Contains("shape 2", refused.Message);
+        }
+
+        [Fact]
+        public void PictureFile_names_the_picture_that_ships()
+        {
+            var bucket = Assert.Single(Assert.Single(WorkExplorerDocument.Parse(Document).Repositories).Children);
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (!File.Exists(Path.Combine(root.FullName, "dabbler-visual-studio.slnx"))) root = root.Parent!;
+            var media = Path.Combine(root.FullName, "tools", "dabbler-ai-orchestration", "media");
+
+            foreach (var theme in new[] { "light", "dark" })
+            {
+                Assert.Equal(Path.Combine(theme, "in-progress.svg"), bucket.Icon!.PictureFile(theme));
+                Assert.True(File.Exists(Path.Combine(media, bucket.Icon.PictureFile(theme)!)));
+            }
+            Assert.Null(Assert.Single(WorkExplorerDocument.Parse(Document).Repositories).Icon!.PictureFile("light"));
         }
     }
 }

@@ -432,7 +432,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 392 | The production split is asked once, every answer is equal, and the answer is kept | no | 2026-12-09 |
 | 393 | A person hands a stopped session to another AI, and the record says who wrote what | no | 2026-12-09 |
 | 394 | A person replaces the steps a stopped session has not yet done | no | 2026-12-09 |
-| 395 | The Work Explorer in Visual Studio shows the status icons | — | not declared |
+| 395 | The Work Explorer in Visual Studio shows the status icons | no | 2026-12-09 |
 | 396 | Dabbler Layout says when it cannot work, and recovers from a lost record | — | not declared |
 | 397 | Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right | — | not declared |
 | 398 | Release 3.43.0 (release: 3.43.0) | — | not declared |
@@ -4354,3 +4354,14 @@ Give a person an honest way to let another AI finish a stopped session. A new pe
 **Releasable: no.**
 
 Let a person replace the steps a stopped session has not yet done. `dabbler session plan amend --remaining-file <path> --reason "<why>"` reads a list of steps in the work plan's step shape (id, ask, files, checks), refuses an engine (it is a person's verb), refuses a run that has not stopped or is past its steps phase, refuses a file that names an accepted step, and judges the new checks as the plan phase does; it then rewrites the driven work plan as the accepted steps followed by the new ones, appends one row to amendments.jsonl carrying the replaced steps, the new steps, the reason and who, and records the amendment in the activity log. On resume the outstanding answer of a replaced step is left behind, so the next instruction is the first new step and accepted steps stay as they were. Each verification round's work-plan block shows the steps as amended with each replacement's reason, while the session's section of the session plan stays what the session is held to. driving-a-session.md, the consult brief and the changelog name the verb.
+
+### Session 395 — The Work Explorer in Visual Studio shows the status icons
+
+**Releasable: no.**
+
+Make the Work Explorer in Visual Studio draw the four status pictures (Not Started, In Progress, Cancelled, Complete). The router names each picture by its file name with the extension (`in-progress.svg`) and StatusPictures added `.svg` again, so it opened `in-progress.svg.svg`, found nothing, and drew no icon. The rule that turns a `file` icon's slug into the file to open moves to WorkExplorerIcon in Dabbler.VisualStudio.Core as one small method that adds nothing to the router's name, StatusPictures reads through it, and a test gives it the router's slug and finds the file that ships under tools/dabbler-ai-orchestration/media. Then the walk on Visual Studio 2026, dark and light, is written up as a short new section of docs/uat/uat-visual-studio.md, and the changelog says the pictures now draw.
+
+**Amended after acceptance:**
+
+- 2026-12-09 — step 'walk': its files: The walk found the pictures kept the old theme's colours after Tools > Theme > Light (white rings on white) until the tree reloads; redrawing the rows on VSColorTheme.ThemeChanged, as TerminalControl already does, is a three-line fix in the Work Explorer's control (claude-code (anthropic, claude-opus-5-5))
+- 2026-12-09 — step 'walk': its checks: The walk step now changes WorkExplorerControl.xaml.cs, so its checks build the solution and prove the rows redraw on a theme change (claude-code (anthropic, claude-opus-5-5))

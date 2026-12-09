@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Dabbler.VisualStudio.Core;
+using Microsoft.VisualStudio.PlatformUI;
 
 namespace Dabbler.VisualStudio
 {
@@ -17,6 +18,14 @@ namespace Dabbler.VisualStudio
         {
             InitializeComponent();
             RowKeys.FocusRowsWhenShown(this, Rows);
+            // A status picture is chosen for the theme as its row is drawn, so a theme change redraws the rows.
+            Loaded += (_, _) => VSColorTheme.ThemeChanged += OnThemeChanged;
+            Unloaded += (_, _) => VSColorTheme.ThemeChanged -= OnThemeChanged;
+        }
+
+        private void OnThemeChanged(ThemeChangedEventArgs e)
+        {
+            Rows.Items.Refresh();
         }
 
         /// <summary>

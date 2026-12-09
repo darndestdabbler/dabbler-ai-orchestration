@@ -41,6 +41,60 @@ namespace Dabbler.VisualStudio.Core.Tests
         }
 
         [Fact]
+        public void Use_forgets_where_visual_studio_lists_a_configuration_it_cannot_read()
+        {
+            // Visual Studio ended while the layout was applied: the record is listed, its file never written.
+            var use = DabblerLayout.Use(VisualStudios, "Design", unreadable: 1);
+
+            Assert.Equal(LayoutMove.Forget, use.Move);
+        }
+
+        [Fact]
+        public void Lost_tries_the_record_over_the_active_configuration_first()
+        {
+            var lost = DabblerLayout.Lost(VisualStudios, "Debug");
+
+            Assert.Equal(DabblerLayout.Use(VisualStudios, "Debug").Record, lost[0]);
+            Assert.Equal(VisualStudios.Length, lost.Count);
+        }
+
+        [Fact]
+        public void Back_forgets_a_record_that_could_not_be_read_so_the_next_use_applies_afresh()
+        {
+            var record = DabblerLayout.Use(VisualStudios, "Design").Record;
+
+            var back = DabblerLayout.Back(false, VisualStudios, 0, record);
+
+            Assert.Equal(LayoutBack.Forgotten, back);
+            Assert.NotNull(DabblerLayout.Message(back));
+            Assert.Equal(LayoutMove.Apply, DabblerLayout.Use(VisualStudios, "Design").Move);
+        }
+
+        [Fact]
+        public void Back_names_a_record_still_listed_and_the_index_it_is_removed_from()
+        {
+            var record = DabblerLayout.Use(VisualStudios, "Design").Record;
+
+            var back = DabblerLayout.Back(false, VisualStudios, 1, record);
+            var message = DabblerLayout.Message(back);
+
+            Assert.Equal(LayoutBack.StillListed, back);
+            Assert.Contains("Dabbler: before the layout", message);
+            Assert.Contains("Windows.index", message);
+        }
+
+        [Fact]
+        public void Back_that_put_the_windows_back_says_nothing()
+        {
+            var record = DabblerLayout.Use(VisualStudios, "Design").Record;
+
+            var back = DabblerLayout.Back(true, VisualStudios, 0, record);
+
+            Assert.Equal(LayoutBack.PutBack, back);
+            Assert.Null(DabblerLayout.Message(back));
+        }
+
+        [Fact]
         public void Shows_the_configuration_window_with_the_work_explorer_and_the_terminal()
         {
             Assert.Contains(LayoutWindow.Configuration, DabblerLayout.Shows);

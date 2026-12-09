@@ -189,6 +189,24 @@ Studio to its debugging arrangement, without the Dabbler windows, and
 stopping it switches back, with them. Dabbler applies nothing on either.
 Use the command again after the debugger stops to put your windows back.
 
+**When the command cannot do what it would.** Every use that moves
+nothing says why, in a Dabbler message box. Two of those messages are
+about the record of your windows:
+
+- *Your windows from before the Dabbler layout could not be put back:
+  Visual Studio has lost their record.* Visual Studio ended -- a crash,
+  or ended from Task Manager -- while the layout was applied, and never
+  wrote the record's file. Your earlier arrangement is gone; Dabbler has
+  forgotten the record and left your windows as they are. **Use the
+  command again** and it applies the layout afresh, recording the windows
+  you have now.
+- *... Visual Studio still lists their record ... which it can neither
+  read nor delete.* Dabbler could not forget it. Close Visual Studio, open
+  `Windows.index` in its `WindowLayouts` folder (under
+  `%APPDATA%\Microsoft\VisualStudio\`, in the folder for your version),
+  remove the entry named *Dabbler: before the layout, over ...* together
+  with the file name that follows it, and start Visual Studio again.
+
 For more than these two arrangements, Visual Studio's own
 **Window > Save Window Layout** keeps as many as you like, and
 **Window > Apply Window Layout** brings one back.

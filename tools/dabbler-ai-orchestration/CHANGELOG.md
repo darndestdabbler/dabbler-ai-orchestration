@@ -84,6 +84,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `in-progress.svg.svg`, which does not exist. Changing the theme
   redraws the pictures in the new theme's colours, without collapsing
   any rows.
+- **Dabbler: Layout in Visual Studio says why when it changes nothing,
+  and works again after Visual Studio lost its record.** A Visual Studio
+  ended while the layout was applied keeps listing the record of your
+  windows without its file, and from then on the command did nothing and
+  said nothing. It now says your earlier windows could not be put back,
+  forgets the record without moving a window, and applies the layout
+  afresh at its next use. Any other failure is said in a Dabbler message
+  box rather than swallowed.
 
 ## [3.42.3] — 2026-12-09
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -43,26 +44,55 @@ namespace Dabbler.VisualStudio
         /// </summary>
         public Task StartedAsync() => UseAsync(atStart: true);
 
+        /// <summary>
+        /// One use, and whatever it throws said rather than left to
+        /// FileAndForget, which swallows it: a use that changes nothing
+        /// always says why.
+        /// </summary>
         private async Task UseAsync(bool atStart)
         {
+            try
+            {
+                await TryUseAsync(atStart);
+            }
+            catch (Exception error) when (!(error is OperationCanceledException))
+            {
+                await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
+                Say($"Dabbler: Layout did not finish ({error.Message.TrimEnd('.')}).");
+            }
+        }
+
+        private async Task TryUseAsync(bool atStart)
+        {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
-            if (!(await package.GetServiceAsync(typeof(SDTE)) is DTE dte)) return;
+            if (!(await package.GetServiceAsync(typeof(SDTE)) is DTE dte))
+            {
+                await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
+                Say("Visual Studio's window configurations could not be reached, so nothing was moved.");
+                return;
+            }
             await package.JoinableTaskFactory.SwitchToMainThreadAsync(package.DisposalToken);
             var configurations = dte.WindowConfigurations;
-            var names = new List<string>();
-            foreach (WindowConfiguration each in configurations) names.Add(each.Name);
+            var names = Read(configurations, out var unreadable);
             if (atStart && !DabblerLayout.AtStart(package.LayoutAtStart, names)) return;
-            var use = DabblerLayout.Use(names, configurations.ActiveConfigurationName);
+            var active = configurations.ActiveConfigurationName;
+            var use = DabblerLayout.Use(names, active, unreadable);
             if (use.Move == LayoutMove.GoBack)
             {
                 GoBack(configurations, use);
+                return;
+            }
+            if (use.Move == LayoutMove.Forget)
+            {
+                Forget(configurations, DabblerLayout.Lost(names, active));
+                Tell(configurations, applied: false, use.Record);
                 return;
             }
             try
             {
                 configurations.Add(use.Record);
             }
-            catch (COMException error)
+            catch (Exception error) when (error is ArgumentException || error is COMException)
             {
                 // Nothing is moved that could not be put back.
                 Say($"Your windows could not be recorded, so nothing was moved ({error.Message.TrimEnd('.')}).");
@@ -102,6 +132,8 @@ namespace Dabbler.VisualStudio
         /// again, and only then is the record deleted: deleting it while it
         /// is active would re-apply the moved arrangement. An Engine tab the
         /// record does not know is shown again, so no engine loses its tab.
+        /// A record Visual Studio lists and cannot apply is forgotten and the
+        /// windows left as they are, so the next use applies the layout.
         /// </summary>
         private void GoBack(WindowConfigurations configurations, LayoutUse use)
         {
@@ -111,19 +143,84 @@ namespace Dabbler.VisualStudio
             {
                 if (pane.Pipe != null && pane.Frame is IVsWindowFrame frame && frame.IsVisible() == VSConstants.S_OK) showing.Add(frame);
             }
+            var applied = false;
             try
             {
                 configurations.Item(use.Record).Apply(true);
+                applied = true;
+            }
+            catch (Exception error) when (error is ArgumentException || error is COMException)
+            {
+                Forget(configurations, new[] { use.Record });
+            }
+            if (applied)
+            {
                 var over = configurations.Item(use.Over);
                 over.Update();
                 over.Apply(true);
                 configurations.Item(use.Record).Delete();
             }
-            catch (COMException error)
-            {
-                Say($"Your windows could not be put back ({error.Message.TrimEnd('.')}).");
-            }
             foreach (var frame in showing) frame.ShowNoActivate();
+            Tell(configurations, applied, use.Record);
+        }
+
+        /// <summary>
+        /// The configurations Visual Studio can read, and how many it lists
+        /// and cannot. Enumerating them throws at one whose file Visual
+        /// Studio lost, so each is read by its position.
+        /// </summary>
+        private static List<string> Read(WindowConfigurations configurations, out int unreadable)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var names = new List<string>();
+            unreadable = 0;
+            for (var position = 1; position <= configurations.Count; position++)
+            {
+                try
+                {
+                    names.Add(configurations.Item(position).Name);
+                }
+                catch (ArgumentException)
+                {
+                    unreadable++;
+                }
+            }
+            return names;
+        }
+
+        /// <summary>
+        /// A record that cannot be read or applied deleted without moving a
+        /// window. Visual Studio deletes no record whose file it lost, but a
+        /// record made under that name takes its place, so the windows as
+        /// they are are recorded under each name it may have until Visual
+        /// Studio lists nothing it cannot read, and each such record deleted.
+        /// </summary>
+        private static void Forget(WindowConfigurations configurations, IEnumerable<string> names)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            foreach (var name in names)
+            {
+                try
+                {
+                    configurations.Add(name);
+                    configurations.Item(name).Delete();
+                }
+                catch (Exception error) when (error is ArgumentException || error is COMException)
+                {
+                    // Still listed: the developer is told how to remove it.
+                }
+                Read(configurations, out var unreadable);
+                if (unreadable == 0) return;
+            }
+        }
+
+        /// <summary>What a use that put no windows back says.</summary>
+        private void Tell(WindowConfigurations configurations, bool applied, string record)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            var names = Read(configurations, out var unreadable);
+            var message = DabblerLayout.Message(DabblerLayout.Back(applied, names, unreadable, record));
+            if (message != null) Say(message);
         }
 
         private void Say(string text)

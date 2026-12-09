@@ -433,7 +433,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 393 | A person hands a stopped session to another AI, and the record says who wrote what | no | 2026-12-09 |
 | 394 | A person replaces the steps a stopped session has not yet done | no | 2026-12-09 |
 | 395 | The Work Explorer in Visual Studio shows the status icons | no | 2026-12-09 |
-| 396 | Dabbler Layout says when it cannot work, and recovers from a lost record | — | not declared |
+| 396 | Dabbler Layout says when it cannot work, and recovers from a lost record | no | 2026-12-09 |
 | 397 | Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right | — | not declared |
 | 398 | Release 3.43.0 (release: 3.43.0) | — | not declared |
 | 399 | A stopped session continues from its own row, keeps its anchor, and has one engine | — | not declared |
@@ -4365,3 +4365,9 @@ Make the Work Explorer in Visual Studio draw the four status pictures (Not Start
 
 - 2026-12-09 — step 'walk': its files: The walk found the pictures kept the old theme's colours after Tools > Theme > Light (white rings on white) until the tree reloads; redrawing the rows on VSColorTheme.ThemeChanged, as TerminalControl already does, is a three-line fix in the Work Explorer's control (claude-code (anthropic, claude-opus-5-5))
 - 2026-12-09 — step 'walk': its checks: The walk step now changes WorkExplorerControl.xaml.cs, so its checks build the solution and prove the rows redraw on a theme change (claude-code (anthropic, claude-opus-5-5))
+
+### Session 396 — Dabbler Layout says when it cannot work, and recovers from a lost record
+
+**Releasable: no.**
+
+Make Dabbler: Layout in Visual Studio say why whenever a use changes nothing, and recover by itself from a record of the developer's windows that Visual Studio can no longer apply. Today the command is started with FileAndForget, which swallows any exception, and only a COMException is caught and said, so a record left in Windows.index without its file made every use do nothing and say nothing. DabblerLayoutCommand catches whatever a use throws and says it in Dabbler's message box, and says so too where Visual Studio's automation cannot be reached. On the way back, where the record is found and cannot be applied, the command deletes it and leaves the windows as they are, so the next use applies the layout afresh; DabblerLayout gains one small decision -- given whether the record was applied and the configurations Visual Studio lists afterwards, the use was put back, forgotten, or still listed -- and the message each says, the still-listed one naming the entry and Windows.index and that it is removed with Visual Studio closed. Its tests cover both. Then the walk of what session 390 met (apply, end Visual Studio from outside, start it, use the command twice) is written up under section 10 of docs/uat/uat-visual-studio.md, the guide's layout section says what the message means, and the changelog has a line.

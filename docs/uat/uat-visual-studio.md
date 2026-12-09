@@ -820,6 +820,54 @@ closed put it right. A Visual Studio that crashes while the layout is
 applied would leave a developer there; this session changes nothing
 about it.
 
+### A lost record, tried on 2026-12-09
+
+Session 396's build, in the same `DabblerProbe` instance and clone,
+driven through the DTE from outside, with each Dabbler message box read
+and closed through UI Automation.
+
+What Visual Studio does with a record it lost, seen first:
+
+| Call | What it did |
+| --- | --- |
+| `WindowConfigurations.Count` | 4: Design, Debug, NoToolWin and the lost record. |
+| `Item(4)`, and `Item` by the record's name | `ArgumentException`: *The 'Dabbler: before the layout, over Design' window configuration does not exist.* |
+| `foreach` over the configurations, inside the extension | The same `ArgumentException`. This was the silence: the command listed the configurations first, the exception was not the `COMException` it caught, and `FileAndForget` swallowed it. |
+| `Add` under the lost record's name | Succeeded, and the record became readable: a record made under a lost name takes its place. |
+
+So the command now reads each configuration by its position, counting
+the ones it cannot read, and forgets a lost record by recording the
+windows as they are under its name and deleting that record. Then:
+
+| Move | What Visual Studio showed |
+| --- | --- |
+| **Dabbler: Layout** | The layout applied: a record, *Dabbler: before the layout, over Design*, listed. |
+| `Stop-Process` on devenv | `Windows.index` listed the record and a `.winprf` file name; no such file in `WindowLayouts`. |
+| Visual Studio started again | The layout's windows where they were; 4 configurations, the fourth unreadable. |
+| **Dabbler: Layout** with step 1 only (every failure said) | *Dabbler: Layout did not finish (The 'Dabbler: before the layout, over Design' window configuration does not exist).* -- a message, but the same at every use. |
+| **Dabbler: Layout**, this session's build | *Your windows from before the Dabbler layout could not be put back: Visual Studio has lost their record, usually because it ended while the layout was applied. Dabbler has forgotten the record and left your windows as they are; use Dabbler: Layout again to apply the layout afresh.* No window moved; 3 configurations, all readable. |
+| **Dabbler: Layout** again | No message; the layout applied and a new record listed. |
+| **Dabbler: Layout** again | No message; the record put back and deleted; 3 configurations. |
+
+The message for a record Dabbler cannot forget (still listed after
+recording over every name it may have) was not met: every lost record
+seen had the active configuration's name.
+
+For a person, on a Visual Studio that is not your everyday one (an
+instance started with `/rootsuffix`, or a machine where losing your
+window arrangement does not matter):
+
+1. Press **Ctrl+Shift+Alt+L**. **Expect** the Dabbler layout.
+2. End Visual Studio from Task Manager (**End task** on *Microsoft
+   Visual Studio*), and start it again on the same solution.
+3. Press **Ctrl+Shift+Alt+L**. **Expect** a Dabbler message saying your
+   windows from before the layout could not be put back and the record is
+   forgotten, and no window moved.
+4. Press **Ctrl+Shift+Alt+L** again. **Expect** no message and the
+   layout applied; once more, and your windows from step 3 come back.
+
+Send back the message text at step 3, and what step 4 showed.
+
 ### The walk, for a person
 
 On a solution with Dabbler set up and a session that can be started,

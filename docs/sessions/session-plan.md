@@ -21684,7 +21684,7 @@ with the two real engines, before anything is built on it. If its page
 does not say go, 369 to 372 are re-planned by the operator, with
 Microsoft's WPF terminal control as the next candidate.
 
-### Session 368 of 398: An engine pane in Visual Studio takes the keys
+### Session 368 of 404: An engine pane in Visual Studio takes the keys
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (an Engine
 tool window, its terminal page and its key handling),
@@ -21743,7 +21743,7 @@ makes Ctrl+C a copy; a zero size is never sent. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 369 of 398: An engine outlives Visual Studio
+### Session 369 of 404: An engine outlives Visual Studio
 
 Scope: `tools/dabbler-visual-studio/` (a new project, the engine host: a
 small program shipped in the package; the pane's connection to it; the
@@ -21799,7 +21799,7 @@ has one. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 370 of 398: Start Session opens the engine inside Visual Studio
+### Session 370 of 404: Start Session opens the engine inside Visual Studio
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (`EngineTab.cs`,
 `SessionStarter.cs`, the Engine window, an options page),
@@ -21848,7 +21848,7 @@ engine is attached to; a finished session's tab is the one closed.
 
 **Releasable.** No.
 
-### Session 371 of 398: A Dabbler layout, and the way back
+### Session 371 of 404: A Dabbler layout, and the way back
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (the layout
 command, the package's window registrations, the options page),
@@ -21948,7 +21948,7 @@ with the verb 372 adds. It is not a step of either session: a session
 cannot review another while it is in flight, and the review is the
 operator's to buy.
 
-### Session 372 of 398: A session closed at the cap can be reviewed again
+### Session 372 of 404: A session closed at the cap can be reviewed again
 
 Scope: `packages/router/src/verify/reopen.ts`,
 `packages/router/src/verify/rounds.ts`, `packages/router/src/cli/verify.ts`,
@@ -22016,7 +22016,7 @@ router does not have the verb, so it is run from the tree:
 
 If the round finds something, that is a session planned before 373.
 
-### Session 373 of 398: A fix made at the cap is reviewed before the session closes
+### Session 373 of 404: A fix made at the cap is reviewed before the session closes
 
 Scope: `packages/router/src/verify/rounds.ts` (`terminateAtCap`,
 `noRoundReason`), `packages/router/src/drive.ts` and
@@ -22078,7 +22078,7 @@ the round as a plan change; an unreviewed ending is not called passed.
 
 **Releasable.** Yes, as 3.40.0 in session 375.
 
-### Session 374 of 398: A session that ends also ends its engine whose tab was closed
+### Session 374 of 404: A session that ends also ends its engine whose tab was closed
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (`EndSessionEngines`), `tools/dabbler-visual-studio/Dabbler.VisualStudio/EngineHost.cs`,
@@ -22129,7 +22129,7 @@ A clean round makes 370 `VERIFIED` and session 375 can start. If the
 round finds another blocking thing, no third fix is planned: session 376
 is moved ahead of the release, and the operator reviews 370.
 
-### Session 375 of 398: A person may review the work, and the record says a person did
+### Session 375 of 404: A person may review the work, and the record says a person did
 
 Scope: `packages/router/src/verdict.ts` (the verdict vocabulary and its
 headline), `packages/router/src/verify/` (a verb a person runs to review),
@@ -22199,7 +22199,7 @@ as a stated limitation. A person's review of 370 lets session 376 start.
 after the review of session 370 found another blocking thing in round
 10, as session 374 said it would be.)
 
-### Session 376 of 398: Release 3.40.0 (release: 3.40.0)
+### Session 376 of 404: Release 3.40.0 (release: 3.40.0)
 
 The framework publishes sessions 368 to 375 as 3.40.0, and nothing else.
 
@@ -22207,7 +22207,7 @@ It is started with the tree's build, `node packages/router/dist/dabbler.cjs
 session start`, if the installed router is older than session 375: an
 older one does not accept a person's review of session 370.
 
-### Session 377 of 398: A session that closes while Visual Studio is not running ends its engine
+### Session 377 of 404: A session that closes while Visual Studio is not running ends its engine
 
 Scope: `tools/dabbler-visual-studio/` (the engine host and the
 extension), their tests, `tools/dabbler-ai-orchestration/CHANGELOG.md`
@@ -22234,7 +22234,7 @@ another repository's.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 378 of 398: A disputed finding can be judged before the cap, when the author asks and a person agrees
+### Session 378 of 404: A disputed finding can be judged before the cap, when the author asks and a person agrees
 
 Scope: `packages/router/schemas/driver-disposition.schema.json` (the
 author's answer to a round), `packages/router/src/drive.ts` (the ask that
@@ -22313,7 +22313,7 @@ next round with the dispute in front of the reviewer.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 379 of 398: A release stamps its own version
+### Session 379 of 404: A release stamps its own version
 
 Scope: `packages/router/src/session.ts` (the release preflight),
 `packages/router/src/drive.ts` (what a release session runs, and in what
@@ -22373,12 +22373,12 @@ version is not newer than the version file is refused.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 380 of 398: Release 3.41.0 (release: 3.41.0)
+### Session 380 of 404: Release 3.41.0 (release: 3.41.0)
 
 The framework publishes sessions 377, 378 and 379 as 3.41.0, and nothing
 else.
 
-### Session 381 of 398: Only the person's session plan says what a session will not do
+### Session 381 of 404: Only the person's session plan says what a session will not do
 
 Scope: `packages/router/schemas/driver-work-plan.schema.json` and the
 type generated from it, `packages/router/src/driver.ts` (the work plan,
@@ -22463,7 +22463,7 @@ drop are deleted with them.
 
 **Releasable.** Yes, as part of 3.42.0 in session 383.
 
-### Session 382 of 398: The reviewer answers last round's question, and a person's judgment changes a plan
+### Session 382 of 404: The reviewer answers last round's question, and a person's judgment changes a plan
 
 Scope: `packages/router/src/verify/prompts.ts` (what a round is told
 where the session's section changed, and what a fix round is told about
@@ -22537,12 +22537,12 @@ wording alone.
 
 **Releasable.** Yes, as part of 3.42.0 in session 383.
 
-### Session 383 of 398: Release 3.42.0 (release: 3.42.0)
+### Session 383 of 404: Release 3.42.0 (release: 3.42.0)
 
 The framework publishes sessions 381 and 382 as 3.42.0, and nothing
 else.
 
-### Session 384 of 398: The Visual Studio extension's tags are accepted, and a release asks whether it was published
+### Session 384 of 404: The Visual Studio extension's tags are accepted, and a release asks whether it was published
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest`
 (the tags), `packages/router/scripts/stamp-version.ts` (what `npm run
@@ -22635,7 +22635,7 @@ are changed with it.
 person runs changes except a release that used to close on a failed
 publish.
 
-### Session 385 of 398: Release 3.42.1 (release: 3.42.1)
+### Session 385 of 404: Release 3.42.1 (release: 3.42.1)
 
 The framework publishes session 384 as 3.42.1, the Visual Studio
 extension to the Visual Studio Marketplace for the first time, and
@@ -22650,7 +22650,7 @@ for this extension; they are the ones the VS Code extension publishes
 with. If the Visual Studio extension is still not served, the workflow's
 log says why, and the fix is a session of its own.
 
-### Session 386 of 398: The Visual Studio extension names its publisher as the Marketplace does
+### Session 386 of 404: The Visual Studio extension names its publisher as the Marketplace does
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest`
 (the `Publisher` attribute), `.github/workflows/publish-visual-studio.yml`
@@ -22698,7 +22698,7 @@ check:version` passes as it does today. The proof is session 387.
 **Releasable.** Yes, as 3.42.2 in session 387: a patch, because nothing
 a person runs changes.
 
-### Session 387 of 398: Release 3.42.2 (release: 3.42.2)
+### Session 387 of 404: Release 3.42.2 (release: 3.42.2)
 
 The framework publishes session 386 as 3.42.2, the Visual Studio
 extension to the Visual Studio Marketplace for the first time, and
@@ -22712,7 +22712,7 @@ extension is still not served when the wait runs out, the session stops
 `unserved` and names it; the workflow's log says why, and the fix is a
 session of its own.
 
-### Session 388 of 398: A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do
+### Session 388 of 404: A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do
 
 Scope: `packages/router/src/bootstrap/detect.ts` (what says a repository
 builds code), `packages/router/src/drive.ts` (the sentence a plan is
@@ -22798,12 +22798,12 @@ that pin the suite sentence are changed with it.
 **Releasable.** Yes, as 3.42.3 in session 389: a patch, because nothing a
 person runs changes, and the reporter is stopped on it now.
 
-### Session 389 of 398: Release 3.42.3 (release: 3.42.3)
+### Session 389 of 404: Release 3.42.3 (release: 3.42.3)
 
 The framework publishes session 388 as 3.42.3, both extensions, and
 nothing else.
 
-### Session 390 of 398: Dabbler Layout shows the Configuration window, and it stays in view
+### Session 390 of 404: Dabbler Layout shows the Configuration window, and it stays in view
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (where the Configuration window is first placed),
@@ -22856,7 +22856,7 @@ Studio's and is seen, not asserted.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 391 of 398: A new repository is walked in Visual Studio, from Set Up to a closed skeleton
+### Session 391 of 404: A new repository is walked in Visual Studio, from Set Up to a closed skeleton
 
 Scope: `docs/uat/uat-visual-studio.md` (a new section, the walk and what
 it found), `docs/guide/visual-studio.md` where the walk shows a page is
@@ -22904,7 +22904,7 @@ and its record is the page.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 392 of 398: The production split is asked once, every answer is equal, and the answer is kept
+### Session 392 of 404: The production split is asked once, every answer is equal, and the answer is kept
 
 Scope: `packages/router/src/bootstrap/templates.ts` (session 1's
 question, the skeleton's architecture test, and the maintenance posture's
@@ -22962,7 +22962,7 @@ as found. None of them asserts a whole paragraph.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 393 of 398: A person hands a stopped session to another AI, and the record says who wrote what
+### Session 393 of 404: A person hands a stopped session to another AI, and the record says who wrote what
 
 Scope: `packages/router/src/session.ts` (the handover and what the record
 keeps), `packages/router/src/cli/session.ts`,
@@ -23037,7 +23037,7 @@ says a consult does not carry it on.
 **Releasable.** Yes, as part of 3.43.0 in session 398: a minor, because a
 person gains a verb.
 
-### Session 394 of 398: A person replaces the steps a stopped session has not yet done
+### Session 394 of 404: A person replaces the steps a stopped session has not yet done
 
 Scope: `packages/router/src/session.ts` and
 `packages/router/src/cli/session.ts` (`session plan amend`),
@@ -23092,7 +23092,7 @@ accepted step is refused. A round after it is shown the amended plan.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 395 of 398: The Work Explorer in Visual Studio shows the status icons
+### Session 395 of 404: The Work Explorer in Visual Studio shows the status icons
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/StatusPictures.cs`,
 `tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/` only where the
@@ -23132,7 +23132,7 @@ is the walk.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 396 of 398: Dabbler Layout says when it cannot work, and recovers from a lost record
+### Session 396 of 404: Dabbler Layout says when it cannot work, and recovers from a lost record
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerLayoutCommand.cs`,
 `tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/DabblerLayout.cs`,
@@ -23178,7 +23178,7 @@ layout afresh. A use that changes nothing has a message.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 397 of 398: Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right
+### Session 397 of 404: Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (where each window is first placed),
@@ -23259,8 +23259,276 @@ not asserted.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 398 of 398: Release 3.43.0 (release: 3.43.0)
+### Session 398 of 404: Release 3.43.0 (release: 3.43.0)
 
 The framework publishes sessions 390 to 397 as 3.43.0, both extensions,
 and nothing else: a minor, because a person gains the handover and the
 replacement of a session's remaining steps.
+
+## Why sessions 399–404 exist: what the Visual Studio greenfield walk found
+
+Session 391 walked a new repository in Visual Studio 2026 with GitHub
+Copilot, from Set Up to a closed skeleton session. It fixed three
+findings itself. `docs/uat/uat-visual-studio.md` section 11.4 lists the
+rest, and the operator asked on 2026-12-09 for sessions to address them.
+The finding numbers below are that table's.
+
+### Session 399 of 404: A stopped session continues from its own row, keeps its anchor, and has one engine
+
+Scope: `packages/router/src/views/workExplorer.ts` (when Continue
+Session is offered), `packages/router/src/session.ts` (what a start
+writes for a session already in flight, and the stop's words),
+`packages/router/src/views/terminalLines.ts` (the paused notice),
+`tools/dabbler-visual-studio/Dabbler.VisualStudio/SessionStarter.cs` and
+`EngineHost.cs` only where an engine is tied to its session, their
+tests, `docs/guide/visual-studio.md`, `docs/uat/uat-visual-studio.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Findings 9 and 10. Session 391's walk pressed **Stop Session**
+during session 3, and from there a person had no good way on:
+
+- **The session's row lost Continue Session.** Continue Session is
+  withheld wherever a stop stands, and here the stop was the person's
+  own.
+- **The way on a person found was Start Session on the repository's
+  row.** It registered the session again, and registering writes the
+  start commit as the HEAD it finds. The session's anchor moved onto a
+  commit the person had made mid-session. The review diff is taken from
+  that anchor, so the reviewer never saw the engine's `.slnx` edit. It
+  raised a false Major, and one round went to disputing it.
+- **That start opened a second engine for the same session.** The
+  guide says that never happens. The new engine's host had no
+  `--session`, so it ran on after the close.
+- **The stop's notice names `session drive`**, which a person in
+  Visual Studio has no way to run.
+- **The paused bar ran the reason into the next sentence**: *"... mid-step
+  the engine or you act(s) next."*
+
+**Step 1 -- a person's own stop is continued from the row.** Continue
+Session is offered on the session's row at a stop a person asked for,
+as it is at a wait for funds. The stop's notice names Continue Session,
+not `session drive`. The paused notice separates the reason from who
+acts next, and says *"The engine acts next"* or *"You act next"* rather
+than *"act(s)"*.
+
+**Step 2 -- a start keeps the anchor of a session in flight.** Starting
+or continuing a session that is already in flight keeps its recorded
+start commit. Only a session's first registration writes one. Rollback
+and the review diff both read the anchor, so moving it is never a side
+effect of continuing.
+
+**Step 3 -- one engine per session.** Every engine a start opens for a
+session is tied to that session, whichever row it was started from. It
+ends at that session's close, as session 377 made the engine host do.
+Start Session or Continue Session while that engine runs brings its tab
+forward and starts nothing, as the guide says.
+
+**Step 4 -- the walk.** In a scratch repository:
+
+1. Stop a session mid-step.
+2. **Expect** Continue Session on its row.
+3. Continue it.
+4. **Expect** no second engine tab, and the same `startCommit` in
+   `sessions.json`.
+5. Close the session.
+6. **Expect** its engine to end and its tab to close.
+
+**Non-goals.**
+
+- A commit a person makes mid-session; that is session 400's.
+- What the Mechanic says at a stop.
+- Stops that are not a person's own, which keep their own ways on.
+
+**Tests.** Continue Session is offered at a person's stop and withheld
+at a gate's stop. A second start of the session in flight keeps its
+start commit. The paused notice reads as two sentences.
+
+**Releasable.** Yes, as part of 3.43.1 in session 404.
+
+### Session 400 of 404: A commit made mid-step is refused under the session driver, and Set Up pushes
+
+Scope: `packages/router/src/verify/steps.ts` (what the commit guard
+reads), `packages/router/src/bootstrap/templates.ts` (the hook) only if
+its words change, `packages/router/src/bootstrap/` where Set Up commits,
+their tests, `docs/guide/visual-studio.md`, `docs/uat/uat-visual-studio.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Finding 6. Set Up installs a pre-commit hook that runs `dabbler
+verify step guard-commit` to refuse a commit while a step is open. The
+guard reads `step-execution.jsonl`, which the session driver never
+writes. So under the driver it finds no open step and lets every commit
+through. In session 391's walk, a **Commit All** in Visual Studio's Git
+Changes, with a step open, committed:
+
+- the engine's unfinished `.slnx`;
+- the router's own `sessions.json`, `activity-log.json` and
+  `project-work-plan.md`;
+- the person's own file.
+
+Nothing said a word. The hook's own comment names `verify step close`
+as the binding check. The driver does not run that either.
+
+The walk also found that Set Up commits what it writes but does not
+push it. Nothing on the remote has it until the first Configure pushes.
+
+**Step 1 -- the guard reads what the driver writes.** While a session
+is in flight under the driver and a step is open, the guard refuses the
+commit. It names the step and the two ways on: commit after the step is
+accepted, or **Stop Session** first. It answers from the driver's own
+record, so it agrees with the Work Explorer about whether a step is
+open.
+
+Before adding anything, the step checks whether `step-execution.jsonl`
+still has any writer. If not, the guard and whatever reads that file
+for open steps move to the driver's record, rather than reading both.
+
+**Step 2 -- Set Up pushes its commit** where the repository has a remote
+to push to, as Configure does, and says so where it has none.
+
+**Step 3 -- the walk.** In Visual Studio, with a step open, **Commit
+All** in Git Changes. **Expect** Git Changes to show the guard's refusal
+in its own words, and no commit. After the step is accepted, the same
+commit goes through.
+
+**Non-goals.**
+
+- Refusing a commit between sessions.
+- Refusing a push.
+- Undoing a commit already made.
+
+**Tests.** The guard refuses with a step open under the driver, and
+lets a commit through with none open. Set Up pushes where a remote
+exists.
+
+**Releasable.** Yes, as part of 3.43.1 in session 404.
+
+### Session 401 of 404: A model the vehicle cannot run is said on its row, and refused before a launch
+
+Scope: `packages/router/src/views/configuration.ts`, the router's
+`session launch` where a model is passed, their tests,
+`tools/dabbler-visual-studio/` only where it shows what the router
+prints, `docs/uat/uat-visual-studio.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Findings 4, 8 and 13.
+
+- **On a Copilot vehicle, the Authoring Model row read
+  `claude-opus-5-5 () · machine default`.** That is the Anthropic API's
+  spelling of a model the seat lists as `claude-opus-5.5`, with an empty
+  provider.
+- **The Mechanic Model row read `claude-fable-5-1`.** **Open a
+  Mechanic** launched `copilot --model claude-fable-5-1`, and Copilot
+  refused it at once: *"Model ... is not available"*. A person had to
+  type `/model` in the tab and paste the opening instruction again.
+- **Once, unexplained, the Configuration window's follower read a
+  document cut off at 163,518 characters.**
+
+**Step 1 -- the row says it.** A model a role's vehicle does not list is
+shown on its row as not on that vehicle, with the layer that chose it.
+The provider is never shown as empty brackets. The row's action to
+change the model is offered there, as for any other choice. Nothing is
+substituted silently: a selection is used or refused.
+
+**Step 2 -- a launch refuses it first.** `session launch` refuses a
+model its engine's catalog does not list, before anything opens. It
+names the row and the command that changes it, as `session start`
+already does for the author. The Mechanic and a consult are held to the
+same rule as a session.
+
+**Step 3 -- the cut read, diagnosed.** The step reproduces the
+Configuration follower's cut document, or records that it could not. A
+fix goes in only where the cause is found; a fix by guess is a
+non-goal.
+
+**Step 4 -- the walk.** On a Copilot vehicle with a machine default in
+the API's spelling, **expect** the rows to say it and **Open a Mechanic**
+to refuse with a way on, not to open a tab that fails.
+
+**Non-goals.**
+
+- Translating one vendor's spelling into another's.
+- Changing which models a seat lists.
+
+**Tests.** A model its vehicle does not list is marked on its row. A
+launch with one is refused before it starts, naming the row.
+
+**Releasable.** Yes, as part of 3.43.1 in session 404.
+
+### Session 402 of 404: Visual Studio's engine tab and pickers say what they are
+
+Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
+(the engine window's registration), `EngineWindow.cs`, `PickDialog.cs`,
+`tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/` where an item's
+spoken name is decided, their tests, `docs/uat/uat-visual-studio.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Findings 1 and 5.
+
+- **Visual Studio restores the *Dabbler Engine* tab from a saved layout
+  with no engine in it.** The tab is empty and says nothing about why,
+  or what would fill it.
+- **Every item in the Configuration pickers reads as
+  `System.Windows.Controls.ListBoxItem` to UI Automation**, so a screen
+  reader says the class name for every choice. Section 7 found and fixed
+  the same thing for the tree rows.
+
+**Step 1 -- no empty engine tab.** First, try letting Visual Studio not
+restore an engine tab at all: the window registered as transient. An
+engine that outlived Visual Studio is already offered back by the bar
+when the solution opens. If a tab must still be restored, it says in
+plain words that no engine is running in it and which row starts one.
+
+**Step 2 -- every picker item has a name.** Each item in every Dabbler
+picker and dialog list is named for UI Automation by its label. A
+withheld item adds why it is withheld.
+
+**Step 3 -- the walk.**
+
+1. Close Visual Studio with an engine tab open, end the engine, and
+   open the solution again.
+2. **Expect** no empty tab, or one that says what it is.
+3. Read each picker with Accessibility Insights or Narrator.
+4. **Expect** every item read by its label.
+
+**Non-goals.**
+
+- What an engine shows in its tab.
+- The bar that offers a running engine back.
+
+**Tests.** A picker item's spoken name is its label, and a withheld
+item's says why.
+
+**Releasable.** Yes, as part of 3.43.1 in session 404.
+
+### Session 403 of 404: The Visual Studio greenfield walk is repeated on 3.43.1's tree
+
+Scope: `docs/uat/uat-visual-studio.md` (section 11),
+`tools/dabbler-ai-orchestration/CHANGELOG.md` only for a small fix found
+
+**Why.** Sessions 399 to 402 each change something a person meets
+between Set Up and a closed skeleton session. Session 391's walk is the
+one that found them, and it is the one that shows they are gone.
+
+**Step 1 -- the walk again.** A new repository, from an empty `.slnx`
+to a closed skeleton, in Visual Studio 2026 with GitHub Copilot. It
+includes a mid-step **Commit All**, **Stop Session**, Continue Session
+and **Open a Mechanic**. A new subsection of section 11 records what
+each did. **Expect** none of findings 1 to 10 again.
+
+**Step 2 -- what it found.** A finding with a small, plain cause is
+fixed here with its test. Anything else is recorded and planned.
+
+**Non-goals.**
+
+- A second engine.
+- Visual Studio 2022.
+
+**Tests.** None of its own beyond a fix's.
+
+**Releasable.** Yes, as part of 3.43.1 in session 404.
+
+### Session 404 of 404: Release 3.43.1 (release: 3.43.1)
+
+The framework publishes sessions 399 to 403 as 3.43.1, both extensions,
+and nothing else: a patch, because each one mends something a person
+already had.

@@ -7809,9 +7809,9 @@
     {
       "number": 394,
       "title": "A person replaces the steps a stopped session has not yet done",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-09T13:00:12.560000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-09T13:15:59.134000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

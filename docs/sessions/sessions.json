@@ -7955,9 +7955,9 @@
     {
       "number": 401,
       "title": "A model the vehicle cannot run is said on its row, and refused before a launch",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-09T16:26:47.563000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-09T16:40:33.817000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

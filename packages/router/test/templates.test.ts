@@ -46,6 +46,43 @@ describe("bootstrapPlan", () => {
   });
 });
 
+describe("session 1's production split", () => {
+  it("names more than one split and recommends none", () => {
+    // Naming one answer alone, the text was read as the answer wanted.
+    const first = bootstrapPlan([]).split("### Session 2:")[0] as string;
+    for (const text of [PLAN_PROMPT, first]) {
+      assert.match(text, /API tier which alone reaches the database/);
+      assert.match(text, /application that\s+reaches the database itself/);
+      assert.match(text, /no database/);
+      assert.match(text, /recommending none/);
+      assert.match(text, /do\s+not argue for another/);
+      assert.doesNotMatch(text, /\bdefault\b/);
+    }
+  });
+
+  it("is kept once answered: not asked again, not changed, and a disagreement with the code goes to the person", () => {
+    const [first, second] = bootstrapPlan([]).split("### Session 2:") as [string, string];
+    for (const text of [PLAN_PROMPT, first]) {
+      assert.match(text, /already records a \*Production\s+split\*, that is their answer/);
+    }
+    for (const text of [DECOMPOSITION_PROMPT, second]) {
+      assert.match(text, /No session asks\s+it again or proposes a different one/i);
+      assert.match(text, /says\s+so to the person instead of\s+changing either/);
+    }
+  });
+
+  it("asks the skeleton for an architecture test only where the split states a rule", () => {
+    // The API-tier rule, given as the example, was read as the rule wanted.
+    const skeleton = bootstrapPlan([]).split("### Session 2:")[1] as string;
+    const adopting = bootstrapPlan(["Acme.sln"]).split("### Session 2:")[1] as string;
+    for (const text of [DECOMPOSITION_PROMPT, skeleton, adopting]) {
+      assert.match(text, /architecture test for\s+the rule the \*Production split\*\s+states/);
+      assert.doesNotMatch(text, /API tier/);
+    }
+    for (const text of [skeleton, adopting]) assert.match(text, /none where it states none/);
+  });
+});
+
 describe("PLAN_PROMPT", () => {
   it("keeps the skeleton for a blank repository and has an existing solution read and adopted", () => {
     assert.match(PLAN_PROMPT, /no solution or build yet, the first\s+numbered session, the skeleton/);
@@ -72,6 +109,9 @@ describe("planning under maintenance", () => {
     for (const text of [MAINTENANCE_PLAN_PROMPT, plan]) {
       assert.match(text, /plan's givens/);
       assert.match(text, /change nothing else/);
+      // The split is read from the code and recorded as found, never asked.
+      assert.match(text, /read it from the code, and propose no change to it/);
+      assert.match(text, /how the system's parts reach the\s+database today/);
     }
     assert.match(plan, /`src\/Thing\.sln`/);
     for (const text of [MAINTENANCE_DECOMPOSITION_PROMPT, plan]) {

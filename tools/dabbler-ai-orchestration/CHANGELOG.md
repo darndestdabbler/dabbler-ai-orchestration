@@ -14,6 +14,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **Planning names every production split as an equal answer, and keeps
+  the one you give.** Session 1 asks how production is split and lists
+  the answers side by side, recommending none: an application that calls
+  an API tier which alone reaches the database, an application that
+  reaches the database itself, no database, or whatever an existing
+  system already does. It used to offer the API tier as the default, and
+  the AI argued for it on systems that cannot have it. Your answer is
+  recorded as the plan's *Production split*; no later session asks again
+  or proposes another, and one that finds the code disagreeing with it
+  tells you rather than changing either. The skeleton writes an
+  architecture test only for a rule your split states. A repository under
+  `posture: maintenance` is not asked: its session 1 records from the
+  code how the parts reach the database today and proposes no change.
 - **Dabbler Layout in Visual Studio shows the Dabbler Configuration
   window.** The engine, the models and the vehicle a session runs with
   are in view beside the Work Explorer, the engine's tab and the Dabbler

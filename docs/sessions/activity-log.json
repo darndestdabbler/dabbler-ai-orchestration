@@ -14122,6 +14122,13 @@
       "what": "step 'findings': its files",
       "reason": "The extension's launch tests read Copilot's argv, which now carries the dabbler grant",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 392,
+      "dateTime": "2026-12-09T12:18:31.136000-05:00",
+      "task": "Stop the scaffolded setup text from steering every solution toward one architecture. In packages/router/src/bootstrap/templates.ts, session 1 (the scaffolded plan's brief and PLAN_PROMPT) asks how production is split and names the answers a person may give as equals -- an application that calls an API tier which alone reaches the database, an application that reaches the database itself, no database, and whatever an existing system already does -- recommending none and taking the person's answer as given. The plan's Production split becomes the kept record of that answer: session 1 does not ask again where the plan already records one, and session 2 and DECOMPOSITION_PROMPT tell every later session not to propose a different split and to tell the person, changing neither, where code and record disagree. The skeleton and adoption sessions add an architecture test only for a rule the Production split states, and the API-tier rule stops being the example they read. Under the maintenance posture, session 1 records from the code how the system's parts reach the database today and proposes no change. Tests in templates.test.ts and bootstrap.test.ts are updated to match without asserting whole paragraphs, and the CHANGELOG's Unreleased section says what changed.",
+      "releasable": false
     }
   ]
 }

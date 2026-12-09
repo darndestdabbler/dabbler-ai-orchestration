@@ -429,12 +429,25 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 389 | Release 3.42.3 (release: 3.42.3) | yes | 2026-12-09 |
 | 390 | Dabbler Layout shows the Configuration window, and it stays in view | no | 2026-12-09 |
 | 391 | A new repository is walked in Visual Studio, from Set Up to a closed skeleton | no | 2026-12-09 |
-| 392 | The production split is asked once, every answer is equal, and the answer is kept | — | not declared |
+| 392 | The production split is asked once, every answer is equal, and the answer is kept | no | 2026-12-09 |
 | 393 | A person hands a stopped session to another AI, and the record says who wrote what | — | not declared |
 | 394 | A person replaces the steps a stopped session has not yet done | — | not declared |
 | 395 | The Work Explorer in Visual Studio shows the status icons | — | not declared |
 | 396 | Dabbler Layout says when it cannot work, and recovers from a lost record | — | not declared |
-| 397 | Release 3.43.0 (release: 3.43.0) | — | not declared |
+| 397 | Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right | — | not declared |
+| 398 | Release 3.43.0 (release: 3.43.0) | — | not declared |
+| 399 | A stopped session continues from its own row, keeps its anchor, and has one engine | — | not declared |
+| 400 | A commit made mid-step is refused under the session driver, and Set Up pushes | — | not declared |
+| 401 | A model the vehicle cannot run is said on its row, and refused before a launch | — | not declared |
+| 402 | Visual Studio's engine tab and pickers say what they are | — | not declared |
+| 403 | The Visual Studio greenfield walk is repeated on 3.43.1's tree | — | not declared |
+| 404 | Release 3.43.1 (release: 3.43.1) | — | not declared |
+| 405 | Asking for an instruction twice is not a refusal, and an answer is never dropped | — | not declared |
+| 406 | The Mechanic is called only where it can help, and changes nothing outside the working tree | — | not declared |
+| 407 | An [UPHELD] needs a judgment behind it, and a session needs a section in the plan | — | not declared |
+| 408 | A step's file is one git will commit, and the framework's own build files are not blamed on the author | — | not declared |
+| 409 | A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled | — | not declared |
+| 410 | Release 3.43.2 (release: 3.43.2) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4319,3 +4332,9 @@ Walk a new repository in Visual Studio 2026 from Set Up to a closed skeleton ses
 
 - 2026-12-09 — step 'findings': its files: The walk's small fixes: the terminal follower before Set Up (finding 3), Copilot's grant for dabbler commands (finding 2), and the Configuration header's text (the operator's ask) (claude-code (anthropic, claude-opus-5-5))
 - 2026-12-09 — step 'findings': its files: The extension's launch tests read Copilot's argv, which now carries the dabbler grant (claude-code (anthropic, claude-opus-5-5))
+
+### Session 392 — The production split is asked once, every answer is equal, and the answer is kept
+
+**Releasable: no.**
+
+Stop the scaffolded setup text from steering every solution toward one architecture. In packages/router/src/bootstrap/templates.ts, session 1 (the scaffolded plan's brief and PLAN_PROMPT) asks how production is split and names the answers a person may give as equals -- an application that calls an API tier which alone reaches the database, an application that reaches the database itself, no database, and whatever an existing system already does -- recommending none and taking the person's answer as given. The plan's Production split becomes the kept record of that answer: session 1 does not ask again where the plan already records one, and session 2 and DECOMPOSITION_PROMPT tell every later session not to propose a different split and to tell the person, changing neither, where code and record disagree. The skeleton and adoption sessions add an architecture test only for a rule the Production split states, and the API-tier rule stops being the example they read. Under the maintenance posture, session 1 records from the code how the system's parts reach the database today and proposes no change. Tests in templates.test.ts and bootstrap.test.ts are updated to match without asserting whole paragraphs, and the CHANGELOG's Unreleased section says what changed.

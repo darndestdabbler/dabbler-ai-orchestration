@@ -230,8 +230,12 @@ export const PLAN_PROMPT =
   "\n" +
   "Before any module is proposed, ask them how production is split: what\n" +
   "runs separately in production, and which part may talk to the database?\n" +
-  "Offer the default -- an application tier that calls an API tier, and\n" +
-  "only the API tier talks to the database.\n" +
+  "Name the answers they may give, recommending none: an application that\n" +
+  "calls an API tier which alone reaches the database; an application that\n" +
+  "reaches the database itself; no database; or whatever an existing system\n" +
+  "already does, recorded as it is found. Take their answer as given, and do\n" +
+  "not argue for another. Where the plan already records a *Production\n" +
+  "split*, that is their answer: do not ask again.\n" +
   "\n" +
   "What the plan carries, in this order:\n" +
   "- **The objective**, stated so a reader can act on it: what the solution\n" +
@@ -313,6 +317,10 @@ export const DECOMPOSITION_PROMPT =
   "- **Plans only:** this session writes the plan and the session list, and\n" +
   "  creates, edits or deletes no code, project, build file, test,\n" +
   "  `dabbler.yaml` suite or packaging.\n" +
+  "- **The production split is kept:** the plan's *Production split* is the\n" +
+  "  person's answer. No session asks it again or proposes a different one,\n" +
+  "  and a session that finds the code and the recorded split disagree says\n" +
+  "  so to the person instead of changing either.\n" +
   "- **The skeleton comes first:** the first numbered session is the\n" +
   "  skeleton. For .NET it writes the solution file and every project the\n" +
   "  plan names, with their references; for Maven or Gradle, the parent\n" +
@@ -322,13 +330,14 @@ export const DECOMPOSITION_PROMPT =
   "  in its command --\n" +
   "  `dotnet test --blame-hang-timeout 5m`, or Surefire's\n" +
   "  `forkedProcessTimeoutInSeconds` -- so every later run inherits it,\n" +
-  "  and adds the architecture test the plan requires -- where only the API\n" +
-  "  tier may reach the database, that rule. Later sessions fill the modules\n" +
+  "  and adds an architecture test for the rule the *Production split*\n" +
+  "  states, and none where it states none. Later sessions fill the modules\n" +
   "  in and never re-create what the skeleton made. The skeleton is for a\n" +
   "  repository with no solution or build yet: where one already exists, the\n" +
   "  first numbered session adopts it instead, adding only the projects,\n" +
-  "  references, suite and architecture test the plan names that are\n" +
-  "  missing, and no session re-creates a project that exists.\n" +
+  "  references and suite the plan names that are missing, and the\n" +
+  "  architecture test for a rule the *Production split* states; and\n" +
+  "  no session re-creates a project that exists.\n" +
   "- **Packaging and releases are sessions of their own:** where the plan\n" +
   "  names *Handoff artifacts*, plan one packaging session -- early, with\n" +
   "  project files only, or later -- that writes the `packaging:` block in\n" +
@@ -388,11 +397,13 @@ export const MAINTENANCE_PLAN_PROMPT =
   "Read the repository before planning: its projects, their target\n" +
   "frameworks or JDKs, their project formats, their build tools, their test\n" +
   "frameworks and their folders. Those are the plan's givens. Do not ask how\n" +
-  "production is split, and do not propose new boundaries between projects.\n" +
+  "production is split: read it from the code, and propose no change to it\n" +
+  "and no new boundaries between projects.\n" +
   "\n" +
   "What the plan carries, short:\n" +
   "- **The repository as found**: one paragraph naming the projects and what\n" +
-  "  each is built and tested with.\n" +
+  "  each is built and tested with, and how the system's parts reach the\n" +
+  "  database today, as the code shows it.\n" +
   "- **One section per change**: what changes, in which project, and how it\n" +
   "  is shown to work.\n" +
   "\n" +
@@ -513,10 +524,12 @@ function maintenancePlan(existing: readonly string[]): string {
     "   `dabbler.yaml` says `posture: maintenance`. Read it before planning --\n" +
     "   its projects, their target frameworks or JDKs, their project formats,\n" +
     "   their build tools, their test frameworks and their folders -- and take\n" +
-    "   all of them as the plan's givens. Do not ask how production is split,\n" +
-    "   and do not propose new boundaries between projects. Then create — or\n" +
+    "   all of them as the plan's givens. Do not ask how production is split:\n" +
+    "   read it from the code, and propose no change to it and no new\n" +
+    "   boundaries between projects. Then create — or\n" +
     "   import — `docs/planning/solution-plan.md`, short: one paragraph on the\n" +
-    "   repository as found, and one section per change, saying what changes,\n" +
+    "   repository as found, recording how the system's parts reach the\n" +
+    "   database today, and one section per change, saying what changes,\n" +
     "   in which project, and how it is shown to work. A repository that\n" +
     "   already has `docs/planning/project-plan.md` amends that file instead.\n" +
     "4. Fit this framework's documents and suites to the projects that exist,\n" +
@@ -581,14 +594,16 @@ const SKELETON_SESSION =
   "   a hang limit in its command --\n" +
   "   `dotnet test --blame-hang-timeout 5m`, or Surefire's\n" +
   "   `forkedProcessTimeoutInSeconds` -- so every later run inherits it,\n" +
-  "   and adds the architecture test the plan requires -- where only the\n" +
-  "   API tier may reach the database, that rule. Later sessions fill the\n" +
+  "   and adds an architecture test for the rule the *Production split*\n" +
+  "   states, and none where it states none. Later sessions fill the\n" +
   "   modules in and never re-create what the skeleton made.\n";
 
 const ADOPTION_SESSION =
   "   The first numbered session adopts the solution already there rather\n" +
-  "   than writing a skeleton over it: it adds only the projects, references\n" +
-  "   and architecture test the plan names that are missing, and makes sure\n" +
+  "   than writing a skeleton over it: it adds only the projects and\n" +
+  "   references the plan names that are missing, an architecture test for\n" +
+  "   the rule the *Production split* states and none where it states none,\n" +
+  "   and makes sure\n" +
   "   `dabbler.yaml` declares the test suite under `testing.suites` -- a\n" +
   "   suite that covers the whole repository (`covers: [\".\"]`) is\n" +
   "   `expensive: true` -- with a hang limit in its command --\n" +
@@ -619,8 +634,13 @@ const BOOTSTRAP_PLAN_BRIEF =
   "   neighbouring directories for one, and do not draft one from the folder\n" +
   "   name. Before any module is proposed, ask them how production is split:\n" +
   "   what runs separately in production, and which part may talk to the\n" +
-  "   database? Offer the default -- an application tier that calls an API\n" +
-  "   tier, and only the API tier talks to the database. Then create — or\n" +
+  "   database? Name the answers they may give, recommending none: an\n" +
+  "   application that calls an API tier which alone reaches the database;\n" +
+  "   an application that reaches the database itself; no database; or\n" +
+  "   whatever an existing system already does, recorded as it is found.\n" +
+  "   Take their answer as given, and do not argue for another; where the\n" +
+  "   plan already records a *Production split*, that is their answer, and\n" +
+  "   it is not asked again. Then create — or\n" +
   "   import — `docs/planning/solution-plan.md`: the\n" +
   "   objective a reader can act on; the *Production split* they answered;\n" +
   "   the *Handoff artifacts*, what each separately running part is handed\n" +
@@ -678,7 +698,11 @@ const BOOTSTRAP_PLAN_DECOMPOSITION =
   "   module, whether it should exist, whether its contract is a promise\n" +
   "   something can prove, and whether the dependency direction hides the\n" +
   "   decisions most likely to change; decide each deferred cut or say why it\n" +
-  "   stays deferred. Record the answers in the plan's rationale.\n" +
+  "   stays deferred. Record the answers in the plan's rationale. The\n" +
+  "   *Production split* is the person's answer and is kept: no session asks\n" +
+  "   it again or proposes a different one, and a session that finds the\n" +
+  "   code and the recorded split disagree says so to the person instead of\n" +
+  "   changing either.\n" +
   "3. Break the plan into numbered sessions appended to this file. Each\n" +
   "   session is a focused unit of\n" +
   "   work one AI coding session can complete: one\n" +

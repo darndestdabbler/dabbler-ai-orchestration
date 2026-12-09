@@ -531,10 +531,9 @@ describe("the scaffolded setup sessions", () => {
   it("asks how production is split in session 1, and has session 2 plan the skeleton rather than build it", () => {
     const text = readFileSync(scaffoldBootstrapSessions(tempDir("bootstrap-"))[0] as string, "utf8");
     const [first, second] = text.split("### Session 2:") as [string, string];
-    // Asked before any module is proposed, with the default offered.
+    // Asked before any module is proposed.
     assert.match(first, /what runs separately in production, and which part may talk to the\s+database\?/);
     assert.ok(first.indexOf("production is split") < first.indexOf("the modules, with"), first);
-    assert.match(first, /only the API tier talks to the database/);
     assert.match(first, /\*Production split\*/);
     assert.match(first, /\*Handoff artifacts\*/);
     assert.match(first, /dotnet ef migrations script --idempotent/);

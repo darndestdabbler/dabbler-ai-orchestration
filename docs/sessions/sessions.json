@@ -7933,9 +7933,9 @@
     {
       "number": 400,
       "title": "A commit made mid-step is refused under the session driver, and Set Up pushes",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-09T15:15:37.523000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-09T15:36:11.410000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

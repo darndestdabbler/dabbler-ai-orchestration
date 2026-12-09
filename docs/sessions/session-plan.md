@@ -21684,7 +21684,7 @@ with the two real engines, before anything is built on it. If its page
 does not say go, 369 to 372 are re-planned by the operator, with
 Microsoft's WPF terminal control as the next candidate.
 
-### Session 368 of 404: An engine pane in Visual Studio takes the keys
+### Session 368 of 416: An engine pane in Visual Studio takes the keys
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (an Engine
 tool window, its terminal page and its key handling),
@@ -21743,7 +21743,7 @@ makes Ctrl+C a copy; a zero size is never sent. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 369 of 404: An engine outlives Visual Studio
+### Session 369 of 416: An engine outlives Visual Studio
 
 Scope: `tools/dabbler-visual-studio/` (a new project, the engine host: a
 small program shipped in the package; the pane's connection to it; the
@@ -21799,7 +21799,7 @@ has one. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 370 of 404: Start Session opens the engine inside Visual Studio
+### Session 370 of 416: Start Session opens the engine inside Visual Studio
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (`EngineTab.cs`,
 `SessionStarter.cs`, the Engine window, an options page),
@@ -21848,7 +21848,7 @@ engine is attached to; a finished session's tab is the one closed.
 
 **Releasable.** No.
 
-### Session 371 of 404: A Dabbler layout, and the way back
+### Session 371 of 416: A Dabbler layout, and the way back
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (the layout
 command, the package's window registrations, the options page),
@@ -21948,7 +21948,7 @@ with the verb 372 adds. It is not a step of either session: a session
 cannot review another while it is in flight, and the review is the
 operator's to buy.
 
-### Session 372 of 404: A session closed at the cap can be reviewed again
+### Session 372 of 416: A session closed at the cap can be reviewed again
 
 Scope: `packages/router/src/verify/reopen.ts`,
 `packages/router/src/verify/rounds.ts`, `packages/router/src/cli/verify.ts`,
@@ -22016,7 +22016,7 @@ router does not have the verb, so it is run from the tree:
 
 If the round finds something, that is a session planned before 373.
 
-### Session 373 of 404: A fix made at the cap is reviewed before the session closes
+### Session 373 of 416: A fix made at the cap is reviewed before the session closes
 
 Scope: `packages/router/src/verify/rounds.ts` (`terminateAtCap`,
 `noRoundReason`), `packages/router/src/drive.ts` and
@@ -22078,7 +22078,7 @@ the round as a plan change; an unreviewed ending is not called passed.
 
 **Releasable.** Yes, as 3.40.0 in session 375.
 
-### Session 374 of 404: A session that ends also ends its engine whose tab was closed
+### Session 374 of 416: A session that ends also ends its engine whose tab was closed
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (`EndSessionEngines`), `tools/dabbler-visual-studio/Dabbler.VisualStudio/EngineHost.cs`,
@@ -22129,7 +22129,7 @@ A clean round makes 370 `VERIFIED` and session 375 can start. If the
 round finds another blocking thing, no third fix is planned: session 376
 is moved ahead of the release, and the operator reviews 370.
 
-### Session 375 of 404: A person may review the work, and the record says a person did
+### Session 375 of 416: A person may review the work, and the record says a person did
 
 Scope: `packages/router/src/verdict.ts` (the verdict vocabulary and its
 headline), `packages/router/src/verify/` (a verb a person runs to review),
@@ -22199,7 +22199,7 @@ as a stated limitation. A person's review of 370 lets session 376 start.
 after the review of session 370 found another blocking thing in round
 10, as session 374 said it would be.)
 
-### Session 376 of 404: Release 3.40.0 (release: 3.40.0)
+### Session 376 of 416: Release 3.40.0 (release: 3.40.0)
 
 The framework publishes sessions 368 to 375 as 3.40.0, and nothing else.
 
@@ -22207,7 +22207,7 @@ It is started with the tree's build, `node packages/router/dist/dabbler.cjs
 session start`, if the installed router is older than session 375: an
 older one does not accept a person's review of session 370.
 
-### Session 377 of 404: A session that closes while Visual Studio is not running ends its engine
+### Session 377 of 416: A session that closes while Visual Studio is not running ends its engine
 
 Scope: `tools/dabbler-visual-studio/` (the engine host and the
 extension), their tests, `tools/dabbler-ai-orchestration/CHANGELOG.md`
@@ -22234,7 +22234,7 @@ another repository's.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 378 of 404: A disputed finding can be judged before the cap, when the author asks and a person agrees
+### Session 378 of 416: A disputed finding can be judged before the cap, when the author asks and a person agrees
 
 Scope: `packages/router/schemas/driver-disposition.schema.json` (the
 author's answer to a round), `packages/router/src/drive.ts` (the ask that
@@ -22313,7 +22313,7 @@ next round with the dispute in front of the reviewer.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 379 of 404: A release stamps its own version
+### Session 379 of 416: A release stamps its own version
 
 Scope: `packages/router/src/session.ts` (the release preflight),
 `packages/router/src/drive.ts` (what a release session runs, and in what
@@ -22373,12 +22373,12 @@ version is not newer than the version file is refused.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 380 of 404: Release 3.41.0 (release: 3.41.0)
+### Session 380 of 416: Release 3.41.0 (release: 3.41.0)
 
 The framework publishes sessions 377, 378 and 379 as 3.41.0, and nothing
 else.
 
-### Session 381 of 404: Only the person's session plan says what a session will not do
+### Session 381 of 416: Only the person's session plan says what a session will not do
 
 Scope: `packages/router/schemas/driver-work-plan.schema.json` and the
 type generated from it, `packages/router/src/driver.ts` (the work plan,
@@ -22463,7 +22463,7 @@ drop are deleted with them.
 
 **Releasable.** Yes, as part of 3.42.0 in session 383.
 
-### Session 382 of 404: The reviewer answers last round's question, and a person's judgment changes a plan
+### Session 382 of 416: The reviewer answers last round's question, and a person's judgment changes a plan
 
 Scope: `packages/router/src/verify/prompts.ts` (what a round is told
 where the session's section changed, and what a fix round is told about
@@ -22537,12 +22537,12 @@ wording alone.
 
 **Releasable.** Yes, as part of 3.42.0 in session 383.
 
-### Session 383 of 404: Release 3.42.0 (release: 3.42.0)
+### Session 383 of 416: Release 3.42.0 (release: 3.42.0)
 
 The framework publishes sessions 381 and 382 as 3.42.0, and nothing
 else.
 
-### Session 384 of 404: The Visual Studio extension's tags are accepted, and a release asks whether it was published
+### Session 384 of 416: The Visual Studio extension's tags are accepted, and a release asks whether it was published
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest`
 (the tags), `packages/router/scripts/stamp-version.ts` (what `npm run
@@ -22635,7 +22635,7 @@ are changed with it.
 person runs changes except a release that used to close on a failed
 publish.
 
-### Session 385 of 404: Release 3.42.1 (release: 3.42.1)
+### Session 385 of 416: Release 3.42.1 (release: 3.42.1)
 
 The framework publishes session 384 as 3.42.1, the Visual Studio
 extension to the Visual Studio Marketplace for the first time, and
@@ -22650,7 +22650,7 @@ for this extension; they are the ones the VS Code extension publishes
 with. If the Visual Studio extension is still not served, the workflow's
 log says why, and the fix is a session of its own.
 
-### Session 386 of 404: The Visual Studio extension names its publisher as the Marketplace does
+### Session 386 of 416: The Visual Studio extension names its publisher as the Marketplace does
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest`
 (the `Publisher` attribute), `.github/workflows/publish-visual-studio.yml`
@@ -22698,7 +22698,7 @@ check:version` passes as it does today. The proof is session 387.
 **Releasable.** Yes, as 3.42.2 in session 387: a patch, because nothing
 a person runs changes.
 
-### Session 387 of 404: Release 3.42.2 (release: 3.42.2)
+### Session 387 of 416: Release 3.42.2 (release: 3.42.2)
 
 The framework publishes session 386 as 3.42.2, the Visual Studio
 extension to the Visual Studio Marketplace for the first time, and
@@ -22712,7 +22712,7 @@ extension is still not served when the wait runs out, the session stops
 `unserved` and names it; the workflow's log says why, and the fix is a
 session of its own.
 
-### Session 388 of 404: A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do
+### Session 388 of 416: A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do
 
 Scope: `packages/router/src/bootstrap/detect.ts` (what says a repository
 builds code), `packages/router/src/drive.ts` (the sentence a plan is
@@ -22798,12 +22798,12 @@ that pin the suite sentence are changed with it.
 **Releasable.** Yes, as 3.42.3 in session 389: a patch, because nothing a
 person runs changes, and the reporter is stopped on it now.
 
-### Session 389 of 404: Release 3.42.3 (release: 3.42.3)
+### Session 389 of 416: Release 3.42.3 (release: 3.42.3)
 
 The framework publishes session 388 as 3.42.3, both extensions, and
 nothing else.
 
-### Session 390 of 404: Dabbler Layout shows the Configuration window, and it stays in view
+### Session 390 of 416: Dabbler Layout shows the Configuration window, and it stays in view
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (where the Configuration window is first placed),
@@ -22856,7 +22856,7 @@ Studio's and is seen, not asserted.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 391 of 404: A new repository is walked in Visual Studio, from Set Up to a closed skeleton
+### Session 391 of 416: A new repository is walked in Visual Studio, from Set Up to a closed skeleton
 
 Scope: `docs/uat/uat-visual-studio.md` (a new section, the walk and what
 it found), `docs/guide/visual-studio.md` where the walk shows a page is
@@ -22904,7 +22904,7 @@ and its record is the page.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 392 of 404: The production split is asked once, every answer is equal, and the answer is kept
+### Session 392 of 416: The production split is asked once, every answer is equal, and the answer is kept
 
 Scope: `packages/router/src/bootstrap/templates.ts` (session 1's
 question, the skeleton's architecture test, and the maintenance posture's
@@ -22962,7 +22962,7 @@ as found. None of them asserts a whole paragraph.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 393 of 404: A person hands a stopped session to another AI, and the record says who wrote what
+### Session 393 of 416: A person hands a stopped session to another AI, and the record says who wrote what
 
 Scope: `packages/router/src/session.ts` (the handover and what the record
 keeps), `packages/router/src/cli/session.ts`,
@@ -23037,7 +23037,7 @@ says a consult does not carry it on.
 **Releasable.** Yes, as part of 3.43.0 in session 398: a minor, because a
 person gains a verb.
 
-### Session 394 of 404: A person replaces the steps a stopped session has not yet done
+### Session 394 of 416: A person replaces the steps a stopped session has not yet done
 
 Scope: `packages/router/src/session.ts` and
 `packages/router/src/cli/session.ts` (`session plan amend`),
@@ -23092,7 +23092,7 @@ accepted step is refused. A round after it is shown the amended plan.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 395 of 404: The Work Explorer in Visual Studio shows the status icons
+### Session 395 of 416: The Work Explorer in Visual Studio shows the status icons
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/StatusPictures.cs`,
 `tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/` only where the
@@ -23132,7 +23132,7 @@ is the walk.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 396 of 404: Dabbler Layout says when it cannot work, and recovers from a lost record
+### Session 396 of 416: Dabbler Layout says when it cannot work, and recovers from a lost record
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerLayoutCommand.cs`,
 `tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/DabblerLayout.cs`,
@@ -23178,7 +23178,7 @@ layout afresh. A use that changes nothing has a message.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 397 of 404: Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right
+### Session 397 of 416: Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (where each window is first placed),
@@ -23259,7 +23259,7 @@ not asserted.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 398 of 404: Release 3.43.0 (release: 3.43.0)
+### Session 398 of 416: Release 3.43.0 (release: 3.43.0)
 
 The framework publishes sessions 390 to 397 as 3.43.0, both extensions,
 and nothing else: a minor, because a person gains the handover and the
@@ -23273,7 +23273,7 @@ findings itself. `docs/uat/uat-visual-studio.md` section 11.4 lists the
 rest, and the operator asked on 2026-12-09 for sessions to address them.
 The finding numbers below are that table's.
 
-### Session 399 of 404: A stopped session continues from its own row, keeps its anchor, and has one engine
+### Session 399 of 416: A stopped session continues from its own row, keeps its anchor, and has one engine
 
 Scope: `packages/router/src/views/workExplorer.ts` (when Continue
 Session is offered), `packages/router/src/session.ts` (what a start
@@ -23345,7 +23345,7 @@ start commit. The paused notice reads as two sentences.
 
 **Releasable.** Yes, as part of 3.43.1 in session 404.
 
-### Session 400 of 404: A commit made mid-step is refused under the session driver, and Set Up pushes
+### Session 400 of 416: A commit made mid-step is refused under the session driver, and Set Up pushes
 
 Scope: `packages/router/src/verify/steps.ts` (what the commit guard
 reads), `packages/router/src/bootstrap/templates.ts` (the hook) only if
@@ -23402,7 +23402,7 @@ exists.
 
 **Releasable.** Yes, as part of 3.43.1 in session 404.
 
-### Session 401 of 404: A model the vehicle cannot run is said on its row, and refused before a launch
+### Session 401 of 416: A model the vehicle cannot run is said on its row, and refused before a launch
 
 Scope: `packages/router/src/views/configuration.ts`, the router's
 `session launch` where a model is passed, their tests,
@@ -23454,7 +23454,7 @@ launch with one is refused before it starts, naming the row.
 
 **Releasable.** Yes, as part of 3.43.1 in session 404.
 
-### Session 402 of 404: Visual Studio's engine tab and pickers say what they are
+### Session 402 of 416: Visual Studio's engine tab and pickers say what they are
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (the engine window's registration), `EngineWindow.cs`, `PickDialog.cs`,
@@ -23500,7 +23500,7 @@ item's says why.
 
 **Releasable.** Yes, as part of 3.43.1 in session 404.
 
-### Session 403 of 404: The Visual Studio greenfield walk is repeated on 3.43.1's tree
+### Session 403 of 416: The Visual Studio greenfield walk is repeated on 3.43.1's tree
 
 Scope: `docs/uat/uat-visual-studio.md` (section 11),
 `tools/dabbler-ai-orchestration/CHANGELOG.md` only for a small fix found
@@ -23527,8 +23527,641 @@ fixed here with its test. Anything else is recorded and planned.
 
 **Releasable.** Yes, as part of 3.43.1 in session 404.
 
-### Session 404 of 404: Release 3.43.1 (release: 3.43.1)
+### Session 404 of 416: Release 3.43.1 (release: 3.43.1)
 
 The framework publishes sessions 399 to 403 as 3.43.1, both extensions,
 and nothing else: a patch, because each one mends something a person
 already had.
+
+## Why sessions 405–416 exist: what staff reported on GitHub, issues 16 to 34
+
+Staff developers filed issues 16 to 34 on GitHub on 2026-12-09, from
+sessions they ran on 3.27.0 to 3.42.0 in repositories of their own, and
+the operator asked the same day for sessions to address them. Each
+report was read against this tree before anything was planned, and the
+sections below say where the source differs from what a report says.
+
+- **Sessions 405 to 408 come first and are released on their own**, as
+  3.43.2 in session 409. Each one mends a way a session is stopped or
+  trapped with no fault of the author's.
+- **Sessions 410 to 415 follow**, released as 3.44.0 in session 416.
+- **Issues 27 and 28 are not planned.** Their author closed both the
+  same day: the check in 27 was the session author's own, and the empty
+  test run in 28 came from the project's own Maven configuration.
+- **Issue 33's third part is not planned here.** A work plan's task is
+  the declaration and stays fixed; session 394 already lets a person
+  replace the steps a stopped session has not yet done.
+- **Issue 26's last part is session 393's.** A person re-registers a
+  session under another model by handing it over.
+
+### Session 405 of 416: Asking for an instruction twice is not a refusal, and an answer is never dropped
+
+Scope: `packages/router/src/drive.ts` (`pullConverse`, the plan and
+dispositions phases, `sessionNext`), `packages/router/src/session.ts`
+(what `report` does with an answer behind the outstanding instruction),
+their tests, `docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Issue 29, parts 1, 5 and 6. All three are in this tree as
+reported.
+
+- **Asking again counts as a refusal.** While a work plan or an answer
+  to a round's findings is owed, a second `dabbler session next` is
+  judged as though it were an answer. It finds none, counts a refusal
+  toward the limit of three, and issues the instruction again under a
+  new number. A step already has the guard against this; the plan and
+  the findings answer do not.
+- **The real answer is then ignored.** It arrives through the answer
+  command with the earlier number. `report` takes any answer behind the
+  outstanding number for a repeat of one already accepted, writes
+  nothing, and says so as though all were well. The next read counts a
+  second refusal. Two honest moves leave a session one refusal from its
+  stop.
+- **`plan-accepted` is logged before the declaration.** Where the
+  declaration then refuses, a resume logs the acceptance a second time.
+- **Two answer commands can run at once.** A second one takes the
+  session from the first while its checks are still running, so both
+  run checks against one tree and their events interleave.
+
+**Step 1 -- an instruction with no answer is handed out again.** In
+every phase, asking for the instruction owed while no answer to it is on
+disk prints that same instruction, with the same number, and counts
+nothing. The rule is in one place, where the outstanding instruction is
+read, and a step's own guard becomes that one.
+
+**Step 2 -- an answer is taken or refused aloud.** An answer whose
+number is behind the outstanding one is a repeat only where that
+instruction was in fact answered. Where it never was, the answer is
+refused in words that name the number owed, and no refusal is counted
+against the session.
+
+**Step 3 -- an acceptance is logged once.** `plan-accepted` is written
+after the declaration succeeds, so a declaration that refuses leaves no
+acceptance behind and a resume writes one.
+
+**Step 4 -- one answer command at a time.** A second `session next` or
+answer command for a session whose first is still running is refused,
+saying one is running and since when. It takes nothing from the first.
+
+**Non-goals.**
+
+- The limit of three refusals.
+- The mailbox loop, which has its own guard.
+- What a step's report is refused for.
+
+**Tests.** Asking twice for a work plan, and for a findings answer,
+prints the same number and counts no refusal. An answer behind an
+instruction that was never answered is refused and not counted. A
+declaration that refuses logs no acceptance. A second answer command is
+refused while the first runs.
+
+**Releasable.** Yes, as part of 3.43.2 in session 409.
+
+### Session 406 of 416: The Mechanic is called only where it can help, and changes nothing outside the working tree
+
+Scope: `packages/router/src/drive.ts` (`mechanicHandsBack`,
+`callInTheMechanic`), `packages/router/src/config.ts` (which model the
+Mechanic is given), `packages/router/src/cli/consult.ts` (the Mechanic's
+brief), `packages/router/src/bootstrap/templates.ts` (the rule on a
+person's cancel), the run record's schema where an attempt's outcome is
+named, their tests, `docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Issues 17, 22, 31 and 29 part 2. Each cost AI credits and one
+of a session's two attempts, and none could have helped.
+
+- **It is called at stops only a person can decide.** A request to
+  judge a dispute early says "only a person may agree to that or
+  decline it", and a dispute at the round limit says the judgment is
+  not the engine's. The Mechanic is called for both and can only write
+  that it has nothing to fix.
+- **It is called when a person asked to cancel.** The managed
+  instructions tell an AI asked to cancel to report its step blocked.
+  The framework knew a person had stopped the session, forgot it at the
+  resume, and sent the Mechanic to the blocked step.
+- **It is given a model its engine refuses.** The Mechanic's model
+  falls back to the person's saved authoring model before the session's
+  own. A model saved for Claude Code reached a Copilot session, Copilot
+  refused it within two seconds, and the framework recorded an attempt
+  that "made no change and wrote no memo". Two stops later the session
+  had no attempts left. Session 401 refuses such a model where a person
+  opens a Mechanic; this is the framework's own call.
+- **It changed the machine.** At an evidence limit a Mechanic set a
+  user-level environment variable. Its brief forbids reaching "anything
+  outside this repository" in unattended mode only, names no example,
+  and the framework looks only at the working tree. The attempt was
+  recorded as failed with no files, and the session then passed because
+  of it.
+
+**Step 1 -- not called where only a person can act.** The Mechanic is
+handed back, with the reason logged, at a request to judge a dispute, at
+a dispute at the round limit, and at a step reported blocked straight
+after a person's own stop with no step accepted between.
+
+**Step 2 -- a person's cancel is the person's.** The managed
+instructions tell an AI asked to cancel to say where the person cancels
+or rolls back, and to report a step blocked only for work it cannot do.
+The wording changes within the file's line budget.
+
+**Step 3 -- a model its engine accepts.** Where no Mechanic model is
+chosen, the session's own model comes before a saved authoring model. An
+engine that ends at once, having changed nothing and written no memo,
+spends no attempt, and the stop names `dabbler configure
+--mechanic-model`.
+
+**Step 4 -- nothing outside the working tree.** The brief says so in
+both modes and names what that means: no user or machine environment
+variable, no global git configuration, no install. A change the
+Mechanic thinks the machine needs goes in its memo for the person.
+
+**Step 5 -- the record says what happened.** An attempt that diagnosed
+and handed back without an edit is recorded as handed back, not as
+failed.
+
+**Non-goals.**
+
+- Policing the machine: the framework still sees only the tree.
+- More than two attempts in a session.
+- Which stops a person may open a Mechanic at by hand.
+
+**Tests.** The Mechanic is handed back at a request for judgment, at a
+dispute at the limit, and at a blocked step that follows a person's
+stop. With no Mechanic model chosen, the session's own is used. An
+engine that ends at once spends no attempt. The brief names the machine
+in both modes.
+
+**Releasable.** Yes, as part of 3.43.2 in session 409.
+
+### Session 407 of 416: A reviewer's [UPHELD] holds only where a judgment upheld the finding
+
+Scope: `packages/router/src/verify/prompts.ts` (what the reviewer is
+told about judged findings), `packages/router/src/drive.ts` (what a
+findings answer is refused for), their tests,
+`docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Issue 33, parts 1 and 2, both in this tree as reported. A
+session ran seven rounds and could only be rolled back.
+
+- **The reviewer is told to write `[UPHELD]` when nothing was upheld.**
+  The paragraph that says to re-raise an upheld finding with that prefix
+  is shown whenever any judgment exists, including when every one of
+  them overruled the reviewer.
+- **The prefix alone closes the dispute.** A finding whose text begins
+  `[UPHELD]` may not be disputed, and nothing checks the record for a
+  judgment that upheld it. So a reviewer's own label made a finding
+  undisputable, the author's dispute was refused three times, and the
+  session stopped with no way on but rollback. Every stop needs one.
+
+**Step 1 -- the instruction follows the record.** The reviewer is told
+about the prefix only where a judgment or an adjudication upheld a
+finding, and is shown which.
+
+**Step 2 -- the refusal follows the record.** A dispute is refused as
+already upheld only where the record holds a judgment or adjudication
+that upheld that finding. Where the prefix has nothing behind it, the
+finding is disputed like any other.
+
+**Step 3 -- the next round is told.** Where a reviewer used the prefix
+with no judgment behind it, the next round's prompt says that no
+judgment upheld that finding.
+
+**Non-goals.**
+
+- Amending a work plan's task; see the introduction above.
+- How a dispute is judged, and who may judge it.
+- Matching a re-raised finding to its earlier self by anything new: the
+  rule that already ties a judgment to a finding is the one used.
+
+**Tests.** With only overruling judgments, the reviewer is not told of
+the prefix. A dispute of a finding that carries the prefix and no
+upholding judgment is accepted. One with an upholding judgment is still
+refused.
+
+**Releasable.** Yes, as part of 3.43.2 in session 409.
+
+### Session 408 of 416: A session starts only with a section in the plan, and its title follows the plan
+
+Scope: `packages/router/src/session.ts` (what a start is refused for),
+`packages/router/src/progress.ts` and `packages/router/src/writers.ts`
+(where a session's title is kept), their tests,
+`docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Issue 32, with one correction.
+
+- **A session with no section starts anyway.** Nothing at the start
+  looks for `### Session N` in the plan. The session is titled "Session
+  N", is held to nothing a person wrote, and lands as "Session 11:
+  Session 11". Two such sessions ran and closed.
+- **A title goes stale.** When a session's own step retitles its
+  section -- the managed instructions tell an AI to insert a session for
+  a fix no session covers -- the record keeps the old title, and the
+  commit and the Work Explorer show it.
+- **The correction.** The reviewer is not shown the record's title. It
+  is shown the section as it stood at the start and as it stands now.
+  What the report read as the stale title was the reviewer seeing the
+  session's own section change under it, which is a finding by design.
+
+**Step 1 -- a start needs a section.** Where the session plan has
+sections, starting a session whose number has none is refused. The
+refusal names the file and the heading to add, and says a planned
+session is committed before it starts.
+
+**Step 2 -- the title follows the plan.** The title kept for the session
+in flight is the heading its section carries, read again at the land and
+at the close, so the commit, the record and the Work Explorer agree with
+the plan.
+
+**Step 3 -- the page says what moving a session means.** The guide says
+that a session which rewrites its own section mid-session is held to the
+section it started with, and that work found to belong elsewhere is a
+new section after this one.
+
+**Non-goals.**
+
+- Renumbering sessions.
+- Changing what the reviewer is shown of a section that changed.
+- A repository with no session plan at all, which starts as it does
+  today.
+
+**Tests.** A start with no section is refused, naming the heading. A
+section retitled mid-session gives the land its new title.
+
+**Releasable.** Yes, as part of 3.43.2 in session 409.
+
+### Session 409 of 416: Release 3.43.2 (release: 3.43.2)
+
+The framework publishes sessions 405 to 408 as 3.43.2, both extensions,
+and nothing else: a patch, because each one mends something a person
+already had.
+
+### Session 410 of 416: A work plan is refused for a file git ignores, and the file messages agree with each other
+
+Scope: `packages/router/src/drive.ts` (what a work plan and a report are
+refused for, and the words of both), `packages/router/src/checks.ts`
+only if the ignore test lives there, their tests,
+`docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Issues 20, 30 and 34 part 1, all in this tree as reported.
+
+- **A step may declare a file git ignores.** The plan is accepted. The
+  framework measures a step by a snapshot that leaves ignored files
+  out, so the edit is invisible. Named in `--files`, it is refused as a
+  file "the tree did not change". Left out, the report is accepted and
+  nothing is said.
+- **Then nothing downstream agrees.** The step's checks run against the
+  disk and pass. The reviewer's evidence leaves the file out and raises
+  a false finding. A dispute cites lines the framework reads from disk,
+  and the round passes. The land never commits the file. A session
+  closed as verified with its main change in no commit.
+- **Two messages contradict each other.** A file the report omits may be
+  deleted "if it is scratch", and a step is told "a deleted file is a
+  change to name". A scratch file created and deleted within the step
+  is in neither snapshot, so naming it is refused as a file that "does
+  not exist".
+- **One refusal carried 1,231 reasons.** Re-tracking a folder mid-session
+  produced one reason and one command for every file. The command each
+  names, `session rebaseline`, refuses while a step is in flight.
+
+**Step 1 -- the plan is refused.** A work plan naming a step file that
+git ignores and does not track is refused, naming the file and the
+ignore rule that covers it. A tracked file an ignore rule happens to
+match is measured as it is today and is not refused.
+
+**Step 2 -- the report is refused the same way.** Where a file becomes
+ignored after the plan was accepted, a report of its step is refused in
+the same words, whether or not `--files` names it. Nothing is accepted
+that the land will not commit.
+
+**Step 3 -- the two messages agree.** A file created and deleted within
+the step is no change, and naming it is not a refusal. The omitted-file
+message says to delete scratch and leave it out of `--files`.
+
+**Step 4 -- many files, one reason.** Where a report omits many files,
+the refusal gives one reason with the count, the folders they share and
+one way on, and that way on is one a person can take with a step in
+flight: stop the session, then rebaseline.
+
+**Non-goals.**
+
+- Committing an ignored file by force.
+- Reading a dispute's cited lines from the reviewed tree: once an
+  ignored file cannot be a step's file, the disk and the tree agree.
+- A helper for checking prose; issue 27 was closed by its author.
+
+**Tests.** A plan naming an ignored, untracked file is refused with its
+rule. A report of a step whose file became ignored is refused. Naming a
+file created and deleted in the step is accepted. A report omitting many
+files carries one reason.
+
+**Releasable.** Yes, as part of 3.44.0 in session 416.
+
+### Session 411 of 416: The files the framework writes for a build are decided from what is on disk, and are not blamed on the author
+
+Scope: `packages/router/src/bootstrap/detect.ts` (`readPosture`),
+`packages/router/src/drive.ts` (when root files are written, and what
+the planning instruction says of them),
+`packages/router/src/projectGraph.ts` and
+`packages/router/src/solutionDeps.ts` (which build files count as
+projects), `packages/router/src/verify/prompts.ts` (what the reviewer is
+told), their tests, `docs/guide/` where posture is described,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Issues 16, 29 part 3 and 34 part 2, with two corrections.
+
+- **Most of issue 16 was fixed by the maintenance posture.** Since
+  3.31.0 a repository that already tracks source or build files is
+  given that posture, and under it the framework writes no root build
+  file and no ignore rule. The report was from 3.27.0.
+- **What remains is how posture is read.** Bootstrap asks git what is
+  tracked. In a repository after `git init` and before its first commit
+  nothing is, so a repository holding a solution and nine projects was
+  stamped `greenfield`, while the same bootstrap read the disk and
+  wrote a plan for an existing solution.
+- **A greenfield session then has `.gitignore` edited under it.** The
+  framework adds ignore rules when the first step is judged, in a
+  plan-only session too, and adds them again when the author reverts
+  them. The baseline moves past the edit, so the author's step is not
+  charged. But the change is in the session's diff, nothing tells the
+  reviewer who wrote it, and the reviewer raised it as work outside the
+  session.
+- **Ignored build files count as projects.** A build file under an
+  ignored folder is counted, so vendored samples can be gathered into a
+  root aggregator.
+- **The planning instruction is vague.** It says the framework "writes
+  the root build files" and names none.
+
+**Step 1 -- posture reads the disk where git has nothing.** Where the
+repository tracks no file yet, posture is read from the source and build
+files on disk, by the same reading the rest of bootstrap uses.
+
+**Step 2 -- only build files git would track are projects.** A build
+file git ignores is not a project and is never gathered under a root
+file.
+
+**Step 3 -- the planning instruction names them.** Where this
+repository's first step will have root files or ignore rules written for
+it, the instruction names each file and what it will gather, and says
+the way to decline: `posture: maintenance` in `dabbler.yaml`.
+
+**Step 4 -- the reviewer is told.** Each round's evidence lists the
+files the framework wrote for the build in this session, as the
+framework's and not the author's.
+
+**Non-goals.**
+
+- A new key that chooses root files one by one.
+- Gradle and Node, for which the framework writes nothing today.
+- Changing the posture of a repository already stamped: the guide says
+  how a person changes it.
+
+**Tests.** A repository with source on disk and nothing tracked is read
+as maintenance. An ignored build file is not a project. The planning
+instruction names the root files it will write. The evidence names a
+framework-written file as the framework's.
+
+**Releasable.** Yes, as part of 3.44.0 in session 416.
+
+### Session 412 of 416: A failed check and a failed reviewer call say what failed, and VS Code's Copilot launcher is not taken for the Copilot CLI
+
+Scope: `packages/router/src/drive.ts` (what a failed check's refusal
+carries), `packages/router/src/route.ts` and
+`packages/router/src/transports/copilot.ts` (what a failed dispatch
+says), `packages/router/src/engines.ts` and
+`packages/router/src/checks.ts` (how `copilot` is found), their tests,
+`docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Issues 18, 19 and 29 part 4, all in this tree as reported.
+
+- **A failed check shows its last 600 characters.** For Maven those are
+  fixed help text, with no failing test in them. The whole output is
+  kept nowhere, so the author runs the check again by hand to learn why
+  it failed, every time.
+- **A failed reviewer call can say `generic-unknown ()`.** The brackets
+  hold the end of the child's error output, and are empty when it wrote
+  its error to standard output or wrote none. The exit code is known and
+  not shown. A session waited half an hour on three such failures until
+  the person changed the reviewer's model.
+- **VS Code's launcher is read as an installed Copilot CLI.** VS Code
+  puts a folder holding a `copilot.exe` launcher first on `PATH`. It
+  exists where the CLI is not installed, so Copilot is offered and then
+  fails. Where the CLI is the npm shim, the launcher hides it, so the
+  warning about that shim never shows and the guard against a prompt
+  cut at its first line break is skipped.
+
+**Step 1 -- a failed check's output is kept and named.** The whole
+output of a failed step check and of a failed named test is written
+under the session's run folder, and the refusal names the file beside
+the excerpt it carries today.
+
+**Step 2 -- a failed dispatch says what is known.** The message carries
+the child's exit code, and the end of its standard output where its
+error output is empty. It is never a pair of empty brackets.
+
+**Step 3 -- the stop names the setting.** Where a reviewer's model fails
+twice the same way, the stop says the seat may not serve that model and
+names the Configuration row and `dabbler configure` as the way to
+choose another.
+
+**Step 4 -- the launcher is passed over.** Both places that look for
+`copilot` skip VS Code's launcher folder, so an engine is offered only
+where the CLI is installed, and the npm shim is seen for what it is.
+
+**Non-goals.**
+
+- Choosing the failing lines out of a build tool's output: the file is
+  named, and reading it is cheap.
+- Retrying a reviewer on another model without a person.
+- Changing how the npm shim is handled once found.
+
+**Tests.** A failed check's refusal names a file that holds its whole
+output. A dispatch that fails with no error output shows its exit code.
+With only the launcher on `PATH`, Copilot is not offered.
+
+**Releasable.** Yes, as part of 3.44.0 in session 416.
+
+### Session 413 of 416: Rollback keeps only the work, and the framework's own files stop moving
+
+Scope: `packages/router/src/session.ts` (`rollback`),
+`packages/router/src/bootstrap/index.ts` (the ignore block it manages),
+`packages/router/src/projection.ts` (what `solution.json` records of
+this repository), `packages/router/src/cli/configure.ts` (a choice made
+while a session is in flight), their tests,
+`docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Issues 23, 24 and 25, with two corrections.
+
+- **Rollback saves everything.** It works out which changed files are
+  the session's work, uses the list only to count them, and then stages
+  the whole tree. The safety branch holds the lock the rollback itself
+  took a second earlier, and the router's own state files.
+- **The lock is not ignored.** The ignore block bootstrap manages names
+  `.dabbler/` and not `docs/sessions/.lifecycle.lock`.
+- **`solution.json` carries this repository's absolute path, spelled two
+  ways.** The extension passes `d:\...` and the router reads `D:/...`
+  from git, and each writes what it was given. The correction: the file
+  is under `.dabbler/`, which is ignored, so it is tracked only where a
+  repository committed it before that rule existed. There each rewrite
+  is a spurious change with a person's folder name in it.
+- **A setting changed mid-session is blamed on the step.** The
+  correction: this is meant to work. A choice made while a session is in
+  flight moves the baseline over `.vscode/settings.json` and the land
+  commits it. From the Configuration view it does not, because the same
+  two spellings of one folder are compared and found different, so the
+  choice is treated as made in some other repository.
+
+**Step 1 -- rollback saves the work.** The safety branch carries the
+files rollback already identifies as the session's work, and nothing of
+the framework's own.
+
+**Step 2 -- the lock is ignored.** The managed ignore block names the
+lock file, in new repositories and at the next bootstrap of an old one.
+
+**Step 3 -- this repository's own path is not written.** `solution.json`
+records this repository as itself, with no absolute path, and what reads
+the entry resolves it from where the file is.
+
+**Step 4 -- one folder, however spelled.** A choice made from the
+Configuration view while a session is in flight is absorbed as one made
+from a terminal is. The comparison that decides it is the one used
+wherever the router asks whether two paths are the same folder.
+
+**Non-goals.**
+
+- Untracking `solution.json` in a repository that committed it: the
+  changelog says how a person does it, once.
+- A `dabbler.*` setting edited in VS Code's own Settings editor
+  mid-session, which the framework is not told of.
+- Moving a person's choices out of `.vscode/settings.json`, which is
+  committed on purpose so a choice travels to the next clone.
+
+**Tests.** A rollback's safety branch holds the session's files and not
+the lock. `solution.json` holds no absolute path for this repository. A
+choice made with the folder spelled the other way moves the baseline.
+
+**Releasable.** Yes, as part of 3.44.0 in session 416.
+
+### Session 414 of 416: A restore to a known commit fits the evidence limit, and the limit is a setting on the record
+
+Scope: `packages/router/src/facts.ts` (how the evidence is assembled and
+its limit), `packages/router/src/config.ts` and the configuration the
+distribution ships (where the limit is set),
+`packages/router/src/verify/rounds.ts` (what a round records), their
+tests, `docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Issues 21 and 22, in this tree as reported.
+
+- **A revert could not be reviewed.** A session restored sixteen files
+  to what an earlier commit held. Files restored whole are shown whole,
+  the bundle came to 0.75% over its limit, and verification refused
+  before any review. Narrowing the context around a change does nothing
+  for a file that is all change.
+- **The limit is an environment variable and nothing else.** No setting
+  holds it, so the only way past was the variable, and a Mechanic set it
+  at user level, for every repository on the machine.
+- **Nothing records it.** Neither the limit in force nor the refusal is
+  written anywhere, so the record cannot say that a round was reviewed
+  under a raised limit.
+
+**Step 1 -- a file restored to a known commit is a fact.** Where a
+file's whole content equals what that path held at an earlier commit on
+the trunk, the evidence states that -- the path, the commit and that the
+content is identical -- and does not show the content. The reviewer is
+told what the line means.
+
+**Step 2 -- the limit is a setting.** It is read from the same block of
+configuration that holds the round limit, and a repository overrides it
+where it overrides that. The environment variable is retired: nothing
+reads it, and a session that finds it set says so once and names the
+setting.
+
+**Step 3 -- the record carries it.** Each round records the limit it
+was assembled under, and a refusal over the limit is written to the
+session's log with the largest files.
+
+**Step 4 -- the refusal names the way on.** It names the setting, the
+largest files, and the two honest ways on: raise the limit for this
+repository, or split the session.
+
+**Non-goals.**
+
+- Cutting a large file down to its head and tail.
+- A limit per file.
+- Summarising generated samples.
+
+**Tests.** A file restored to an earlier commit's content is stated and
+not shown. The limit is read from configuration, and the retired
+variable is not. A round records its limit.
+
+**Releasable.** Yes, as part of 3.44.0 in session 416: a minor, with
+session 415, because a person gains a setting.
+
+### Session 415 of 416: A cancel says why, and a person may start a later session first
+
+Scope: `packages/router/src/cli/session.ts` and
+`packages/router/src/session.ts` (`cancel`, and what a start is refused
+for), `packages/router/src/views/workExplorer.ts` (the cancel prompt and
+the start of a later row),
+`tools/dabbler-ai-orchestration/src/commands/` and
+`tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/` only where
+either still passes an empty reason, their tests,
+`docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Issue 26, in this tree as reported.
+
+- **A cancel needs a reason and takes an empty one.** `--reason` must be
+  present and may be blank, and both extensions' prompt says
+  "(optional)". Three of six cancelled sessions in one repository say
+  nothing of why.
+- **Cancel is the only way to change the order.** Sessions start in
+  number order and nothing else is allowed. One release session that
+  had never started was cancelled and added again three times, so that
+  other sessions could run first. Each time used a number and left a
+  cancelled row and a commit.
+
+**Step 1 -- a cancel says why.** `session cancel` refuses a blank
+reason. The Work Explorer's prompt asks for one, and dismissing it
+cancels nothing.
+
+**Step 2 -- a later session may go first.** A person starts a
+not-started session ahead of earlier ones with `dabbler session start
+--session-number N --ahead --reason "<why>"`, or from that session's row
+in the Work Explorer, which asks for the reason. It is a person's verb
+and refused to an engine. The sessions passed over stay not-started and
+keep their numbers, and the next session owed is again the lowest one
+not started.
+
+**Step 3 -- a release is not started ahead.** A release session
+publishes what the sessions before it landed, so starting one ahead of
+them is refused, naming the sessions still open.
+
+**Step 4 -- the record and the pages.** The record keeps who started a
+session ahead and why, and `dabbler status` and the Work Explorer show
+it. `docs/driving-a-session.md` says when to start ahead and when a
+cancel is the right call.
+
+**Non-goals.**
+
+- Moving or renumbering a session: numbers are never reused.
+- Registering a session again under another model; that is the handover
+  in session 393.
+- A reason for restore.
+
+**Tests.** A cancel with a blank reason is refused. A later session
+started ahead leaves earlier ones not-started and next. One started
+ahead by an engine is refused. A release is not started ahead.
+
+**Releasable.** Yes, as part of 3.44.0 in session 416: a minor, because
+a person gains a way to start a later session first.
+
+### Session 416 of 416: Release 3.44.0 (release: 3.44.0)
+
+The framework publishes sessions 410 to 415 as 3.44.0, both extensions,
+and nothing else: a minor, because a person gains the evidence limit as
+a setting and a way to start a later session first.

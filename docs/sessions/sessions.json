@@ -7831,9 +7831,9 @@
     {
       "number": 395,
       "title": "The Work Explorer in Visual Studio shows the status icons",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-09T13:17:17.294000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-09T13:29:40.711000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

@@ -426,7 +426,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 386 | The Visual Studio extension names its publisher as the Marketplace does | no | 2026-12-04 |
 | 387 | Release 3.42.2 (release: 3.42.2) | yes | 2026-12-04 |
 | 388 | A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do | no | 2026-12-09 |
-| 389 | Release 3.42.3 (release: 3.42.3) | — | not declared |
+| 389 | Release 3.42.3 (release: 3.42.3) | yes | 2026-12-09 |
 | 390 | Dabbler Layout shows the Configuration window, and it stays in view | — | not declared |
 | 391 | A new repository is walked in Visual Studio, from Set Up to a closed skeleton | — | not declared |
 | 392 | The production split is asked once, every answer is equal, and the answer is kept | — | not declared |
@@ -4290,3 +4290,9 @@ Fix GitHub issue 15: a new Visual Studio repository holding only an empty soluti
 
 - 2026-12-09 — step 'empty-solution-is-not-code': its files: Two bootstrap.test.ts fixtures seeded an empty solution (or an unread one) as .NET code; they now seed a solution that lists a project, which is what they meant (claude-code (anthropic, claude-opus-5-5))
 - 2026-12-09 — step 'pages': its files: Step 3's .vs/ rule is written only before a step's checks in a repository that already has a project, so the reporter's case -- an empty solution whose .vs/ dirtied the tree at the declaration -- was not covered; set-up's own .gitignore block, written before session 1, adds .vs/ where the root holds a solution file, so the pages can say the tree stays clean (claude-code (anthropic, claude-opus-5-5))
+
+### Session 389 — Release 3.42.3 (release: 3.42.3)
+
+**Releasable: yes.**
+
+Release 3.42.3: the framework packs and publishes what is on the trunk.

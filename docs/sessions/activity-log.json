@@ -14077,6 +14077,13 @@
       "what": "step 'pages': its files",
       "reason": "Step 3's .vs/ rule is written only before a step's checks in a repository that already has a project, so the reporter's case -- an empty solution whose .vs/ dirtied the tree at the declaration -- was not covered; set-up's own .gitignore block, written before session 1, adds .vs/ where the root holds a solution file, so the pages can say the tree stays clean",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 389,
+      "dateTime": "2026-12-09T10:12:25.272000-05:00",
+      "task": "Release 3.42.3: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.43.0] — 2026-12-09
+
 ### Added
 
 - **You can hand a stopped session to another AI, and the record says who

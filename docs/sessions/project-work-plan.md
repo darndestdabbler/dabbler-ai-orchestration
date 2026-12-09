@@ -439,7 +439,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 399 | A stopped session continues from its own row, keeps its anchor, and has one engine | no | 2026-12-09 |
 | 400 | A commit made mid-step is refused under the session driver, and Set Up pushes | no | 2026-12-09 |
 | 401 | A model the vehicle cannot run is said on its row, and refused before a launch | no | 2026-12-09 |
-| 402 | Visual Studio's engine tab and pickers say what they are | — | not declared |
+| 402 | Visual Studio's engine tab and pickers say what they are | no | 2026-12-09 |
 | 403 | The Visual Studio greenfield walk is repeated on 3.43.1's tree | — | not declared |
 | 404 | Release 3.43.1 (release: 3.43.1) | — | not declared |
 | 405 | Asking for an instruction twice is not a refusal, and an answer is never dropped | — | not declared |
@@ -4410,3 +4410,9 @@ A model the engine that runs it does not list is said on its Configuration row a
 
 - 2026-12-09 — step 'cut-read-diagnosed': its files: Cause reproduced: a follower killed by Dispose mid-document hands on its partial last line at end of stream (real router, kill at 280 ms: 135,993 chars, unparseable). The fix is in RouterFollow.cs with a test. (claude-code (anthropic, claude-opus-5-5))
 - 2026-12-09 — step 'cut-read-diagnosed': its checks: The fix's own test runs as a check of this step. (claude-code (anthropic, claude-opus-5-5))
+
+### Session 402 — Visual Studio's engine tab and pickers say what they are
+
+**Releasable: no.**
+
+Make Visual Studio's Dabbler Engine tab and the Dabbler pickers say what they are. The Dabbler Engine tool window is registered as transient, so Visual Studio no longer restores an empty engine tab from a saved layout; an engine that outlived Visual Studio is still offered back by the bar when the solution opens. Every item in the Configuration pickers and the Compare-with-start list is named for UI Automation by its label (and description), instead of reading as System.Windows.Controls.ListBoxItem, with a withheld item's name adding why it is withheld; the spoken name is decided in Dabbler.VisualStudio.Core as PickItem.ToString, as the tree rows' already are, and tested there. The walk is recorded in docs/uat/uat-visual-studio.md and the change in the changelog's Unreleased section.

@@ -54,6 +54,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   the row and the `dabbler configure` command that changes it. Before,
   **Open a Mechanic** opened a Copilot tab that failed at once with
   *"Model ... is not available"*.
+- **Visual Studio no longer restores an empty Dabbler Engine tab.** Before,
+  reopening Visual Studio could bring back an engine tab with no engine
+  in it and no word about why. Now an engine tab is never saved with the
+  window layout. An engine still running when its solution opens is
+  offered back, as before. A layout saved by an earlier release can bring
+  back one empty tab the first time; from that close on, it is gone.
+- **A screen reader reads each item in Dabbler's pickers by its label.**
+  Before, every item in the Configuration pickers and in Compare With
+  Its Start was read as `System.Windows.Controls.ListBoxItem`. Each one
+  is now read by its label and description. An item that is not offered
+  also says why.
 
 ## [3.43.0] — 2026-12-09
 

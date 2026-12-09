@@ -36,8 +36,10 @@ namespace Dabbler.VisualStudio
     [ProvideToolWindow(typeof(WorkExplorerWindow), Style = VsDockStyle.Linked, Orientation = ToolWindowOrientation.Bottom, Window = "07b02119-5a40-4158-96d1-b3778a013678")]
     // The right edge, the whole height beside the editor.
     [ProvideToolWindow(typeof(TerminalWindow), Style = VsDockStyle.Linked, Orientation = ToolWindowOrientation.Right, Window = VSConstants.WellKnownWindowReferences.DocumentWell)]
-    // A tab in the editor area, where a file opens: one per engine.
-    [ProvideToolWindow(typeof(EngineWindow), Style = VsDockStyle.MDI, MultiInstances = true)]
+    // A tab in the editor area, where a file opens: one per engine. Transient,
+    // so a saved layout never restores a tab with no engine in it; an engine
+    // that outlived Visual Studio is offered back when its solution opens.
+    [ProvideToolWindow(typeof(EngineWindow), Style = VsDockStyle.MDI, MultiInstances = true, Transient = true)]
     // Tools > Options > Dabbler > Engine: where an engine opens.
     [ProvideOptionPage(typeof(EngineOptionsPage), "Dabbler", "Engine", 0, 0, true)]
     [Guid(PackageGuidString)]

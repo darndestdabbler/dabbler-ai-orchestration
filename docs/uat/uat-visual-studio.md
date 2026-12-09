@@ -1543,6 +1543,74 @@ this session.
    **Open a Mechanic** again. **Expect** a Copilot tab that starts on
    that model.
 
+## 16. The engine tab and the picker names
+
+Section 11.4's findings 1 and 5. Session 402 took both.
+
+- **The engine tab.** The Dabbler Engine window is now registered as
+  transient. Visual Studio leaves a transient window out of every layout
+  it saves, so it never restores an engine tab with no engine in it. An
+  engine that outlived Visual Studio is still offered back when its
+  solution opens.
+- **The picker names.** Each item in a Dabbler picker or dialog list is
+  now named for UI Automation. The name is the item's label and
+  description, and for an item not offered, why. Before, each item's
+  content was a panel, so UI Automation named the item by its class,
+  `System.Windows.Controls.ListBoxItem`.
+
+### The walk, on 2026-12-09
+
+Session 402's Release VSIX was installed into the `DabblerProbe` instance
+from section 10 (Visual Studio Community 2026). The old version was
+uninstalled first, then `/updateconfiguration` was run. The solution was
+`C:\temp\s402-walk\Probe.sln`, a copy of `C:\temp\s395-cancelled` without
+its `.vs` folder. The engine there is Claude Code. Visual Studio was read
+and driven through UI Automation. A row's menu was opened with Shift+F10
+or a right-click, and a picker's filter box was typed into through its
+value pattern.
+
+| What was done | What was seen |
+| --- | --- |
+| Opened the solution for the first time with this build | A **Dabbler Engine** tab, with no engine in it. This copy has no `.vs` folder, so the tab came from the instance's own window layout, saved by an earlier build before the window was transient. |
+| Closed Visual Studio and opened the solution again | No engine tab. |
+| **Consult with AI** on the repository's row | A tab, *Consult — Claude Code — s402-walk*, and an engine host for `s402-walk`. |
+| Closed Visual Studio with that tab open | The notice *"The session carries on after Visual Studio closes, and its tab is offered when this solution is opened again."* After OK, Visual Studio closed and the engine host kept running. |
+| Ended the engine (its host and the processes under it were stopped), then opened the solution again | Tabs: Chat, Solution Explorer, Git Changes. No engine tab, and no Dabbler Engine element anywhere in Visual Studio's automation tree. |
+| **Set the Primary Reviewer's Model** on the Reviewing AI row, every item in view read | 17 items, each named by its label, such as *"gpt-5.6-sol, openai · different provider"*. None was named `System.Windows.Controls.ListBoxItem`. |
+| `veo` typed into that picker's filter box | Withheld items, each disabled and named with why, such as *"veo-3.1-generate-preview, Not offered: the record says the vendor stopped serving it (last seen unknown, gone since 2026-10-23T09:40:56Z)"*. |
+| **Set the Reviewing Vehicle** | *"api, the provider's own endpoint, billed in tokens"*, *"copilot-cli, a Copilot seat, billed in AI credits per token"*, and the withheld *"offline, Not offered: no response directory is named, or the one named does not exist"*. |
+| **Compare With Its Start** on session 003's row | Each file named by its path and what happened to it, such as *"modules/app/pom.xml, added"*. |
+
+**Found on the way.** A layout saved by an earlier build still brings
+back one empty engine tab, the first time Visual Studio opens with this
+build. Visual Studio then saves its layout without the tab, so it does
+not come back. This happens once per Visual Studio instance, so it was
+not given a fix of its own. The changelog says so.
+
+**Not walked.** An engine that outlived Visual Studio, still running when
+the solution opens again, offered back by the bar. The bar is outside
+this session, and it opens its tab the same way Consult with AI did
+here. The list was read through UI Automation, the same interface
+Narrator and Accessibility Insights read. Narrator itself was not run,
+because no one was listening.
+
+### The walk, for a person
+
+1. With the release that carries session 402 installed, open a solution
+   that has Dabbler set up, and close Visual Studio. Open the solution
+   again. **Expect** no Dabbler Engine tab.
+2. Choose **Consult with AI** on the repository's row. Close Visual
+   Studio with the engine tab open, and choose OK on the notice.
+3. End the engine. For example, open the solution, choose **Tools >
+   Dabbler: End Engine** on the offered tab, and close Visual Studio
+   again. Open the solution once more. **Expect** no empty Dabbler
+   Engine tab.
+4. Turn on Narrator (Ctrl+Win+Enter). Choose **Set the Primary
+   Reviewer's Model** on the Reviewing AI row, and move through the list
+   with the arrow keys. **Expect** each model read by its name and
+   provider, never "list box item". Type the name of a model the list
+   greys out. **Expect** it read with *"Not offered"* and why.
+
 ## What was not walked
 
 - Section 14 ran Git Changes against a fixture of the driver's record,

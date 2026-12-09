@@ -14232,6 +14232,13 @@
       "what": "step 'cut-read-diagnosed': its checks",
       "reason": "The fix's own test runs as a check of this step.",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 402,
+      "dateTime": "2026-12-09T17:09:24.398000-05:00",
+      "task": "Make Visual Studio's Dabbler Engine tab and the Dabbler pickers say what they are. The Dabbler Engine tool window is registered as transient, so Visual Studio no longer restores an empty engine tab from a saved layout; an engine that outlived Visual Studio is still offered back by the bar when the solution opens. Every item in the Configuration pickers and the Compare-with-start list is named for UI Automation by its label (and description), instead of reading as System.Windows.Controls.ListBoxItem, with a withheld item's name adding why it is withheld; the spoken name is decided in Dabbler.VisualStudio.Core as PickItem.ToString, as the tree rows' already are, and tested there. The walk is recorded in docs/uat/uat-visual-studio.md and the change in the changelog's Unreleased section.",
+      "releasable": false
     }
   ]
 }

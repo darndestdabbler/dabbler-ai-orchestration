@@ -51,6 +51,20 @@ namespace Dabbler.VisualStudio.Core.Tests
         }
 
         [Fact]
+        public void ToString_names_an_item_by_its_label_and_a_withheld_one_says_why()
+        {
+            var pick = Pick(
+                new[] { Choice("claude-opus-5-5", null) },
+                new object[] { new { label = "claude-opus-4", reason = "the record says it is no longer served" } },
+                null);
+
+            var items = ConfigurationAsk.Items(pick);
+
+            Assert.Equal("claude-opus-5-5, claude-opus-5-5 (anthropic)", items[0].ToString());
+            Assert.Equal("claude-opus-4, Not offered: the record says it is no longer served", items[1].ToString());
+        }
+
+        [Fact]
         public void Arguments_runs_keep_as_machine_default_only_once_confirmed()
         {
             var keep = new

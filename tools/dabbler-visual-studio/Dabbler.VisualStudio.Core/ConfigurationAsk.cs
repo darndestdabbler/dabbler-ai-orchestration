@@ -36,6 +36,19 @@ namespace Dabbler.VisualStudio.Core
         public IReadOnlyList<string>? Arguments { get; }
 
         public bool Choosable => Arguments != null;
+
+        /// <summary>The picker's line for <see cref="Reason"/>, or null where there is none.</summary>
+        public string? ReasonLine => Reason == null ? null : Choosable ? $"Not reachable on this machine: {Reason}" : $"Not offered: {Reason}";
+
+        /// <summary>
+        /// The item as a screen reader says it: its label, its description,
+        /// and why it is unreachable or withheld. A list item whose content is
+        /// a panel is otherwise named by its class.
+        /// </summary>
+        public override string ToString()
+        {
+            return string.Join(", ", new[] { Label, Description, ReasonLine }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        }
     }
 
     /// <summary>

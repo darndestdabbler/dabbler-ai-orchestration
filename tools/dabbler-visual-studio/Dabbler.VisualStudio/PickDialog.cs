@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Dabbler.VisualStudio.Core;
@@ -170,12 +171,13 @@ namespace Dabbler.VisualStudio
             {
                 lines.Children.Add(new TextBlock { Text = item.Detail, TextWrapping = TextWrapping.Wrap, Opacity = 0.75 });
             }
-            if (item.Reason != null)
+            if (item.ReasonLine != null)
             {
-                var words = item.Choosable ? $"Not reachable on this machine: {item.Reason}" : $"Not offered: {item.Reason}";
-                lines.Children.Add(new TextBlock { Text = words, TextWrapping = TextWrapping.Wrap, FontStyle = FontStyles.Italic, Opacity = 0.75 });
+                lines.Children.Add(new TextBlock { Text = item.ReasonLine, TextWrapping = TextWrapping.Wrap, FontStyle = FontStyles.Italic, Opacity = 0.75 });
             }
-            return new ListBoxItem { Content = lines, IsEnabled = item.Choosable };
+            var row = new ListBoxItem { Content = lines, IsEnabled = item.Choosable };
+            AutomationProperties.SetName(row, item.ToString());
+            return row;
         }
 
         /// <summary>One plain item's line: its label, then its description.</summary>
@@ -184,7 +186,9 @@ namespace Dabbler.VisualStudio
             var head = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 3, 2, 3) };
             head.Inlines.Add(new System.Windows.Documents.Run(label) { FontWeight = FontWeights.SemiBold });
             head.Inlines.Add(new System.Windows.Documents.Run("  " + description));
-            return new ListBoxItem { Content = head };
+            var row = new ListBoxItem { Content = head };
+            AutomationProperties.SetName(row, string.IsNullOrWhiteSpace(description) ? label : $"{label}, {description}");
+            return row;
         }
 
         private Button Add(string title)

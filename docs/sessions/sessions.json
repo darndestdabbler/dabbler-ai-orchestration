@@ -7999,9 +7999,9 @@
     {
       "number": 403,
       "title": "The Visual Studio greenfield walk is repeated on 3.43.1's tree",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-09T17:30:16.390000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-09T18:05:59.676000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

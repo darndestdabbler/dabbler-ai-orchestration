@@ -148,6 +148,31 @@ describe("the ignore rule", () => {
     assert.match(text, /\.dabbler\//);
   });
 
+  it("ignores Visual Studio's .vs/ where the root holds a solution, and only there", () => {
+    // GitHub issue 15: `.vs/` beside a new solution dirtied the tree at
+    // session 1's declaration.
+    const project = tempDir("bootstrap-");
+    seed(project, { "Acme.slnx": "<Solution />\n" });
+    ensureGitignore(project);
+    assert.match(readFileSync(join(project, ".gitignore"), "utf8"), /^\.vs\/$/m);
+    const plain = tempDir("bootstrap-");
+    ensureGitignore(plain);
+    assert.doesNotMatch(readFileSync(join(plain, ".gitignore"), "utf8"), /\.vs\//);
+    // Set up before the solution existed: `.dabbler/` is there, `.vs/` is not.
+    const later = tempDir("bootstrap-");
+    seed(later, { "Acme.slnx": "<Solution />\n", ".gitignore": ".dabbler/\n" });
+    assert.equal(ensureGitignore(later), true);
+    const text = readFileSync(join(later, ".gitignore"), "utf8");
+    assert.match(text, /^\.vs\/$/m);
+    assert.equal(text.split(".dabbler/").length - 1, 1);
+    assert.equal(ensureGitignore(later), false);
+    // `.vs/*` with a re-inclusion is left alone, as `.dabbler/*` is.
+    const kept = tempDir("bootstrap-");
+    seed(kept, { "Acme.slnx": "<Solution />\n", ".gitignore": ".dabbler/\n.vs/*\n!.vs/config/\n" });
+    assert.equal(ensureGitignore(kept), false);
+    assert.doesNotMatch(readFileSync(join(kept, ".gitignore"), "utf8"), /^\.vs\/$/m);
+  });
+
   it("adds the rule once however many times it runs", () => {
     const project = tempDir("bootstrap-");
     ensureGitignore(project);
@@ -622,7 +647,7 @@ describe("what a repository declares about its tests", () => {
 
   it("names a .NET and a Maven suite's tests after what they test, and runs a selection in each ecosystem's own form", () => {
     const project = tempDir("bootstrap-");
-    seed(project, { "Csv.slnx": "<Solution />\n", "pom.xml": "<project/>\n" });
+    seed(project, { "Csv.slnx": '<Solution>\n  <Project Path="Csv/Csv.csproj" />\n</Solution>\n', "pom.xml": "<project/>\n" });
     const config = renderProjectConfig(detectEcosystems(project));
     assert.match(config, /test_name: \["\{name\}Test\.cs", "\{name\}Tests\.cs"\]\n {6}select: dotnet test --filter \{names\}\n {6}select_separator: "\|"/);
     assert.match(config, /test_name: \["\{name\}Test\.java", "\{name\}Tests\.java"\]\n {6}select: mvn -q test -Dtest=\{names\} -Dsurefire\.failIfNoSpecifiedTests=false/);
@@ -648,6 +673,7 @@ describe("what a repository declares about its tests", () => {
 
   it("writes maintenance where the repository already tracks code, with the reason beside it", () => {
     const project = tempDir("bootstrap-");
+    seed(project, { "src/Thing.sln": 'Project("{FAE04EC0}") = "Thing.Web", "Thing.Web\\Thing.Web.csproj", "{1}"\nEndProject\n' });
     const restore = gitAnswers([
       [["ls-files"], { stdout: "README.md\0src/Thing.Web/HomeController.cs\0src/Thing.sln\0" }],
     ]);

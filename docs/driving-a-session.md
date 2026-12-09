@@ -247,6 +247,14 @@ build file at the root keeps the plain `dotnet test` and `mvn -q test`.
   `dotnet-framework`, and it builds the way Visual Studio builds it: see
   *A .NET Framework repository* below.
 - `build.gradle.kts` counts as Gradle.
+- A solution file counts as .NET code only where it lists a project or a
+  project file sits near it. A new repository holding only `<Solution />`,
+  which Visual Studio needs before it opens a folder, builds nothing: it
+  is set up as a new repository, its plan is asked for no suite, and its
+  close owes none until a project exists.
+- A suite that covers the whole repository (`covers: ["."]`) is
+  `expensive: true`. Its run is the run of record, and a suite that is not
+  expensive and covers what no expensive suite covers is refused.
 - Tests are read by both spellings, in both languages: `*Test.cs` and
   `*Tests.cs`, `*Test.java` and `*Tests.java`. `test_glob` and `test_name`
   take a list, so a Spring Boot repository's `FooServiceTests.java` is the

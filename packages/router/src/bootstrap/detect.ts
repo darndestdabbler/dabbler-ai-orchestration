@@ -199,11 +199,14 @@ const JAVA_TEST_GLOBS: readonly string[] = ["*Test.java", "*Tests.java"];
  *
  * A solution or project at the root is resolved by `dotnet test` itself;
  * one only below it is named. A repository holding a .NET Framework project
- * declares nothing here: see `frameworkProjects`.
+ * declares nothing here: see `frameworkProjects`. Neither does one holding
+ * no project -- no project file near the root, and no solution listing one.
  */
 function detectDotnet(root: string): Ecosystem | null {
   const near = filesNear(root);
   if (frameworkProjects(root, near).length > 0) return null;
+  const project = near.some((rel) => PROJECT_FILE.test(rel) || (SOLUTION_FILE.test(rel) && listsProject(root, rel)));
+  if (!project) return null;
   const rootLevel = near.some((rel) => atRoot(rel) && /\.(slnx?|csproj|fsproj)$/i.test(rel));
   const solution = rootLevel ? undefined : near.find((rel) => /\.slnx?$/i.test(rel));
   if (!rootLevel && solution === undefined) return null;
@@ -218,6 +221,25 @@ function detectDotnet(root: string): Ecosystem | null {
     select: `${command} --filter {names}`,
     selectSeparator: "|",
   };
+}
+
+const PROJECT_FILE = /\.(csproj|fsproj)$/i;
+const SOLUTION_FILE = /\.slnx?$/i;
+
+/**
+ * Whether a solution file lists a project. Visual Studio needs a solution
+ * before it opens a folder, so a new repository can hold `<Solution />`
+ * and nothing else: that builds nothing, and is no more code than a
+ * repository with no solution file. A `.sln` writes a solution folder as a
+ * `Project(...)` entry too, under the solution-folder type, and that one
+ * entry is not a project; every other type is, a website named by its
+ * folder included.
+ */
+function listsProject(root: string, rel: string): boolean {
+  const text = reads(root, rel);
+  return /\.slnx$/i.test(rel)
+    ? /<Project\b[^>]*\bPath\s*=/i.test(text)
+    : /^\s*Project\s*\(\s*"\{(?!2150E333-8FDC-42A3-9474-1A3956D46DE8\})[^"]*\}"\s*\)/im.test(text);
 }
 
 /**
@@ -499,7 +521,11 @@ export function readPosture(projectDir: string): PostureReading {
     return { posture: "greenfield", reason: "git could not list this repository's tracked files when bootstrap ran" };
   }
   const tracked = listed.stdout.split("\0").filter((path) => path !== "");
-  const code = tracked.filter((path) => BUILD_FILE.test(basename(path)) || SOURCE_FILE.test(path));
+  const code = tracked.filter(
+    (path) =>
+      (BUILD_FILE.test(basename(path)) && (!SOLUTION_FILE.test(path) || listsProject(projectDir, path))) ||
+      SOURCE_FILE.test(path),
+  );
   if (code.length === 0) {
     return {
       posture: "greenfield",

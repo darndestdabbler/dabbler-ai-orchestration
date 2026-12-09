@@ -15,6 +15,7 @@ import {
   GATE_CHECKS,
   GATE_EVIDENCE_PHASE,
   classifyPushFailure,
+  checkTestRunFresh,
   judgeFreshness,
   judgeLatestRound,
   addsNothing,
@@ -39,7 +40,7 @@ import { LEDGER_ABSENT } from "../src/evidence.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
 import { appendException } from "../src/ledger.ts";
 import { registerSessionStart } from "../src/writers.ts";
-import { makeAnsweredSandbox } from "./support/answers.ts";
+import { makeAnsweredSandbox, seed } from "./support/answers.ts";
 import { type SuiteLoadResult, type SuiteSpec, freshnessVerdict } from "../src/testEvidence.ts";
 
 const SESSIONS = "docs/sessions";
@@ -241,6 +242,20 @@ describe("test_run_fresh: the declaration, then the verdicts", () => {
     assert.match(row?.[1] ?? "", /builds dotnet code/);
     assert.match(row?.[1] ?? "", /dabbler\.yaml under testing\.suites/);
     assert.equal(judgeSuiteDeclaration(loaded([], [false]), [])?.[2], true);
+  });
+
+  it("reads a repository holding only an empty solution as one of documents, so its close owes no suite", () => {
+    // GitHub issue 15: `<Solution />` alone was refused here as .NET code.
+    const { sessionsDir, repo, restore } = makeAnsweredSandbox({ "Acme.slnx": "<Solution />\n" });
+    try {
+      assert.deepEqual(checkTestRunFresh(sessionsDir, {}), [true, "no suite is declared, so nothing was measured", true]);
+      seed(repo, { "Acme/Acme.csproj": '<Project Sdk="Microsoft.NET.Sdk" />\n' });
+      const [passed, why] = checkTestRunFresh(sessionsDir, {});
+      assert.equal(passed, false);
+      assert.match(why, /builds dotnet code/);
+    } finally {
+      restore();
+    }
   });
 
   it("hands over to the verdicts when an expensive suite is declared", () => {

@@ -58,8 +58,11 @@
     <!-- The manifest's Icon and License: the VS Code extension's own. -->
     <Content Include="..\..\dabbler-ai-orchestration\media\darndest-dabbler-icon.png" Link="darndest-dabbler-icon.png" IncludeInVSIX="true" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\dabbler-ai-orchestration\LICENSE" Link="LICENSE" IncludeInVSIX="true" CopyToOutputDirectory="PreserveNewest" />
-    <!-- `dabbler` on an engine tab's PATH: it runs the bundle beside it. -->
+    <!-- `dabbler` on an engine tab's PATH: it runs the bundle beside it. The
+         .cmd is what cmd.exe and PowerShell find; the extensionless one is what
+         the POSIX shell running a git hook finds, since it never reads PATHEXT. -->
     <Content Include="dabbler.cmd" Link="router\dabbler.cmd" IncludeInVSIX="true" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="dabbler" Link="router\dabbler" IncludeInVSIX="true" CopyToOutputDirectory="PreserveNewest" />
     <!-- The status pictures are the VS Code extension's own, one per theme. -->
     <Content Include="..\..\dabbler-ai-orchestration\media\light\*.svg" Link="media\light\%(Filename)%(Extension)" IncludeInVSIX="true" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\dabbler-ai-orchestration\media\dark\*.svg" Link="media\dark\%(Filename)%(Extension)" IncludeInVSIX="true" CopyToOutputDirectory="PreserveNewest" />

@@ -88,6 +88,22 @@ uncommitted changes, and says which.
 Then choose the models in the Configuration window, or keep this machine's
 defaults.
 
+**A new repository with an empty solution.** Visual Studio opens a folder
+as a solution only once it holds one, so a new repository often starts
+with an empty solution, `<Solution />`, and nothing else. Dabbler reads
+that as a repository that builds nothing yet: its first session writes the
+plan and is asked for no test suite, and no suite is owed until a project
+exists. A solution that lists a project is read as code, as before.
+
+**What Dabbler ignores and runs.** Setting up a repository whose root
+holds a solution adds Visual Studio's own `.vs/` folder to `.gitignore`,
+and the rules Dabbler writes for a .NET repository's build output name it
+beside `bin/` and `obj/`, so having the solution open does not leave the
+tree dirty when a session starts. The
+extension ships a `dabbler` that the shell running a git hook can find,
+beside the one Windows finds, so the commit guard Dabbler installs runs under
+Visual Studio and does not print `dabbler: command not found`.
+
 ## Starting a session
 
 Write the session into the plan, `docs/sessions/session-plan.md`, or let

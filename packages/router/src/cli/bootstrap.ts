@@ -36,7 +36,6 @@ import { writeProjection } from "../projection.ts";
 import { commitBeforeDeclaring, undeclaredSessionInFlight } from "../writers.ts";
 import {
   DECOMPOSITION_PROMPT,
-  IGNORE_RULE,
   MAINTENANCE_DECOMPOSITION_PROMPT,
   MAINTENANCE_PLAN_PROMPT,
   PLAN_PROMPT,
@@ -335,7 +334,7 @@ export async function bootstrapVerb(argv: string[]): Promise<number> {
   }
   if (ensureGitignore(project)) {
     const path = join(project, ".gitignore");
-    writeOut(`bootstrap: added ${IGNORE_RULE} to ${path}\n`);
+    writeOut(`bootstrap: added ignore rules to ${path}\n`);
     written.push(path);
   }
   {

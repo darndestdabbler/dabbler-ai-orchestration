@@ -26,7 +26,7 @@
 // the guard has to exist in the clone before the first step does, and a guard
 // installed by the thing it guards is installed too late.
 
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
 import { parse as parseYaml } from "yaml";
@@ -87,13 +87,15 @@ export function declaredPosture(projectDir: string): Posture {
 
 /**
  * Ensure the consumer project ignores the router's machine-side `.dabbler/`
- * directory; return true when the rule was added.
+ * directory; return true when a rule was added.
  *
  * The run ledger is appended *after* the tree snapshot each round describes. A
  * tracked ledger therefore reports itself as work done after verification, and
  * the close gate correctly refuses -- so the ignore rule is part of setup, not
  * a convention the operator is trusted to know. Existing content is preserved;
- * the rule is added once and never duplicated.
+ * each rule is added once and never duplicated. Where the root holds a
+ * solution file, Visual Studio's `.vs/` is ignored too, whether or not
+ * `.dabbler/` already was.
  */
 export function ensureGitignore(projectDir: string): boolean {
   const path = join(projectDir, ".gitignore");
@@ -103,19 +105,27 @@ export function ensureGitignore(projectDir: string): boolean {
   } catch {
     existing = "";
   }
-  const target = IGNORE_RULE.replace(/\/+$/, "");
-  for (const line of splitLines(existing)) {
-    // `.dabbler/*` governs the same directory as `.dabbler/`, and a
-    // repository that wrote it that way did so to re-include something
-    // underneath. Adding the blunter rule after it would exclude the parent
-    // directory outright, and git cannot re-include through an excluded
-    // parent -- the ledger a project deliberately tracks would silently stop
-    // being added.
-    let stripped = line.trim();
-    if (stripped.endsWith("/*")) stripped = stripped.slice(0, -2);
-    stripped = stripped.replace(/\/+$/, "");
-    if (stripped === target || stripped === "*") return false;
-  }
+  const lines = splitLines(existing);
+  // `.dabbler/*` governs the same directory as `.dabbler/`, and a repository
+  // that wrote it that way did so to re-include something underneath. Adding
+  // the blunter rule after it would exclude the parent directory outright,
+  // and git cannot re-include through an excluded parent -- the ledger a
+  // project deliberately tracks would silently stop being added. `.vs/*` is
+  // read the same way.
+  const governed = (rule: string): boolean =>
+    lines.some((line) => {
+      let stripped = line.trim();
+      if (stripped.endsWith("/*")) stripped = stripped.slice(0, -2);
+      stripped = stripped.replace(/\/+$/, "").replace(/^\//, "");
+      return stripped === rule.replace(/\/+$/, "") || stripped === "*";
+    });
+  const ignored = governed(IGNORE_RULE);
+  // Visual Studio writes `.vs/` beside a solution the moment it opens it,
+  // before session 1 declares anything, and an unignored folder there is a
+  // dirty tree the declaration refuses.
+  const solution = existsSync(projectDir) && readdirSync(projectDir).some((name) => /\.slnx?$/i.test(name));
+  const vs = solution && !governed(".vs/");
+  if (ignored && !vs) return false;
   let block =
     existing.trim() === ""
       ? ""
@@ -123,11 +133,14 @@ export function ensureGitignore(projectDir: string): boolean {
         ? existing
         : existing + "\n";
   if (block) block += "\n";
-  block +=
-    "# Dabbler router machine-side state: the run ledger records each\n" +
-    "# verification round after the tree it describes, so committing it\n" +
-    "# makes verified work look like it changed post-verification.\n" +
-    `${IGNORE_RULE}\n`;
+  if (!ignored) {
+    block +=
+      "# Dabbler router machine-side state: the run ledger records each\n" +
+      "# verification round after the tree it describes, so committing it\n" +
+      "# makes verified work look like it changed post-verification.\n" +
+      `${IGNORE_RULE}\n`;
+  }
+  if (vs) block += "# Visual Studio's own folder, written beside the solution it opens.\n.vs/\n";
   try {
     writeFileSync(path, block, "utf8");
   } catch {

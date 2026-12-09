@@ -317,8 +317,9 @@ export const DECOMPOSITION_PROMPT =
   "  skeleton. For .NET it writes the solution file and every project the\n" +
   "  plan names, with their references; for Maven or Gradle, the parent\n" +
   "  build and every module. Either way it declares the test suite in\n" +
-  "  `dabbler.yaml` under `testing.suites`, with `expensive: true` where its\n" +
-  "  run is the run of record and a hang limit in its command --\n" +
+  "  `dabbler.yaml` under `testing.suites` -- a suite that covers the whole\n" +
+  "  repository (`covers: [\".\"]`) is `expensive: true` -- with a hang limit\n" +
+  "  in its command --\n" +
   "  `dotnet test --blame-hang-timeout 5m`, or Surefire's\n" +
   "  `forkedProcessTimeoutInSeconds` -- so every later run inherits it,\n" +
   "  and adds the architecture test the plan requires -- where only the API\n" +
@@ -575,8 +576,9 @@ const SKELETON_SESSION =
   "   solution file and every project the plan names, with their\n" +
   "   references; for Maven or Gradle, the parent build and every module.\n" +
   "   Either way it declares the test suite in `dabbler.yaml` under\n" +
-  "   `testing.suites`, even before any tests exist, with `expensive: true`\n" +
-  "   where its run is the run of record and a hang limit in its command --\n" +
+  "   `testing.suites`, even before any tests exist -- a suite that covers\n" +
+  "   the whole repository (`covers: [\".\"]`) is `expensive: true` -- with\n" +
+  "   a hang limit in its command --\n" +
   "   `dotnet test --blame-hang-timeout 5m`, or Surefire's\n" +
   "   `forkedProcessTimeoutInSeconds` -- so every later run inherits it,\n" +
   "   and adds the architecture test the plan requires -- where only the\n" +
@@ -587,9 +589,10 @@ const ADOPTION_SESSION =
   "   The first numbered session adopts the solution already there rather\n" +
   "   than writing a skeleton over it: it adds only the projects, references\n" +
   "   and architecture test the plan names that are missing, and makes sure\n" +
-  "   `dabbler.yaml` declares the test suite under `testing.suites`, with\n" +
-  "   `expensive: true` where its run is the run of record and a hang limit\n" +
-  "   in its command -- `dotnet test --blame-hang-timeout 5m`, or\n" +
+  "   `dabbler.yaml` declares the test suite under `testing.suites` -- a\n" +
+  "   suite that covers the whole repository (`covers: [\".\"]`) is\n" +
+  "   `expensive: true` -- with a hang limit in its command --\n" +
+  "   `dotnet test --blame-hang-timeout 5m`, or\n" +
   "   Surefire's `forkedProcessTimeoutInSeconds`. No session re-creates a\n" +
   "   project that exists.\n";
 

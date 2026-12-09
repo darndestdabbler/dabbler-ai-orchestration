@@ -5,10 +5,10 @@ import { describe, it } from "node:test";
 
 import { parse as parseYaml } from "yaml";
 
-import { detectEcosystems, frameworkCompile, frameworkProjects, renderProjectConfig } from "../src/bootstrap/detect.ts";
+import { detectEcosystems, frameworkCompile, frameworkProjects, readPosture, renderProjectConfig } from "../src/bootstrap/detect.ts";
 import { loadSelectionConfig, selectTests } from "../src/checks.ts";
 import { loadControlsChecked } from "../src/facts.ts";
-import { seed, tempDir } from "./support/answers.ts";
+import { gitAnswers, seed, tempDir } from "./support/answers.ts";
 
 const SDK = '<Project Sdk="Microsoft.NET.Sdk"></Project>\n';
 const CLASSIC = (body: string): string =>
@@ -114,6 +114,44 @@ describe("detectEcosystems", () => {
       "src/test/java/acme/FooServiceTest.java",
       "src/test/java/acme/FooServiceTests.java",
     ]);
+  });
+
+  it("reads a repository holding only a solution that lists no project as building nothing, and as greenfield", () => {
+    // GitHub issue 15: Visual Studio's `<Solution />` in a new repository
+    // asked session 1's plan for a suite its own section forbids.
+    const project = tempDir("detect-");
+    // A `.sln` writes a solution folder as a `Project(...)` entry, and a
+    // folder is not a project.
+    const folder =
+      'Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{1}"\nEndProject\n';
+    seed(project, { "Acme.slnx": "<Solution />\n", "src/Old.sln": `\n${folder}Global\nEndGlobal\n`, "README.md": "# Acme\n" });
+    assert.deepEqual(detectEcosystems(project), []);
+    const restore = gitAnswers([[["ls-files"], { stdout: "Acme.slnx\0src/Old.sln\0README.md\0" }]]);
+    try {
+      assert.equal(readPosture(project).posture, "greenfield");
+    } finally {
+      restore();
+    }
+  });
+
+  it("reads a solution listing a website, named by its folder, as .NET code", () => {
+    const project = tempDir("detect-");
+    seed(project, {
+      "Site.sln": 'Project("{E24C65DC-7377-472B-9ABA-BC803B73C61A}") = "Site", "Site\\", "{1}"\nEndProject\n',
+    });
+    assert.equal(detectEcosystems(project)[0]?.key, "dotnet");
+  });
+
+  it("reads a solution that lists a project as .NET code, with no project file near the root", () => {
+    const project = tempDir("detect-");
+    seed(project, { "Acme.slnx": '<Solution>\n  <Project Path="deep/er/still/Acme/Acme.csproj" />\n</Solution>\n' });
+    assert.equal(detectEcosystems(project)[0]?.command, "dotnet test");
+    const restore = gitAnswers([[["ls-files"], { stdout: "Acme.slnx\0" }]]);
+    try {
+      assert.equal(readPosture(project).posture, "maintenance");
+    } finally {
+      restore();
+    }
   });
 
   it("declares Gradle from a build.gradle.kts", () => {

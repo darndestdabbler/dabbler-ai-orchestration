@@ -1782,6 +1782,23 @@ describe("a session with no suite declared", () => {
     assert.match(said.join("\n"), /run-of-record-none reason=no suite declared; nothing to run/);
   });
 
+  it("asks no plan for a suite in a repository holding only an empty solution", async () => {
+    // GitHub issue 15: Visual Studio's `<Solution />` asked session 1 for a
+    // suite its own section forbids.
+    setProviderKeys();
+    resetRouter();
+    resetRuntimeMode();
+    const repo = makeRepo({ ...SEED, "App.slnx": "<Solution />\n" }, { origin: true });
+    const sessionsDir = join(repo, "docs", "sessions");
+    configure([VERIFIED], { suites: [] });
+    await capture(() =>
+      Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })),
+    );
+    const plan = await next(sessionsDir);
+    assert.equal(plan.instruction?.step_id, "plan", plan.err);
+    assert.doesNotMatch(String(plan.instruction?.ask), /declares no test suite/);
+  });
+
   it("stops a repository that builds code at the run of record, before the land, and the declared suite closes it", async () => {
     // A .NET project and no suite used to land and push, then refuse at the
     // close on test_run_fresh with nothing left that kept the tree verified.
@@ -1798,6 +1815,9 @@ describe("a session with no suite declared", () => {
       Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })),
     );
     const plan = await next(sessionsDir);
+    // The plan is told first, while a step can still declare the suite.
+    assert.match(String(plan.instruction?.ask), /builds dotnet code and dabbler\.yaml declares no test suite/);
+    assert.match(String(plan.instruction?.ask), /is `expensive: true`/);
     assert.equal(await answerPlan(sessionsDir, plan.instruction?.seq ?? 0, PLAN), EXIT_OK);
     const step = await next(sessionsDir);
     writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");

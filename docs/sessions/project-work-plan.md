@@ -425,6 +425,14 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 385 | Release 3.42.1 (release: 3.42.1) | yes | 2026-12-03 |
 | 386 | The Visual Studio extension names its publisher as the Marketplace does | no | 2026-12-04 |
 | 387 | Release 3.42.2 (release: 3.42.2) | yes | 2026-12-04 |
+| 388 | A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do | no | 2026-12-09 |
+| 389 | Release 3.42.3 (release: 3.42.3) | — | not declared |
+| 390 | Dabbler Layout shows the Configuration window, and it stays in view | — | not declared |
+| 391 | A new repository is walked in Visual Studio, from Set Up to a closed skeleton | — | not declared |
+| 392 | The production split is asked once, every answer is equal, and the answer is kept | — | not declared |
+| 393 | A person hands a stopped session to another AI, and the record says who wrote what | — | not declared |
+| 394 | A person replaces the steps a stopped session has not yet done | — | not declared |
+| 395 | Release 3.43.0 (release: 3.43.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4271,3 +4279,14 @@ Make the Visual Studio extension's manifest name its publisher the way the Marke
 **Releasable: yes.**
 
 Release 3.42.2: the framework packs and publishes what is on the trunk.
+
+### Session 388 — A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do
+
+**Releasable: no.**
+
+Fix GitHub issue 15: a new Visual Studio repository holding only an empty solution (<Solution />) was read as a repository that builds .NET code, so session 1's plan was told to declare a suite its own session-plan section forbids, and the close's suite row would refuse it otherwise. First reproduce it in a scratch repository outside this one and record what was measured, including what `dotnet test` does on an empty solution. Then one rule changes in detect.ts: a solution file counts as .NET code only where it lists a project (a .csproj or .fsproj beside it still counts), so the plan's suite sentence, the close's suite row and the set-up posture all read an empty solution as a repository of documents, and a solution that lists a project is read as today. `.vs/` joins the ignore rules written for a .NET repository, and the plan's suite sentence and the bootstrap pages say that a suite covering the whole repository is `expensive: true`. The Visual Studio extension ships a POSIX `dabbler` launcher beside its `dabbler.cmd`, so the pre-commit guard a git hook's shell runs finds the router. The guide, driving-a-session and the CHANGELOG say what changed; 389 releases it as 3.42.3.
+
+**Amended after acceptance:**
+
+- 2026-12-09 — step 'empty-solution-is-not-code': its files: Two bootstrap.test.ts fixtures seeded an empty solution (or an unread one) as .NET code; they now seed a solution that lists a project, which is what they meant (claude-code (anthropic, claude-opus-5-5))
+- 2026-12-09 — step 'pages': its files: Step 3's .vs/ rule is written only before a step's checks in a repository that already has a project, so the reporter's case -- an empty solution whose .vs/ dirtied the tree at the declaration -- was not covered; set-up's own .gitignore block, written before session 1, adds .vs/ where the root holds a solution file, so the pages can say the tree stays clean (claude-code (anthropic, claude-opus-5-5))

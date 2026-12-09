@@ -189,7 +189,7 @@ describe("the build output a step's check writes", () => {
     const root = tempDir("dotnet-tracked-");
     seed(root, {
       ".git/HEAD": "ref: refs/heads/main\n",
-      ".gitignore": "# mine\nbuild/\nbin/\nobj/\nTestResults/\ncoverage*.json\ncoverage*.xml\n",
+      ".gitignore": "# mine\nbuild/\nbin/\nobj/\nTestResults/\ncoverage*.json\ncoverage*.xml\n.vs/\n",
       "src/Csv/Csv.csproj": "<Project />\n",
     });
     const asked: string[][] = [];
@@ -213,13 +213,13 @@ describe("the build output a step's check writes", () => {
     assert.deepEqual(asked[1]?.slice(0, 3), ["rm", "--cached", "-q"]);
   });
 
-  it("includes what `dotnet test` and Coverlet write inside a test project", () => {
+  it("includes what `dotnet test` and Coverlet write inside a test project, and Visual Studio's .vs/", () => {
     // A `--blame-hang` dump under TestResults/ and Coverlet's coverage.json
     // made a step's own check change the tree it was measuring.
     const root = tempDir("dotnet-");
     seed(root, { "tests/CsvTests/CsvTests.csproj": "<Project />\n" });
     assert.deepEqual(ignoreBuildOutput(root, readProjectGraph(root)).changed, [".gitignore"]);
     const ignore = readFileSync(join(root, ".gitignore"), "utf8");
-    for (const rule of [/^TestResults\/$/m, /^coverage\*\.json$/m, /^coverage\*\.xml$/m]) assert.match(ignore, rule);
+    for (const rule of [/^TestResults\/$/m, /^coverage\*\.json$/m, /^coverage\*\.xml$/m, /^\.vs\/$/m]) assert.match(ignore, rule);
   });
 });

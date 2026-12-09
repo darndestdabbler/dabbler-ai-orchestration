@@ -1548,6 +1548,28 @@ export function rootFilesFor(repoRoot: string, graph: ProjectGraph, posture: Pos
 }
 
 /**
+ * One sentence, only where the repository builds code and declares no suite:
+ * the freshness gate refuses such a close, and the plan is where the engine
+ * can still do something about it.
+ */
+function suiteGap(repoRoot: string, config: unknown): string {
+  const loaded = loadSuitesChecked(config);
+  if (!loaded.ok || loaded.suites.some((suite) => suite.expensive)) return "";
+  let code: string[] = [];
+  try {
+    code = detectEcosystems(repoRoot).map((eco) => eco.key);
+  } catch {
+    return "";
+  }
+  if (code.length === 0) return "";
+  return (
+    `This repository builds ${code.join(", ")} code and ${PROJECT_CONFIG_FILENAME} declares no test ` +
+    "suite: one of this plan's steps declares one under testing.suites, or the close refuses. A suite " +
+    'that covers the whole repository (covers: ["."]) is `expensive: true`.\n'
+  );
+}
+
+/**
  * One sentence, only where the repository's root already holds a solution or
  * build: the plan is fitted to the projects there, never written over them.
  */
@@ -3383,27 +3405,6 @@ class Driver {
 
   // --- plan ------------------------------------------------------------------
 
-  /**
-   * One sentence, only where the repository builds code and declares no
-   * suite: the freshness gate refuses such a close, and the plan is where
-   * the engine can still do something about it.
-   */
-  private suiteGap(): string {
-    const loaded = loadSuitesChecked(this.config());
-    if (!loaded.ok || loaded.suites.some((suite) => suite.expensive)) return "";
-    let code: string[] = [];
-    try {
-      code = detectEcosystems(this.repoRoot).map((eco) => eco.key);
-    } catch {
-      return "";
-    }
-    if (code.length === 0) return "";
-    return (
-      `This repository builds ${code.join(", ")} code and ${PROJECT_CONFIG_FILENAME} declares no test ` +
-      "suite: one of this plan's steps declares one under testing.suites, or the close refuses.\n"
-    );
-  }
-
   private planAsk(): string {
     let excerpt = "";
     try {
@@ -3474,7 +3475,7 @@ class Driver {
       "step's checks.\n" +
       SIBLING_REFERENCE +
       existingStructureLine(this.repoRoot) +
-      this.suiteGap() +
+      suiteGap(this.repoRoot, this.config()) +
       "One member is optional and is left out of a single-repository session:\n" +
       '  repositories  other repositories of this SOLUTION the plan needs to exist: [{"id": ' +
       '"<repository id>", "path": "<optional, relative to this root>"}]. Each is placed when ' +

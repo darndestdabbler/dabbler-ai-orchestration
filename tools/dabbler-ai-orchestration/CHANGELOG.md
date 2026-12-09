@@ -12,6 +12,39 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A planning session in a new Visual Studio repository is asked for
+  nothing it is forbidden to do (GitHub issue 15).** A repository holding
+  only an empty solution, `<Solution />`, which Visual Studio needs
+  before it will open a folder, was read as one that builds .NET code.
+  Measured in a scratch repository holding that one file and nothing
+  else: the router read it as the `dotnet` ecosystem and as
+  `maintenance` posture, so the plan was told to declare a test suite
+  that session 1's own section forbids, and with no suite declared the
+  close's suite row refused (`no suite is declared, and this repository
+  builds dotnet code`). `dotnet test` on that solution builds and runs
+  nothing: it exits 0 after warning `Unable to find a project to
+  restore!` (SDK 11.0.100), so the close's refusal was the only reason
+  a suite was owed. A solution file now counts as .NET code only where it
+  lists a project or a project file sits near it: an empty one is set up
+  as a new repository, its plan is asked for no suite, and its close's
+  suite row is inapplicable. A solution that lists a project is read as
+  before.
+- **Visual Studio's `.vs/` folder no longer dirties the tree.** Set-up
+  adds `.vs/` to `.gitignore` where the repository's root holds a
+  solution, and the rules written for a .NET repository's build output
+  name it too. In the reported run the folder made the tree dirty and
+  the declaration was refused.
+- **The framework says a suite covering the whole repository is
+  `expensive: true`.** The plan's request for a suite and the set-up
+  pages that ask a first session to declare one say so, where before a
+  suite covering `.` was refused for lacking it and nothing had said so.
+- **The commit guard runs under Visual Studio.** The Visual Studio
+  extension ships a `dabbler` beside its `dabbler.cmd`, which the shell
+  running a git hook could not find, so the pre-commit guard printed
+  `dabbler: command not found` and guarded nothing.
+
 ## [3.42.2] — 2026-12-04
 
 ### Fixed

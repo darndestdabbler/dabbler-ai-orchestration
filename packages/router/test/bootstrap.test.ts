@@ -792,6 +792,25 @@ describe("what setup does about the operator's typing", () => {
     assert.match(out.stdout, /git remote add origin/);
     assert.equal(existsSync(join(repo, ".dabbler", "runs", "owed-decisions.jsonl")), false);
   });
+
+  it("pushes the commit it made where the repository has an origin", async () => {
+    const answered = makeAnsweredRepo({}, { origin: true });
+    const out = await capture(() => bootstrapVerb(["--project-dir", answered.repo]));
+    assert.equal(out.value, 0, out.stderr);
+    const commit = answered.calls.findIndex((args) => args[0] === "commit");
+    assert.ok(commit >= 0);
+    assert.ok(answered.calls.slice(commit).some((args) => args[0] === "push"));
+    assert.match(out.stdout, /pushed that commit to origin/);
+  });
+
+  it("pushes it to the upstream the branch tracks when that remote is not origin, and names it", async () => {
+    const answered = makeAnsweredRepo({}, { remote: "upstream" });
+    const out = await capture(() => bootstrapVerb(["--project-dir", answered.repo]));
+    assert.equal(out.value, 0, out.stderr);
+    const commit = answered.calls.findIndex((args) => args[0] === "commit");
+    assert.deepEqual(answered.calls.slice(commit).find((args) => args[0] === "push"), ["push"]);
+    assert.match(out.stdout, /pushed that commit to upstream\/main/);
+  });
 });
 
 describe("what setup says about publishing", () => {

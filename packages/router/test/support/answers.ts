@@ -309,20 +309,22 @@ function diskTree(root: string): string {
  * disk find one, and git answering from a table: HEAD holds the tree the
  * files made, the worktree snapshots to whatever is on disk now, the tree
  * is clean until a test says otherwise through the setters, and when
- * `origin` is asked for the branch tracks one and is pushed. The table is
+ * `origin` is asked for the branch tracks one and is pushed -- on a remote
+ * named `remote`, where that is given, instead of `origin`. The table is
  * installed for the process until `restore` is called, or until the next
  * one replaces it, which is what a file of independent tests wants.
  */
 export function makeAnsweredRepo(
   files: Record<string, string>,
-  options: { origin?: boolean } = {},
+  options: { origin?: boolean; remote?: string } = {},
 ): AnsweredRepo {
   const target = tempDir("answered-");
   const repo = join(target, "repo");
   seed(repo, files);
   mkdirSync(join(repo, ".git"), { recursive: true });
   const posixRepo = repo.split("\\").join("/");
-  const withOrigin = options.origin === true;
+  const withOrigin = options.origin === true || options.remote !== undefined;
+  const remote = options.remote ?? "origin";
   const state = {
     status: "",
     ahead: 0,
@@ -333,9 +335,9 @@ export function makeAnsweredRepo(
   const config = new Map<string, string[]>(
     withOrigin
       ? [
-          ["remote.origin.url", ["../remote.git"]],
-          ["remote.origin.fetch", ["+refs/heads/*:refs/remotes/origin/*"]],
-          ["branch.main.remote", ["origin"]],
+          [`remote.${remote}.url`, ["../remote.git"]],
+          [`remote.${remote}.fetch`, [`+refs/heads/*:refs/remotes/${remote}/*`]],
+          ["branch.main.remote", [remote]],
           ["branch.main.merge", ["refs/heads/main"]],
         ]
       : [],
@@ -358,7 +360,7 @@ export function makeAnsweredRepo(
     [["-c", "core.quotepath=false", "ls-files", "--others"], { stdout: "" }],
     [
       ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"],
-      withOrigin ? { stdout: "origin/main" } : { code: 128, stderr: "fatal: no upstream configured for branch 'main'" },
+      withOrigin ? { stdout: `${remote}/main` } : { code: 128, stderr: "fatal: no upstream configured for branch 'main'" },
     ],
     [["rev-parse", "HEAD"], { stdout: HEAD_COMMIT }],
     [(args) => args[0] === "rev-parse" && String(args[1]).endsWith("^{tree}"), () => ({ stdout: state.headTree })],
@@ -366,9 +368,9 @@ export function makeAnsweredRepo(
     [["status"], () => ({ stdout: state.status })],
     [
       ["remote", "get-url"],
-      (args) => (withOrigin && args[2] === "origin" ? { stdout: "../remote.git" } : { code: 2 }),
+      (args) => (withOrigin && args[2] === remote ? { stdout: "../remote.git" } : { code: 2 }),
     ],
-    [["remote"], { stdout: withOrigin ? "origin" : "" }],
+    [["remote"], { stdout: withOrigin ? remote : "" }],
     // The answered origin answers: a start's reachability question is asked of it.
     [["ls-remote", "--heads", "origin"], { stdout: `${HEAD_COMMIT}\trefs/heads/main` }],
     [

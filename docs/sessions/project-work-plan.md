@@ -437,7 +437,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 397 | Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right | no | 2026-12-09 |
 | 398 | Release 3.43.0 (release: 3.43.0) | yes | 2026-12-09 |
 | 399 | A stopped session continues from its own row, keeps its anchor, and has one engine | no | 2026-12-09 |
-| 400 | A commit made mid-step is refused under the session driver, and Set Up pushes | — | not declared |
+| 400 | A commit made mid-step is refused under the session driver, and Set Up pushes | no | 2026-12-09 |
 | 401 | A model the vehicle cannot run is said on its row, and refused before a launch | — | not declared |
 | 402 | Visual Studio's engine tab and pickers say what they are | — | not declared |
 | 403 | The Visual Studio greenfield walk is repeated on 3.43.1's tree | — | not declared |
@@ -4393,3 +4393,9 @@ Release 3.43.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 A stopped session gets a good way on. The Work Explorer offers Continue Session on the session's row at a stop the person asked for (an interrupted stop), as it already does at a wait for funds, and still withholds it at a gate's stop; the projection carries the standing stop's kind so the rule is decided where Continue Session is offered. The interrupt notice names Continue Session instead of `session drive`, and the Dabbler terminal's paused notice ends the reason as its own sentence and says 'The engine acts next' or 'You act next' instead of 'act(s)'. Re-registering a session already in flight keeps the start commit its first registration recorded, so continuing never moves the anchor that rollback and the review diff read. The start's --json answer names the session it registered, and Visual Studio ties every engine a start opens to that session whichever row it was started from, so it ends at that session's close and a second start brings the running engine's tab forward instead of opening another. The walk is run in a scratch repository and recorded, with the guide and the changelog.
+
+### Session 400 — A commit made mid-step is refused under the session driver, and Set Up pushes
+
+**Releasable: no.**
+
+The pre-commit guard Set Up installs refuses a commit while a step is open under the session driver, and Set Up pushes the commit it makes. `step-execution.jsonl` has no writer the driver reaches -- `appendStepEvent` is called only by `verify step open`/`close`, which refuse on every driven session because nothing writes `approved-plan.json` -- so the guard's reader `openStepsInRepo` is deleted with its test, and `dabbler verify step guard-commit` answers from the driver's own record instead: the session `sessions.json` says is in progress, its `run.json` in the work phase with no stop, and the first step of its accepted `plan.json` not in `accepted_steps` -- the same fold the Work Explorer and Configure use, so the two agree on whether a step is open. The refusal names the step and its session and the two ways on: commit after the step is accepted, or Stop Session first. A cancelled or stopped session, a closed one, and a session still in its plan phase refuse nothing. The hook script's words do not change. Set Up, where it commits its own scaffold and no `--remote`/`--branch` push already ran, pushes that commit where the repository has an origin, as Configure does, and says it did or why it could not; with no remote it keeps saying the repository is local-only. The walk tries Commit All with a step open and after it is accepted, and is recorded with the guide and the changelog.

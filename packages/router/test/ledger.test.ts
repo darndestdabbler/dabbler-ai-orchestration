@@ -28,7 +28,6 @@ import {
   nextRoundNumber,
   openStep,
   openStepIn,
-  openStepsInRepo,
   parseJsonlText,
   readJsonl,
   readRounds,
@@ -284,11 +283,6 @@ describe("the step execution record", () => {
     const repo = withEvents([opened, closed]);
     assert.deepEqual(closedStepIds(repo, 1), ["one"]);
     assert.equal(lastClosedTree(repo, 1), "d".repeat(40));
-  });
-
-  it("finds an open step anywhere in the repository, without being told where", () => {
-    // A commit hook gets no arguments and must not have to resolve the session.
-    assert.equal(openStepsInRepo(withEvents([opened])).length, 1);
   });
 });
 

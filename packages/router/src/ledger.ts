@@ -23,7 +23,6 @@ import {
   readFileSync,
   readdirSync,
   renameSync,
-  statSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -482,47 +481,6 @@ export function lastClosedTree(repoRoot: string, sessionNumber: number): unknown
     .filter((event) => event["event"] === STEP_EVENT_CLOSED)
     .map((event) => event["closed_tree"]);
   return trees.length > 0 ? trees[trees.length - 1] : null;
-}
-
-/**
- * Every step open anywhere in this repository.
- *
- * The question a commit guard asks. It is answered from the execution
- * record alone because a hook gets no arguments and must not have to
- * resolve which session is active to know whether a step is in flight:
- * each row names its own session.
- */
-export function openStepsInRepo(repoRoot: string): Row[] {
-  const runs = join(repoRoot, ...RUNS_DIRNAME.split("/"));
-  if (!isDirectory(runs)) return [];
-  const openRows: Row[] = [];
-  for (const path of sortedStepExecutionFiles(runs)) {
-    const row = openStepIn(readJsonl(path, validateStepEvent));
-    if (row !== null) openRows.push(row);
-  }
-  return openRows;
-}
-
-/**
- * Each session directory's `step-execution.jsonl`, in Python's glob order --
- * which sorts the paths, so two runs agree on which open step comes first.
- */
-function sortedStepExecutionFiles(runs: string): string[] {
-  const found: string[] = [];
-  for (const entry of readdirSync(runs).sort()) {
-    if (!entry.startsWith("s")) continue;
-    const candidate = join(runs, entry, STEP_EXECUTION_FILENAME);
-    if (existsSync(candidate)) found.push(candidate);
-  }
-  return found;
-}
-
-function isDirectory(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 // --- disputes.jsonl ----------------------------------------------------------

@@ -82,7 +82,9 @@ Explorer says the repository is not set up yet and offers **Set Up Dabbler
 in This Solution**. One click reads the solution, writes and commits
 Dabbler's few files (its instructions for the engine, `dabbler.yaml` with
 the test suite and the build it found, and a first session plan), and
-offers to start session 1. It refuses to start while the repository has
+offers to start session 1. Where the repository has a remote, Set Up
+pushes that commit too, and says so; where it has none, it says the
+repository is local-only. It refuses to start while the repository has
 uncommitted changes, and says which.
 
 Then choose the models in the Configuration window, or keep this machine's
@@ -103,6 +105,17 @@ tree dirty when a session starts. The
 extension ships a `dabbler` that the shell running a git hook can find,
 beside the one Windows finds, so the commit guard Dabbler installs runs under
 Visual Studio and does not print `dabbler: command not found`.
+
+**A commit while a step is open is refused.** While a session is in
+flight and the engine is working on a step, the commit guard refuses a
+commit, including **Commit All** in Git Changes. Git Changes shows its
+words: *"commit refused -- step `<step>` of session N is open."*, then
+the two ways on. Either commit after the step is accepted, or press
+**Stop Session** first and commit then. The next step opens as soon as
+one is accepted, so a commit goes through once the session's last step
+is. The guard reads the same record as the Work Explorer, so a step the
+Work Explorer shows as in flight is the one it names. Between sessions,
+and after a stop, a commit goes through.
 
 ## Starting a session
 

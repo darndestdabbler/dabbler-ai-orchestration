@@ -573,6 +573,11 @@ export async function bootstrapVerb(argv: string[]): Promise<number> {
           `Push it yourself once: git push -u origin ${pushed.branch || "<branch>"}\n`,
       );
     }
+  } else if (commit.committed) {
+    // The commit reaches the remote now, as Configure's does, rather than
+    // waiting for the first close; with no remote the local-only line above
+    // has already said why nothing is pushed.
+    pushOwnCommit(project);
   }
   if (scaffolded.length > 0) {
     writeOut(
@@ -805,6 +810,38 @@ function checkOutBranch(projectDir: string, name: string): { readonly line: stri
 
 function hasOrigin(root: string): boolean {
   return runGit(root, ["remote"]).stdout.split("\n").some((entry) => entry.trim() === "origin");
+}
+
+/**
+ * Push the commit Set Up made, and say where: a bare push to the upstream
+ * the branch tracks, whichever remote that is; otherwise, with an origin,
+ * the branch pushed there with an upstream.
+ */
+function pushOwnCommit(projectDir: string): void {
+  const root = repoRootFor(projectDir);
+  if (root === null) return;
+  const upstream = runGit(root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
+  let error: string;
+  let again: string;
+  let where: string;
+  if (upstream.code === 0) {
+    const pushed = runGit(root, ["push"]);
+    error = pushed.code === 0 ? "" : pushed.stderr.trim() || "git push failed";
+    again = "git push";
+    where = upstream.stdout.trim();
+  } else if (hasOrigin(root)) {
+    const pushed = pushUpstream(projectDir);
+    error = pushed.error;
+    again = `git push -u origin ${pushed.branch || "<branch>"}`;
+    where = "origin";
+  } else {
+    if (runGit(root, ["remote"]).stdout.trim() !== "") {
+      writeOut("bootstrap: the commit was not pushed: this branch tracks no upstream and there is no origin.\n");
+    }
+    return;
+  }
+  if (error === "") writeOut(`bootstrap: pushed that commit to ${where}.\n`);
+  else writeErr(`bootstrap: the commit was made, but the push failed (${error}). Push it yourself once: ${again}\n`);
 }
 
 /** Push the checked-out branch with an upstream, so a bare `git push` works after. */

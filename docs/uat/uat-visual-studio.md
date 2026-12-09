@@ -1405,8 +1405,68 @@ for the engine's folder-trust question.
 4. Let the session close. **Expect** its engine to end and its tab to
    close.
 
+## 14. A commit made mid-step
+
+Section 11.4's finding 6, and its smaller thing that Set Up commits but
+does not push. Session 400 fixed both.
+
+### A commit made mid-step, walked on 2026-12-09
+
+The router was built from session 400's tree and put first on PATH
+through a `dabbler` shim. That is the name the pre-commit hook calls.
+Visual Studio Community 2026 was started in the `DabblerProbe` instance
+from section 10, with that PATH, so Git Changes' git ran the hook against
+this guard. The repository was `D:\tmp\walk-s400b\repo`, holding an empty
+`Walk.slnx` and cloned from an empty bare `remote.git` beside it. The
+session in flight was a fixture: session 1 `in-progress` in
+`docs/sessions/sessions.json`, and its driver `run.json` and `plan.json`
+with two steps, `write-readme` and `write-notes`. Git Changes was driven
+through UI Automation: the commit message box, then **Commit All**, then
+**Commit Staged** once a failed Commit All had staged the change. Its
+answer was read back from the window.
+
+| What was done | What was seen |
+| --- | --- |
+| Set Up (`dabbler bootstrap`) on the clone, its branch tracking `origin/master` | *"committed 5 file(s) it wrote"*, then *"pushed that commit to origin/master."* `remote.git` held `Set up Dabbler`. |
+| **Commit All** in Git Changes, with `write-readme` open | Git Changes showed the guard's words: *"commit refused -- step write-readme of session 1 is open. The framework commits the step's work once the step is accepted. Either: commit after the step is accepted, or Stop Session first, and commit then."* No commit was made. |
+| `write-readme` accepted, and **Commit Staged** | Refused again, now naming *step write-notes*. No commit. |
+| Both steps accepted, and **Commit Staged** | *"Commit 34f4c3ac created locally."* |
+| A new change, `write-notes` open again, with a stop recorded on the run (`interrupted`), and **Commit All** | *"Commit 0e1a07d4 created locally."* |
+| The installed 3.42.2 router's guard, run directly with a step open | Exit 0: the commit would have gone through. That is finding 6. |
+
+**A commit with git's error output already closed went through.** In
+the first walk, at the command line, `git commit -q -am ... 2>&1 | head
+-1` committed with a step open. Git's first line was a line-ending
+warning, so `head` had exited before the hook wrote anything. The
+guard's write then failed and it exited 1, not its refusal's 4. The
+hook went on to explain that exit, and that `echo` to the closed pipe
+killed the hook with SIGPIPE (exit 141). Git let the commit through a
+hook killed that way. The hook now starts with `trap '' PIPE`, so a
+failed write no longer kills it, and it exits 1. Tried again in
+`D:\tmp\walk-s400\repo`: the same piped commit was refused, and an
+unpiped one still printed the guard's words. Git Changes reads all of
+git's output and did not meet this.
+
+### The walk, for a person
+
+1. With the release that carries session 400 installed, start a session
+   and wait until the Work Explorer shows one of its steps in flight.
+2. Change a file, and choose **Commit All** in Git Changes. **Expect**
+   Git Changes to show *"commit refused -- step `<step>` of session N is
+   open."* and the two ways on, and no commit.
+3. Wait until the Work Explorer shows that step done, and choose **Commit
+   All** again. **Expect** the same refusal, now naming the next step,
+   while one remains. Once the session's last step is done, **Expect**
+   the commit to go through.
+4. On a new repository with a remote, choose **Set Up Dabbler in This
+   Solution**. **Expect** the remote to have the *Set up Dabbler* commit
+   at once, before any Configure.
+
 ## What was not walked
 
+- Section 14 ran Git Changes against a fixture of the driver's record,
+  not against a session an engine was driving. The guard reads only that
+  record, so the fixture is what it judges.
 - Visual Studio 2022: this machine has only Visual Studio 2026. See
   section 8.
 - Fixes 3 and 4 were tested in the library; the walk did not reinstall

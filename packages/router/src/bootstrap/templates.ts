@@ -871,6 +871,11 @@ export const PRE_COMMIT_HOOK =
   "# judge -- a crash, an unreadable ledger -- and that blocks too, naming the\n" +
   "# two ways on: a guard that let a crashed router through is how a broken\n" +
   "# router shipped twice with every commit landing.\n" +
+  "#\n" +
+  "# SIGPIPE is ignored: where git's error output is a pipe already closed,\n" +
+  "# writing the refusal would kill this script, and git lets a commit\n" +
+  "# through a hook killed by that signal.\n" +
+  "trap '' PIPE\n" +
   "dabbler verify step guard-commit\n" +
   "status=$?\n" +
   "if [ $status -eq 0 ] || [ $status -eq 127 ]; then\n" +

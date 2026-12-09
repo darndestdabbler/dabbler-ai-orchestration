@@ -32,6 +32,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   even when you chose Start Session on the repository's row. The engine
   ends when the session closes. If that session's engine is already
   running, its tab comes forward and nothing new starts.
+- **A commit made while a step is open is refused.** The commit guard
+  Set Up installs now reads the session driver's own record. Before, it
+  read a file the driver never writes, so it let every commit through
+  mid-step, including the engine's unfinished work and the router's own
+  state files. It refuses with the step's name and the two ways on:
+  commit after the step is accepted, or Stop Session first. Between
+  sessions, and after a stop, a commit goes through. The hook also no
+  longer lets a commit through when git's error output is a closed pipe.
+- **Set Up pushes the commit it makes.** Where the repository has a
+  remote, Set Up pushes its own commit, and says so. Before, nothing
+  reached the remote until the first Configure.
 
 ## [3.43.0] — 2026-12-09
 

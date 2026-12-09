@@ -21684,7 +21684,7 @@ with the two real engines, before anything is built on it. If its page
 does not say go, 369 to 372 are re-planned by the operator, with
 Microsoft's WPF terminal control as the next candidate.
 
-### Session 368 of 387: An engine pane in Visual Studio takes the keys
+### Session 368 of 395: An engine pane in Visual Studio takes the keys
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (an Engine
 tool window, its terminal page and its key handling),
@@ -21743,7 +21743,7 @@ makes Ctrl+C a copy; a zero size is never sent. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 369 of 387: An engine outlives Visual Studio
+### Session 369 of 395: An engine outlives Visual Studio
 
 Scope: `tools/dabbler-visual-studio/` (a new project, the engine host: a
 small program shipped in the package; the pane's connection to it; the
@@ -21799,7 +21799,7 @@ has one. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 370 of 387: Start Session opens the engine inside Visual Studio
+### Session 370 of 395: Start Session opens the engine inside Visual Studio
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (`EngineTab.cs`,
 `SessionStarter.cs`, the Engine window, an options page),
@@ -21848,7 +21848,7 @@ engine is attached to; a finished session's tab is the one closed.
 
 **Releasable.** No.
 
-### Session 371 of 387: A Dabbler layout, and the way back
+### Session 371 of 395: A Dabbler layout, and the way back
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (the layout
 command, the package's window registrations, the options page),
@@ -21948,7 +21948,7 @@ with the verb 372 adds. It is not a step of either session: a session
 cannot review another while it is in flight, and the review is the
 operator's to buy.
 
-### Session 372 of 387: A session closed at the cap can be reviewed again
+### Session 372 of 395: A session closed at the cap can be reviewed again
 
 Scope: `packages/router/src/verify/reopen.ts`,
 `packages/router/src/verify/rounds.ts`, `packages/router/src/cli/verify.ts`,
@@ -22016,7 +22016,7 @@ router does not have the verb, so it is run from the tree:
 
 If the round finds something, that is a session planned before 373.
 
-### Session 373 of 387: A fix made at the cap is reviewed before the session closes
+### Session 373 of 395: A fix made at the cap is reviewed before the session closes
 
 Scope: `packages/router/src/verify/rounds.ts` (`terminateAtCap`,
 `noRoundReason`), `packages/router/src/drive.ts` and
@@ -22078,7 +22078,7 @@ the round as a plan change; an unreviewed ending is not called passed.
 
 **Releasable.** Yes, as 3.40.0 in session 375.
 
-### Session 374 of 387: A session that ends also ends its engine whose tab was closed
+### Session 374 of 395: A session that ends also ends its engine whose tab was closed
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (`EndSessionEngines`), `tools/dabbler-visual-studio/Dabbler.VisualStudio/EngineHost.cs`,
@@ -22129,7 +22129,7 @@ A clean round makes 370 `VERIFIED` and session 375 can start. If the
 round finds another blocking thing, no third fix is planned: session 376
 is moved ahead of the release, and the operator reviews 370.
 
-### Session 375 of 387: A person may review the work, and the record says a person did
+### Session 375 of 395: A person may review the work, and the record says a person did
 
 Scope: `packages/router/src/verdict.ts` (the verdict vocabulary and its
 headline), `packages/router/src/verify/` (a verb a person runs to review),
@@ -22199,7 +22199,7 @@ as a stated limitation. A person's review of 370 lets session 376 start.
 after the review of session 370 found another blocking thing in round
 10, as session 374 said it would be.)
 
-### Session 376 of 387: Release 3.40.0 (release: 3.40.0)
+### Session 376 of 395: Release 3.40.0 (release: 3.40.0)
 
 The framework publishes sessions 368 to 375 as 3.40.0, and nothing else.
 
@@ -22207,7 +22207,7 @@ It is started with the tree's build, `node packages/router/dist/dabbler.cjs
 session start`, if the installed router is older than session 375: an
 older one does not accept a person's review of session 370.
 
-### Session 377 of 387: A session that closes while Visual Studio is not running ends its engine
+### Session 377 of 395: A session that closes while Visual Studio is not running ends its engine
 
 Scope: `tools/dabbler-visual-studio/` (the engine host and the
 extension), their tests, `tools/dabbler-ai-orchestration/CHANGELOG.md`
@@ -22234,7 +22234,7 @@ another repository's.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 378 of 387: A disputed finding can be judged before the cap, when the author asks and a person agrees
+### Session 378 of 395: A disputed finding can be judged before the cap, when the author asks and a person agrees
 
 Scope: `packages/router/schemas/driver-disposition.schema.json` (the
 author's answer to a round), `packages/router/src/drive.ts` (the ask that
@@ -22313,7 +22313,7 @@ next round with the dispute in front of the reviewer.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 379 of 387: A release stamps its own version
+### Session 379 of 395: A release stamps its own version
 
 Scope: `packages/router/src/session.ts` (the release preflight),
 `packages/router/src/drive.ts` (what a release session runs, and in what
@@ -22373,12 +22373,12 @@ version is not newer than the version file is refused.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 380 of 387: Release 3.41.0 (release: 3.41.0)
+### Session 380 of 395: Release 3.41.0 (release: 3.41.0)
 
 The framework publishes sessions 377, 378 and 379 as 3.41.0, and nothing
 else.
 
-### Session 381 of 387: Only the person's session plan says what a session will not do
+### Session 381 of 395: Only the person's session plan says what a session will not do
 
 Scope: `packages/router/schemas/driver-work-plan.schema.json` and the
 type generated from it, `packages/router/src/driver.ts` (the work plan,
@@ -22463,7 +22463,7 @@ drop are deleted with them.
 
 **Releasable.** Yes, as part of 3.42.0 in session 383.
 
-### Session 382 of 387: The reviewer answers last round's question, and a person's judgment changes a plan
+### Session 382 of 395: The reviewer answers last round's question, and a person's judgment changes a plan
 
 Scope: `packages/router/src/verify/prompts.ts` (what a round is told
 where the session's section changed, and what a fix round is told about
@@ -22537,12 +22537,12 @@ wording alone.
 
 **Releasable.** Yes, as part of 3.42.0 in session 383.
 
-### Session 383 of 387: Release 3.42.0 (release: 3.42.0)
+### Session 383 of 395: Release 3.42.0 (release: 3.42.0)
 
 The framework publishes sessions 381 and 382 as 3.42.0, and nothing
 else.
 
-### Session 384 of 387: The Visual Studio extension's tags are accepted, and a release asks whether it was published
+### Session 384 of 395: The Visual Studio extension's tags are accepted, and a release asks whether it was published
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest`
 (the tags), `packages/router/scripts/stamp-version.ts` (what `npm run
@@ -22635,7 +22635,7 @@ are changed with it.
 person runs changes except a release that used to close on a failed
 publish.
 
-### Session 385 of 387: Release 3.42.1 (release: 3.42.1)
+### Session 385 of 395: Release 3.42.1 (release: 3.42.1)
 
 The framework publishes session 384 as 3.42.1, the Visual Studio
 extension to the Visual Studio Marketplace for the first time, and
@@ -22650,7 +22650,7 @@ for this extension; they are the ones the VS Code extension publishes
 with. If the Visual Studio extension is still not served, the workflow's
 log says why, and the fix is a session of its own.
 
-### Session 386 of 387: The Visual Studio extension names its publisher as the Marketplace does
+### Session 386 of 395: The Visual Studio extension names its publisher as the Marketplace does
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest`
 (the `Publisher` attribute), `.github/workflows/publish-visual-studio.yml`
@@ -22698,7 +22698,7 @@ check:version` passes as it does today. The proof is session 387.
 **Releasable.** Yes, as 3.42.2 in session 387: a patch, because nothing
 a person runs changes.
 
-### Session 387 of 387: Release 3.42.2 (release: 3.42.2)
+### Session 387 of 395: Release 3.42.2 (release: 3.42.2)
 
 The framework publishes session 386 as 3.42.2, the Visual Studio
 extension to the Visual Studio Marketplace for the first time, and
@@ -22712,3 +22712,388 @@ extension is still not served when the wait runs out, the session stops
 `unserved` and names it; the workflow's log says why, and the fix is a
 session of its own.
 
+### Session 388 of 395: A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do
+
+Scope: `packages/router/src/bootstrap/detect.ts` (what says a repository
+builds code), `packages/router/src/drive.ts` (the sentence a plan is
+asked for a suite with), `packages/router/src/gates.ts` only if the close
+reads the same fact another way, `packages/router/src/ecosystem.ts` (what
+a .NET repository ignores), `packages/router/src/bootstrap/templates.ts`
+(the pre-commit guard, and what the pages say of a suite that covers the
+whole repository), `tools/dabbler-visual-studio/Dabbler.VisualStudio/`
+only for the command a hook can run, their tests,
+`docs/guide/visual-studio.md`, `docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** A staff developer reported it on 2026-12-09 as GitHub issue 15,
+on 3.42.2, in Visual Studio, with GitHub Copilot CLI and
+claude-sonnet-5.5. The repository was new and held one file of code: an
+empty solution, `<Solution />`, which Visual Studio needs before it will
+open a folder as a solution. Session 1 writes the plan and, in its own
+words, "creates, edits or deletes no code, project, build file, test,
+`dabbler.yaml` suite or packaging." The instruction that asked for its
+work plan said the opposite: "This repository builds dotnet code and
+dabbler.yaml declares no test suite: one of this plan's steps declares
+one under testing.suites, or the close refuses." The author obeyed the
+second, the Primary Reviewer held it to the first with a critical
+finding, the author disputed it, and the session stopped for a person.
+Both sentences are the framework's. The second is said because the
+router reads any solution file as a repository that builds code, and an
+empty solution builds nothing. The same reading is what the close's suite
+row uses, so a session 1 that declared no suite would be refused there
+instead. In VS Code a new repository has no solution file and neither
+sentence is said, which is why only Visual Studio met it.
+
+The same report names three smaller things, each seen in that run. The
+suite the author first declared was refused because a suite that covers
+`.` must be `expensive: true`, and nothing had said so. The declaration
+was first refused because Visual Studio's own `.vs/` folder made the tree
+dirty: the ignore rules the framework writes for .NET name `bin/`, `obj/`
+and `TestResults/` and not `.vs/`. And a commit printed `dabbler: command
+not found` from the pre-commit guard, because the Visual Studio extension
+ships `dabbler.cmd`, which the shell that runs a git hook does not find
+under the name `dabbler`; the guard lets a missing router through, so
+under Visual Studio it guards nothing.
+
+**Step 1 -- reproduce it.** In a scratch repository outside this one, an
+empty `.slnx` and nothing else: the plan's ask carries the suite sentence,
+and the close's suite row refuses. This is recorded before anything is
+changed, with what `dotnet test` does on an empty solution, because the
+fix depends on it.
+
+**Step 2 -- a solution that lists no project builds no code.** The
+reading that says "this repository builds .NET code" needs a project: a
+solution file with none is read as a repository of documents, as a
+repository with no solution file is today. One rule changes, and both the
+sentence and the close's refusal follow it. A solution that lists a
+project is read as it is today. If step 1 shows the close refuses for
+another reason, that reason is fixed here and the step says which.
+
+**Step 3 -- what the framework ignores for .NET, and what it says of a
+whole-repository suite.** `.vs/` joins the rules written for a .NET
+repository. Where the framework tells an author to declare a suite, it
+says that a suite covering the whole repository is `expensive: true`.
+
+**Step 4 -- the guard under Visual Studio.** The Visual Studio extension
+puts a `dabbler` a git hook's shell can run beside its `dabbler.cmd`, as
+the VS Code extension's shim does, so the pre-commit guard runs there and
+prints no error. If the hook's shell cannot be given one from an
+extension's folder, the step says why and the guard's message stops
+printing as an error for a router that is not found.
+
+**Non-goals.** Letting a planning session declare a suite. Deferring a
+declared suite's run until tests exist. Any change to what the Primary
+Reviewer is told: with the contradiction gone the reviewer's finding was
+correct. The report's line that "the Mechanic's fix was then undone":
+nothing in the issue says what was undone, and the reporter is asked for
+the run's folder; if it shows a defect, that is a session of its own. A
+walk of Visual Studio on a new repository: session 391.
+
+**Tests.** A repository holding only a solution file that lists no
+project is not read as building code: its plan's ask carries no suite
+sentence and its close's suite row is inapplicable. A solution that lists
+a project is read as today. The .NET ignore rules name `.vs/`. The tests
+that pin the suite sentence are changed with it.
+
+**Releasable.** Yes, as 3.42.3 in session 389: a patch, because nothing a
+person runs changes, and the reporter is stopped on it now.
+
+### Session 389 of 395: Release 3.42.3 (release: 3.42.3)
+
+The framework publishes session 388 as 3.42.3, both extensions, and
+nothing else.
+
+### Session 390 of 395: Dabbler Layout shows the Configuration window, and it stays in view
+
+Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
+(where the Configuration window is first placed),
+`tools/dabbler-visual-studio/Dabbler.VisualStudio/ConfigurationWindow.cs`,
+`tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerLayoutCommand.cs`,
+`tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/` only where the
+layout's decision is made, their tests, `docs/guide/visual-studio.md`,
+`docs/uat/uat-visual-studio.md` (section 10),
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** The operator asked for it on 2026-12-09. Dabbler Layout shows
+the Work Explorer, the session's engine and the Dabbler Terminal. It does
+not show Dabbler Configuration. That window is registered as a tab in the
+Solution Explorer's group, the same group the Work Explorer is a tab in,
+so even when it is open it is behind another tab, and a person sees which
+engine, models and vehicle a session will run with only by clicking for
+it.
+
+**Step 1 -- a place of its own.** The Configuration window is registered
+in a pane where it is seen at the same time as the Work Explorer, the
+engine and the Dabbler Terminal, with no click. The proposal is under the
+Work Explorer, as VS Code's Configuration section sits under its tree,
+with the Dabbler Terminal below it. Session 371 found that no public call
+moves a window a profile has already placed, so the window takes a new
+identity, as the Dabbler Terminal did, and Visual Studio places it by its
+registration the first time it is shown. If three windows in one column
+leave any of them too small to read on a 1080-line display, the step
+tries the left edge and the page says which was kept and why.
+
+**Step 2 -- the layout shows it, and the way back takes it away.**
+`Dabbler: Layout` shows the Configuration window with the others, where a
+session's start applies the layout as well as from the command. The next
+use puts the developer's windows back exactly, as today.
+
+**Step 3 -- the walk and the pages.** Section 10 of
+`docs/uat/uat-visual-studio.md` is walked again on Visual Studio 2026
+with a real engine tab: the four windows are in view together, the
+Configuration window shows the repository's rows, and the way back
+restores a recorded arrangement. The guide's picture of the layout and
+the changelog say it.
+
+**Non-goals.** Showing the Configuration window outside Dabbler Layout,
+or stopping a person from closing it. Any change to what the window
+shows. The layout in VS Code, where the Configuration section is already
+under the tree. Moving the Work Explorer or the Dabbler Terminal.
+
+**Tests.** The layout's decision names the Configuration window among the
+windows it shows. The rest is the walk: where a window docks is Visual
+Studio's and is seen, not asserted.
+
+**Releasable.** Yes, as part of 3.43.0 in session 395.
+
+### Session 391 of 395: A new repository is walked in Visual Studio, from Set Up to a closed skeleton
+
+Scope: `docs/uat/uat-visual-studio.md` (a new section, the walk and what
+it found), `docs/guide/visual-studio.md` where the walk shows a page is
+wrong, and whatever small defect the walk finds in
+`tools/dabbler-visual-studio/` or `packages/router/src/` with its test,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** Issue 15 was the first report from a new repository in Visual
+Studio, and it found four defects in one session. That path had never
+been walked: session 360 walked an existing old-style solution, under the
+maintenance posture, and sessions 368 to 371 walked the engine pane and
+the layout. Nobody had opened an empty repository in Visual Studio, set
+it up, and run its first sessions. The operator said on 2026-12-09 that
+the extension needs a more thorough test.
+
+**Step 1 -- the machine and the repository as found.** The extension as
+built from this tree, installed into an experimental Visual Studio 2026,
+and a new repository outside this one holding an empty solution. What
+Set Up writes, what the Configuration window shows, and what Dabbler
+Layout does are recorded.
+
+**Step 2 -- session 1 and session 2, as the reporter ran them.** With
+GitHub Copilot CLI and claude-sonnet-5.5 as the author, the solution plan
+is written and broken into sessions. Each stop, each refusal and each
+thing a person had to work out is written down with the line the
+framework printed.
+
+**Step 3 -- the skeleton session, a commit, and a stop.** The first
+numbered session writes the projects and declares the suite, and closes.
+During it a commit is tried from Visual Studio's Git Changes window, and
+Stop Session and the Mechanic are each used once, because the report
+touched all three.
+
+**Step 4 -- what the walk found.** Each finding is fixed in this session
+where the fix is small and its cause is plain, with a test; every other
+one is written into `docs/uat/uat-visual-studio.md` and planned as a
+session of its own. The page says which was which.
+
+**Non-goals.** Visual Studio 2022. A second engine. The maintenance
+posture, which session 360 walked. Fixing by guess: a finding whose cause
+is not found is recorded, not patched.
+
+**Tests.** One for each defect fixed here. The walk itself is the proof,
+and its record is the page.
+
+**Releasable.** Yes, as part of 3.43.0 in session 395.
+
+### Session 392 of 395: The production split is asked once, every answer is equal, and the answer is kept
+
+Scope: `packages/router/src/bootstrap/templates.ts` (session 1's
+question, the skeleton's architecture test, and the maintenance posture's
+session 1), its tests, `docs/guide/` where a page states the default,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** A staff developer who uses the framework heavily told the
+operator, who reported it on 2026-12-09, that the authoring AI keeps
+steering toward one architecture -- an application tier that calls an API
+tier, with only the API tier reaching the database -- on systems that
+cannot have it, legacy systems above all. The text is the framework's.
+Session 1 is told: "Offer the default -- an application tier that calls
+an API tier, and only the API tier talks to the database." The skeleton
+session is told to add "the architecture test the plan requires -- where
+only the API tier may reach the database, that rule." No other answer is
+named anywhere, so an AI reads the one that is named as the one that is
+wanted, and argues for it. The operator said on 2026-09-14 that both
+shapes must be first-class answers. The developer's transcripts have been
+asked for and are not yet in hand; this session changes what the text
+plainly does, and a sentence the transcripts show to be at fault that
+this session did not reach is a session of its own.
+
+**Step 1 -- the question names its answers as equals.** Session 1 asks
+how production is split and names the answers a person may give, none of
+them recommended: an application that calls an API tier which alone
+reaches the database; an application that reaches the database itself;
+no database; and whatever an existing system already does, which is
+recorded as it is found. The AI is told to take the person's answer as
+given and not to argue for another.
+
+**Step 2 -- the answer is kept.** The plan's *Production split* is the
+record of that answer. Where a plan already carries one, no session asks
+again or proposes a different one, and a session that finds the code and
+the recorded split disagree says so to the person instead of changing
+either.
+
+**Step 3 -- an architecture test only where the split names a rule.**
+The skeleton adds an architecture test for the rule the *Production
+split* states, and none where it states none. The API-tier rule is no
+longer the example every skeleton reads.
+
+**Step 4 -- an existing repository is read, not asked.** Under the
+maintenance posture session 1 records how the system's parts reach the
+database today, from the code, and proposes no change to it.
+
+**Non-goals.** A setting that makes one split a team's default. Any
+change to the handoff artifacts or to the module rules. Checking the
+recorded split against the code mechanically. What the Primary Reviewer
+is told.
+
+**Tests.** The scaffolded plan's session 1 names more than one split and
+recommends none. A skeleton's text asks for an architecture test only
+where the plan states a rule. The maintenance session 1 records the split
+as found. None of them asserts a whole paragraph.
+
+**Releasable.** Yes, as part of 3.43.0 in session 395.
+
+### Session 393 of 395: A person hands a stopped session to another AI, and the record says who wrote what
+
+Scope: `packages/router/src/session.ts` (the handover and what the record
+keeps), `packages/router/src/cli/session.ts`,
+`packages/router/src/drive.ts` (the instruction the new author is
+handed), `packages/router/src/cli/consult.ts` (what a consult is told),
+`packages/router/src/views/` (the Work Explorer's row), the record
+schemas the handover needs, `packages/router/src/transcript.ts` where a
+page names the author, their tests, `docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** The operator reported on 2026-12-09 what a staff developer met:
+during a session authored by Sonnet, a consult AI had the developer close
+the authoring AI's chat, and the consult then finished the session itself
+by running `dabbler session next`. That works today, because the command
+takes its identity from the record and any chat can run it. Two things
+are then false. The record names the first AI as the author of work the
+second one did. And the rule that the Primary Reviewer is not the author
+was checked once, at the start, against the first AI: nothing asked
+whether the AI that took over is the reviewer's vendor. The developer's
+wish behind it is a fair one -- a more capable AI finishing what a
+smaller one could not -- and there is no honest way to do it: a second
+`session start` under another identity is refused, correctly, because it
+would rewrite the author whole. Sol was asked (Gemini's key had no credit
+that day) and recommended a recorded handover a person makes at a stop,
+and against widening the Mechanic, which is for a wall and not for
+authorship.
+
+**Step 1 -- the handover.** While a session is stopped -- Stop Session is
+enough, and it already lands between steps -- a person runs `dabbler
+session handover --engine <engine> --model <model> --reason "<why>"`, or
+chooses it on the session's row in the Work Explorer. It is a person's
+verb and refused to an engine. The record keeps the first author and
+adds the second with the step it takes over from; nothing already
+recorded is rewritten. It is refused, naming the reviewer, where the new
+author is the Primary Reviewer's vendor or the Auxiliary Reviewer's, and
+where this machine cannot reach the engine or the seat does not list the
+model.
+
+**Step 2 -- the new author is told where things stand.** The first
+instruction after a handover carries the session's section of the plan,
+the accepted work plan with which steps are accepted, and the reason the
+person gave, so a fresh context can carry on without the old chat. Steps
+already accepted are not asked for again.
+
+**Step 3 -- a consult does not carry a session on.** The brief `dabbler
+consult` prints for a session in flight says so in a line: a consult
+never runs `session next`, and where the person wants another AI to
+finish, the person hands the session over. This is guidance; the record
+in step 1 is what keeps the account true.
+
+**Step 4 -- who wrote what is shown.** `dabbler status`, the Work
+Explorer's row and the session's transcript page name each author and the
+steps each took. `docs/driving-a-session.md` says when to hand over and
+when the Mechanic is the right call instead.
+
+**Non-goals.** A handover the framework makes by itself, or one an AI
+asks for. Handing over while a step's answer is owed and no stop stands.
+Changing a reviewer mid-session. Carrying the old chat's context across.
+Rolling a session back to the start of a step: Sol advised against it and
+so does this plan -- a session is three to six steps, `dabbler session
+rollback` already returns to its start and keeps the work on a branch,
+and a third kind of state between "step accepted" and "session rolled
+back" is the confusion the record exists to prevent. It is taken up again
+only if the transcripts show whole-session rollback costing real work.
+
+**Tests.** A handover at a stop records the second author from the next
+step and leaves the first in place. One naming the reviewer's vendor is
+refused. One run by an engine is refused. The first instruction after it
+carries the accepted steps. The consult brief for a session in flight
+says a consult does not carry it on.
+
+**Releasable.** Yes, as part of 3.43.0 in session 395: a minor, because a
+person gains a verb.
+
+### Session 394 of 395: A person replaces the steps a stopped session has not yet done
+
+Scope: `packages/router/src/session.ts` and
+`packages/router/src/cli/session.ts` (`session plan amend`),
+`packages/router/src/drive.ts` (what the next instruction is cut from),
+`packages/router/src/verify/prompts.ts` (what the reviewer is shown of an
+amended plan), the amendment record's schema, their tests,
+`docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** The same report, 2026-12-09: the authoring AI writes its work
+plan at the start and is then handed its own steps one at a time, and
+when the developer could see partway through that the remaining steps
+were wrong, there was no way to change them. `dabbler session plan amend`
+changes one step's files or its checks. It cannot change what a step
+asks, and it cannot add, remove or reorder steps. So the choices were to
+let a plan known to be wrong run to its end, or to roll the whole session
+back. Sol was asked and said yes to this one: the remainder only, a
+person's approval, and both versions kept.
+
+**Step 1 -- the remainder is replaced.** While a session is stopped,
+`dabbler session plan amend --remaining-file <path> --reason "<why>"`
+replaces every step not yet accepted with the steps in the file, in the
+shape a work plan's steps have: an ask, files and checks each. An AI
+drafts the file -- the author, or a consult -- and a person runs the
+verb: it is refused to an engine, because this is the person changing
+what the session will do. Accepted steps are not in the file and cannot
+be touched by it.
+
+**Step 2 -- the record keeps both.** The amendment row carries the steps
+that were replaced, the steps that replaced them, the reason and who.
+The next instruction is cut from the new steps.
+
+**Step 3 -- the reviewer sees it.** Each verification round is shown the
+work plan as amended and the reason. The session's section of the session
+plan is not changed by this verb and is still what the session is held
+to: new steps serve the same session, and work the section does not ask
+for is a finding as it is today.
+
+**Step 4 -- the pages.** `docs/driving-a-session.md` says how to stop,
+have the steps redrafted, and carry on, and the consult brief names the
+verb among a stopped session's ways on.
+
+**Non-goals.** Changing an accepted step. Changing the session's section
+of the session plan mid-session: that is a different session, reached by
+finishing or rolling back this one. An author that replaces its own steps
+without a person. A limit on how often a person may do it.
+
+**Tests.** A replacement at a stop makes the next instruction the first
+new step and leaves accepted steps as they were. The amendment row
+carries both versions. One run by an engine is refused. One that names an
+accepted step is refused. A round after it is shown the amended plan.
+
+**Releasable.** Yes, as part of 3.43.0 in session 395.
+
+### Session 395 of 395: Release 3.43.0 (release: 3.43.0)
+
+The framework publishes sessions 390 to 394 as 3.43.0, both extensions,
+and nothing else: a minor, because a person gains the handover and the
+replacement of a session's remaining steps.

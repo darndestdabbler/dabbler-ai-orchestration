@@ -7721,9 +7721,9 @@
     {
       "number": 390,
       "title": "Dabbler Layout shows the Configuration window, and it stays in view",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-09T10:31:26.741000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-09T11:06:32.755000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

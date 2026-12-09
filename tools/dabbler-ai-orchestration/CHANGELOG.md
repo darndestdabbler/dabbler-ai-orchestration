@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.42.3] — 2026-12-09
+
 ### Fixed
 
 - **A planning session in a new Visual Studio repository is asked for

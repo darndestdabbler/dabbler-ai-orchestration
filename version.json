@@ -1,0 +1,20 @@
+{
+  "//": "The one version this repository releases. A release session whose heading names a later version writes it here, runs `stamp` (which writes it into every manifest that must carry it) and heads `changelog`'s Unreleased entries, committed as `Stamp <version>`. `npm run check:version` fails when a manifest is stale, and `dabbler release` refuses to tag against one. Never edit the manifests themselves. `served_as` names each Marketplace identity a release must be served under and the workflow that publishes it: a release session asks the Marketplace for each before it records `published`.",
+  "version": "3.42.2",
+  "stamp": [
+    "npm",
+    "run",
+    "stamp:version"
+  ],
+  "changelog": "tools/dabbler-ai-orchestration/CHANGELOG.md",
+  "served_as": [
+    {
+      "identity": "darndestdabbler.dabbler-ai-orchestration",
+      "workflow": ".github/workflows/publish-vscode.yml"
+    },
+    {
+      "identity": "DarndestDabbler.dabbler-ai-orchestration-visual-studio",
+      "workflow": ".github/workflows/publish-visual-studio.yml"
+    }
+  ]
+}

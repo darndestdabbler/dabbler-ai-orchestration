@@ -134,7 +134,9 @@ function describeSession(session: Row, where?: { sessionsDir: string; repoRoot: 
     `- Stopped for: ${actor}.`,
     "- The forward exits: `dabbler verify reopen --rounds N --reason \"<why>\"` for a spent " +
       "verification cap; `dabbler session plan amend --step <id> ... --reason \"<why>\"` for a " +
-      `step's files or checks; ${resume}.`,
+      "step's files or checks; `dabbler session plan amend --remaining-file <path> --reason \"<why>\"`, " +
+      "the person's to run, for steps not yet done that are the wrong steps -- draft the file for them; " +
+      `${resume}.`,
     "- `dabbler session cancel --force` is the person's verb only. Never run it; name it to them if it is the way.",
     ROLLBACK_KEEPS,
     ...(where === undefined ? [] : exceptionLines(where.sessionsDir, where.repoRoot, where.root, session["number"] as number)),
@@ -341,7 +343,8 @@ function mandateLines(root: string, memoPath: string | null): string[] {
       "why it keeps to the approved plan.",
     `- Always end by writing a memo to \`${memoPath}\` for the person: the cause and its evidence, what you tried, ` +
       "the line it reached, and one recommendation -- with the `dabbler session plan amend ... --reason \"<why>\"` " +
-      "drafted for them to approve where the plan needs one.",
+      "drafted for them to approve where the plan needs one, and `--remaining-file <path>` with the steps file " +
+      "written outside the tree where the steps not yet done are the wrong steps.",
     ...exceptionRequestLines(root),
     "- Unattended, a request is all you do about such a wall: write it, make no other edit for it, say in the memo " +
       "that an exception is requested and for which rule, and hand back.",

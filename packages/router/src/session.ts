@@ -97,6 +97,8 @@ import {
   readRun,
   readWorkPlan,
   recordRepair,
+  REMAINDER_REPLACED_BY,
+  replaceRemainingSteps,
   WAITER_IS_WHAT_IS_RUN,
   loopAlive,
   reportPath,
@@ -2967,6 +2969,8 @@ export interface PlanAmendCliOptions {
    * what is being amended. It is not typeable anywhere else.
    */
   readonly maxRounds: number | null;
+  /** A JSON file holding the steps that replace every step not yet accepted. */
+  readonly remainingFile?: string | null;
   readonly reason: string;
   readonly sessionNumber?: number | null;
 }
@@ -3024,6 +3028,57 @@ export function planAmend(sessionsDir: string, options: PlanAmendCliOptions): nu
       writeErr(`plan amend: refused -- ${error.message}\n`);
       return EXIT_BOUNDARY;
     }
+  }
+
+  // The remainder is replaced whole: what the session does next is changing,
+  // so this is a person's, and the accepted steps stay as they were measured.
+  if (options.remainingFile) {
+    let steps: unknown;
+    try {
+      steps = JSON.parse(readFileSync(options.remainingFile, "utf8"));
+    } catch (error) {
+      writeErr(
+        `plan amend: refused -- ${options.remainingFile} could not be read as JSON: ` +
+          `${error instanceof Error ? error.message : String(error)}\n`,
+      );
+      return EXIT_USAGE;
+    }
+    let replaced: string[];
+    let plan;
+    try {
+      const accepted = readRun(repoRoot, target)?.accepted_steps ?? [];
+      replaced = (readWorkPlan(repoRoot, target)?.steps ?? [])
+        .map((step) => step.id)
+        .filter((id) => !accepted.includes(id));
+      plan = replaceRemainingSteps(
+        repoRoot,
+        target,
+        {
+          steps,
+          reason: options.reason,
+          byPerson: personIsPresent(),
+          sessionsDir: relative(repoRoot, sessionsDir) || ".",
+        },
+        nowIso(),
+      );
+    } catch (error) {
+      if (!(error instanceof LedgerError)) throw error;
+      writeErr(`plan amend: refused -- ${error.message}\n`);
+      return EXIT_BOUNDARY;
+    }
+    const added = plan.steps.slice(plan.steps.length - (steps as unknown[]).length).map((step) => step.id);
+    recordAmendment(sessionsDir, {
+      sessionNumber: target,
+      what: `the remaining steps, replaced: ${replaced.join(", ") || "(none)"} -> ${added.join(", ")}`,
+      reason: options.reason.trim(),
+      by: REMAINDER_REPLACED_BY,
+    });
+    writeOut(
+      `plan amend: the remaining steps of session ${sessionDisplayNumber(target)} are now ` +
+        `${added.join(", ")}, replaced by ${REMAINDER_REPLACED_BY}; the next instruction is the first of them, the ` +
+        "accepted steps stay as they were, and both versions are on the record.\n",
+    );
+    return EXIT_OK;
   }
 
   let checks: { argv: string[] }[] | null = null;

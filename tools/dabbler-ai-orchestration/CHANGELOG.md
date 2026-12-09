@@ -27,6 +27,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   session is not stopped, and refused to an author from either
   reviewer's vendor. A consult is now told it never carries a session on
   itself.
+- **You can replace the steps a stopped session has not yet done.** When
+  you can see partway through that the rest of the plan is wrong, stop the
+  session, have the AI write the new steps to a file, and run `dabbler
+  session plan amend --remaining-file <path> --reason "<why>"`. Accepted
+  steps stay as they were; the next instruction is the first new step. The
+  record keeps both versions of the steps and your reason, and every later
+  verification round is shown them. Only a person can run it, and the
+  session's section of the session plan is still what the work is held to.
 
 ### Changed
 

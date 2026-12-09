@@ -26,6 +26,7 @@ import {
   readReport,
   readWatcher,
   readWorkPlan,
+  replaceRemainingSteps,
   renderAmendmentProposal,
   renderStop,
   renderUncollected,
@@ -308,6 +309,51 @@ describe("the four answer schemas", () => {
       assert.equal(row["after_acceptance"], true);
       assert.equal(row["reason"], "the later work outgrew it");
       assert.deepEqual((row["before"] as { checks: unknown }).checks, PLAN.steps[0]?.checks);
+    } finally {
+      restore();
+    }
+  });
+
+  it("replaceRemainingSteps replaces the steps not yet accepted, for a person at a stop, and keeps both", () => {
+    // From the field, 2026-12-09: a plan seen to be wrong partway could only
+    // run to its end or roll the whole session back.
+    const { repo, restore } = runDir();
+    try {
+      const done = { ...PLAN.steps[0]!, id: "done" };
+      writeWorkPlan(repo, 1, { ...PLAN, steps: [done, PLAN.steps[0]!] });
+      writeRun(repo, 1, {
+        ...RUN,
+        phase: "work",
+        accepted_steps: ["done"],
+        stop: { kind: "blocked", at: "2026-08-31T10:10:00-04:00", step_id: "widget", reason: "wrong part" },
+      });
+      const fresh = { id: "gadget", ask: "Make the gadget instead.", files: ["src/gadget.py"], checks: [{ argv: ["node", "-e", "0"] }] };
+      const replace = (byPerson: boolean, steps: unknown) =>
+        replaceRemainingSteps(
+          repo,
+          1,
+          { steps, reason: "the widget was the wrong part", byPerson, sessionsDir: "docs\\sessions" },
+          "t",
+        );
+      assert.throws(
+        () => replace(false, [fresh]),
+        (error: unknown) =>
+          error instanceof LedgerError &&
+          error.message.includes('dabbler session plan amend --sessions-dir docs/sessions --remaining-file <path> --reason "<why>"'),
+      );
+      assert.throws(
+        () => replace(true, [{ ...fresh, id: "done" }]),
+        (error: unknown) => error instanceof LedgerError && /'done', already accepted/.test(error.message),
+      );
+      assert.deepEqual(readWorkPlan(repo, 1)?.steps.map((step) => step.id), ["done", "widget"]);
+
+      assert.deepEqual(replace(true, [fresh]).steps, [done, fresh]);
+      const row = readAmendments(repo, 1).at(-1) ?? {};
+      assert.equal(row["remaining"], true);
+      assert.equal(row["reason"], "the widget was the wrong part");
+      assert.equal(row["by"], "the operator");
+      assert.deepEqual(row["before"], { steps: [PLAN.steps[0]] });
+      assert.deepEqual(row["after"], { steps: [fresh] });
     } finally {
       restore();
     }

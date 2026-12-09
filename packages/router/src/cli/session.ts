@@ -230,6 +230,10 @@ const OPTIONS: Record<string, readonly string[]> = {
     "                           verifies under. It is not typeable on `next` or `drive`;",
     "                           here the change carries a reason and the rounds already",
     "                           run, and no gate reads it",
+    "  --remaining-file PATH    instead of one step, and only at a stop: the steps that",
+    "                           replace every step not yet accepted, as JSON, each",
+    "                           {\"id\", \"ask\", \"files\", \"checks\"}. A person's verb: an AI",
+    "                           drafts the file, the person runs it",
     "  --reason TEXT            required: why this is the minimal change. Who was working",
     "                           is on the record from `session start` and is written",
     "                           into the row; there is no flag for it",
@@ -534,8 +538,16 @@ export async function sessionVerb(argv: string[]): Promise<number> {
       );
       return EXIT_USAGE;
     }
+    const remainingFile = values.get("--remaining-file");
+    if (remainingFile !== undefined && (stepId !== undefined || maxRounds !== null)) {
+      writeErr(
+        "dabbler session plan amend: argument --remaining-file: not allowed with argument " +
+          `${stepId !== undefined ? "--step" : "--max-rounds"}\n`,
+      );
+      return EXIT_USAGE;
+    }
     const missing = [
-      stepId === undefined && maxRounds === null ? "--step" : null,
+      stepId === undefined && maxRounds === null && remainingFile === undefined ? "--step" : null,
       reason === undefined ? "--reason" : null,
     ].filter((flag): flag is string => flag !== null);
     if (missing.length > 0) {
@@ -556,6 +568,7 @@ export async function sessionVerb(argv: string[]): Promise<number> {
           : files.split(",").map((entry) => entry.trim()).filter((entry) => entry !== ""),
       checksFile: values.get("--checks-file") ?? null,
       maxRounds,
+      remainingFile: remainingFile ?? null,
       reason: reason as string,
       sessionNumber,
     });

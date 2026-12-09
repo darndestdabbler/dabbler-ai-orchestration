@@ -207,6 +207,38 @@ answer now asks, and that a `wait` never reaches the engine.
   amended by nobody: they were measured once, and nothing measures them
   again.
 
+- **Steps not yet done that are the wrong steps are replaced, by a
+  person, at a stop.** When it is clear partway through that the rest of
+  the work plan is wrong, there is a way on other than letting it run out
+  or rolling the whole session back:
+
+  1. Stop the session (Stop on its row, or `dabbler session interrupt
+     --stop`), or take it where it has already stopped.
+  2. Have the steps redrafted -- by the authoring AI, or by a consult --
+     into a JSON file outside the tracked tree: a list of steps in the
+     shape a work plan's steps have, each `{"id", "ask", "files",
+     "checks"}`.
+  3. Run, yourself:
+
+     ```
+     dabbler session plan amend --sessions-dir docs/sessions \
+         --remaining-file <path> --reason "<why>"
+     ```
+
+  4. Carry on with Start Session, or `dabbler session next`.
+
+  Every step not yet accepted is replaced by the file's steps; accepted
+  steps stay as they were measured, and a file that names one is refused.
+  The verb is refused to an engine, because what the session will do next
+  is changing. The row in `amendments.jsonl` carries the steps replaced,
+  the steps that replaced them, the reason and who; the next instruction
+  is the first new step, asked afresh even where it reuses a replaced
+  step's id. Each verification round after it is shown the steps as
+  amended and the reason. The session's section of the session plan is
+  not changed and is still what the session is held to: work it does not
+  ask for is a finding, as it always was. Changing that section is a
+  different session, reached by finishing or rolling back this one.
+
 - **A session's non-goals are written in the session plan.** Each
   section's **Non-goals** paragraph is where a person says what that
   session will not do, and they are approved with the plan. The work plan

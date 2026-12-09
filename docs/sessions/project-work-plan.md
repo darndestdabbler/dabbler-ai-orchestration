@@ -431,7 +431,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 391 | A new repository is walked in Visual Studio, from Set Up to a closed skeleton | no | 2026-12-09 |
 | 392 | The production split is asked once, every answer is equal, and the answer is kept | no | 2026-12-09 |
 | 393 | A person hands a stopped session to another AI, and the record says who wrote what | no | 2026-12-09 |
-| 394 | A person replaces the steps a stopped session has not yet done | — | not declared |
+| 394 | A person replaces the steps a stopped session has not yet done | no | 2026-12-09 |
 | 395 | The Work Explorer in Visual Studio shows the status icons | — | not declared |
 | 396 | Dabbler Layout says when it cannot work, and recovers from a lost record | — | not declared |
 | 397 | Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right | — | not declared |
@@ -4348,3 +4348,9 @@ Give a person an honest way to let another AI finish a stopped session. A new pe
 **Amended after acceptance:**
 
 - 2026-12-09 — step 'work-explorer-handover': its files: the VS Code command reads the hand-over prompt from the router's one copy, handoverReason, which the extension can import only through the router's index.ts export list (claude-code (anthropic, claude-opus-5-5))
+
+### Session 394 — A person replaces the steps a stopped session has not yet done
+
+**Releasable: no.**
+
+Let a person replace the steps a stopped session has not yet done. `dabbler session plan amend --remaining-file <path> --reason "<why>"` reads a list of steps in the work plan's step shape (id, ask, files, checks), refuses an engine (it is a person's verb), refuses a run that has not stopped or is past its steps phase, refuses a file that names an accepted step, and judges the new checks as the plan phase does; it then rewrites the driven work plan as the accepted steps followed by the new ones, appends one row to amendments.jsonl carrying the replaced steps, the new steps, the reason and who, and records the amendment in the activity log. On resume the outstanding answer of a replaced step is left behind, so the next instruction is the first new step and accepted steps stay as they were. Each verification round's work-plan block shows the steps as amended with each replacement's reason, while the session's section of the session plan stays what the session is held to. driving-a-session.md, the consult brief and the changelog name the verb.

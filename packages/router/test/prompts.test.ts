@@ -18,7 +18,7 @@ import {
   splitEvidenceRange,
   splitLines,
 } from "../src/verify/prompts.ts";
-import { writeWorkPlan } from "../src/driver.ts";
+import { replaceRemainingSteps, writeRun, writeWorkPlan } from "../src/driver.ts";
 import { controlFact } from "../src/facts.ts";
 import { appendDecision, registerSessionStart } from "../src/writers.ts";
 import { buildVerificationPrompt } from "../src/verifyjob.ts";
@@ -215,6 +215,39 @@ describe("the task block a round opens with", () => {
     assert.ok(block.includes("**Non-goals.** A second widget."), block);
     assert.ok(block.includes("Task: Make the widget real."), block);
     assert.ok(!block.includes("The author's own boundary.") && !block.includes("The persistence module."), block);
+  });
+
+  it("shows a round after a person replaced the remaining steps the steps as amended and why", () => {
+    const repo = tempDir();
+    seed(repo, { "docs/sessions/session-plan.md": "### Session 1 of 1: First things\n1. Build the widget.\n" });
+    const sessionsDir = join(repo, "docs", "sessions");
+    const step = (id: string) => ({ id, ask: `Do ${id}.`, files: ["src/w.ts"], checks: [{ argv: ["node", "-v"] }] });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      recorded_at: "2026-12-09T10:00:00-05:00", steps: [step("one"), step("two")],
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
+      stop: { kind: "interrupted", reason: "stopped", at: "2026-12-09T10:30:00-05:00" },
+      started_at: "2026-12-09T10:00:00-05:00", updated_at: "2026-12-09T10:30:00-05:00",
+    });
+    assert.ok(!buildTaskBlock(sessionsDir, 1, 1, [], null, repo).includes("steps as amended"));
+    replaceRemainingSteps(
+      repo, 1,
+      { steps: [step("three")], reason: "two was the wrong part", byPerson: true, sessionsDir: "docs/sessions" },
+      "2026-12-09T10:31:00-05:00",
+    );
+    const block = buildTaskBlock(sessionsDir, 1, 1, [], null, repo);
+    assert.ok(
+      block.includes(
+        "The steps as amended:\n- one: Do one.\n  files: src/w.ts\n  checks: node -v\n" +
+          "- three: Do three.\n  files: src/w.ts\n  checks: node -v",
+      ),
+      block,
+    );
+    assert.ok(block.includes("Replaced by the operator: two was the wrong part"), block);
+    assert.ok(block.includes("is still what the work is held to"), block);
   });
 
   it("tells the reviewer of a session with a work plan that the session plan outranks it", () => {

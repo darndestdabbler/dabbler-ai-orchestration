@@ -102,6 +102,7 @@ import {
   renderStop,
   ACCEPTED_CHECK_WAYS,
   AMEND_CHECKS_COMMAND,
+  readAmendments,
 } from "./driver.ts";
 import { commitSessionTranscript } from "./transcript.ts";
 import { SETTING_AUTHORING_MODEL, SETTING_MECHANIC_MODEL, SETTING_TRANSCRIPT } from "./settings.ts";
@@ -2718,7 +2719,15 @@ class Driver {
     // cleared what it was blocked on, but it was never a refusal: the count
     // stands.
     const afterRefusals = existing.stop?.kind === "rejected-thrice";
-    const askedAfresh = afterRefusals || existing.stop?.kind === "blocked";
+    // A person who replaced the remaining steps at this stop left behind the
+    // answer owed to a step that is no longer the plan's -- even one whose
+    // id a new step reuses -- so the first new step is asked afresh.
+    const replacedHere =
+      !!existing.stop &&
+      readAmendments(this.repoRoot, current).some(
+        (row) => row["remaining"] === true && row["stop_at"] === existing.stop?.at,
+      );
+    const askedAfresh = afterRefusals || existing.stop?.kind === "blocked" || replacedHere;
     if (askedAfresh) this.answered = true;
     // A person's waiver of the stop being resumed: the run goes on past it
     // instead of into it, and what the stop judged stays as it was written.

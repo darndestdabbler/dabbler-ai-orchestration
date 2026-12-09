@@ -809,6 +809,104 @@ export function amendPlanStep(
   return amended;
 }
 
+/** Who replaces a stopped session's remaining steps: a person, and nobody else. */
+export const REMAINDER_REPLACED_BY = "the operator";
+
+export interface RemainderInput {
+  /** The steps that replace every step not yet accepted, as the person's file holds them. */
+  readonly steps: unknown;
+  readonly reason: string;
+  /** Whether a person asked; only a person may, so the row names the operator. */
+  readonly byPerson: boolean;
+  /** The sessions directory as the person's command names it, for the refusal that prints it. */
+  readonly sessionsDir: string;
+}
+
+/**
+ * Replace every step a stopped session has not yet done.
+ *
+ * A plan found wrong partway had two ways on: run it to its end, or roll the
+ * whole session back. This is the third, and it is a person's: what the
+ * session will do next is changing, so an engine drafts the file and the
+ * person runs the verb. Accepted steps were measured as they stood and stay
+ * where they are; the new steps follow them. Only at a stop in the work
+ * phase -- a running loop is asking for a step, and past the work phase
+ * there is no remainder left to replace.
+ */
+export function replaceRemainingSteps(
+  repoRoot: string,
+  sessionNumber: number,
+  input: RemainderInput,
+  amendedAt: string,
+): DriverWorkPlan {
+  if (!input.byPerson) {
+    throw new LedgerError(
+      personsVerb(
+        "plan amend --remaining-file",
+        "replaces the steps this session has not yet done",
+        `the person runs: dabbler session plan amend --sessions-dir ${input.sessionsDir.replace(/\\/g, "/")} ` +
+          '--remaining-file <path> --reason "<why>"',
+        "Write the steps to a file and give the person its path and the reason",
+      ),
+    );
+  }
+  const reason = input.reason.trim();
+  if (reason === "") {
+    throw new LedgerError("an amendment carries a reason; steps replaced for no stated reason are steps nobody can hold anyone to");
+  }
+  const run = readRun(repoRoot, sessionNumber);
+  if (run === null || !run.stop) {
+    throw new LedgerError(
+      `session ${sessionNumber} has not stopped. Its remaining steps are replaced at a stop, ` +
+        "while no step is being asked for",
+    );
+  }
+  if (run.phase !== "work" && run.phase !== "steps") {
+    throw new LedgerError(
+      `session ${sessionNumber} stopped in its '${run.phase}' phase, past its steps: there are ` +
+        "no remaining steps to replace",
+    );
+  }
+  const plan = readWorkPlan(repoRoot, sessionNumber);
+  if (plan === null) {
+    throw new LedgerError(`session ${sessionNumber} has no work plan; there are no steps here to replace`);
+  }
+  if (!Array.isArray(input.steps) || input.steps.length === 0) {
+    throw new LedgerError(
+      'the file holds the steps that replace the remainder: a list of at least one ' +
+        '{"id", "ask", "files", "checks"}',
+    );
+  }
+  // The steps alone first, so a refusal names the file's own indices.
+  const replacing = validateWorkPlan({ ...plan, steps: input.steps }).steps;
+  const accepted = plan.steps.filter((step) => run.accepted_steps.includes(step.id));
+  const named = replacing.filter((step) => run.accepted_steps.includes(step.id)).map((step) => `'${step.id}'`);
+  if (named.length > 0) {
+    throw new LedgerError(
+      `the file names ${named.join(", ")}, already accepted: an accepted step is measured as it ` +
+        "stood and is not replaced. Leave it out, and give a new step another id",
+    );
+  }
+  const refused = judgeCheckPrograms({ steps: replacing });
+  if (refused.length > 0) throw new LedgerError(refused.join("\n"));
+  const replaced = plan.steps.filter((step) => !run.accepted_steps.includes(step.id));
+  const amended = writeWorkPlan(repoRoot, sessionNumber, { ...plan, steps: [...accepted, ...replacing] });
+  appendJsonl(amendmentsPath(repoRoot, sessionNumber), {
+    schema_version: DRIVER_SCHEMA_VERSION,
+    session_number: sessionNumber,
+    step_id: null,
+    remaining: true,
+    reason,
+    // Not who was working: the engine the session started with did not do this.
+    by: REMAINDER_REPLACED_BY,
+    amended_at: amendedAt,
+    stop_at: run.stop.at,
+    before: { steps: replaced },
+    after: { steps: replacing },
+  });
+  return amended;
+}
+
 export interface RoundCapInput {
   readonly cap: number;
   readonly reason: string;

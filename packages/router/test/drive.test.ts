@@ -19,9 +19,11 @@ import {
   loopPath,
   readRun,
   renderStop,
+  replaceRemainingSteps,
   reportPath,
   runPath,
   appendSupervision,
+  writeInstruction,
   readDriverEvents,
   waiterSeenSince,
   watcherReading,
@@ -1155,6 +1157,41 @@ describe("the first instruction after a handover", () => {
     const second = owedInstruction(repo, 1);
     assert.equal(second?.step_id, "three");
     assert.doesNotMatch(second?.ask ?? "", /handed this session over/);
+  });
+});
+
+describe("a stopped session whose remaining steps a person replaced", () => {
+  it("is asked the first new step afresh, even under a replaced step's id, and its accepted steps stay accepted", async () => {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    const step = (id: string, ask = `Do ${id}.`) => ({ id, ask, files: ["src/widget.py"], checks: [{ argv: ["node", "-v"] }] });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [step("one"), step("two"), step("three")],
+      recorded_at: "2026-12-09T10:00:00-05:00",
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
+      stop: { kind: "interrupted", reason: "the person stopped it", at: "2026-12-09T10:30:00-05:00" }, lease_epoch: 1,
+      started_at: "2026-12-09T10:00:00-05:00", updated_at: "2026-12-09T10:30:00-05:00",
+    });
+    writeInstruction(repo, 1, { ...INSTRUCTION, seq: 2, step_id: "two", ask: "Do two." });
+    replaceRemainingSteps(
+      repo,
+      1,
+      { steps: [step("two", "Do two another way."), step("four")], reason: "two was wrong", byPerson: true, sessionsDir: "docs/sessions" },
+      "2026-12-09T10:31:00-05:00",
+    );
+    // An answer to the replaced step, written before the replacement: never judged against the new one.
+    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq: 2, step_id: "two", files_changed: [] })));
+    await capture(() => sessionNext(sessionsDir, {}));
+    assert.ok(!readDriverEvents(repo, 1).some((event) => event.event === "answer-taken"));
+    const asked = owedInstruction(repo, 1);
+    assert.equal(asked?.step_id, "two");
+    assert.ok((asked?.seq ?? 0) > 2);
+    assert.match(asked?.ask ?? "", /^Do two another way\./);
+    assert.deepEqual(readRun(repo, 1)?.accepted_steps, ["one"]);
   });
 });
 

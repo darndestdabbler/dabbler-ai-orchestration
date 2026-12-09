@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { briefing, type AgencyGrant } from "../agency.ts";
-import { readWorkPlan } from "../driver.ts";
+import { readAmendments, readWorkPlan } from "../driver.ts";
 import { startPlanText } from "../approvedPlan.ts";
 import { SESSION_PLAN_FILENAME, planSection, repoRootFromSessionsDir, runGit } from "../evidence.ts";
 import { repoRelativePath } from "../journal.ts";
@@ -377,7 +377,28 @@ export function workPlanBlock(repoRoot: string | null, sessionNumber: number): s
     return "";
   }
   if (plan === null) return "";
-  return ["#### The work plan the session was declared from", "", `Task: ${plan.task}`].join("\n");
+  const task = ["#### The work plan the session was declared from", "", `Task: ${plan.task}`];
+  // A person may replace the steps a stopped session had not yet done; the
+  // round is shown the steps as they now stand and why, and the section of
+  // the session plan is still the bar.
+  const replacements = readAmendments(repoRoot, sessionNumber).filter((row) => row["remaining"] === true);
+  if (replacements.length === 0) return task.join("\n");
+  return [
+    ...task,
+    "",
+    "A person replaced the steps the session had not yet done. The steps as amended:",
+    ...plan.steps.map(
+      (step) =>
+        `- ${step.id}: ${step.ask}\n` +
+        `  files: ${step.files.length === 0 ? "(none)" : step.files.join(", ")}\n` +
+        `  checks: ${step.checks.map((check) => check.argv.join(" ")).join("; ")}`,
+    ),
+    "",
+    ...replacements.map((row) => `Replaced by ${String(row["by"])}: ${String(row["reason"])}`),
+    "",
+    "The session's section of the session plan above is unchanged and is still what the work is held to: " +
+      "work it does not ask for is a finding, whatever the amended steps say.",
+  ].join("\n");
 }
 
 /**

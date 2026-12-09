@@ -184,6 +184,44 @@ re-rendered. Session 24 did exactly this and lost the operator's D157 until
 it was restored from the later commit and re-rendered with
 `writers.renderDecisionsLog`.
 
+## Issues reported on GitHub
+
+The operator set this on 2026-12-09, after nineteen issues arrived in a
+morning and the first plan answered nearly every point in every one. It
+holds for every issue from here on.
+
+**Read the report against this tree before planning anything.** A report
+describes the version its author ran. Say where the source differs.
+
+**Plan a fix only where the problem does one of these**, and there is no
+easy way round it:
+
+- it stops or traps a session;
+- it gives a wrong result — work reviewed, verified or closed that is
+  not what the record says;
+- it costs a person time every time it happens.
+
+**Everything else is acknowledged, not planned**: a cosmetic fault, a
+tidier record, a clearer word nobody was misled by, a case seen once
+with a way round it, a new feature offered as a fix. It waits for a
+second report. Take the smallest fix that removes the harm, and plan no
+new verb, setting or record for an issue unless the harm cannot be
+removed without one.
+
+**Every issue is closed, and none is left open to mean "seen".**
+
+- **Not planned:** comment with the reason in plain words and the way
+  round it, then close it as not planned, when the plan is committed.
+- **Planned:** the issue stays open until the release that carries the
+  fix is published. Then comment with the version, and with any part of
+  the report that was not planned and why, and close it as completed.
+- A report with several parts is one issue: it closes with the release
+  if any part was planned, and otherwise as not planned.
+
+The session plan's introduction to the sessions an issue produced says
+which issues close with which release. The AI that sees that release
+session end is the one that comments and closes.
+
 ## Environment
 
 - Windows 11, PowerShell primary. Node 22.18+; nothing else to install.

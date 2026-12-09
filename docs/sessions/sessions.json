@@ -7765,9 +7765,9 @@
     {
       "number": 392,
       "title": "The production split is asked once, every answer is equal, and the answer is kept",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-09T12:17:35.295000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-09T12:24:27.418000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

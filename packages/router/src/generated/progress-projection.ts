@@ -324,6 +324,10 @@ export type ProgressProjectionSession = {
    */
   stopActor?: "engine" | "operator" | "either";
   /**
+   * The kind of the stop standing over this session, as the run record names it (`interrupted` where a person asked it to stop, `funds`, `tests`, ...). Present exactly where `stopActor` is. A surface offers Continue Session at a stop a person asked for: the way on from it is carrying on, and nothing in the tree needs putting right first.
+   */
+  stopKind?: string;
+  /**
    * Whether the stop standing over this session is of a kind `session waive` takes, read from the router's one list of them. Present exactly where `stopActor` is. A surface offers Review exception only where this is true: a stop of another kind has its own ways on, and the verb refuses it.
    */
   stopWaivable?: boolean;

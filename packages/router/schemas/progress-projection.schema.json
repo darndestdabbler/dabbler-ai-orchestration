@@ -456,6 +456,10 @@
           "enum": ["engine", "operator", "either"],
           "description": "Who the stop standing over this session is for, from the router's one reading of it: the engine clears it by answering again, the operator clears it, or -- under the pull, where the framework cannot see the engine -- whoever calls `next` next. Present only while a stop stands on an in-flight session; absent means nothing has stopped, or the run record could not be read (`tasksRefused` says which). A surface offers a person the engine's own command only where this does not say `engine`: two callers on one instruction is what the lease exists to catch and what a button should never invite."
         },
+        "stopKind": {
+          "type": "string",
+          "description": "The kind of the stop standing over this session, as the run record names it (`interrupted` where a person asked it to stop, `funds`, `tests`, ...). Present exactly where `stopActor` is. A surface offers Continue Session at a stop a person asked for: the way on from it is carrying on, and nothing in the tree needs putting right first."
+        },
         "stopWaivable": {
           "type": "boolean",
           "description": "Whether the stop standing over this session is of a kind `session waive` takes, read from the router's one list of them. Present exactly where `stopActor` is. A surface offers Review exception only where this is true: a stop of another kind has its own ways on, and the verb refuses it."

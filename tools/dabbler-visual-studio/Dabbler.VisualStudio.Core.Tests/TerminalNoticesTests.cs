@@ -11,7 +11,7 @@ namespace Dabbler.VisualStudio.Core.Tests
 
         private const string Paused =
             "{\"kind\":\"notice\",\"notice\":\"paused\",\"session\":\"358\",\"stop\":\"blocked\",\"reason\":\"The step is blocked.\",\"who\":\"You\"," +
-            "\"message\":\"Dabbler: session 358 is paused (blocked) — The step is blocked. You act(s) next.\"}";
+            "\"message\":\"Dabbler: session 358 is paused (blocked) — The step is blocked. You act next.\"}";
 
         private const string Executing =
             "{\"kind\":\"line\",\"at\":null,\"clock\":\"10:01:35\",\"event\":\"phase\",\"fields\":{\"session\":\"358\",\"now\":\"work\"},\"voice\":\"358 ─ framework\",\"spans\":[]}";
@@ -38,7 +38,7 @@ namespace Dabbler.VisualStudio.Core.Tests
             var notice = notices.Read(Paused);
             Assert.NotNull(notice);
             Assert.Equal((TerminalNotice.Paused, "358"), (notice!.Kind, notice.Session));
-            Assert.Equal("Dabbler: session 358 is paused (blocked) — The step is blocked. You act(s) next.", notice.Message);
+            Assert.Equal("Dabbler: session 358 is paused (blocked) — The step is blocked. You act next.", notice.Message);
 
             Assert.Null(notices.Read(Paused));
             Assert.Null(new TerminalNotices(Root, raisedFile).Read(Paused));

@@ -763,6 +763,8 @@ export interface StartAnswer {
   waysOn: readonly StartWayOn[];
   /** At session 1 the uncommitted files are most likely what the project began from. */
   startingPoint: boolean;
+  /** The session this start registered, whichever row it came from: the engine it opens is that session's. */
+  session?: number | null;
 }
 
 /** A start's refusal: said on stderr as it always was, and kept for an answer as data. */
@@ -783,6 +785,13 @@ function firstLine(text: string): string {
  * read: outside a git repository, on an unborn branch, or where git itself
  * cannot be asked. Never a refusal -- the row records what it can.
  */
+/** The start commit already recorded for the session in flight that a start re-registers, or null. */
+function inFlightAnchor(normalized: Record<string, unknown> | null, current: number | null, requested: number): string | null {
+  if (normalized === null || current === null || requested !== current) return null;
+  const recorded = sessionRecord(normalized, current)?.["startCommit"];
+  return typeof recorded === "string" && recorded.trim() !== "" ? recorded : null;
+}
+
 function headCommit(repoRoot: string): string | null {
   try {
     const head = runGit(repoRoot, ["rev-parse", "HEAD"]);
@@ -1707,6 +1716,7 @@ function startRelease(
       startCommit: headCommit(repoRootFromSessionsDir(sessionsDir)),
     });
   }
+  if (options.answer) options.answer.session = requested;
   writeOut(
     `start: session ${sessionDisplayNumber(requested)} of ${basename(sessionsDir)} registered: a release of ${version}.\n` +
       "Next: the framework runs the suites, publishes and closes it; no AI is asked anything.\n",
@@ -1996,9 +2006,13 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
       totalSessions: options.totalSessions,
       ...reviewedBy,
       // After any commit this start made of changes it was asked to commit,
-      // so the anchor is the tree the session's own work begins on.
-      startCommit: headCommit(repoRootFromSessionsDir(sessionsDir)),
+      // so the anchor is the tree the session's own work begins on. Only the
+      // first registration writes it: rollback and the review diff read it,
+      // and a continuation that moved it onto a commit made mid-session hid
+      // the session's own earlier work from its reviewer.
+      startCommit: inFlightAnchor(normalized, current, requested) ?? headCommit(repoRootFromSessionsDir(sessionsDir)),
     });
+    if (options.answer) options.answer.session = requested;
     writeOut(
       `start: session ${sessionDisplayNumber(requested)} of ${basename(sessionsDir)} registered (${options.engine}).\n`,
     );
@@ -2723,7 +2737,7 @@ export function interrupt(sessionsDir: string, options: InterruptCliOptions): nu
             "end, and it travels with the next instruction once the session is carried on.\n"
       : stop
         ? `interrupt: stop requested for session ${number} (instruction ${run.seq}); the driver ends the ` +
-            "running invocation and halts -- the session stays in flight, and `session drive` re-runs it.\n"
+            "running invocation and halts -- the session stays in flight, and Continue Session on its row carries it on.\n"
         : `interrupt: requested for session ${number} (instruction ${run.seq}); the driver ends the ` +
             "running invocation and re-invokes the engine with the reason.\n",
   );

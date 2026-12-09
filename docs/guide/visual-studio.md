@@ -133,8 +133,12 @@ you choose.
 
 Each engine Dabbler starts -- a session's, a consult's or a Mechanic's --
 has a tab of its own in the editor area, titled with the engine. A
-session never has two: choosing Start Session or Continue Session while
-its engine runs brings its tab forward and starts nothing.
+session never has two. Choosing Start Session or Continue Session while
+its engine runs brings its tab forward and starts nothing, whether you
+choose it on the session's row or on the repository's. An engine a start
+opens is always the session's, from either row, so it ends when that
+session closes. Continuing a session never moves the commit it started
+on, which rollback and the review both read.
 
 - **Closing the tab ends nothing.** The engine carries on, and the first
   time, the tab says so. **Continue Session** on the session's row brings
@@ -247,6 +251,14 @@ Right-click the session's row:
 - **Consult with AI**, **Open a Mechanic**, **Stop Session** and **Cancel
   Session** are there too, as in VS Code. See
   [Consult with AI, and the Mechanic](consult-and-mechanic.md).
+
+**After you stop a session yourself**, with **Stop Session**, the bar
+says *"... paused (interrupted) — <your reason>. The engine or you act
+next."* The session's row offers **Continue Session**. Choose it to carry
+on. If the engine is still running, its tab comes forward: tell the
+engine in its tab to carry on. If the engine has ended, Continue Session
+opens it again, and it picks the session up by itself. Nothing needs
+putting right first.
 
 ## Working beside an open solution
 

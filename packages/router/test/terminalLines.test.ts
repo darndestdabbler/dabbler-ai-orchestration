@@ -1421,11 +1421,30 @@ describe("the watcher", () => {
     assert.ok(notice.reason.includes("Run the suite again"), notice.reason);
     assert.ok(notice.message.includes("the close refused: test_run_fresh failed."), notice.message);
     assert.ok(!notice.message.includes("Run the suite again"), notice.message);
-    assert.match(notice.message, /act\(s\) next/);
-    assert.ok(notice.message.includes(`${notice.who} act(s) next`), notice.message);
+    assert.ok(notice.message.endsWith("failed. You act next."), notice.message);
 
     terminal.poll();
     assert.strictEqual(warned.length, 1);
+
+    terminal.dispose();
+    rmrf(root);
+  });
+
+  it("says a reason with no stop of its own and who acts next as two sentences", () => {
+    const warned: TerminalNotice[] = [];
+    const { root, driver, terminal } = drivenRepo(RUNNING, warned);
+    terminal.start();
+    warned.length = 0;
+
+    writeRun(driver, {
+      session_number: 62,
+      phase: "work",
+      job: null,
+      stop: { kind: "interrupted", reason: "stopped from the Work Explorer mid-step", at: "2026-12-09T14:00:00-05:00" },
+    });
+    terminal.poll();
+    const notice = warned[0]!;
+    assert.ok(notice.message.endsWith("mid-step. The engine or you act next."), notice.message);
 
     terminal.dispose();
     rmrf(root);

@@ -1322,20 +1322,24 @@ suite("workExplorer: session actions", () => {
     assert.ok(!applicableSessionActions(idle, sessions[1]).map((a) => a.id).includes("dabblerSessionSets.stopSession"));
   });
 
-  test("Continue Session is offered on the session in flight with no stop, or a stop that waits for funds, and on no other row", () => {
-    const stopped = (forWhat: string) =>
+  test("Continue Session is offered on the session in flight with no stop, a stop that waits for funds, or a stop the person asked for, and on no other row", () => {
+    const stopped = (forWhat: string, stopKind: string) =>
       makeSession({
         number: 2,
         status: "in-progress",
-        stopActor: "operator",
+        stopActor: stopKind === "interrupted" ? "either" : "operator",
+        stopKind,
         waiting: { owner: "person", for: forWhat, since: "", by: null, lastProgress: "", says: "" },
       });
     const offered = (session: ReturnType<typeof makeSession>) =>
       applicableSessionActions(makeRepository({ currentSession: 2, sessions: [session] }), session).map((a) => a.id);
     const id = "dabblerSessionSets.continueSession";
     assert.ok(offered(makeSession({ number: 2, status: "in-progress" })).includes(id));
-    assert.ok(offered(stopped("waiting for funds: anthropic.")).includes(id));
-    assert.ok(!offered(stopped("The tests failed.")).includes(id));
+    assert.ok(offered(stopped("waiting for funds: anthropic.", "funds")).includes(id));
+    // A person's own stop: carrying on is the way on, from the row.
+    assert.ok(offered(stopped("Stopped from the Work Explorer.", "interrupted")).includes(id));
+    // A gate's stop keeps its own ways on.
+    assert.ok(!offered(stopped("The tests failed.", "tests")).includes(id));
     // A row that is not the session in flight starts nothing.
     const done = makeSession({ number: 1, status: "complete" });
     assert.ok(!applicableSessionActions(makeRepository({ currentSession: 2, sessions: [done] }), done).map((a) => a.id).includes(id));

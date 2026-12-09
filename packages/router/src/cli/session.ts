@@ -749,6 +749,9 @@ export async function sessionVerb(argv: string[]): Promise<number> {
         // The start's own answer, not the exit code: a release session is
         // registered and then driven, and a drive that stops leaves it registered.
         registered: answer.registered,
+        // The session registered, so an interface ties the engine it opens to
+        // that session whichever row the start was pressed on.
+        session: answer.registered ? (answer.session ?? null) : null,
         refusal: answer.refusal,
         starting_point: answer.startingPoint,
         ways_on: answer.waysOn.map((on) => ({ way: on.way, args: ["session", ...argv, on.flag] })),

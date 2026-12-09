@@ -1022,7 +1022,7 @@ function epoch(value: unknown): number | null {
 export function standingStop(
   repoRoot: string,
   sessionNumber: number,
-): { readonly actor: StopActor; readonly waivable: boolean } | null {
+): { readonly actor: StopActor; readonly kind: string; readonly waivable: boolean } | null {
   let run: ReturnType<typeof readRun> = null;
   try {
     run = readRun(repoRoot, sessionNumber);
@@ -1031,7 +1031,11 @@ export function standingStop(
     return null;
   }
   if (run === null || !run.stop) return null;
-  return { actor: renderStop(run.stop, run).actor, waivable: WAIVABLE_STOP_KINDS.has(run.stop.kind) };
+  return {
+    actor: renderStop(run.stop, run).actor,
+    kind: run.stop.kind,
+    waivable: WAIVABLE_STOP_KINDS.has(run.stop.kind),
+  };
 }
 
 /**
@@ -1869,6 +1873,7 @@ export function buildProjection(
       const stop = standingStop(repoRoot, number as number);
       if (stop !== null) {
         sessionOut["stopActor"] = stop.actor;
+        sessionOut["stopKind"] = stop.kind;
         sessionOut["stopWaivable"] = stop.waivable;
       }
       // Who the session is waiting on, from the loop's one record. Absent

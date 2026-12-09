@@ -156,7 +156,7 @@ suite("the Dabbler terminal", () => {
     assert.ok(warned[0].includes("session 062 is paused (close)"), warned[0]);
     assert.ok(warned[0].includes("the close refused: test_run_fresh failed."), warned[0]);
     assert.ok(!warned[0].includes("Run the suite again"), warned[0]);
-    assert.match(warned[0], /act\(s\) next/);
+    assert.ok(warned[0].endsWith("failed. You act next."), warned[0]);
 
     terminal.poll();
     assert.strictEqual(warned.length, 1);

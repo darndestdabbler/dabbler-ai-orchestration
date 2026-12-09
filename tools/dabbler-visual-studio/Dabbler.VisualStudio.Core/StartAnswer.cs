@@ -11,6 +11,10 @@ namespace Dabbler.VisualStudio.Core
         [JsonProperty("registered")]
         public bool Registered { get; private set; }
 
+        /// <summary>The session the start registered, whichever row it was pressed on; null where it registered none.</summary>
+        [JsonProperty("session")]
+        public int? Session { get; private set; }
+
         /// <summary>The router's words for why it did not start; null where it started, or refused before it could say.</summary>
         [JsonProperty("refusal")]
         public string? Refusal { get; private set; }

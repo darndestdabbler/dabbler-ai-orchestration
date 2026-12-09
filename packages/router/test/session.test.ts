@@ -333,6 +333,7 @@ describe("what a start refuses before a session exists", () => {
       assert.notEqual(refused.code, EXIT_OK);
       assert.deepEqual(JSON.parse(refused.out), {
         registered: false,
+        session: null,
         refusal: workBegunRefusal(1, [".vscode/launch.json"]),
         starting_point: true,
         ways_on: [
@@ -349,16 +350,37 @@ describe("what a start refuses before a session exists", () => {
     }
   });
 
-  it("says a start that wrote its record is registered, under --json, with nothing else on stdout", async () => {
+  it("says a start that wrote its record is registered, and which session, under --json, with nothing else on stdout", async () => {
     const state = stateDir();
     try {
       const argv = ["start", "--engine", "claude-code", "--provider", "anthropic", "--sessions-dir", state.sessionsDir, "--json"];
       const started = await run(() => sessionVerb(argv));
       assert.equal(started.code, EXIT_OK, started.err);
-      assert.deepEqual(JSON.parse(started.out), { registered: true, refusal: null, starting_point: false, ways_on: [] });
+      assert.deepEqual(JSON.parse(started.out), { registered: true, session: 1, refusal: null, starting_point: false, ways_on: [] });
       assert.equal(sessionOf(state.sessionsDir)["status"], "in-progress");
     } finally {
       state.restore();
+    }
+  });
+
+  it("keeps the start commit of the session in flight when a second start continues it", async () => {
+    // Session 391's walk: Start Session pressed again mid-session moved the
+    // anchor onto a commit the person had made, and the reviewer never saw
+    // the work before it.
+    const state = stateDir();
+    state.restore();
+    let head = "1".repeat(40);
+    const restore = cleanRepoAnswers(state.repo, [[["rev-parse", "HEAD"], () => ({ stdout: head })]]);
+    try {
+      const options = { engine: "claude-code", provider: "anthropic" };
+      assert.equal((await run(() => start(state.sessionsDir, options))).code, EXIT_OK);
+      assert.equal(sessionOf(state.sessionsDir)["startCommit"], "1".repeat(40));
+      head = "2".repeat(40);
+      const again = await run(() => start(state.sessionsDir, options));
+      assert.equal(again.code, EXIT_OK, again.err);
+      assert.equal(sessionOf(state.sessionsDir)["startCommit"], "1".repeat(40));
+    } finally {
+      restore();
     }
   });
 

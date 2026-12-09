@@ -436,7 +436,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 396 | Dabbler Layout says when it cannot work, and recovers from a lost record | no | 2026-12-09 |
 | 397 | Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right | no | 2026-12-09 |
 | 398 | Release 3.43.0 (release: 3.43.0) | yes | 2026-12-09 |
-| 399 | A stopped session continues from its own row, keeps its anchor, and has one engine | — | not declared |
+| 399 | A stopped session continues from its own row, keeps its anchor, and has one engine | no | 2026-12-09 |
 | 400 | A commit made mid-step is refused under the session driver, and Set Up pushes | — | not declared |
 | 401 | A model the vehicle cannot run is said on its row, and refused before a launch | — | not declared |
 | 402 | Visual Studio's engine tab and pickers say what they are | — | not declared |
@@ -4387,3 +4387,9 @@ Lay Visual Studio out as VS Code is when Dabbler: Layout is applied: Dabbler Con
 **Releasable: yes.**
 
 Release 3.43.0: the framework packs and publishes what is on the trunk.
+
+### Session 399 — A stopped session continues from its own row, keeps its anchor, and has one engine
+
+**Releasable: no.**
+
+A stopped session gets a good way on. The Work Explorer offers Continue Session on the session's row at a stop the person asked for (an interrupted stop), as it already does at a wait for funds, and still withholds it at a gate's stop; the projection carries the standing stop's kind so the rule is decided where Continue Session is offered. The interrupt notice names Continue Session instead of `session drive`, and the Dabbler terminal's paused notice ends the reason as its own sentence and says 'The engine acts next' or 'You act next' instead of 'act(s)'. Re-registering a session already in flight keeps the start commit its first registration recorded, so continuing never moves the anchor that rollback and the review diff read. The start's --json answer names the session it registered, and Visual Studio ties every engine a start opens to that session whichever row it was started from, so it ends at that session's close and a second start brings the running engine's tab forward instead of opening another. The walk is run in a scratch repository and recorded, with the guide and the changelog.

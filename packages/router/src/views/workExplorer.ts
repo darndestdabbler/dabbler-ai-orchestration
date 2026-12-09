@@ -523,11 +523,12 @@ export const SESSION_ACTIONS: SessionAction[] = [
     group: 899,
     // The same start Start Session runs, which re-registers the session in
     // flight: the way back to an engine whose terminal is gone where no stop
-    // stands, and the one way on from a wait for funds once it is paid.
+    // stands, the one way on from a wait for funds once it is paid, and the
+    // way on from a stop the person asked for, which needs nothing put right.
     when: (repository, session) =>
       repository.currentSession === session.number &&
       session.status === "in-progress" &&
-      (session.stopActor === undefined || fundsVendor(session) !== null),
+      (session.stopActor === undefined || session.stopKind === "interrupted" || fundsVendor(session) !== null),
     does: (repository) => startSession(repository),
   },
   {

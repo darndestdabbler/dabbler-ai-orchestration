@@ -1366,6 +1366,45 @@ every expanded row stayed expanded.
    or a dark one if you were on a light one. **Expect** every picture to
    change to the new theme's colours at once, with no row collapsed.
 
+## 13. A stopped session continued
+
+### A stopped session continued, walked on 2026-12-09
+
+Session 399's build ran in the `DabblerProbe` instance from section 10
+(Visual Studio Community 2026). The repository was `C:\temp\s399-walk`,
+a copy of section 11's walk with its own origin, with sessions 1 to 3
+closed. Session 004 was started from its own row, using a Copilot seat
+with `claude-sonnet-5.5`. Its recorded start commit was `5a3c0a4`.
+
+| What was done | What was seen |
+| --- | --- |
+| **Stop Session** on 004's row while the engine wrote the plan, with the reason *walk 399: stopped mid-step* | The Work Explorer said the stop was requested, and that **Continue Session on its row carries it on**. When the engine reported its plan, the run stopped (`interrupted`). The bar across the editor read *"session 004 is paused (interrupted) — walk 399: stopped mid-step. The engine or you act next."* |
+| 004's row menu | **Continue Session** was offered, beside Check this stop, Rollback, Cancel and Stop Session. |
+| A person's commit (`3f0a403`, a line in `NOTES.md`), then **Continue Session** on 004's row | The engine's one tab came forward. Nothing started. `startCommit` stayed `5a3c0a4`. |
+| **Start Session** on the repository's row, with the engine running | The start registered the session again. There was still one engine tab, and one engine record for the repository (`"session":4`). `startCommit` stayed `5a3c0a4`, with HEAD at `3f0a403`. |
+| Told the engine to carry on | It ran `session next` and wrote `Hl7Parser.cs`. |
+| **Tools > Dabbler: End Engine**, then **Start Session** on the repository's row | One engine opened, in the same tab. Its host ran with `--session 4 --router …\router\dabbler.cjs`, so it follows session 004 to its close. Before this build, an engine opened from the repository's row had no `--session`. `startCommit` stayed `5a3c0a4`. |
+
+**Not walked:** closing the session, and seeing its engine end and its
+tab close (walk steps 5 and 6). The engine asks a person to approve each
+command it runs, and this walk did not answer for that person. The host
+now carries `--session` from either row, and session 377's close-follow
+ends it. Session 004 was left in flight in `C:\temp\s399-walk`, waiting
+for the engine's folder-trust question.
+
+### The walk, for a person
+
+1. Start a session, and press **Stop Session** on its row while the
+   engine works. **Expect** the bar *"session N is paused (interrupted) —
+   <your reason>. The engine or you act next."* once the engine reports.
+2. Right-click the session's row. **Expect** **Continue Session**.
+3. Choose it. **Expect** the engine's tab in front and no second tab.
+   Tell the engine to carry on. **Expect** the same `startCommit` for the
+   session in `docs/sessions/sessions.json`, even after a commit of your
+   own.
+4. Let the session close. **Expect** its engine to end and its tab to
+   close.
+
 ## What was not walked
 
 - Visual Studio 2022: this machine has only Visual Studio 2026. See

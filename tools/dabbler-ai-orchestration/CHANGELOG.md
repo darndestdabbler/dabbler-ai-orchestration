@@ -12,6 +12,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A session you stopped can be continued from its row.** After **Stop
+  Session**, the session's row now offers **Continue Session**, as it
+  does after a wait for funds. A stop raised by a gate, such as failed
+  tests, still offers only its own ways on. The stop's notice now names
+  Continue Session, not `session drive`. The paused bar now says the
+  reason and who acts next as two sentences: *"... stopped mid-step. The
+  engine or you act next."*
+- **Continuing a session keeps its start commit.** Starting or continuing
+  a session that is already running no longer records the current HEAD
+  as its start commit. Only the first start records it. Before, a commit
+  you made mid-session became the session's start, and the review diff
+  then left out the work done before that commit.
+- **A session has one engine in Visual Studio, whichever row you start
+  it from.** `dabbler session start --json` now names the session it
+  registered. Visual Studio ties the engine it opens to that session,
+  even when you chose Start Session on the repository's row. The engine
+  ends when the session closes. If that session's engine is already
+  running, its tab comes forward and nothing new starts.
+
 ## [3.43.0] — 2026-12-09
 
 ### Added

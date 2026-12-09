@@ -188,8 +188,12 @@ namespace Dabbler.VisualStudio
                 await package.JoinableTaskFactory.SwitchToMainThreadAsync();
                 if (answer?.Registered == true)
                 {
+                    // The engine is the registered session's whichever row the start was
+                    // pressed on: tied to it, it ends at that session's close, and a
+                    // session whose engine runs has its tab brought forward instead.
+                    var registered = answer.Session ?? session;
                     // The engine's tab, and nothing else moved unless Tools > Options says so.
-                    await new EngineTab(package).OpenAsync(repositoryRoot, action, choice, session);
+                    await new EngineTab(package).OpenAsync(repositoryRoot, action, choice, registered);
                     await new DabblerLayoutCommand(package).StartedAsync();
                     return;
                 }

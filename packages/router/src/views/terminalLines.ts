@@ -1557,6 +1557,11 @@ export class TerminalLines {
         // another window entirely. Once per stop: it hangs off the same
         // identity the line above is keyed on.
         const who = whoActs(words.actor);
+        // Two sentences: the reason ends where it ends, and who acts is said
+        // apart from it with its own verb agreeing.
+        const said = firstSentence(stop.reason ?? "");
+        const reasonSentence = said === "" || /[.!?]$/.test(said) ? said : `${said}.`;
+        const whoSentence = `${who.charAt(0).toUpperCase()}${who.slice(1)} ${who === "the engine" ? "acts" : "act"} next.`;
         this.raise({
           notice: "paused",
           session: this.sessionLabel(run),
@@ -1565,7 +1570,7 @@ export class TerminalLines {
           who,
           message:
             `Dabbler: session ${this.sessionLabel(run)} is paused (${kind}) — ` +
-            `${firstSentence(stop.reason ?? "")} ${who} act(s) next.`,
+            `${reasonSentence === "" ? "" : `${reasonSentence} `}${whoSentence}`,
         });
       }
     } else if (this.paused !== null && progressResumed(this.paused, { stop: null, phase })) {

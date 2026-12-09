@@ -40,6 +40,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   commit after the step is accepted, or Stop Session first. Between
   sessions, and after a stop, a commit goes through. The hook also no
   longer lets a commit through when git's error output is a closed pipe.
+- **A commit from Visual Studio's Git Changes is refused while a step is
+  open, where the Visual Studio extension is the only Dabbler.** The
+  commit guard calls `dabbler` by name. Visual Studio's own PATH had no
+  `dabbler` on it, so from Git Changes the guard never ran, and **Commit
+  All** mid-step committed your file and the router's state files. The
+  extension now puts the router it carries first on Visual Studio's own
+  PATH when it loads, and Git Changes shows the guard's refusal.
 - **Set Up pushes the commit it makes.** Where the repository has a
   remote, Set Up pushes its own commit, and says so. Before, nothing
   reached the remote until the first Configure.

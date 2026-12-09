@@ -89,6 +89,9 @@ namespace Dabbler.VisualStudio
             var output = await GetServiceAsync(typeof(SVsOutputWindow)) as IVsOutputWindow
                 ?? throw new InvalidOperationException("Visual Studio offered no Output window.");
             var bundle = Path.Combine(Path.GetDirectoryName(typeof(DabblerPackage).Assembly.Location)!, "router", "dabbler.cjs");
+            // Git Changes' git inherits this process's PATH, and the commit
+            // guard its hook runs calls `dabbler` by name.
+            Environment.SetEnvironmentVariable("PATH", Router.PathWithFolderFirst(Path.GetDirectoryName(bundle)!, Environment.GetEnvironmentVariable("PATH") ?? ""));
             Commands = CommandsPane.Create(output);
             Session = SessionPane.Create(output);
             router = new Router(bundle, Commands);

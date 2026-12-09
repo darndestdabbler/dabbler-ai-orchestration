@@ -1687,10 +1687,47 @@ failed write no longer kills it, and it exits 1. Tried again in
 unpiped one still printed the guard's words. Git Changes reads all of
 git's output and did not meet this.
 
+### Commit All with only the Visual Studio extension, walked on 2026-12-09
+
+Section 11.6's finding 15. The walk above put a `dabbler` shim first on
+the PATH Visual Studio was started with, so the hook always found a
+router. A machine whose only Dabbler is the Visual Studio extension has
+nothing named `dabbler` on that PATH. The extension put its router first
+on PATH only for the terminals and engines it opened, and Git Changes'
+git inherits Visual Studio's own PATH. So in session 403's walk the hook
+got exit 127, which it lets through by design. **Commit All** with a
+step open committed the person's file and the router's own state files.
+
+Session 404 fixed it. When the extension loads, it now puts the folder
+of the router it carries first on Visual Studio's own PATH. That folder
+already holds the `dabbler` that a hook's shell can find. The hook is
+unchanged, and exit 127 still lets a commit through where no Dabbler is
+installed at all.
+
+The extension was built from this tree with session 404's change (router
+3.43.0), installed in the `DabblerProbe` instance with
+`VSIXInstaller.exe /quiet /rootSuffix:DabblerProbe`, then `devenv
+/rootsuffix DabblerProbe /updateconfiguration`. Visual Studio Community
+2026 18.12 (`18.12.12405.243`) was started as section 11.1 starts it:
+with the environment Explorer gives a new program and VS Code's folders
+off PATH. Before the walk, no folder on the machine's or the user's PATH
+held a `dabbler`, `dabbler.cmd`, `dabbler.exe` or `dabbler.ps1`. Node
+25.8.1, git 2.51.0.windows.2. Git Changes was driven through UI
+Automation, as above.
+
+| What was done | What was seen |
+| --- | --- |
+| A throwaway repository, `C:\temp\s404\probe`, whose pre-commit hook only wrote down `command -v dabbler` and its PATH and exited 1. **Commit All** in Git Changes | `dabbler` was the extension's own `...\18.0_61d713b8dabblerprobe\extensions\...\router\dabbler`. Its folder came right after the folders of Visual Studio's own git on the hook's PATH. No commit, as the hook refused. |
+| A new repository, `C:\temp\s404\walk\repo`: an empty `Walk.slnx`, pushed to an empty bare `remote.git` beside it. **Set Up Dabbler in This Solution** in the Work Explorer | *"Dabbler is set up in this solution, and committed."* The remote held `Set up Dabbler` at once, and `.git\hooks\pre-commit` was the commit guard. **Later** was pressed. |
+| Session 1 given an open step, as the walk above did: `in-progress` in `docs/sessions/sessions.json`, and its driver `run.json` in the work phase with no stop and one step, `write-readme`, not yet accepted. `README.md` written, and **Commit All** | Git Changes showed the guard's words: *"commit refused -- step write-readme of session 1 is open. The framework commits the step's work once the step is accepted. Either: commit after the step is accepted, or Stop Session first, and commit then."* No commit was made. `README.md` and `sessions.json` stayed staged. |
+| `write-readme` accepted in `run.json`, and **Commit Staged** | *"Commit bf70521f created locally."* It carried `README.md` and `docs/sessions/sessions.json`. |
+
 ### The walk, for a person
 
-1. With the release that carries session 400 installed, start a session
+1. With the release that carries session 404 installed, start a session
    and wait until the Work Explorer shows one of its steps in flight.
+   The Visual Studio extension is enough: nothing else named `dabbler`
+   needs to be installed.
 2. Change a file, and choose **Commit All** in Git Changes. **Expect**
    Git Changes to show *"commit refused -- step `<step>` of session N is
    open."* and the two ways on, and no commit.

@@ -14254,6 +14254,13 @@
       "what": "step 'what-it-found': its files",
       "reason": "Finding 14 has a small plain cause: the Copilot shape reads no model refusal, so the unattended Mechanic's refusal on an unlisted model is lost; fixed in engines.ts with its test and a changelog line",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 404,
+      "dateTime": "2026-12-09T18:11:06.560000-05:00",
+      "task": "Make the commit guard reachable from Visual Studio's own git, so Commit All in Git Changes is refused while a step is open on a machine where the Visual Studio extension is the only Dabbler. The extension already carries a `dabbler` shim for the POSIX shell a git hook runs in (`router/dabbler`, beside `dabbler.cmd` and `dabbler.cjs`), but puts that folder first on PATH only for the terminals and engines it opens; Git Changes' git inherits devenv's own PATH, so the hook met exit 127 and let the commit through. The rule that puts the router's folder first on a PATH moves to one public function in Core, `Router.PathWithFolderFirst(folder, path)` -- the folder first, and not repeated where the path already names it -- tested in RouterTests.cs; the package, as it loads, sets its own process's PATH through it, and the Windows Terminal tab and the Engine tab, which build the same PATH today by string concatenation, use the same function. The hook, its 127 rule and what the guard decides are unchanged. The step measures first that the PATH set in devenv reaches the hook Git Changes runs; only if it does not does the plan change, by amendment, to the user-scope shim the plan names as the fallback. The walk in the DabblerProbe instance, started as section 11.1 starts it with VS Code's folders off PATH, tries Commit All with a step open and after it is accepted, and is recorded in section 14 of the UAT document, with a line in the Visual Studio guide and the changelog.",
+      "releasable": false
     }
   ]
 }

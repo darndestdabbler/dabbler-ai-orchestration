@@ -86,6 +86,20 @@ namespace Dabbler.VisualStudio.Core
             return output;
         }
 
+        /// <summary>
+        /// <paramref name="path"/> with <paramref name="folder"/> first, so
+        /// `dabbler` resolves to the router the extension carries: in Visual
+        /// Studio's own process, whose git runs the commit guard, and in each
+        /// terminal it opens. An entry already naming the folder is dropped,
+        /// so adding it again does not repeat it.
+        /// </summary>
+        public static string PathWithFolderFirst(string folder, string path)
+        {
+            var bare = folder.TrimEnd('\\');
+            var rest = path.Split(';').Where(entry => entry.Length > 0 && !string.Equals(entry.TrimEnd('\\'), bare, StringComparison.OrdinalIgnoreCase));
+            return string.Join(";", new[] { folder }.Concat(rest));
+        }
+
         /// <summary>The verb as a person types it, each argument quoted where it needs to be.</summary>
         internal static string CommandLine(IEnumerable<string> args)
         {

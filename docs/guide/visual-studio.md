@@ -104,7 +104,10 @@ beside `bin/` and `obj/`, so having the solution open does not leave the
 tree dirty when a session starts. The
 extension ships a `dabbler` that the shell running a git hook can find,
 beside the one Windows finds, so the commit guard Dabbler installs runs under
-Visual Studio and does not print `dabbler: command not found`.
+Visual Studio and does not print `dabbler: command not found`. When the
+extension loads, it puts that router first on Visual Studio's own PATH,
+which is the PATH Git Changes' git hands to the hook. So the guard runs
+from Git Changes with no other Dabbler installed.
 
 **A commit while a step is open is refused.** While a session is in
 flight and the engine is working on a step, the commit guard refuses a

@@ -101,7 +101,7 @@ namespace Dabbler.VisualStudio.Core
             info.UseShellExecute = false;
             info.WorkingDirectory = folder;
             foreach (var pair in env) info.Environment[pair.Key] = pair.Value;
-            info.Environment["PATH"] = dabblerFolder + ";" + currentPath;
+            info.Environment["PATH"] = Router.PathWithFolderFirst(dabblerFolder, currentPath);
             return info;
         }
     }

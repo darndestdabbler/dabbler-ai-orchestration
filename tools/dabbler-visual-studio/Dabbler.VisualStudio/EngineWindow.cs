@@ -221,7 +221,7 @@ namespace Dabbler.VisualStudio
             var commandLine = string.Join(" ", new[] { program }.Concat(launch.Args).Select(Router.Quote));
             var environment = Environment.GetEnvironmentVariables().Cast<DictionaryEntry>().ToDictionary(pair => (string)pair.Key, pair => (string)pair.Value!, StringComparer.OrdinalIgnoreCase);
             foreach (var pair in launch.Env) environment[pair.Key] = pair.Value;
-            environment["PATH"] = dabblerFolder + ";" + path;
+            environment["PATH"] = Router.PathWithFolderFirst(dabblerFolder, path);
 
             TerminalSize size;
             try

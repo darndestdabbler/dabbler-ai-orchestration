@@ -55,5 +55,17 @@ namespace Dabbler.VisualStudio.Core.Tests
             Assert.Equal(3, failure.ExitCode);
             Assert.Equal("{\"registered\":false}", failure.Output.Trim());
         }
+
+        [Fact]
+        public void PathWithFolderFirst_puts_the_folder_first_and_keeps_the_rest_in_order()
+        {
+            Assert.Equal(@"C:\Ext\router;C:\Windows;C:\Tools", Router.PathWithFolderFirst(@"C:\Ext\router", @"C:\Windows;C:\Tools"));
+        }
+
+        [Fact]
+        public void PathWithFolderFirst_does_not_repeat_a_folder_the_path_already_holds()
+        {
+            Assert.Equal(@"C:\Ext\router;C:\Windows;C:\Tools", Router.PathWithFolderFirst(@"C:\Ext\router", @"C:\Windows;c:\ext\ROUTER\;C:\Tools"));
+        }
     }
 }

@@ -441,17 +441,19 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 401 | A model the vehicle cannot run is said on its row, and refused before a launch | no | 2026-12-09 |
 | 402 | Visual Studio's engine tab and pickers say what they are | no | 2026-12-09 |
 | 403 | The Visual Studio greenfield walk is repeated on 3.43.1's tree | no | 2026-12-09 |
-| 404 | Release 3.43.1 (release: 3.43.1) | — | not declared |
-| 405 | Asking for an instruction twice is not a refusal, and an answer is never dropped | — | not declared |
-| 406 | The Mechanic is called only where it can help, and changes nothing outside the working tree | — | not declared |
-| 407 | An [UPHELD] needs a judgment behind it, and a session needs a section in the plan | — | not declared |
-| 408 | A step's file is one git will commit, and the framework's own build files are not blamed on the author | — | not declared |
-| 409 | A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled | — | not declared |
-| 410 | Release 3.43.2 (release: 3.43.2) | — | not declared |
-| 411 | A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock | — | not declared |
-| 412 | The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite | — | not declared |
-| 413 | A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside | — | not declared |
-| 414 | Release 3.43.3 (release: 3.43.3) | — | not declared |
+| 404 | The commit guard runs from Visual Studio's Git Changes | no | 2026-12-09 |
+| 405 | The Dabbler Terminal keeps following | — | not declared |
+| 406 | Release 3.43.1 (release: 3.43.1) | — | not declared |
+| 407 | Asking for an instruction twice is not a refusal, and an answer is never dropped | — | not declared |
+| 408 | The Mechanic is called only where it can help, and changes nothing outside the working tree | — | not declared |
+| 409 | An [UPHELD] needs a judgment behind it, and a session needs a section in the plan | — | not declared |
+| 410 | A step's file is one git will commit, and the framework's own build files are not blamed on the author | — | not declared |
+| 411 | A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled | — | not declared |
+| 412 | Release 3.43.2 (release: 3.43.2) | — | not declared |
+| 413 | A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock | — | not declared |
+| 414 | The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite | — | not declared |
+| 415 | A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside | — | not declared |
+| 416 | Release 3.43.3 (release: 3.43.3) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4426,3 +4428,9 @@ Repeat section 11's Visual Studio greenfield walk on this tree, which carries se
 **Amended after acceptance:**
 
 - 2026-12-09 — step 'what-it-found': its files: Finding 14 has a small plain cause: the Copilot shape reads no model refusal, so the unattended Mechanic's refusal on an unlisted model is lost; fixed in engines.ts with its test and a changelog line (claude-code (anthropic, claude-opus-5-5))
+
+### Session 404 — The commit guard runs from Visual Studio's Git Changes
+
+**Releasable: no.**
+
+Make the commit guard reachable from Visual Studio's own git, so Commit All in Git Changes is refused while a step is open on a machine where the Visual Studio extension is the only Dabbler. The extension already carries a `dabbler` shim for the POSIX shell a git hook runs in (`router/dabbler`, beside `dabbler.cmd` and `dabbler.cjs`), but puts that folder first on PATH only for the terminals and engines it opens; Git Changes' git inherits devenv's own PATH, so the hook met exit 127 and let the commit through. The rule that puts the router's folder first on a PATH moves to one public function in Core, `Router.PathWithFolderFirst(folder, path)` -- the folder first, and not repeated where the path already names it -- tested in RouterTests.cs; the package, as it loads, sets its own process's PATH through it, and the Windows Terminal tab and the Engine tab, which build the same PATH today by string concatenation, use the same function. The hook, its 127 rule and what the guard decides are unchanged. The step measures first that the PATH set in devenv reaches the hook Git Changes runs; only if it does not does the plan change, by amendment, to the user-scope shim the plan names as the fallback. The walk in the DabblerProbe instance, started as section 11.1 starts it with VS Code's folders off PATH, tries Commit All with a step open and after it is accepted, and is recorded in section 14 of the UAT document, with a line in the Visual Studio guide and the changelog.

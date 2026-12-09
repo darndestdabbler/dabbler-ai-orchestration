@@ -16,6 +16,14 @@ namespace Dabbler.VisualStudio.Core
         private readonly Process process;
 
         /// <summary>
+        /// Set before the kill. The reader hands on what is left in the pipe
+        /// as one last line at end of stream, and a router killed mid-document
+        /// leaves the front of one there: measured, a configuration document
+        /// cut at 135,993 of 441,298 characters.
+        /// </summary>
+        private volatile bool stopped;
+
+        /// <summary>
         /// Starts `dabbler <paramref name="args"/>` in <paramref name="workingFolder"/>;
         /// <paramref name="onDocument"/> is called on a background thread with
         /// each non-empty line, in order.
@@ -26,7 +34,7 @@ namespace Dabbler.VisualStudio.Core
             process = new Process { StartInfo = Router.StartInfo(router.BundlePath, workingFolder, args), EnableRaisingEvents = true };
             process.OutputDataReceived += (_, line) =>
             {
-                if (!string.IsNullOrWhiteSpace(line.Data)) onDocument(line.Data!);
+                if (!stopped && !string.IsNullOrWhiteSpace(line.Data)) onDocument(line.Data!);
             };
             process.ErrorDataReceived += (_, line) =>
             {
@@ -39,6 +47,7 @@ namespace Dabbler.VisualStudio.Core
 
         public void Dispose()
         {
+            stopped = true;
             try
             {
                 if (!process.HasExited)

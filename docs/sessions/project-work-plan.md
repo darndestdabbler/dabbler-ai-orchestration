@@ -438,7 +438,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 398 | Release 3.43.0 (release: 3.43.0) | yes | 2026-12-09 |
 | 399 | A stopped session continues from its own row, keeps its anchor, and has one engine | no | 2026-12-09 |
 | 400 | A commit made mid-step is refused under the session driver, and Set Up pushes | no | 2026-12-09 |
-| 401 | A model the vehicle cannot run is said on its row, and refused before a launch | — | not declared |
+| 401 | A model the vehicle cannot run is said on its row, and refused before a launch | no | 2026-12-09 |
 | 402 | Visual Studio's engine tab and pickers say what they are | — | not declared |
 | 403 | The Visual Studio greenfield walk is repeated on 3.43.1's tree | — | not declared |
 | 404 | Release 3.43.1 (release: 3.43.1) | — | not declared |
@@ -4399,3 +4399,14 @@ A stopped session gets a good way on. The Work Explorer offers Continue Session 
 **Releasable: no.**
 
 The pre-commit guard Set Up installs refuses a commit while a step is open under the session driver, and Set Up pushes the commit it makes. `step-execution.jsonl` has no writer the driver reaches -- `appendStepEvent` is called only by `verify step open`/`close`, which refuse on every driven session because nothing writes `approved-plan.json` -- so the guard's reader `openStepsInRepo` is deleted with its test, and `dabbler verify step guard-commit` answers from the driver's own record instead: the session `sessions.json` says is in progress, its `run.json` in the work phase with no stop, and the first step of its accepted `plan.json` not in `accepted_steps` -- the same fold the Work Explorer and Configure use, so the two agree on whether a step is open. The refusal names the step and its session and the two ways on: commit after the step is accepted, or Stop Session first. A cancelled or stopped session, a closed one, and a session still in its plan phase refuse nothing. The hook script's words do not change. Set Up, where it commits its own scaffold and no `--remote`/`--branch` push already ran, pushes that commit where the repository has an origin, as Configure does, and says it did or why it could not; with no remote it keeps saying the repository is local-only. The walk tries Commit All with a step open and after it is accepted, and is recorded with the guide and the changelog.
+
+### Session 401 — A model the vehicle cannot run is said on its row, and refused before a launch
+
+**Releasable: no.**
+
+A model the engine that runs it does not list is said on its Configuration row and refused by `dabbler session launch` before anything opens. Today a Copilot seat lists `claude-opus-5.5` and `claude-fable-5.1`, and the rows hold the API's `claude-opus-5-5` and `claude-fable-5-1`: the authoring row counts the API spelling as listed (by normalized token) and shows it with an empty provider as `claude-opus-5-5 ()`, the Mechanic Model row is never checked at all, and Open a Mechanic launched `copilot --model claude-fable-5-1`, which the seat refused. One exported rule in packages/router/src/engines.ts says whether an engine's CLI takes a model its list names: a seat (Copilot) takes exactly the ids it lists, as it lists them; an engine whose list is only a suggestion (Claude Code over the API enumeration) keeps the normalized-token match it has now. The projection's authoring `notListedBy` and its `chosen` lookup read that rule; the view drops the empty brackets when no provider is known; and the Mechanic Model row is marked `not listed by <engine> ⚠` with the layer that chose it, its action to change the model still offered. `session launch` reads the same engine list and refuses a model it does not list, naming the row (Authoring Model, or Mechanic Model where that setting supplied the model) and the `dabbler configure` command that changes it, before printing any launch line; an unread list or the alias floor refuses nothing. Nothing is translated or substituted. The Configuration follower's cut document (finding 13) is reproduced or recorded as not reproduced, fixed only where its cause is found. The walk on a Copilot vehicle with an API-spelled machine default is recorded in docs/uat/uat-visual-studio.md, and the change is added to the changelog.
+
+**Amended after acceptance:**
+
+- 2026-12-09 — step 'cut-read-diagnosed': its files: Cause reproduced: a follower killed by Dispose mid-document hands on its partial last line at end of stream (real router, kill at 280 ms: 135,993 chars, unparseable). The fix is in RouterFollow.cs with a test. (claude-code (anthropic, claude-opus-5-5))
+- 2026-12-09 — step 'cut-read-diagnosed': its checks: The fix's own test runs as a check of this step. (claude-code (anthropic, claude-opus-5-5))

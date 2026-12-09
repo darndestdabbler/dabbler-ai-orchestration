@@ -19,6 +19,7 @@ import {
   claudeCodeRefusedModel,
   claudeCodeServedModel,
   engineAliases,
+  engineListsModel,
   preflightRefusedModel,
   ENGINE_PLACE_MARKER,
   commandEngine,
@@ -294,6 +295,17 @@ describe("the argv each engine is measured to take", () => {
   });
 });
 
+describe("engineListsModel", () => {
+  it("holds a seat to its own spelling, another engine to the model, and refuses nothing on an empty list", () => {
+    const seat = ["claude-opus-5.5", "claude-fable-5.1"];
+    assert.equal(engineListsModel("copilot", seat, "claude-fable-5.1"), true);
+    assert.equal(engineListsModel("copilot", seat, "claude-fable-5-1"), false);
+    assert.equal(engineListsModel("claude-code", ["claude-opus-5-5-20261101"], "claude-opus-5.5"), true);
+    assert.equal(engineListsModel("claude-code", ["claude-opus-5-5"], "claude-sonnet-5-5"), false);
+    assert.equal(engineListsModel("copilot", [], "anything"), true);
+  });
+});
+
 describe("launchLine", () => {
   const repoRoot = join("D:", "repos", "csv-app");
 
@@ -332,6 +344,18 @@ describe("launchLine", () => {
     if (typeof bare === "string") throw new Error(bare);
     assert.ok(!bare.args.includes("--model"));
     assert.match(String(launchLine({ purpose: "session", engine: "aider", model: "", repoRoot })), /no known CLI/);
+  });
+
+  it("refuses a model the engine's list does not name, naming the row, and an empty list refuses nothing", () => {
+    const listed = ["claude-opus-5.5", "claude-fable-5.1"];
+    const mechanic = launchLine({ purpose: "mechanic", engine: "copilot", model: "claude-fable-5-1", listed, modelRow: "mechanic", repoRoot });
+    assert.equal(typeof mechanic, "string");
+    assert.match(String(mechanic), /^Mechanic Model is set to 'claude-fable-5-1', which GitHub Copilot does not list\..*dabbler configure --mechanic-model.*Nothing was opened\.$/);
+    for (const purpose of ["session", "consult"] as const) {
+      assert.match(String(launchLine({ purpose, engine: "copilot", model: "claude-opus-5-5", listed, repoRoot })), /^Authoring Model is set to .*--authoring-model/);
+    }
+    assert.notEqual(typeof launchLine({ purpose: "mechanic", engine: "copilot", model: "claude-fable-5.1", listed, repoRoot }), "string");
+    assert.notEqual(typeof launchLine({ purpose: "session", engine: "copilot", model: "claude-fable-5-1", listed: [], repoRoot }), "string");
   });
 });
 

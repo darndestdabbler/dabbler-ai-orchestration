@@ -24,6 +24,8 @@ import {
 import { SessionsRootNotFoundError, repoRootFromSessionsDir, resolveSessionsDir } from "../evidence.ts";
 import { explainEngine } from "../config.ts";
 import { readSessionState } from "../progress.ts";
+import { ENUMERATION_CLI_ALIASES, configurationNode } from "../projection.ts";
+import { mechanicChoicesOf } from "../views/configuration.ts";
 import { DECIDERS } from "../writers.ts";
 import {
   EXIT_BOUNDARY,
@@ -649,10 +651,23 @@ export async function sessionVerb(argv: string[]): Promise<number> {
       );
       return EXIT_USAGE;
     }
+    const model = values.get("--model") ?? "";
+    // The engine's own list, as the Configuration rows read it: the alias
+    // floor and an unread list name nothing, so they refuse nothing.
+    const authoring = configurationNode(repoRoot, { engine })["authoring"] as Record<string, unknown> | undefined;
+    const listed =
+      authoring === undefined || authoring["enumeration"] === ENUMERATION_CLI_ALIASES || authoring["unavailable"]
+        ? []
+        : (Array.isArray(authoring["candidates"]) ? (authoring["candidates"] as Array<Record<string, unknown>>) : [])
+            .map((candidate) => candidate["model"])
+            .filter((id): id is string => typeof id === "string");
+    const mechanicModel = purpose === "mechanic" ? mechanicChoicesOf(repoRoot).mechanicModel : null;
     const line = launchLine({
       purpose: purpose as LaunchPurpose,
       engine,
-      model: values.get("--model") ?? "",
+      model,
+      listed,
+      modelRow: mechanicModel !== null && mechanicModel.trim() === model.trim() ? "mechanic" : "authoring",
       ...(about === null ? {} : { session: about }),
       repoRoot,
       sessionsDir,

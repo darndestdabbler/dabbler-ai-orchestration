@@ -43,6 +43,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Set Up pushes the commit it makes.** Where the repository has a
   remote, Set Up pushes its own commit, and says so. Before, nothing
   reached the remote until the first Configure.
+- **A model the engine does not list is shown on its row, and is not
+  launched.** A Copilot seat takes a model only in its own spelling, such
+  as `claude-fable-5.1`. It refuses the API's spelling of the same model,
+  such as `claude-fable-5-1`. The Authoring Model and Mechanic Model rows
+  now mark such a model as not listed, name the setting that chose it,
+  and keep their action to change it. The Authoring Model row no longer
+  shows empty brackets where no provider is known. `dabbler session
+  launch` now refuses the model before anything opens. The refusal names
+  the row and the `dabbler configure` command that changes it. Before,
+  **Open a Mechanic** opened a Copilot tab that failed at once with
+  *"Model ... is not available"*.
 
 ## [3.43.0] — 2026-12-09
 

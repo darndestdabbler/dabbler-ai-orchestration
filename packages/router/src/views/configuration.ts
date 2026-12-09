@@ -11,7 +11,8 @@
 // catalog is a dated record, and a pane that enumerated a vendor when it
 // opened would charge a window for being open.
 
-import { explainMechanic, explainMechanicModel } from "../config.ts";
+import { explainMechanic, explainMechanicModel, keptIn } from "../config.ts";
+import { engineListsModel } from "../engines.ts";
 import type {
   ConfigurationView,
   ConfigurationViewAction,
@@ -20,7 +21,7 @@ import type {
   ConfigurationViewIcon,
   ConfigurationViewRow,
 } from "../generated/configuration-view.ts";
-import { configurationNode, type ConfigurationReadingOptions } from "../projection.ts";
+import { ENUMERATION_CLI_ALIASES, configurationNode, type ConfigurationReadingOptions } from "../projection.ts";
 
 /** Which transport is effective, and which layer decided it. */
 export interface ConfigurationTransport {
@@ -122,6 +123,8 @@ export interface ConfigurationVehicle {
 /** How a role resolves: what it would pick, and what it was resolved against. */
 export interface ConfigurationRole {
   role: string;
+  /** The AUTHORING row only: the engine whose list `candidates` is. */
+  engine?: string | null;
   /**
    * The AUTHORING row only: the provider the work is authored by.
    *
@@ -325,6 +328,13 @@ export interface ConfigurationContext {
   readonly mechanic?: string | null;
   /** The Mechanic Model someone chose, or null where it is the Authoring Model's. */
   readonly mechanicModel?: string | null;
+  /** Where the Mechanic Model is kept, where someone chose one. */
+  readonly mechanicModelLayer?: DecidedLayer | null;
+  /**
+   * The engine whose list does not name the Mechanic Model, or null. The
+   * choice is kept; a Mechanic will not open on it until it is changed.
+   */
+  readonly mechanicNotListedBy?: string | null;
   /** No folder is open, so the Configuration is this machine's defaults and nothing else. */
   readonly machineOnly?: boolean;
 }
@@ -348,7 +358,11 @@ export function chosenEngineOf(configuration: ProjectionConfiguration | null | u
  * so rather than repeating it. Either is null where the reading refused.
  * A null root is no folder open, and reads this machine's defaults alone.
  */
-export function mechanicChoicesOf(root: string | null): { mechanic: string | null; mechanicModel: string | null } {
+export function mechanicChoicesOf(root: string | null): {
+  mechanic: string | null;
+  mechanicModel: string | null;
+  mechanicModelLayer: DecidedLayer | null;
+} {
   const read = <T>(reading: () => T): T | null => {
     try {
       return reading();
@@ -357,10 +371,27 @@ export function mechanicChoicesOf(root: string | null): { mechanic: string | nul
     }
   };
   const model = read(() => explainMechanicModel(root));
+  const chosen = model !== null && (model.decidedBy ?? "").includes("mechanic");
   return {
     mechanic: read(() => explainMechanic(root))?.transport ?? null,
-    mechanicModel: model !== null && (model.decidedBy ?? "").includes("mechanic") ? model.transport : null,
+    mechanicModel: chosen ? model.transport : null,
+    mechanicModelLayer: chosen ? keptIn(model) : null,
   };
+}
+
+/**
+ * The engine whose list does not name `model`, or null -- by the authoring
+ * row's list, since a Mechanic opens in the authoring engine's CLI. The
+ * alias floor and an unread list cannot say what is missing from them.
+ */
+export function engineNotListing(
+  authoring: ConfigurationRole | null | undefined,
+  model: string | null | undefined,
+): string | null {
+  const engine = authoring?.engine ?? null;
+  if (!model || !authoring || engine === null) return null;
+  if (authoring.enumeration === ENUMERATION_CLI_ALIASES || authoring.unavailable) return null;
+  return engineListsModel(engine, authoring.candidates.map((candidate) => candidate.model), model) ? null : engine;
 }
 
 /** Everything the rows need beside the reading, read for one root (null: the machine alone). */
@@ -368,9 +399,11 @@ export function configurationContext(
   root: string | null,
   configuration: ProjectionConfiguration | null | undefined,
 ): ConfigurationContext {
+  const mechanic = mechanicChoicesOf(root);
   return {
     chosenEngine: chosenEngineOf(configuration),
-    ...mechanicChoicesOf(root),
+    ...mechanic,
+    mechanicNotListedBy: engineNotListing(configuration?.authoring, mechanic.mechanicModel),
     machineOnly: root === null,
   };
 }
@@ -519,7 +552,8 @@ export const MECHANIC_MODES: ReadonlyArray<{ mode: string; means: string }> = [
  * "nothing resolves" until this told the two apart.
  */
 function modelText(model: ConfigurationModel | null | undefined, offered = 0): string {
-  if (model) return `${model.model} (${model.provider})`;
+  // A model its list does not name has no provider to say: no brackets.
+  if (model) return model.provider ? `${model.model} (${model.provider})` : model.model;
   return offered > 0 ? "not chosen" : "nothing resolves";
 }
 
@@ -767,11 +801,19 @@ export function configurationDescriptor(
       if (node.role === "mechanic") {
         // Not in the reading: the router reads it on demand, and unset it is
         // the Authoring Model's, which is the one thing this row says then.
+        const unlisted = context.mechanicNotListedBy ?? null;
+        const whose = whoseChoice(context.mechanicModelLayer);
         return {
           id: "config:role:mechanic",
           label: ROLE_LABELS.mechanic,
-          description: context.mechanicModel ?? "same as Authoring Model",
-          tooltip: ROLE_HELP.mechanic,
+          description:
+            unlisted !== null
+              ? `${context.mechanicModel}${whose === "" ? "" : ` · ${whose}`} — not listed by ${unlisted} ⚠`
+              : (context.mechanicModel ?? "same as Authoring Model"),
+          tooltip:
+            unlisted !== null
+              ? `${ROLE_HELP.mechanic}\n\nYou chose ${context.mechanicModel}, which ${unlisted} does not list. A Mechanic will not open on it until you choose another. ${whoseSentence(context.mechanicModelLayer)}`.trim()
+              : ROLE_HELP.mechanic,
           icon: { id: ROLE_ICONS.mechanic },
           expandable: false,
           contextValue: "dabblerConfigRole;mechanic",

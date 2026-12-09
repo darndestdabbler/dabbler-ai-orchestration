@@ -28,6 +28,7 @@ import {
   configurationChildren,
   configurationDescriptor,
   configurationView,
+  engineNotListing,
   readConfiguration,
   settableRows,
   whoseChoice,
@@ -145,6 +146,42 @@ suite("configuration view: what a session is run with", () => {
     assert.strictEqual(row().description, "same as Authoring Model");
     assert.strictEqual(row({ mechanicModel: "claude-sonnet-5" }).description, "claude-sonnet-5");
     assert.strictEqual(row().command, "dabblerSolution.setMechanicModel");
+  });
+
+  test("a model the Copilot engine does not list is said on its row, with no empty provider", () => {
+    // The seat lists its own spelling; the API's spelling of the same model
+    // is not one it takes.
+    const authoring: ConfigurationRole = {
+      ...(configured().authoring as ConfigurationRole),
+      engine: "copilot",
+      provider: null,
+      candidates: [
+        { model: "claude-opus-5.5", provider: "anthropic" },
+        { model: "claude-fable-5.1", provider: "anthropic" },
+      ],
+    };
+    const seat = configured({ authoring });
+    const authoringRow = (over: Partial<ConfigurationRole>) =>
+      configurationDescriptor({ kind: "configRole", role: "authoring" }, configured({ authoring: { ...authoring, ...over } }));
+    const unlisted = authoringRow({
+      chosen: { model: "claude-opus-5-5", provider: "" },
+      notListedBy: "copilot",
+      decidedLayer: "machine",
+    });
+    assert.strictEqual(unlisted.description, "claude-opus-5-5 · machine default — not listed by copilot ⚠");
+    assert.ok(!authoringRow({ chosen: { model: "claude-opus-5-5", provider: "" } }).description?.includes("()"));
+
+    // The Mechanic Model is held to the authoring engine's list.
+    assert.strictEqual(engineNotListing(authoring, "claude-fable-5-1"), "copilot");
+    assert.strictEqual(engineNotListing(authoring, "claude-fable-5.1"), null);
+    const mechanic = configurationDescriptor({ kind: "configRole", role: "mechanic" }, seat, {
+      mechanicModel: "claude-fable-5-1",
+      mechanicModelLayer: "machine",
+      mechanicNotListedBy: "copilot",
+    });
+    assert.strictEqual(mechanic.description, "claude-fable-5-1 · machine default — not listed by copilot ⚠");
+    assert.ok(mechanic.tooltip?.includes("A Mechanic will not open on it"), mechanic.tooltip);
+    assert.strictEqual(mechanic.command, "dabblerSolution.setMechanicModel");
   });
 
   test("the Mechanic row says the delegation and what it means", () => {

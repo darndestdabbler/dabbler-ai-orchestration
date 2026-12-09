@@ -40,6 +40,7 @@ import { existsSync } from "node:fs";
 import { basename, delimiter, join, relative } from "node:path";
 
 import { spawnProgram, terminateTree } from "./checks.ts";
+import { normalizeModelToken } from "./contracts/models.ts";
 import type { DriverInstruction } from "./generated/index.ts";
 
 // --- The interface -----------------------------------------------------------
@@ -244,6 +245,11 @@ const ENGINE_LAUNCH: Readonly<
       readonly modelRequired: boolean;
       /** What the CLI is told it may run without asking a person. */
       readonly grantArgs: readonly string[];
+      /**
+       * True for a seat: its CLI takes exactly the ids its own list spells,
+       * and refuses another spelling of the same model.
+       */
+      readonly takesOnlyListedIds?: boolean;
     }
   >
 > = {
@@ -257,9 +263,29 @@ const ENGINE_LAUNCH: Readonly<
     // the first one waits on a person's approval in a tab that may be
     // behind another window, before the framework has said anything.
     grantArgs: ["--allow-tool", "shell(dabbler:*)"],
+    // Measured 2026-12-09: the seat lists `claude-fable-5.1`, and
+    // `copilot --model claude-fable-5-1` was refused as not available.
+    takesOnlyListedIds: true,
   },
   codex: { label: "Codex", promptArgs: null, modelFlag: null, modelRequired: false, grantArgs: [] },
 };
+
+/**
+ * Whether `engine`'s CLI takes `model`, judged by the list read for it.
+ *
+ * An empty list knows nothing and refuses nothing. A seat takes exactly the
+ * ids it lists; any other engine's list is a suggestion, and a spelling of
+ * a listed model -- a date suffix, a dot for a dash -- is that model.
+ */
+export function engineListsModel(engine: string | null, listed: readonly string[], model: string): boolean {
+  const wanted = model.trim();
+  if (listed.length === 0) return true;
+  if (engine !== null && ENGINE_LAUNCH[engine]?.takesOnlyListedIds === true) {
+    return listed.some((id) => id.trim() === wanted);
+  }
+  const token = normalizeModelToken(wanted);
+  return listed.some((id) => normalizeModelToken(id) === token);
+}
 
 /** What an engine's CLI is opened for: a session's author, a consult, or a Mechanic. */
 export const LAUNCH_PURPOSES = ["session", "consult", "mechanic"] as const;
@@ -270,6 +296,13 @@ export interface LaunchRequest {
   readonly engine: string;
   /** The id the person chose, spelled as they chose it; empty for the engine's default. */
   readonly model: string;
+  /**
+   * The ids the engine's list names, read for it; empty or absent where the
+   * list is unread or is the alias floor, which refuses nothing.
+   */
+  readonly listed?: readonly string[];
+  /** The row `model` was chosen on, which a refusal names: the Mechanic Model's, or the Authoring Model's. */
+  readonly modelRow?: "authoring" | "mechanic";
   /** The session a consult is about, when it is about one. */
   readonly session?: number;
   readonly repoRoot: string;
@@ -344,6 +377,17 @@ export function launchLine(request: LaunchRequest): EngineLaunch | string {
   }
   const wanted = request.model.trim();
   if (cli.modelRequired && wanted === "") return `${cli.label} is a seat and needs a model; nothing was launched.`;
+  // Refused here rather than by the CLI in front of the person, in a tab
+  // that then has to be told the model and the opening sentence again.
+  if (wanted !== "" && !engineListsModel(request.engine, request.listed ?? [], wanted)) {
+    const [row, flag] =
+      request.modelRow === "mechanic" ? ["Mechanic Model", "--mechanic-model"] : ["Authoring Model", "--authoring-model"];
+    return (
+      `${row} is set to '${wanted}', which ${cli.label} does not list. ` +
+      `\`dabbler configure ${flag} <id>\` changes it, and \`dabbler configuration options\` lists what ` +
+      "this machine may choose. Nothing was opened."
+    );
+  }
   const sessionsRel =
     request.sessionsDir === undefined
       ? "docs/sessions"

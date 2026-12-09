@@ -14209,6 +14209,29 @@
       "dateTime": "2026-12-09T15:17:42.247000-05:00",
       "task": "The pre-commit guard Set Up installs refuses a commit while a step is open under the session driver, and Set Up pushes the commit it makes. `step-execution.jsonl` has no writer the driver reaches -- `appendStepEvent` is called only by `verify step open`/`close`, which refuse on every driven session because nothing writes `approved-plan.json` -- so the guard's reader `openStepsInRepo` is deleted with its test, and `dabbler verify step guard-commit` answers from the driver's own record instead: the session `sessions.json` says is in progress, its `run.json` in the work phase with no stop, and the first step of its accepted `plan.json` not in `accepted_steps` -- the same fold the Work Explorer and Configure use, so the two agree on whether a step is open. The refusal names the step and its session and the two ways on: commit after the step is accepted, or Stop Session first. A cancelled or stopped session, a closed one, and a session still in its plan phase refuse nothing. The hook script's words do not change. Set Up, where it commits its own scaffold and no `--remote`/`--branch` push already ran, pushes that commit where the repository has an origin, as Configure does, and says it did or why it could not; with no remote it keeps saying the repository is local-only. The walk tries Commit All with a step open and after it is accepted, and is recorded with the guide and the changelog.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 401,
+      "dateTime": "2026-12-09T16:29:16.068000-05:00",
+      "task": "A model the engine that runs it does not list is said on its Configuration row and refused by `dabbler session launch` before anything opens. Today a Copilot seat lists `claude-opus-5.5` and `claude-fable-5.1`, and the rows hold the API's `claude-opus-5-5` and `claude-fable-5-1`: the authoring row counts the API spelling as listed (by normalized token) and shows it with an empty provider as `claude-opus-5-5 ()`, the Mechanic Model row is never checked at all, and Open a Mechanic launched `copilot --model claude-fable-5-1`, which the seat refused. One exported rule in packages/router/src/engines.ts says whether an engine's CLI takes a model its list names: a seat (Copilot) takes exactly the ids it lists, as it lists them; an engine whose list is only a suggestion (Claude Code over the API enumeration) keeps the normalized-token match it has now. The projection's authoring `notListedBy` and its `chosen` lookup read that rule; the view drops the empty brackets when no provider is known; and the Mechanic Model row is marked `not listed by <engine> \u26a0` with the layer that chose it, its action to change the model still offered. `session launch` reads the same engine list and refuses a model it does not list, naming the row (Authoring Model, or Mechanic Model where that setting supplied the model) and the `dabbler configure` command that changes it, before printing any launch line; an unread list or the alias floor refuses nothing. Nothing is translated or substituted. The Configuration follower's cut document (finding 13) is reproduced or recorded as not reproduced, fixed only where its cause is found. The walk on a Copilot vehicle with an API-spelled machine default is recorded in docs/uat/uat-visual-studio.md, and the change is added to the changelog.",
+      "releasable": false
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 401,
+      "dateTime": "2026-12-09T16:34:47.235000-05:00",
+      "what": "step 'cut-read-diagnosed': its files",
+      "reason": "Cause reproduced: a follower killed by Dispose mid-document hands on its partial last line at end of stream (real router, kill at 280 ms: 135,993 chars, unparseable). The fix is in RouterFollow.cs with a test.",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 401,
+      "dateTime": "2026-12-09T16:34:47.456000-05:00",
+      "what": "step 'cut-read-diagnosed': its checks",
+      "reason": "The fix's own test runs as a check of this step.",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
     }
   ]
 }

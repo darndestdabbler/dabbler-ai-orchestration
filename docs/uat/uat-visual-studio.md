@@ -1305,16 +1305,16 @@ for by the operator while the walk ran, not met by it: 11 and 12.
 | 1 | The *Dabbler Engine* tab Visual Studio restores from a saved layout is empty, and says nothing about why or what fills it. | **To plan**: *A restored engine tab says what it is waiting for*. |
 | 2 | Copilot was opened with no grant for `dabbler`, so a session's first instruction waited on a person before the framework had said anything. | **Fixed here**: `packages/router/src/engines.ts` gives Copilot `--allow-tool shell(dabbler:*)`, for every purpose. Tested in `packages/router/test/engines.test.ts` and the extension's `commandFlows.test.ts`. |
 | 3 | `dabbler terminal --follow` exited at once, code 2, in a repository Set Up had not yet written. So in sessions 1 and 2 the Terminal stayed empty, no close bar came, and the engine did not end at the close. | **Fixed here**: `packages/router/src/cli/terminal.ts` takes the repository from the sessions root it derived, and that root need not exist yet. Tested in `packages/router/test/terminal.test.ts`, which fails without the fix. A follow built from this tree stayed up in a repository with no `docs/sessions`. |
-| 4 | The Authoring Model row read `claude-opus-5-5 () · machine default`: an API spelling of a model on a Copilot vehicle, and an empty provider. | **To plan** with 8: *Configuration rows read a model in the spelling of the vehicle that runs it*. |
+| 4 | The Authoring Model row read `claude-opus-5-5 () · machine default`: an API spelling of a model on a Copilot vehicle, and an empty provider. | **Fixed in session 401**: the row says the model is not listed by copilot, with no `()`. See section 15.2. |
 | 5 | The pickers' items read as `System.Windows.Controls.ListBoxItem` to UI Automation, as the tree rows did in section 7. | **To plan**: *The Visual Studio windows name their items for a screen reader*. |
 | 6 | The pre-commit guard reads `step-execution.jsonl`, which the session driver never writes. So a **Commit All** in Git Changes mid-step committed the engine's unfinished work and the router's own state files, and nothing refused it. | **To plan**: *The commit guard reads the driver's record*. A router rule, and the guard's v1 incident decides what it must refuse. |
 | 7 | **Reload** after the engine had written projects into the `.slnx`, but before it created them, gave *"One or more projects ... not loaded correctly"*. | **Not Dabbler's.** `docs/guide/visual-studio.md` corrected: it said SDK-style projects raise no File Modification Detected, and it now says what to answer for a solution file. |
-| 8 | **Open a Mechanic** launched `copilot --model claude-fable-5-1`, and the seat refused it: *"Model ... is not available"*. The Mechanic Model row carries the API's spelling. | **To plan** with 4. |
+| 8 | **Open a Mechanic** launched `copilot --model claude-fable-5-1`, and the seat refused it: *"Model ... is not available"*. The Mechanic Model row carries the API's spelling. | **Fixed in session 401**: the row says the model is not listed, and `session launch` refuses it before a tab opens. See section 15.2. |
 | 9 | At a stop, the session's row had no **Continue Session**, so the person used **Start Session** on the repository's row. That registered the session again and moved its start commit onto the person's own commit. Round 1 then never saw the engine's `.slnx` edit and raised a false Major, which cost a round. The stop's notice names `session drive`, which Visual Studio has no way to run. | **To plan**: *A stopped session continues from its own row, and keeps its anchor*. |
 | 10 | The engine that Start Session opened at 9 had no `--session`, and ran on after the close, as did the Mechanic's. A second engine for one session is what the guide says never happens. | **To plan** with 9. |
 | 11 | The Configuration window stood several paragraphs of text above its rows, which VS Code's panel does not do. | **Fixed here**: `ConfigurationTree.cs` puts only the root's one line in `Header`, and the paragraphs in a new `HeaderTooltip`, which `ConfigurationControl.xaml` shows on hover. Tested in `ConfigurationTreeTests.cs`. |
 | 12 | The operator would rather have Configuration as a tab beside the Work Explorer than on the left edge. | **For the operator**: it reverses session 390's placement, so it goes to the operator to decide before it is planned, and fits session 396, which already reworks Dabbler Layout. |
-| 13 | The Configuration window's follower once read a document cut off at 163,518 characters, and started again. | **Recorded**: seen once, cause not found, not patched. |
+| 13 | The Configuration window's follower once read a document cut off at 163,518 characters, and started again. | **Fixed in session 401**: a follower killed mid-document handed on the front of that document. See section 15.1. |
 
 **Smaller things, for the sessions above to take in passing:**
 
@@ -1461,6 +1461,87 @@ git's output and did not meet this.
 4. On a new repository with a remote, choose **Set Up Dabbler in This
    Solution**. **Expect** the remote to have the *Set up Dabbler* commit
    at once, before any Configure.
+
+## 15. Models a vehicle does not list
+
+Section 11.4's findings 4, 8 and 13. Session 401 took all three.
+
+### 15.1 The cut document
+
+Finding 13 was a Configuration document cut off at 163,518 characters,
+seen once, in the Dabbler Commands pane. **The cause is found, and it
+is not the router.** `RouterFollow.cs` reads the router's output a line
+at a time. When the router ends, .NET's reader hands on whatever is
+left in the pipe as one last line, even with no line end after it.
+`Dispose` kills the router. If that happens while the router is writing
+a document, the front of that document is handed on as a line. The
+Configuration window then fails to read it and says so in the Commands
+pane. The window restarts its follower whenever the open solution
+changes, so a document caught mid-write was always possible.
+
+| What was tried | What was seen |
+| --- | --- |
+| One `dabbler view configuration --follow` document for this repository, measured | 441,298 characters on one line. A cut at 163,518 is well inside it. |
+| A stand-in router that writes one whole document, then the first 163,518 characters of the next, and waits. It was read and killed the way `RouterFollow` does it: asynchronous line reads, `Kill`, `WaitForExit(5000)`. | Two lines handed on: the whole document, and then the 163,518-character front, which is not JSON. |
+| The installed 3.42.2 router, followed for this repository and killed at 100 to 1,400 ms after it started, in steps | Killed before 280 ms: nothing handed on. Killed at 300 ms or later: one whole document. Killed at 280 ms: **a 135,993-character line that is not JSON**. |
+| Large lines split by the pipe | Not the cause. Each whole document arrived as one line, whatever its size. |
+| The catalog read while it is being rewritten | Not tried. The kill reproduces the symptom on its own, so this candidate was not needed. |
+
+**Fixed here.** `RouterFollow` now hands on nothing after `Dispose`
+begins. A document the router never finished is dropped, not shown. The
+fault was in the reader, which every follower uses (the Work Explorer,
+the Terminal and the notices too), so they all take the fix. Tested by
+`Dispose_hands_on_no_part_of_a_document_left_in_the_pipe` in
+`RouterFollowTests.cs`. That test fails without the fix and passes with
+it. A router that crashes mid-document still has its last line handed
+on, and the error that line raises then is a true report.
+
+### 15.2 The walk, on 2026-12-09
+
+The router was built from session 401's tree and run as `node
+packages/router/dist/dabbler.cjs`. The repository was a new, empty one
+at `D:\tmp\walk-s401\repo`, which names no choice of its own. The
+machine's own `preferences.json` was not touched. A copy of it was made
+beside the repository with the engine set to `copilot`, and
+`DABBLER_PREFERENCES_PATH` pointed at the copy. That copy kept the
+machine defaults this machine really has: Authoring Model
+`claude-opus-5-5` and Mechanic Model `claude-fable-5-1`, both in the
+API's spelling. The model catalog was this machine's real one, so the
+seat lists `claude-opus-5.5` and `claude-fable-5.1`.
+
+| What was done | What was seen |
+| --- | --- |
+| `dabbler view configuration --repo-root` the repository | Authoring Model: *"claude-opus-5-5 · machine default — not listed by copilot ⚠"*. Mechanic Model: *"claude-fable-5-1 · machine default — not listed by copilot ⚠"*, with the tooltip *"A Mechanic will not open on it until you choose another."* Neither row shows `()`. The Mechanic Model row still offers **Set the Mechanic Model**. |
+| `session launch --for mechanic --engine copilot --model claude-fable-5-1` | Exit 2: *"launch: refused -- Mechanic Model is set to 'claude-fable-5-1', which GitHub Copilot does not list. `dabbler configure --mechanic-model <id>` changes it, and `dabbler configuration options` lists what this machine may choose. Nothing was opened."* |
+| `session launch --for session`, and `--for consult`, with `claude-opus-5-5` | Each exit 2, the same refusal naming the **Authoring Model** row and `--authoring-model`. |
+| `session launch --for mechanic --engine copilot --model claude-fable-5.1`, the seat's own spelling | Exit 0, and a launch line: `copilot --model claude-fable-5.1 --allow-tool shell(dabbler:*) -i ...`. |
+| `session launch --for session --engine claude-code --model claude-opus-5-5` | Exit 0, and a launch line. Claude Code's list is a suggestion, and the same model in another spelling still counts. |
+
+**What was not walked.** **Open a Mechanic** in Visual Studio was not
+pressed. That needs a VSIX built with this router inside it and deployed
+to the `DabblerProbe` instance, and the release in session 404 builds
+that. What the code does instead: `EngineTab.OpenAsync` runs `session
+launch` first. On a refusal, `Router.Run` raises a `RouterFailure`
+carrying the router's words. `OpenAsync` shows those words in a warning
+box and returns before any Engine tab is made. The VS Code extension
+opens engines through its own picker and checks, and is not part of
+this session.
+
+### The walk, for a person
+
+1. On a machine whose Copilot seat has been read, choose the Copilot
+   engine. Set the Mechanic Model to `claude-fable-5-1`, the API's
+   spelling, where the seat lists `claude-fable-5.1`.
+2. Look at the Configuration window. **Expect** the Mechanic Model row to
+   read *"claude-fable-5-1 · ... — not listed by copilot ⚠"*. If the
+   Authoring Model is spelled the same way, **expect** its row to say so
+   too. Neither row shows `()`.
+3. On a session in flight, choose **Open a Mechanic**. **Expect** a
+   message that names the Mechanic Model row and `dabbler configure
+   --mechanic-model`, and no Engine tab.
+4. Set the Mechanic Model to `claude-fable-5.1` on its row, and choose
+   **Open a Mechanic** again. **Expect** a Copilot tab that starts on
+   that model.
 
 ## What was not walked
 

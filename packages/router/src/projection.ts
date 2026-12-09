@@ -45,7 +45,7 @@ import {
   type FreshnessRow,
   type RetiredModel,
 } from "./discovery.ts";
-import { engineAliases, installedEngines, type EngineReading } from "./engines.ts";
+import { engineAliases, engineListsModel, installedEngines, type EngineReading } from "./engines.ts";
 import { sessionsDirFor } from "./evidence.ts";
 import { platformNewlines } from "./journal.ts";
 import { dumps } from "./pythonJson.ts";
@@ -638,10 +638,12 @@ export function authoringNode(
   const modelChoice = explainAuthoringModel(forModel, root);
   const configured = modelChoice.transport;
   const declared = model ?? (configured === "" ? null : configured);
+  // Spelled as it was chosen, with the provider of the entry the engine's
+  // rule says it is -- and none where the list does not name it.
   const chosen =
     declared === null
       ? null
-      : (listed.find(([id]) => id === declared) ?? ([declared, ""] as const));
+      : ([declared, listed.find(([id]) => engineListsModel(engine, [id], declared))?.[1] ?? ""] as const);
   return {
     role: "authoring",
     engine,
@@ -704,13 +706,14 @@ export function authoringNode(
         `CLI's own always-accepted aliases. ${AUTHORING_LIST_IS_A_SUGGESTION}`
       : AUTHORING_LIST_IS_A_SUGGESTION,
     // The engine whose list does not name the model chosen for the next
-    // session, or null. Kept, never cleared: the start stops on it and says
+    // session, or null. Kept, never cleared: the launch stops on it and says
     // so, and this is that stop announced before anyone presses Start. A
-    // floor or an unread list cannot say what is missing from it, and a
-    // counterpart spelled the list's way is listed.
+    // floor or an unread list cannot say what is missing from it, and
+    // whether another spelling of a listed model is listed is the engine's
+    // rule (`engineListsModel`): a seat takes only its own.
     notListedBy:
       model === null && declared !== null && !onFloor && reading.unavailable === null &&
-      !listed.some(([id]) => normalizeModelToken(id) === normalizeModelToken(declared))
+      !engineListsModel(engine, listed.map(([id]) => id), declared)
         ? engine
         : null,
   };

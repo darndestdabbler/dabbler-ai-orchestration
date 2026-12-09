@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 386 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 386 transcript</h1>
+<p class="stamp">Rendered 2026-12-04T14:35:07.429Z by dabbler-ai-router 3.42.1 at bb984fd079ce646bbdbabd03ac4542f97b86f3ce.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-04T09:30:24.165-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 386 of 387: The Visual Studio extension names its publisher as the Marketplace does</h3>
+<p>Scope: <code>tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest</code> (the <code>Publisher</code> attribute), <code>.github/workflows/publish-visual-studio.yml</code> only where its comments say what the publisher is, <code>docs/guide/visual-studio.md</code> if it says the extension is on the Marketplace, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code></p>
+<p><strong>Why.</strong> The operator looked for the Visual Studio extension on the Marketplace on 2026-12-04 and it was not there. Session 385 pushed the tag for 3.42.1 and <code>publish-visual-studio.yml</code> failed again, at a new line: <code>VsixPub0029 : An error occurred while communicating with the marketplace: UploadFile: Publisher display name (Darndest Dabbler) in Marketplace and Author name (DarndestDabbler) in the extension need to be the same to publish the extension.</code> Session 384's tags were accepted: this is the first upload to reach the Marketplace, and the first time it compared the two names. The manifest's <code>Identity</code> carries <code>Publisher=&quot;DarndestDabbler&quot;</code>, which is the publisher's ID. The Marketplace holds that attribute to the publisher's display name, which has a space. Session 385 closed all the same because the router that ran it was the installed 3.42.0, which did not yet ask the Marketplace; the installed router is now 3.42.1 and does.</p>
+<p><strong>Step 1 -- the publisher.</strong> The manifest's <code>Identity</code> says <code>Publisher=&quot;Darndest Dabbler&quot;</code>, the display name the Marketplace quoted. <code>publishManifest.json</code> keeps <code>&quot;publisher&quot;: &quot;DarndestDabbler&quot;</code>: that one is the publisher's ID, and it is what the item's name on the Marketplace is made from. The <code>Identity</code>'s <code>Id</code> is not changed, because Visual Studio knows an installed extension by it.</p>
+<p><strong>Step 2 -- the pages.</strong> The workflow's comments say which of the two names goes where. The changelog says in a sentence why 3.42.1 did not publish the Visual Studio extension.</p>
+<p><strong>Non-goals.</strong> Publishing: session 387. Renaming the publisher on the Marketplace to match the manifest: the VS Code extension's listing shows that name. A check that reads the publisher's display name from the Marketplace before a publish: the release session now asks whether the version is served, and that finds this or any other refusal. Any change to the tags, the token, or the listing's text.</p>
+<p><strong>Tests.</strong> None is added: one attribute's value is not a behavior of the router, and the fact it must equal lives on the Marketplace. <code>npm run check:version</code> passes as it does today. The proof is session 387.</p>
+<p><strong>Releasable.</strong> Yes, as 3.42.2 in session 387: a patch, because nothing a person runs changes.</p>
+<h2>Work Plan</h2>
+<p>Make the Visual Studio extension's manifest name its publisher the way the Marketplace does, so the next publish is not refused with VsixPub0029. The manifest's Identity carries Publisher=&quot;DarndestDabbler&quot;, the publisher's ID; the Marketplace holds that attribute to the publisher's display name, &quot;Darndest Dabbler&quot;. The attribute becomes the display name; publishManifest.json keeps &quot;publisher&quot;: &quot;DarndestDabbler&quot;, the ID the item's Marketplace name is made from, and the Identity's Id is unchanged because Visual Studio knows an installed extension by it. The publish workflow's comments then say which of the two names goes where, and the changelog says in a sentence why 3.42.1 did not publish the Visual Studio extension. The Visual Studio guide is left as it is: it tells a person to install from the Marketplace, which is what session 387's publish makes true, and does not claim the extension is there now.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/ed0d195c76d2e1bb1892f2daa1665e8daef8b7af"><code>ed0d195c76d2e1bb1892f2daa1665e8daef8b7af</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Publisher</td><td><p>In tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest, change the Identity element's Publisher attribute from &quot;DarndestDabbler&quot; to &quot;Darndest Dabbler&quot;, the publisher's display name the Marketplace quoted. Change nothing else in the manifest; publishManifest.json is not touched.</p></td><td><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest</span></td><td><code>node -e const fs=require('fs');const m=fs.readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest','utf8');const p=JSON.parse(fs.readFileSync('tools/dabbler-visual-studio/publishManifest.json','utf8'));if(!/&lt;Identity [^&gt;]*Id=&quot;DarndestDabbler\.DabblerAiOrchestration\.VisualStudio&quot;[^&gt;]*Publisher=&quot;Darndest Dabbler&quot;/.test(m)||p.publisher!=='DarndestDabbler')process.exit(1)</code><br><code>npm run check:version</code></td><td>yes</td></tr>
+<tr><td>Pages</td><td><p>In .github/workflows/publish-visual-studio.yml, rewrite the comment under BEFORE THE FIRST PUBLISH, item 1, so it says which of the publisher's two names goes where: the ID, DarndestDabbler, in publishManifest.json and the item's Marketplace name; the display name, Darndest Dabbler, in the vsixmanifest Identity's Publisher attribute, which the Marketplace requires to equal the display name. No other line of the workflow changes. In tools/dabbler-ai-orchestration/CHANGELOG.md, under [Unreleased], add a Fixed entry saying in a sentence that 3.42.1 did not publish the Visual Studio extension because its manifest named the publisher by its ID where the Marketplace requires the display name, and that the manifest now names it as the Marketplace does.</p></td><td><span class="mono">.github/workflows/publish-visual-studio.yml</span><br><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span></td><td><code>node -e const fs=require('fs');const w=fs.readFileSync('.github/workflows/publish-visual-studio.yml','utf8');const c=fs.readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const u=c.split('## [Unreleased]')[1].split('\n## [')[0];if(!w.includes('Darndest Dabbler')||!u.includes('3.42.1')||!u.includes('Darndest Dabbler'))process.exit(1)</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[14:30:24]</span> <span class="muted">run-started</span> session=386 mode=pull</div>
+<div class="line"><span class="at">[14:30:24]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[14:31:03]</span> <span class="muted">run-resumed</span> session=386 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[14:31:03]</span> <span class="muted">answer-taken</span> steps=2</div>
+<div class="line"><span class="at">[14:31:03]</span> <span class="muted">plan-accepted</span> steps=[&quot;publisher&quot;,&quot;pages&quot;]</div>
+<div class="line"><span class="at">[14:31:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[14:31:04]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=publisher</div>
+<div class="line"><span class="at">[14:31:13]</span> <span class="muted">run-resumed</span> session=386 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[14:31:13]</span> <span class="muted">answer-taken</span> seq=2 step=publisher status=done notes=Identity Publisher is now the Marketplace display name, Darndest Dabbler; Id and publishManifest.json unchanged</div>
+<div class="line"><span class="at">[14:31:13]</span> <span class="muted">check-started</span> step=publisher argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const fs=require('fs');const m=fs.readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest','utf8');const p=JSON.parse(fs.readFileSync('tools/dabbler-visual-studio/publishManifest.json','utf8'));if(!/&lt;Identity [^&gt;]*Id=\&quot;DarndestDabbler\\.DabblerAiOrchestration\\.VisualStudio\&quot;[^&gt;]*Publisher=\&quot;Darndest Dabbler\&quot;/.test(m)||p.publisher!=='DarndestDabbler')process.exit(1)&quot;]</div>
+<div class="line"><span class="at">[14:31:14]</span> <span class="muted">check-ended</span> step=publisher argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const fs=require('fs');const m=fs.readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest','utf8');const p=JSON.parse(fs.readFileSync('tools/dabbler-visual-studio/publishManifest.json','utf8'));if(!/&lt;Identity [^&gt;]*Id=\&quot;DarndestDabbler\\.DabblerAiOrchestration\\.VisualStudio\&quot;[^&gt;]*Publisher=\&quot;Darndest Dabbler\&quot;/.test(m)||p.publisher!=='DarndestDabbler')process.exit(1)&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[14:31:14]</span> <span class="muted">check-started</span> step=publisher argv=[&quot;npm&quot;,&quot;run&quot;,&quot;check:version&quot;]</div>
+<div class="line"><span class="at">[14:31:16]</span> <span class="muted">check-ended</span> step=publisher argv=[&quot;npm&quot;,&quot;run&quot;,&quot;check:version&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[14:31:17]</span> <span class="muted">report-accepted</span> seq=2 step=publisher files=[&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest&quot;] notes=Identity Publisher is now the Marketplace display name, Darndest Dabbler; Id and publishManifest.json unchanged</div>
+<div class="line"><span class="at">[14:31:17]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=pages</div>
+<div class="line"><span class="at">[14:31:33]</span> <span class="muted">run-resumed</span> session=386 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[14:31:33]</span> <span class="muted">answer-taken</span> seq=3 step=pages status=done notes=Workflow comment says which publisher name goes in which file; changelog says why 3.42.1 did not publish the VS extension</div>
+<div class="line"><span class="at">[14:31:33]</span> <span class="muted">check-started</span> step=pages argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const fs=require('fs');const w=fs.readFileSync('.github/workflows/publish-visual-studio.yml','utf8');const c=fs.readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const u=c.split('## [Unreleased]')[1].split('\\n## [')[0];if(!w.includes('Darndest Dabbler')||!u.includes('3.42.1')||!u.includes('Darndest Dabbler'))process.exit(1)&quot;]</div>
+<div class="line"><span class="at">[14:31:34]</span> <span class="muted">check-ended</span> step=pages argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const fs=require('fs');const w=fs.readFileSync('.github/workflows/publish-visual-studio.yml','utf8');const c=fs.readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const u=c.split('## [Unreleased]')[1].split('\\n## [')[0];if(!w.includes('Darndest Dabbler')||!u.includes('3.42.1')||!u.includes('Darndest Dabbler'))process.exit(1)&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[14:31:35]</span> <span class="muted">report-accepted</span> seq=3 step=pages files=[&quot;.github/workflows/publish-visual-studio.yml&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] notes=Workflow comment says which publisher name goes in which file; changelog says why 3.42.1 did not publish the VS extension</div>
+<div class="line"><span class="at">[14:31:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[14:31:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[14:31:36]</span> <span class="muted">job-started</span> name=verification pid=25760 log=.dabbler/runs/s386/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[14:32:35]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s386/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[14:32:35]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[14:32:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[14:32:35]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[14:32:36]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=71980 log=.dabbler/runs/s386/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[14:32:41]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s386/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[14:32:41]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[14:32:42]</span> <span class="muted">job-started</span> name=run of record: typescript pid=63388 log=.dabbler/runs/s386/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[14:34:19]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s386/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[14:34:20]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[14:34:20]</span> <span class="muted">job-started</span> name=run of record: extension pid=69356 log=.dabbler/runs/s386/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[14:34:41]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s386/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[14:34:41]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[14:34:42]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=45472 log=.dabbler/runs/s386/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[14:34:50]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s386/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[14:34:50]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[14:34:52]</span> <span class="muted">committing</span> subject=Session 386: The Visual Studio extension names its publisher as the Mar…</div>
+<div class="line"><span class="at">[14:34:52]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[14:34:56]</span> <span class="muted">landed</span> commit=ed0d195c76d2e1bb1892f2daa1665e8daef8b7af</div>
+<div class="line"><span class="at">[14:34:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[14:34:56]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[14:34:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[14:34:57]</span> <span class="muted">job-started</span> name=close pid=10440 log=.dabbler/runs/s386/driver/jobs/close.log</div>
+<div class="line"><span class="at">[14:35:07]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s386/driver/jobs/close.log</div>
+<div class="line"><span class="at">[14:35:07]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[14:35:07]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gpt-6.1-terra</td><td>openai</td><td>api</td><td><details><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>The 3.42.1 entry still says the extension was published, contradicting the new correction.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>3s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>95s</td><td>1753</td><td>0</td><td>16</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>19s</td><td>193</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>6s</td><td>103</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

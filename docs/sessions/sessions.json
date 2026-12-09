@@ -7853,9 +7853,9 @@
     {
       "number": 396,
       "title": "Dabbler Layout says when it cannot work, and recovers from a lost record",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-09T13:30:33.553000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-09T13:51:35.310000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

@@ -29,6 +29,7 @@ import {
   EXCEPTIONS_ANCHOR,
   TRANSCRIPTS_DIRNAME,
   checkStopConfirmation,
+  handoverReason,
   launchLine,
   type LaunchPurpose,
   mechanicChoicesOf,
@@ -1166,6 +1167,69 @@ export async function runReviewException(
   return true;
 }
 
+/**
+ * Hand Over Session: the stopped session in flight, to another AI. The
+ * engine and model are picked as Start Session with different models picks
+ * them, and no reviewer is asked -- a reviewer does not change mid-session.
+ * On success the new author's CLI opens beside the Dabbler terminal, and
+ * nothing else is registered: the handover is the record.
+ */
+export async function runHandOverSession(
+  repository: SessionsRepository,
+  ui: SessionRunUi,
+  register: SessionRegistrar = defaultSessionRegistrar(),
+  promptReason: (prompt: string, placeHolder: string) => Thenable<string | undefined> = (
+    prompt,
+    placeHolder,
+  ) => vscode.window.showInputBox({ prompt, placeHolder, ignoreFocusOut: true }),
+): Promise<boolean> {
+  const session = repository.currentSession;
+  if (session === null) {
+    ui.showInformationMessage(`Nothing is in flight in ${repository.label}; there is no session to hand over.`);
+    return false;
+  }
+  const picked = await ui.pickEngine(`Hand session ${String(session).padStart(3, "0")} over to`);
+  if (!picked) return false;
+  const model = await ui.askModel(repository.root, picked, chosenAuthoringModel(repository.root));
+  if (model === undefined) return false;
+  const impossible = engineModelRefusal(repository, picked, model) ?? (await engineRefusesModel(ui, picked, model));
+  if (impossible !== null) {
+    ui.showErrorMessage(impossible);
+    return false;
+  }
+  const terminal = engineTerminalFor(repository, picked, model);
+  if (typeof terminal === "string") {
+    ui.showErrorMessage(terminal);
+    return false;
+  }
+  const asked = handoverReason(session);
+  const reason = await promptReason(asked.prompt, asked.placeholder);
+  if (reason === undefined || reason.trim() === "") return false;
+  const handed = await register(repository.root, [
+    "session",
+    "handover",
+    "--sessions-dir",
+    SESSIONS_REL.replace(/\\/g, "/"),
+    "--engine",
+    picked.engine,
+    "--provider",
+    picked.provider,
+    ...(model.trim() !== "" ? ["--model", model.trim()] : []),
+    "--reason",
+    reason.trim(),
+  ]);
+  if (handed.code !== 0) {
+    const said = handed.output.trim();
+    ui.showErrorMessage(`The session was not handed over, so nothing was opened.${said === "" ? "" : ` ${said}`}`);
+    return false;
+  }
+  closeFinishedTerminals();
+  const opened = ui.openTerminal(terminal);
+  rememberEngineTerminal(opened, repository.root, session);
+  ui.showFrameworkTerminal(repository.root, opened);
+  return true;
+}
+
 /** What Report this stop does with the file once it is written, each a seam a test speaks through. */
 export interface ReportStopActions {
   open: (file: string) => Thenable<unknown>;
@@ -1379,6 +1443,11 @@ export function registerSessionCommands(
       const repository = repositoryOf(arg);
       if (!repository) return;
       await runCheckStop(repository, ui);
+    }),
+    vscode.commands.registerCommand("dabbler.handOverSession", async (arg: unknown) => {
+      const repository = repositoryOf(arg);
+      if (!repository) return;
+      await runHandOverSession(repository, ui);
     }),
     vscode.commands.registerCommand("dabbler.reviewException", async (arg: unknown) => {
       const repository = repositoryOf(arg);

@@ -385,6 +385,17 @@ export function waiveReason(sessionNumber: number): ActionReason {
   };
 }
 
+export function handoverReason(sessionNumber: number): ActionReason {
+  return {
+    prompt:
+      `Why does another AI carry session ${threeDigits(sessionNumber)} on? The record keeps who began it and ` +
+      "adds the new author with your reason.",
+    placeholder: "e.g. the author could not get the parser right; a larger model should finish it",
+    blank: null,
+    dismissed: "abort",
+  };
+}
+
 export function reportStopConfirmation(sessionNumber: number): ActionConfirmation {
   return {
     title:
@@ -585,6 +596,19 @@ export const SESSION_ACTIONS: SessionAction[] = [
       ...runs(dabbler(repository, "session", "waive")),
       preview: dabbler(repository, "session", "waive"),
       reason: waiveReason(session.number),
+    }),
+  },
+  {
+    id: "dabbler.handOverSession",
+    label: "Hand Over Session",
+    group: 910,
+    // At a stop only: a session stopped between steps is handed to another
+    // AI, and the record keeps who began it. An interface with no pickers
+    // hands it to the engine and model this checkout has chosen.
+    when: hasStandingStop,
+    does: (repository, session) => ({
+      ...runs(dabbler(repository, "session", "handover")),
+      reason: handoverReason(session.number),
     }),
   },
   {
@@ -1246,6 +1270,12 @@ function sessionTooltip(node: SessionNode): string {
     lines.push("", `_closed ${session.completedAt}_`);
   } else if (session.startedAt) {
     lines.push("", `_started ${session.startedAt}_`);
+  }
+  // A session a person handed over names who wrote what.
+  for (const [index, author] of (session.authors ?? []).entries()) {
+    if (index === 0) lines.push("", "Who wrote what:");
+    const who = `${author.engine}${author.model ? ` (${author.model})` : ""}`;
+    lines.push(`- ${index === 0 ? "began" : "carried on"}: ${who}, ${author.steps.length === 0 ? "no accepted step" : author.steps.join(", ")}`);
   }
   if (session.verificationRefused) {
     lines.push("", `Rounds ledger unreadable: ${session.verificationRefused}`);

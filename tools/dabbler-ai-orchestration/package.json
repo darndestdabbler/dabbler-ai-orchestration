@@ -137,6 +137,11 @@
         "category": "Dabbler"
       },
       {
+        "command": "dabbler.handOverSession",
+        "title": "Hand Over Session",
+        "category": "Dabbler"
+      },
+      {
         "command": "dabbler.openTranscript",
         "title": "Open Transcript at its Exceptions",
         "category": "Dabbler"
@@ -343,6 +348,10 @@
           "when": "false"
         },
         {
+          "command": "dabbler.handOverSession",
+          "when": "false"
+        },
+        {
           "command": "dabbler.openTranscript",
           "when": "false"
         },
@@ -453,6 +462,11 @@
           "command": "dabbler.reviewException",
           "when": "view == dabblerWorkExplorerTree && viewItem =~ /;act-reviewException;/",
           "group": "6_session@609"
+        },
+        {
+          "command": "dabbler.handOverSession",
+          "when": "view == dabblerWorkExplorerTree && viewItem =~ /;act-handOverSession;/",
+          "group": "6_session@610"
         },
         {
           "command": "dabbler.reportStop",

@@ -430,7 +430,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 390 | Dabbler Layout shows the Configuration window, and it stays in view | no | 2026-12-09 |
 | 391 | A new repository is walked in Visual Studio, from Set Up to a closed skeleton | no | 2026-12-09 |
 | 392 | The production split is asked once, every answer is equal, and the answer is kept | no | 2026-12-09 |
-| 393 | A person hands a stopped session to another AI, and the record says who wrote what | — | not declared |
+| 393 | A person hands a stopped session to another AI, and the record says who wrote what | no | 2026-12-09 |
 | 394 | A person replaces the steps a stopped session has not yet done | — | not declared |
 | 395 | The Work Explorer in Visual Studio shows the status icons | — | not declared |
 | 396 | Dabbler Layout says when it cannot work, and recovers from a lost record | — | not declared |
@@ -4338,3 +4338,13 @@ Walk a new repository in Visual Studio 2026 from Set Up to a closed skeleton ses
 **Releasable: no.**
 
 Stop the scaffolded setup text from steering every solution toward one architecture. In packages/router/src/bootstrap/templates.ts, session 1 (the scaffolded plan's brief and PLAN_PROMPT) asks how production is split and names the answers a person may give as equals -- an application that calls an API tier which alone reaches the database, an application that reaches the database itself, no database, and whatever an existing system already does -- recommending none and taking the person's answer as given. The plan's Production split becomes the kept record of that answer: session 1 does not ask again where the plan already records one, and session 2 and DECOMPOSITION_PROMPT tell every later session not to propose a different split and to tell the person, changing neither, where code and record disagree. The skeleton and adoption sessions add an architecture test only for a rule the Production split states, and the API-tier rule stops being the example they read. Under the maintenance posture, session 1 records from the code how the system's parts reach the database today and proposes no change. Tests in templates.test.ts and bootstrap.test.ts are updated to match without asserting whole paragraphs, and the CHANGELOG's Unreleased section says what changed.
+
+### Session 393 — A person hands a stopped session to another AI, and the record says who wrote what
+
+**Releasable: no.**
+
+Give a person an honest way to let another AI finish a stopped session. A new person's verb, `dabbler session handover [--engine E] [--model M] --reason "<why>"`, taken only while the session in flight stands at a stop and refused to an engine, appends the new author -- with the step it takes over from and the person's reason -- to a `handovers` list on the session's row, leaving the first author's `orchestrator` block exactly as it was; it is refused, naming the reviewer, where the new author is the Primary or Auxiliary Reviewer's vendor, and where this machine cannot reach the engine or its list does not name the model, judged through the readings `session start` already uses rather than a second copy of any rule. The current author (the last handover, else the orchestrator) is what `whoIsWorking` and a re-registering `session start` compare against. The first instruction after a handover is prefixed with who handed over and why, the session's section of the plan and the accepted work plan with each step marked accepted or owed; accepted steps are not asked again. The consult brief for a session in flight says a consult never runs `session next` and that a person hands the session over instead. `dabbler status` (the projection), the session's transcript page and the Work Explorer row name each author and the steps each took, the row offers Hand Over Session at a stop, and `docs/driving-a-session.md` and the changelog say when to hand over and when the Mechanic is the right call instead.
+
+**Amended after acceptance:**
+
+- 2026-12-09 — step 'work-explorer-handover': its files: the VS Code command reads the hand-over prompt from the router's one copy, handoverReason, which the extension can import only through the router's index.ts export list (claude-code (anthropic, claude-opus-5-5))

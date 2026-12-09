@@ -83,6 +83,7 @@ import {
   waiterPath,
   clearDispositions,
   readDispositions,
+  readDriverEvents,
   readInstruction,
   readReport,
   readRun,
@@ -2846,7 +2847,66 @@ class Driver {
     this.save();
   }
 
+  /**
+   * What a fresh context needs before its first instruction after a person
+   * handed the session over, or null where none is owed: the latest
+   * handover is later than every instruction issued since that was not a
+   * wait. Read from the record and the event log, so nothing new is kept.
+   */
+  private handoverBrief(): string | null {
+    const sessions = readRawSessionState(this.sessionsDir)?.["sessions"];
+    const row = Array.isArray(sessions)
+      ? (sessions as Array<Record<string, unknown>>).find((entry) => entry?.["number"] === this.sessionNumber)
+      : undefined;
+    const handovers = Array.isArray(row?.["handovers"]) ? (row["handovers"] as Array<Record<string, unknown>>) : [];
+    const latest = handovers.at(-1);
+    if (row === undefined || latest === undefined) return null;
+    const at = Date.parse(String(latest["at"]));
+    const issuedSince = readDriverEvents(this.repoRoot, this.sessionNumber).some(
+      (event) =>
+        event.event === "instruction-issued" &&
+        event.fields?.["kind"] !== "wait" &&
+        Date.parse(event.at) > at,
+    );
+    if (issuedSince) return null;
+    const who = (block: unknown): string => {
+      const fields = (block ?? {}) as Record<string, unknown>;
+      return `${String(fields["engine"])} (${[fields["provider"], fields["model"]].filter(Boolean).join(", ")})`;
+    };
+    const before = handovers.length > 1 ? handovers.at(-2) : row["orchestrator"];
+    const plan = this.plan ?? readWorkPlan(this.repoRoot, this.sessionNumber);
+    const steps =
+      plan === null
+        ? ["(no work plan is accepted yet: the first instruction asks for one)"]
+        : [
+            `Task: ${plan.task}`,
+            ...plan.steps.map(
+              (step) =>
+                `- ${step.id} -- ${this.run.accepted_steps.includes(step.id) ? "accepted" : "owed"}: ${step.ask}\n` +
+                `  files: ${step.files.length === 0 ? "(none)" : step.files.join(", ")}\n` +
+                `  checks: ${step.checks.map((check) => check.argv.join(" ")).join("; ")}`,
+            ),
+          ];
+    return (
+      `A person handed this session over from ${who(before)} to you, ${who(latest)}, from step ` +
+      `'${String(latest["fromStep"])}', because: ${String(latest["reason"])}\n` +
+      "You carry it on in a fresh context. The record keeps who did what; a step already accepted is " +
+      "not asked for again.\n\n" +
+      "--- session plan ---\n" +
+      (this.planExcerpt().trim() || "(the plan has no section for this session)") +
+      "\n--- end ---\n\n" +
+      "The accepted work plan:\n" +
+      steps.join("\n") +
+      "\n\n--- the instruction ---\n\n"
+    );
+  }
+
   private issue(fields: Record<string, unknown>): DriverInstruction {
+    const kind = fields["kind"];
+    if (kind !== "wait" && kind !== "done" && typeof fields["ask"] === "string") {
+      const brief = this.handoverBrief();
+      if (brief !== null) fields = { ...fields, ask: `${brief}${fields["ask"]}` };
+    }
     const seq = this.run.seq + 1;
     const command = fields["answer_command"];
     const instruction = writeInstruction(this.repoRoot, this.sessionNumber, {
@@ -3405,18 +3465,22 @@ class Driver {
 
   // --- plan ------------------------------------------------------------------
 
-  private planAsk(): string {
-    let excerpt = "";
+  /** This session's section of the session plan, or "" where there is none. */
+  private planExcerpt(): string {
     try {
       // The plan as committed at the session's start, which the reviewer
       // holds the session to; the tree's only where that commit has none.
       const plan =
         startPlanText(this.repoRoot, this.sessionsDir, this.sessionNumber) ??
         readFileSync(join(this.sessionsDir, SESSION_PLAN_FILENAME), "utf8");
-      excerpt = planSection(plan, this.sessionNumber) ?? "";
+      return planSection(plan, this.sessionNumber) ?? "";
     } catch {
-      excerpt = "";
+      return "";
     }
+  }
+
+  private planAsk(): string {
+    const excerpt = this.planExcerpt();
     const number = sessionDisplayNumber(this.sessionNumber);
     return (
       `Plan session ${number} of this repository. Its section of the session plan ` +

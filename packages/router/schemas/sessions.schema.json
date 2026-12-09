@@ -63,6 +63,12 @@
             { "type": "null" }
           ]
         },
+        "handovers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/handover" },
+          "description": "Each author a person handed this session over to at a stop, oldest first, by `dabbler session handover`. Appended and never rewritten; the orchestrator block stays the author who began the session, and the last handover is the author carrying it now. Absent on a session never handed over."
+        },
         "verificationVerdict": {
           "type": ["string", "null"],
           "description": "Canonical tokens are VERIFIED / ISSUES_FOUND / REMEDIATED_AT_CAP / REVIEWED_BY_PERSON (a person's own review, written only by `verify person-review`, which refuses an engine; plus the retired WAIVED, still read from historical records and refused by every writer). Typed string rather than enum because operators have shipped extension tokens that readers PREFIX-MATCH; the sanctioned writer (verdict.validate_session_verdict) fails closed against an exact allowlist, so a confabulated non-verdict can never persist here. Readers stay lenient; the writer is strict."
@@ -113,6 +119,24 @@
           },
           "description": "Retired with the focused checkout: `session start --module` wrote the module and the clone's path, and nothing writes or reads it now. Kept optional so a row recorded before the retirement is still read."
         }
+      }
+    },
+    "handover": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine", "provider", "fromStep", "reason", "at"],
+      "properties": {
+        "engine": { "type": "string", "minLength": 1 },
+        "provider": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 },
+        "effort": { "type": "string", "minLength": 1 },
+        "fromStep": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The first step this author owed when the session was handed to it: a work-plan step's id, or the run's phase where every step was accepted or none was planned."
+        },
+        "reason": { "type": "string", "minLength": 1, "description": "Why the person handed the session over, in their words." },
+        "at": { "type": "string", "minLength": 1 }
       }
     },
     "orchestratorBlock": {

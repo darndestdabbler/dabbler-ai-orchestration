@@ -1307,6 +1307,58 @@ someone who is not at the keyboard, stop calling `next`. Nothing expires.
 The session resumes from the phase it is in, and nothing already accepted
 is asked for again.
 
+### Handing a session to another AI
+
+Sometimes the AI authoring a session cannot finish it, and a more capable
+one could. Do not close its chat and have another AI run `dabbler session
+next`: that works, and it leaves the record naming the first AI as the
+author of work it never did. It also skips the check that the AI
+finishing the work is not from the Primary Reviewer's vendor. Hand the
+session over instead:
+
+1. **Stop it.** Stop Session on the row is enough; it lands between steps.
+2. **Hand it over**, from your own terminal:
+
+   ```
+   dabbler session handover --engine <engine> --model <model> --reason "<why>"
+   ```
+
+   or choose **Hand Over Session** on the stopped session's row in the
+   Work Explorer, which asks for the engine, the model and your reason.
+   Left out, `--engine` and `--model` are this checkout's own choices.
+3. **Open that AI and have it run `dabbler session next`.** In VS Code,
+   Hand Over Session opens it for you.
+
+**What the record keeps.** The AI that began the session stays its
+author on the record; the handover adds the new one, with the step it
+took over from and your reason. Nothing already written is rewritten.
+`dabbler status`, the row's tooltip and the session's transcript page name
+each author and the steps each one took.
+
+**What is refused**, before anything is written:
+
+- an engine running it -- a handover is a person's verb, as `session waive` is;
+- a session that is not stopped;
+- a new author from the vendor of the Primary Reviewer or the Auxiliary
+  Reviewer, naming which -- the reviewers do not change mid-session;
+- an engine this machine does not have, or a model its list does not name.
+
+**What the new AI is told.** Its first instruction opens with who handed
+the session over, your reason, the session's section of the plan, and the
+work plan with each step marked accepted or owed. It starts from a fresh
+context and needs nothing from the old chat. Steps already accepted are
+not asked for again.
+
+**A consult never carries a session on.** An AI opened to consult reads
+and advises. It never runs `session next`, and where you want another AI
+to finish the work, the consult tells you to hand the session over.
+
+**Hand over, or call the Mechanic?** Hand over when the *author* is the
+problem: the work is plain and this AI cannot get it right. Call the
+Mechanic when the *framework* is in the way: a stop no author could
+answer, a rule that misfires, a wall. The Mechanic fixes the wall and
+hands the session back to the same author.
+
 ### What closes a finding
 
 Every blocking finding carries an **acceptance criterion**: the closed

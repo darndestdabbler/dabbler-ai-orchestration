@@ -42,6 +42,7 @@ import {
   planStepKey,
   recordAmendment,
   recordClosedSessionVerified,
+  recordHandover,
   reviewableAfterClose,
   recordReleaseHold,
   releaseHold,
@@ -249,6 +250,34 @@ describe("registering a session start", () => {
     const next = registerSessionStart(sessionsDir, 2, { engine: "claude-code" })["sessions"] as Record<string, unknown>[];
     assert.equal(next[1]["startCommit"], null);
     assert.equal(next[0]["startCommit"], "c0b2b0dd4cecf78d248ae6a73573caee843bede3");
+  });
+
+  it("appends a handover and rewrites nothing on the row, and a continuation keeps the author who began it", () => {
+    const { sessionsDir } = makeSessionsDir();
+    registerSessionStart(sessionsDir, 1, {
+      engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5",
+      reviewerTransport: "api", reviewerModel: "gpt-5.6-sol", auxiliaryModel: "gemini-3-pro",
+    });
+    const before = JSON.parse(readFileSync(join(sessionsDir, "sessions.json"), "utf8")).sessions[0];
+    const handed = { engine: "copilot", provider: "openai", model: "gpt-5.6-sol", effort: null, reason: "it is stuck" };
+    recordHandover(sessionsDir, 1, { ...handed, fromStep: "build" });
+    recordHandover(sessionsDir, 1, { ...handed, fromStep: "docs", reason: "again" });
+    const row = JSON.parse(readFileSync(join(sessionsDir, "sessions.json"), "utf8")).sessions[0];
+    const { handovers, ...rest } = row;
+    assert.deepEqual(rest, before);
+    assert.deepEqual(
+      handovers.map((entry: Record<string, unknown>) => [entry["fromStep"], entry["reason"], entry["model"]]),
+      [["build", "it is stuck", "gpt-5.6-sol"], ["docs", "again", "gpt-5.6-sol"]],
+    );
+    // Re-registered under the author it was handed to, naming no reviewer,
+    // the session keeps both authors and the reviewers its start named.
+    const continued = (registerSessionStart(sessionsDir, 1, { engine: "copilot", provider: "openai", model: "gpt-5.6-sol" })["sessions"] as Record<string, unknown>[])[0];
+    assert.deepEqual(continued["orchestrator"], before.orchestrator);
+    assert.equal((continued["handovers"] as unknown[]).length, 2);
+    assert.deepEqual(
+      [continued["reviewerTransport"], continued["reviewerModel"], continued["auxiliaryModel"]],
+      ["api", "gpt-5.6-sol", "gemini-3-pro"],
+    );
   });
 
   it("refuses to re-open a closed session at the writer, not only the CLI", () => {

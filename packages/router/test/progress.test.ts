@@ -35,7 +35,7 @@ import {
   synthesizeV3FromV2,
   verificationCap,
 } from "../src/progress.ts";
-import { declareSessionTask, flipStateToClosed, registerSessionStart } from "../src/writers.ts";
+import { declareSessionTask, flipStateToClosed, recordHandover, registerSessionStart } from "../src/writers.ts";
 import { gitAnswers, seed, tempDir } from "./support/answers.ts";
 
 const PLAN =
@@ -745,6 +745,38 @@ describe("a session a person let past a stop", () => {
     const { sessionsDir } = makeStateDirs();
     start(sessionsDir);
     assert.equal("exceptions" in sessions(sessionsDir)[0]!, false);
+  });
+});
+
+describe("a session a person handed over", () => {
+  it("names both authors and the steps each took, and a session one author carried names none", () => {
+    const { repo, sessionsDir } = makeStateDirs();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5" });
+    assert.equal("authors" in sessions(sessionsDir)[0]!, false);
+    const step = (id: string) => ({ id, ask: id, files: ["src/a.py"], checks: [{ argv: ["node", "-v"] }] });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "t", recorded_at: "2026-12-09T09:01:00-05:00",
+      steps: [step("one"), step("two"), step("three")],
+    });
+    const accepted = (steps: string[]) =>
+      writeRun(repo, 1, {
+        schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 3, invocations: 0,
+        max_invocations: 24, accepted_steps: steps, baseline_tree: null, stop: null,
+        started_at: "2026-12-09T09:00:00-05:00", updated_at: "2026-12-09T09:30:00-05:00",
+      });
+    accepted(["one"]);
+    recordHandover(sessionsDir, 1, {
+      engine: "copilot", provider: "openai", model: "gpt-5.6-sol", effort: null,
+      fromStep: "two", reason: "Sonnet could not finish it",
+    });
+    const authors = () => sessions(sessionsDir)[0]!["authors"];
+    // Right after the handover the new author has taken nothing: owed is not taken.
+    assert.deepEqual(authors(), [
+      { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5", steps: ["one"] },
+      { engine: "copilot", provider: "openai", model: "gpt-5.6-sol", steps: [], reason: "Sonnet could not finish it" },
+    ]);
+    accepted(["one", "two"]);
+    assert.deepEqual((authors() as Array<{ steps: string[] }>)[1]!.steps, ["two"]);
   });
 });
 

@@ -324,6 +324,8 @@ function buildSessionsArray(
       // The commit a session started on is that session's anchor: a later
       // registration must not erase where an earlier session began.
       "startCommit",
+      // Who took a session over from whom is that session's record.
+      "handovers",
     ]) {
       if (prior[key] !== null && prior[key] !== undefined) record[key] = prior[key];
     }
@@ -425,6 +427,43 @@ export function recordHookRemoved(sessionsDir: string, sessionNumber: number): v
   validateAndWriteState(sessionsDir, raw);
 }
 
+/** Who a person handed a session over to, from which step, and why. */
+export interface HandoverOptions {
+  readonly engine: string;
+  readonly provider: string;
+  readonly model: string | null;
+  readonly effort: string | null;
+  /** The first step the new author owes: a work-plan step, or the run's phase. */
+  readonly fromStep: string;
+  readonly reason: string;
+}
+
+/**
+ * Append a handover to a session's row. The first author's orchestrator
+ * block and every earlier handover stay as written: the record adds who
+ * carried the session on, and rewrites nothing it already said.
+ */
+export function recordHandover(sessionsDir: string, sessionNumber: number, options: HandoverOptions): void {
+  const raw = readRawSessionState(sessionsDir);
+  const record =
+    isRecord(raw) && Array.isArray(raw["sessions"])
+      ? (raw["sessions"] as unknown[]).find(
+          (row): row is Record<string, unknown> => isRecord(row) && row["number"] === sessionNumber,
+        )
+      : undefined;
+  if (raw === null || record === undefined) {
+    throw new SessionStateInvariantError(1, `no session ${sessionNumber} under ${sessionsDir} to hand over`);
+  }
+  const handover: Record<string, unknown> = { engine: options.engine, provider: options.provider };
+  if (options.model) handover["model"] = options.model;
+  if (options.effort) handover["effort"] = options.effort;
+  handover["fromStep"] = requireText(options.fromStep, "fromStep");
+  handover["reason"] = requireText(options.reason, "reason");
+  handover["at"] = nowIsoFull();
+  record["handovers"] = [...(Array.isArray(record["handovers"]) ? record["handovers"] : []), handover];
+  validateAndWriteState(sessionsDir, raw);
+}
+
 /**
  * The pure half of a session start: the state file as it will read once
  * `sessionNumber` is registered, from the state as read, the plan's titles,
@@ -482,23 +521,36 @@ export function stateAfterStart(
     // on the commit it is started on now.
     record["startCommit"] = options.startCommit ?? null;
     record["completedAt"] = null;
-    record["orchestrator"] = buildOrchestratorBlock(
-      options.engine,
-      options.provider,
-      options.model,
-      options.effort,
-    );
+    // A session handed over keeps its first author: continuing it under the
+    // author it was handed to is not a reason to rewrite who began it. A
+    // fresh start begins with no handover.
+    const handedOver =
+      normalized?.["currentSession"] === sessionNumber &&
+      Array.isArray(record["handovers"]) &&
+      (record["handovers"] as unknown[]).length > 0;
+    if (!handedOver) {
+      delete record["handovers"];
+      record["orchestrator"] = buildOrchestratorBlock(
+        options.engine,
+        options.provider,
+        options.model,
+        options.effort,
+      );
+    }
     record["verificationVerdict"] = null;
     // What this start named and nothing a restarted row carried from the last
     // one: a session started again without them is reviewed by the
-    // repository's own reviewers, as every ordinary start is.
+    // repository's own reviewers, as every ordinary start is. A session a
+    // person handed over is not started again: its reviewers do not change
+    // mid-session, whoever carries it on, so what a continuation leaves
+    // unnamed stays as its start named it.
     for (const [key, named] of [
       ["reviewerTransport", options.reviewerTransport],
       ["reviewerModel", options.reviewerModel],
       ["auxiliaryModel", options.auxiliaryModel],
     ] as const) {
       if (typeof named === "string" && named.trim() !== "") record[key] = named.trim();
-      else delete record[key];
+      else if (!handedOver) delete record[key];
     }
     // Stamped at the start, where the session's identity is settled, and
     // never afterwards: it says which framework REGISTERED this session,

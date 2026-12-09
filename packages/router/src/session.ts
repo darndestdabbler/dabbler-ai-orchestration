@@ -52,6 +52,7 @@ import {
   REVIEWING_TRANSPORT_KEY,
   TRANSPORT_SOURCE_CONFIG,
   explainAuthoringModel,
+  explainEngine,
   explainReviewingTransport,
   loadConfig,
   postureOf,
@@ -195,6 +196,7 @@ import {
   SessionStateInvariantError,
   buildProjection,
   canonicalizeStatus,
+  currentAuthor,
   derivedView,
   isRecord,
   normalizeLegacyState,
@@ -217,6 +219,7 @@ import {
   onDiskState,
   recordProjectPlan,
   WORK_PLAN_FILENAME,
+  recordHandover,
   recordHookRemoved,
   registerSessionStart,
   validateAndWriteState,
@@ -943,12 +946,15 @@ export interface OrchestratorIdentity {
   readonly effort: string | null;
 }
 
-/** The orchestrator block on a session record, or null when it has none. */
+/**
+ * The identity a session record answers with: the author carrying it now,
+ * which is the last handover where a person handed it over, else the
+ * orchestrator block. Null when it has none.
+ */
 function recordedIdentity(
   recorded: Record<string, unknown> | null,
 ): Record<string, unknown> | null {
-  const block = recorded?.["orchestrator"];
-  return block && typeof block === "object" ? (block as Record<string, unknown>) : null;
+  return currentAuthor(recorded);
 }
 
 /** One field of a recorded block as a trimmed string, or "" when unstated. */
@@ -1296,6 +1302,20 @@ export interface SessionUse {
   readonly warnings: readonly string[];
 }
 
+/** A reviewing role's ladder on `transport`, or nothing on a vehicle that has none to climb. */
+function reviewerLadder(
+  config: RouterConfig,
+  transport: string,
+): (role: string, without: readonly string[]) => ReadonlyArray<{ readonly provider: string; readonly model_id: string }> {
+  return (role, without) =>
+    transport === TRANSPORT_API
+      ? apiLadder(config, role, "session-verification", without)
+      : transport === TRANSPORT_COPILOT_CLI
+        ? // Null is a seat never read, which the ladder tells from a seat that lists nothing.
+          seatLadder(config, seatModels(), role, without)
+        : [];
+}
+
 /**
  * Whether the Primary Reviewer has a candidate outside the author's provider
  * on the reviewing vehicle as resolved, asked through the round's own ladder.
@@ -1314,14 +1334,7 @@ export function reviewingVehicleRefusal(
   const reading = explainReviewingTransport(config, null, checkout);
   const exclude = [authorProvider];
   const credentials = reading.transport === TRANSPORT_API ? credentialStops(config, exclude) : [];
-  /** The role's ladder on the reviewing vehicle, or nothing on a vehicle that has none to climb. */
-  const ladder = (role: string, without: readonly string[]): ReadonlyArray<{ provider: string }> =>
-    reading.transport === TRANSPORT_API
-      ? apiLadder(config, role, "session-verification", without)
-      : reading.transport === TRANSPORT_COPILOT_CLI
-        ? // Null is a seat never read, which the ladder tells from a seat that lists nothing.
-          seatLadder(config, seatModels(), role, without)
-        : [];
+  const ladder = reviewerLadder(config, reading.transport);
   let judging = "the Primary Reviewer";
   try {
     const primary = ladder(ROLE_PRIMARY_REVIEWER, exclude);
@@ -4678,6 +4691,210 @@ export function waiveStop(sessionsDir: string, options: WaiveCliOptions): number
         "`dabbler session next`.\n" +
         "If the rule was the framework's mistake, `dabbler session defect-report` writes a short report for you " +
         "to read and send to its maintainers: one provider call, made only when you run it, and nothing is sent.\n",
+    );
+    return EXIT_OK;
+  } finally {
+    releaseLock(lock);
+  }
+}
+
+// --- handover --------------------------------------------------------------------
+
+export interface HandoverCliOptions {
+  readonly reason: string;
+  /** Left out: this checkout's engine, then this machine's, as `start` reads it. */
+  readonly engine?: string | null;
+  /** Left out: this checkout's authoring model, then this machine's. */
+  readonly model?: string | null;
+  /** The vendor label, for a single-vendor engine whose model the catalog does not place. */
+  readonly provider?: string | null;
+  readonly effort?: string | null;
+  /** The caller is an engine (`callerIsEngine`); a handover is a person's. */
+  readonly byEngine?: boolean;
+}
+
+/**
+ * Which reviewer of this session, as its round resolves them, is the new
+ * author's vendor, in words -- or null where neither is. Judged on the
+ * vehicle and reviewers the session was started with, excluding the FIRST
+ * author's provider as verification does; a reviewer nothing resolves is
+ * not a refusal here, because the round says so in its own words.
+ */
+function reviewerOfVendor(
+  checkout: string,
+  record: Record<string, unknown>,
+  firstProvider: string,
+  vendor: string,
+): string | null {
+  const named = (key: string): string | null => (typeof record[key] === "string" ? (record[key] as string) : null);
+  const config = withSessionVehicle(
+    withSessionReviewers(loadConfig(undefined, checkout), {
+      [ROLE_PRIMARY_REVIEWER]: named("reviewerModel"),
+      [ROLE_AUXILIARY_REVIEWER]: named("auxiliaryModel"),
+    }),
+    named("reviewerTransport"),
+  );
+  const ladder = reviewerLadder(config, explainReviewingTransport(config, null, checkout).transport);
+  const first = (role: string, without: readonly string[]): { provider: string; model_id: string } | null => {
+    try {
+      return ladder(role, without)[0] ?? null;
+    } catch (error) {
+      if (error instanceof NoCandidateError) return null;
+      throw error;
+    }
+  };
+  const primary = first(ROLE_PRIMARY_REVIEWER, [firstProvider]);
+  if (primary?.provider === vendor) return `the Primary Reviewer, ${primary.model_id} (${vendor})`;
+  const auxiliary = first(ROLE_AUXILIARY_REVIEWER, [firstProvider, ...(primary ? [primary.provider] : [])]);
+  if (auxiliary?.provider === vendor) return `the Auxiliary Reviewer, ${auxiliary.model_id} (${vendor})`;
+  return null;
+}
+
+/**
+ * A person hands the stopped session in flight to another AI. The record
+ * keeps the author who began it and adds the new one, with the step it takes
+ * over from and the person's reason; nothing already written is rewritten.
+ * The new author is held to what a start holds an author to, through the
+ * same readings, and may not be either reviewer's vendor.
+ */
+export function handover(sessionsDir: string, options: HandoverCliOptions): number {
+  if (!isDirectory(sessionsDir)) {
+    writeErr(`handover: not a directory: ${sessionsDir}\n`);
+    return EXIT_USAGE;
+  }
+  if (options.byEngine === true) {
+    writeErr(
+      `handover: ${isAPersonsVerb(
+        "handover",
+        "changes who authors a session",
+        "a person hands a session over from an interactive terminal of their own",
+        "Report the step blocked and say why another AI should carry it on",
+      )}\n`,
+    );
+    return EXIT_BOUNDARY;
+  }
+  const reason = options.reason.trim();
+  if (reason === "") {
+    writeErr("handover: --reason carries why another AI carries this session on\n");
+    return EXIT_USAGE;
+  }
+  const repoRoot = repoRootFor(sessionsDir);
+  if (repoRoot === null) {
+    writeErr(`handover: not inside a git repository: ${sessionsDir}\n`);
+    return EXIT_BOUNDARY;
+  }
+  const engine = explainEngine(options.engine ?? null, repoRoot).transport;
+  if (!engine) {
+    writeErr(
+      "handover: the following arguments are required: --engine\n" +
+        "  Neither this checkout nor this machine has chosen an engine.\n",
+    );
+    return EXIT_USAGE;
+  }
+  if (engine === "gemini") {
+    writeErr(`handover: refused -- ${GEMINI_RETIRED}\n`);
+    return EXIT_USAGE;
+  }
+  const model = options.model?.trim() || explainAuthoringModel(null, repoRoot).transport || null;
+  let lock: string;
+  try {
+    lock = acquireLockWithTimeout(sessionsDir, `handover/${process.pid}`);
+  } catch (error) {
+    if (!(error instanceof LockContentionError)) throw error;
+    writeErr(`handover: refused -- ${error.message}\n`);
+    return EXIT_LOCK_CONTENTION;
+  }
+  try {
+    const raw = readRawSessionState(sessionsDir);
+    const normalized = raw ? derivedView(raw) : null;
+    const current = (normalized?.["currentSession"] ?? null) as number | null;
+    if (current === null || normalized === null) {
+      writeErr(`handover: refused -- no session is in flight under ${sessionsDir}.\n`);
+      return EXIT_BOUNDARY;
+    }
+    const shown = sessionDisplayNumber(current);
+    if (releaseSessionVersion(sessionsDir, current) !== null) {
+      writeErr(`handover: refused -- session ${shown} is a release session, which the framework runs and no AI authors.\n`);
+      return EXIT_BOUNDARY;
+    }
+    const run = readRun(repoRoot, current);
+    if (!run?.stop) {
+      writeErr(
+        `handover: refused -- session ${shown} is not stopped. Stop it first (Stop Session, or ` +
+          '`dabbler session interrupt --stop --reason "<why>"`), then hand it over.\n',
+      );
+      return EXIT_BOUNDARY;
+    }
+    const record = sessionRecord(normalized, current) ?? {};
+    let provider: string;
+    try {
+      provider = resolveOrchestratorIdentity(
+        buildOrchestratorBlock(engine, resolveModelProvider(model) ?? options.provider ?? null, model, options.effort ?? null),
+      ).effectiveProvider;
+    } catch (error) {
+      if (!(error instanceof IdentityResolutionError)) throw error;
+      writeErr(`handover: refused -- ${error.message}\n`);
+      return EXIT_USAGE;
+    }
+    // Verification excludes the author who BEGAN the session, so the
+    // reviewers are judged as that round resolves them.
+    let firstProvider: string;
+    try {
+      firstProvider = resolveOrchestratorIdentity(record["orchestrator"]).effectiveProvider;
+    } catch {
+      firstProvider = isRecord(record["orchestrator"]) ? statedField(record["orchestrator"], "provider") : "";
+    }
+    let refusal: string | null;
+    try {
+      const reviewer = reviewerOfVendor(repoRoot, record, firstProvider, provider);
+      refusal =
+        reviewer !== null
+          ? `${engine}${model ? ` (${model})` : ""} is ${provider}, the vendor of ${reviewer}, and a reviewer is never ` +
+            "the author's vendor. Hand the session to an AI of another vendor."
+          : null;
+      if (refusal === null) {
+        const named = (key: string): string | null => (typeof record[key] === "string" ? (record[key] as string) : null);
+        refusal = configuredModelRefusal(repoRoot, model, engine, {
+          reviewerTransport: named("reviewerTransport"),
+          reviewers: { [ROLE_PRIMARY_REVIEWER]: named("reviewerModel"), [ROLE_AUXILIARY_REVIEWER]: named("auxiliaryModel") },
+        });
+        if (refusal === null) {
+          refusal = sessionUseReading(
+            withSessionVehicle(
+              withSessionReviewers(loadConfig(undefined, repoRoot), {
+                [ROLE_PRIMARY_REVIEWER]: named("reviewerModel"),
+                [ROLE_AUXILIARY_REVIEWER]: named("auxiliaryModel"),
+              }),
+              named("reviewerTransport"),
+            ),
+            repoRoot,
+            engine,
+            provider,
+          ).refusal;
+        }
+      }
+    } catch (error) {
+      refusal = error instanceof Error ? error.message : String(error);
+    }
+    if (refusal !== null) {
+      writeErr(`handover: refused -- ${refusal} Nothing was handed over.\n`);
+      return EXIT_USAGE;
+    }
+    const plan = readWorkPlan(repoRoot, current);
+    const fromStep = plan?.steps.find((step) => !run.accepted_steps.includes(step.id))?.id ?? run.phase;
+    recordHandover(sessionsDir, current, {
+      engine,
+      provider,
+      model,
+      effort: options.effort ?? null,
+      fromStep,
+      reason,
+    });
+    const who = `${engine} (${[provider, model].filter(Boolean).join(", ")})`;
+    writeOut(
+      `handover: session ${shown} is handed to ${who} from step '${fromStep}': ${reason}. The record keeps ` +
+        "who began it. Open that AI and have it run `dabbler session next`; its first instruction says where " +
+        "things stand.\n",
     );
     return EXIT_OK;
   } finally {

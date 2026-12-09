@@ -106,6 +106,15 @@ describe("consultBrief", () => {
     assert.match(brief, /Draft the text in the chat/);
   });
 
+  it("says a consult does not carry a session in flight on, and that a person hands it over", () => {
+    const { sessionsDir } = repository();
+    assert.doesNotMatch(consultBrief(sessionsDir), /session handover/);
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    const brief = consultBrief(sessionsDir);
+    assert.match(brief, /A consult never runs `dabbler session next` and never carries this session on/);
+    assert.match(brief, /the person stops it and hands it over: `dabbler session handover --engine <engine> --model <model>/);
+  });
+
   it("says every file a consult changes is committed and pushed before it ends", () => {
     const { sessionsDir } = repository();
     assert.match(consultBrief(sessionsDir), /committed and pushed before the consultation ends, never left in the tree/);

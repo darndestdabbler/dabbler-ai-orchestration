@@ -224,6 +224,7 @@ export {
   childrenOf,
   descriptorFor,
   hasSessionsRoot,
+  handoverReason,
   hasStandingStop,
   offeredRepositoryActions,
   offeredSessionActions,

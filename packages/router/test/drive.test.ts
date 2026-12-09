@@ -125,7 +125,7 @@ import type { RouterConfig } from "../src/config.ts";
 import { PHASE_CAP_REVIEW, capDisputedRefusal } from "../src/verify/rounds.ts";
 import type { DriverInstruction, DriverReport } from "../src/generated/index.ts";
 import { gitAnswers, makeAnsweredSandbox, seed, tempDir } from "./support/answers.ts";
-import { registerSessionStart } from "../src/writers.ts";
+import { recordHandover, registerSessionStart } from "../src/writers.ts";
 import { SETTING_TRANSCRIPT, writeSettings } from "../src/settings.ts";
 const INSTRUCTION = {
   schema_version: 1,
@@ -1119,6 +1119,42 @@ describe("a step's answer, taken up", () => {
     assert.deepEqual(taken?.fields, { seq, step: "one", status: "done", notes: "made it real" });
     assert.ok(said.indexOf("answer-taken") < said.indexOf("report-accepted"), said.join(" "));
     assert.ok(said.includes("report-accepted"), said.join(" "));
+  });
+});
+
+describe("the first instruction after a handover", () => {
+  it("carries the accepted steps and the person's reason, and the one after it does not", async () => {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5" });
+    const step = (id: string) => ({ id, ask: `Do ${id}.`, files: ["src/widget.py"], checks: [{ argv: ["node", "-v"] }] });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [step("one"), step("two"), step("three")],
+      recorded_at: "2026-12-09T10:00:00-05:00",
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
+      stop: { kind: "interrupted", reason: "the person stopped it", at: "2026-12-09T10:30:00-05:00" }, lease_epoch: 1,
+      started_at: "2026-12-09T10:00:00-05:00", updated_at: "2026-12-09T10:30:00-05:00",
+    });
+    recordHandover(sessionsDir, 1, {
+      engine: "copilot", provider: "openai", model: "gpt-5.6-sol", effort: null,
+      fromStep: "two", reason: "Sonnet could not finish it",
+    });
+    await capture(() => sessionNext(sessionsDir, {}));
+    const first = owedInstruction(repo, 1);
+    assert.equal(first?.step_id, "two");
+    assert.match(first?.ask ?? "", /from claude-code \(anthropic, claude-sonnet-5\) to you, copilot \(openai, gpt-5\.6-sol\)/);
+    assert.match(first?.ask ?? "", /Sonnet could not finish it/);
+    assert.match(first?.ask ?? "", /Task: Make the widget real\./);
+    assert.match(first?.ask ?? "", /- one -- accepted: Do one\.\n {2}files: src\/widget\.py\n {2}checks: node -v/);
+    assert.match(first?.ask ?? "", /- two -- owed: Do two\.\n {2}files: src\/widget\.py\n {2}checks: node -v/);
+    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq: first?.seq ?? 0, step_id: "two", files_changed: [] })));
+    await capture(() => sessionNext(sessionsDir, {}));
+    const second = owedInstruction(repo, 1);
+    assert.equal(second?.step_id, "three");
+    assert.doesNotMatch(second?.ask ?? "", /handed this session over/);
   });
 });
 

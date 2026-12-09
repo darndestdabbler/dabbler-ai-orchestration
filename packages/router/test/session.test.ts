@@ -67,6 +67,7 @@ import {
   parseSessionPlans,
   releaseSessionVersion,
   declare,
+  handover,
   holdRelease,
   interrupt,
   personIsPresent,
@@ -2390,6 +2391,116 @@ describe("a person's waiver of a stop", () => {
       } finally {
         state.restore();
       }
+    }
+  });
+});
+
+describe("a person hands a stopped session to another AI", () => {
+  const KEYS = ["DABBLER_ANTHROPIC_API_KEY", "DABBLER_OPENAI_API_KEY", "DABBLER_GEMINI_API_KEY"];
+  const model = (id: string, provider: string): CatalogModel => ({
+    id, provider, provider_source: "vendor-endpoint", display_name: id, enabled: true,
+    price_category: null, cost: null, listed_at: "2026-09-11T00:00:00Z",
+  });
+  /** Session 1 begun by Claude Opus, reviewed by GPT-5.6 Sol, stopped after step `build`. */
+  function stopped(): { repo: string; sessionsDir: string; restore: () => void } {
+    const repo = tempDir("handover-");
+    seed(repo, SEED);
+    const restoreGit = cleanRepoAnswers(repo);
+    const held = KEYS.map((name) => [name, process.env[name]] as const);
+    for (const name of KEYS) delete process.env[name];
+    for (const name of KEYS.slice(0, 2)) process.env[name] = "k";
+    writeBlock(TRANSPORT_API, {
+      refreshed_at: "2026-09-11T00:00:00Z",
+      source: SOURCE_API,
+      scope: { providers: ["anthropic", "openai"] },
+      models: [
+        model("claude-opus-5", "anthropic"),
+        model("claude-sonnet-5", "anthropic"),
+        model("gpt-5.6-sol", "openai"),
+        model("gpt-5.6-luna", "openai"),
+      ],
+      retired: [],
+    });
+    resetProjectRootCache();
+    const sessionsDir = join(repo, "docs", "sessions");
+    registerSessionStart(sessionsDir, 1, {
+      engine: "claude-code", provider: "anthropic", model: "claude-opus-5",
+      reviewerTransport: TRANSPORT_API, reviewerModel: "gpt-5.6-sol",
+    });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, recorded_at: "2026-12-09T09:05:00-05:00", task: "Build the widget.",
+      steps: [
+        { id: "build", ask: "Build it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-v"] }] },
+        { id: "polish", ask: "Polish it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-v"] }] },
+      ],
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "claude-code", phase: "work",
+      seq: 4, invocations: 0, max_invocations: 24, accepted_steps: ["build"], baseline_tree: null,
+      stop: { kind: "interrupted", reason: "the person stopped it", class: "first", step_id: null, at: "2026-12-09T10:00:00-05:00" },
+      started_at: "2026-12-09T09:00:00-05:00", updated_at: "2026-12-09T10:00:00-05:00",
+    });
+    return {
+      repo,
+      sessionsDir,
+      restore: () => {
+        restoreGit();
+        resetProjectRootCache();
+        for (const [name, value] of held) {
+          if (value === undefined) delete process.env[name];
+          else process.env[name] = value;
+        }
+      },
+    };
+  }
+
+  it("records the second author from the next step and leaves the first in place", async () => {
+    const state = stopped();
+    try {
+      const before = sessionOf(state.sessionsDir)["orchestrator"];
+      const handed = await run(() =>
+        handover(state.sessionsDir, { engine: "claude-code", model: "claude-sonnet-5", reason: "Opus could not finish" }),
+      );
+      assert.equal(handed.code, EXIT_OK, handed.err);
+      assert.match(handed.out, /from step 'polish'/);
+      const row = sessionOf(state.sessionsDir);
+      assert.deepEqual(row["orchestrator"], before);
+      const [only, ...more] = row["handovers"] as Record<string, unknown>[];
+      assert.deepEqual(more, []);
+      assert.deepEqual(
+        [only!["engine"], only!["provider"], only!["model"], only!["fromStep"], only!["reason"]],
+        ["claude-code", "anthropic", "claude-sonnet-5", "polish", "Opus could not finish"],
+      );
+    } finally {
+      state.restore();
+    }
+  });
+
+  it("refuses an author of the Primary Reviewer's vendor, naming the reviewer", async () => {
+    const state = stopped();
+    try {
+      const refused = await run(() =>
+        handover(state.sessionsDir, { engine: "copilot", model: "gpt-5.6-luna", reason: "a bigger model" }),
+      );
+      assert.equal(refused.code, EXIT_USAGE);
+      assert.match(refused.err, /the Primary Reviewer, gpt-5\.6-sol \(openai\)/);
+      assert.equal("handovers" in sessionOf(state.sessionsDir), false);
+    } finally {
+      state.restore();
+    }
+  });
+
+  it("refuses an engine: a handover is a person's", async () => {
+    const state = stopped();
+    try {
+      const refused = await run(() =>
+        handover(state.sessionsDir, { engine: "claude-code", model: "claude-sonnet-5", reason: "x", byEngine: true }),
+      );
+      assert.equal(refused.code, EXIT_BOUNDARY);
+      assert.match(refused.err, /a person's verb, never the engine's/);
+      assert.equal("handovers" in sessionOf(state.sessionsDir), false);
+    } finally {
+      state.restore();
     }
   });
 });

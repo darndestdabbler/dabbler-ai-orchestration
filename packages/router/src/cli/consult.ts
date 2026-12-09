@@ -115,7 +115,12 @@ function exceptionLines(sessionsDir: string, repoRoot: string, root: string, num
 }
 
 function describeSession(session: Row, where?: { sessionsDir: string; repoRoot: string; root: string }): string[] {
-  const lines = [`- Session ${String(session["number"])}, "${String(session["title"])}": ${String(session["status"])}.`];
+  const lines = [
+    `- Session ${String(session["number"])}, "${String(session["title"])}": ${String(session["status"])}.`,
+    "- A consult never runs `dabbler session next` and never carries this session on. Where the person wants " +
+      "another AI to finish it, the person stops it and hands it over: `dabbler session handover --engine " +
+      '<engine> --model <model> --reason "<why>"`.',
+  ];
   const stop = standingStop(session);
   if (stop === null) return lines;
   const actor = String(session["stopActor"] ?? "operator");

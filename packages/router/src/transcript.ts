@@ -37,7 +37,7 @@ import { jobLogPath, jobStatusPath, jobsDir } from "./jobs.ts";
 import { TRANSCRIPTS_DIRNAME, runGit } from "./journal.ts";
 import { ROW_PERSON_REVIEW, ROW_REMEDIATED_AT_CAP, readExceptions, readRounds } from "./ledger.ts";
 import { redact } from "./packaging.ts";
-import { STATUS_CANCELLED, sessionDisplayNumber } from "./progress.ts";
+import { STATUS_CANCELLED, sessionAuthors, sessionDisplayNumber } from "./progress.ts";
 import { readRawSessionState } from "./sessionState.ts";
 import { readRecords, type TestRunRecord } from "./testEvidence.ts";
 import { totalsOf, type TestTotals } from "./testOutput.ts";
@@ -1070,6 +1070,27 @@ function headCommit(repoRoot: string): string {
   return result.code === 0 && result.stdout !== "" ? result.stdout : "unknown";
 }
 
+/**
+ * One line per author of a session a person handed over: who, the steps each
+ * took, and why it was handed on. Nothing for a session one author carried.
+ */
+function renderAuthors(
+  row: Record<string, unknown> | null,
+  workPlan: DriverWorkPlan | null,
+  accepted: readonly string[],
+  secrets: readonly string[],
+): string {
+  const authors = sessionAuthors(row, workPlan?.steps.map((step) => step.id) ?? [], accepted);
+  if (authors.length === 0) return "";
+  const lines = authors.map((author, index) => {
+    const who = `${author.engine}${author.model ? ` (${author.provider ? `${author.provider}, ` : ""}${author.model})` : ""}`;
+    const steps = author.steps.length === 0 ? "no accepted step" : `steps ${author.steps.join(", ")}`;
+    const handed = author.reason === undefined ? "" : `, handed over because: ${scrub(author.reason, secrets)}`;
+    return `<li>${escapeHtml(`${index === 0 ? "Began" : "Carried on"} by ${who}: ${steps}${handed}`)}</li>`;
+  });
+  return `<p class="stamp">Handed over by a person. Who wrote what:</p><ul class="stamp">${lines.join("")}</ul>`;
+}
+
 // --- The document -------------------------------------------------------------
 
 /**
@@ -1102,6 +1123,7 @@ export function renderSessionTranscript(
       : `<p class="stamp">Engine ${escapeHtml(text(reading.run.engine))}, ` +
         `last phase ${toned("milestone", text(reading.run.phase))}, ` +
         `started ${escapeHtml(text(reading.run.started_at))}.</p>`,
+    renderAuthors(row, reading.workPlan, reading.run?.accepted_steps ?? [], secrets),
     section("Session Plan", reading.planSection === null ? "" : planMarkdownToHtml(reading.planSection)),
     section("Work Plan", renderWorkPlan(repoRoot, sessionNumber, reading.workPlan, reading.run, reading.events)),
     section("Where it stopped", renderStopBlock(reading.run)),

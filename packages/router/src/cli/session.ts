@@ -32,6 +32,7 @@ import {
   close,
   decision,
   defectReport,
+  handover,
   holdRelease,
   interrupt,
   waiveCard,
@@ -68,6 +69,7 @@ const SUMMARY: Record<string, string> = {
   plan: "record the plan prose in project-work-plan.md; `plan amend` changes a driven step",
   "hold-release": "hold this session's release, for a person's reason; it closes as held",
   waive: "take the session past the stop it stands at, once, for a person's reason, on the record; without one, print the card",
+  handover: "hand the stopped session in flight to another AI, for a person's reason; the record keeps who began it",
   "defect-report": "write a short report of a stop the framework caused, for you to read and send to its maintainers",
   close: "run gates and close the session",
   cancel: "cancel one session",
@@ -254,6 +256,22 @@ const OPTIONS: Record<string, readonly string[]> = {
     "  stop and no other. What was unmet stays written as unmet. Only a step refused",
     "  three times, a test run, a verification and a close are waived; of a release",
     "  session, only a tag the Marketplace does not serve ('unserved').",
+  ],
+  handover: [
+    "  --reason TEXT            required: why another AI carries this session on",
+    "  --engine ENGINE          claude-code | copilot | codex; this checkout's or this",
+    "                           machine's choice when absent, as `start` reads it",
+    "  --model MODEL            the new author's model; this checkout's authoring model",
+    "                           when absent. Required for a Copilot seat",
+    "  --provider PROVIDER      the vendor, where the catalog cannot place the model",
+    "  --effort EFFORT          optional reasoning effort, recorded with the author",
+    "",
+    "  A person's verb, for the session in flight while it stands at a stop -- Stop",
+    "  Session is enough. The record keeps the author who began the session and adds",
+    "  this one, with the step it takes over from; nothing written is rewritten. It",
+    "  is refused where the new author is a reviewer's vendor, or this machine cannot",
+    "  reach the engine or its list does not name the model. The new AI then runs",
+    "  `dabbler session next`, and its first instruction says where things stand.",
   ],
   launch: [
     "  --for PURPOSE            required: session | consult | mechanic",
@@ -580,6 +598,22 @@ export async function sessionVerb(argv: string[]): Promise<number> {
     const reason = values.get("--reason");
     if (reason === undefined) return waiveCard(sessionsDir);
     return waiveStop(sessionsDir, { reason, engine: !personIsPresent() });
+  }
+
+  if (subcommand === "handover") {
+    const reason = values.get("--reason");
+    if (reason === undefined) {
+      writeErr("dabbler session handover: the following arguments are required: --reason\n");
+      return EXIT_USAGE;
+    }
+    return handover(sessionsDir, {
+      reason,
+      engine: values.get("--engine") ?? null,
+      model: values.get("--model") ?? null,
+      provider: values.get("--provider") ?? null,
+      effort: values.get("--effort") ?? null,
+      byEngine: !personIsPresent(),
+    });
   }
 
   if (subcommand === "launch") {

@@ -302,6 +302,67 @@ export function readSessionState(
 export const NOBODY_ON_THE_RECORD = "the operator";
 
 /**
+ * The author carrying a session now: the last author a person handed it
+ * over to, else the orchestrator block `start` wrote. Null where the row
+ * names nobody.
+ */
+export function currentAuthor(record: Record<string, unknown> | null): Record<string, unknown> | null {
+  const handovers = record?.["handovers"];
+  if (Array.isArray(handovers)) {
+    const last = handovers.at(-1);
+    if (isRecord(last)) return last;
+  }
+  const block = record?.["orchestrator"];
+  return isRecord(block) ? block : null;
+}
+
+/** One author of a session and the work-plan steps it took. */
+export interface SessionAuthor {
+  readonly engine: string;
+  readonly provider?: string;
+  readonly model?: string;
+  readonly steps: string[];
+  readonly reason?: string;
+}
+
+/**
+ * Each author of a handed-over session, oldest first, with the steps each
+ * TOOK -- accepted, never merely owed: the one who began it took the
+ * accepted steps before the first handover's `fromStep`, each later one the
+ * accepted steps from its own `fromStep` to the next, in the work plan's
+ * order. A `fromStep` that is not a step (a phase) gives the author none.
+ * Empty for a session never handed over.
+ */
+export function sessionAuthors(
+  record: Record<string, unknown> | null,
+  stepIds: readonly string[],
+  accepted: readonly string[],
+): SessionAuthor[] {
+  const handovers = Array.isArray(record?.["handovers"]) ? (record["handovers"] as unknown[]).filter(isRecord) : [];
+  if (handovers.length === 0) return [];
+  const blocks = [isRecord(record?.["orchestrator"]) ? record["orchestrator"] : {}, ...handovers];
+  const startOf = (index: number): number => {
+    if (index === 0) return 0;
+    if (index >= blocks.length) return stepIds.length;
+    const at = stepIds.indexOf(String(blocks[index]["fromStep"]));
+    return at === -1 ? stepIds.length : at;
+  };
+  return blocks.map((block, index) => {
+    const text = (key: string): string | undefined => (typeof block[key] === "string" && block[key] !== "" ? (block[key] as string) : undefined);
+    const author: SessionAuthor = {
+      engine: text("engine") ?? NOBODY_ON_THE_RECORD,
+      ...(text("provider") ? { provider: text("provider") } : {}),
+      ...(text("model") ? { model: text("model") } : {}),
+      steps: stepIds
+        .slice(startOf(index), Math.max(startOf(index), startOf(index + 1)))
+        .filter((step) => accepted.includes(step)),
+      ...(index > 0 && text("reason") ? { reason: text("reason") } : {}),
+    };
+    return author;
+  });
+}
+
+/**
  * Who is working on a session, as one string, from the orchestrator block
  * `start` wrote: `claude-code (anthropic, claude-fable-5-1)`. A row that
  * records an act -- an amendment, a grant, a withdrawal -- carries this
@@ -314,8 +375,8 @@ export function whoIsWorking(sessionsDir: string, sessionNumber: number): string
   const record = sessions.find(
     (row): row is Record<string, unknown> => isRecord(row) && row["number"] === sessionNumber,
   );
-  const block = record?.["orchestrator"];
-  if (!isRecord(block)) return NOBODY_ON_THE_RECORD;
+  const block = currentAuthor(record ?? null);
+  if (block === null) return NOBODY_ON_THE_RECORD;
   const field = (name: string): string => {
     const value = block[name];
     return typeof value === "string" ? value.trim() : "";
@@ -1830,6 +1891,18 @@ export function buildProjection(
       // Present only on a session a person let past a stop.
       const exceptions = exceptionsView(repoRoot, number as number);
       if (exceptions.length > 0) sessionOut["exceptions"] = exceptions;
+      // Present only on a session a person handed over.
+      if (Array.isArray(entry["handovers"]) && entry["handovers"].length > 0) {
+        let stepIds: string[] = [];
+        let accepted: string[] = [];
+        try {
+          stepIds = readWorkPlan(repoRoot, number as number)?.steps.map((step) => step.id) ?? [];
+          accepted = readRun(repoRoot, number as number)?.accepted_steps ?? [];
+        } catch {
+          // An unreadable record names the authors and no steps.
+        }
+        sessionOut["authors"] = sessionAuthors(entry, stepIds, accepted);
+      }
     }
     sessionsOut.push(sessionOut);
   }

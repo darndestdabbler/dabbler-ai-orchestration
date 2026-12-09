@@ -452,6 +452,33 @@ describe("one session's transcript", () => {
     assert.ok(!isCancelledPage(render(root)), "a page with no cancelled row carries no banner");
   });
 
+  it("names each author of a handed-over session and the steps each took", () => {
+    const root = repoWithASession();
+    const sessionsDir = join(root, "docs", "sessions");
+    const step = (id: string) => ({ id, ask: id, files: ["src/a.ts"], checks: [{ argv: ["node", "-v"] }] });
+    writeWorkPlan(root, 5, {
+      schema_version: 1, session_number: 5, task: "t", recorded_at: "2026-10-16T09:01:00-04:00",
+      steps: [step("events"), step("renderer")],
+    });
+    write(
+      join(sessionsDir, "sessions.json"),
+      JSON.stringify({
+        sessions: [{
+          number: 5, status: "complete",
+          orchestrator: { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5" },
+          handovers: [{
+            engine: "copilot", provider: "openai", model: "gpt-5.6-sol", fromStep: "renderer",
+            reason: "Sonnet could not finish it", at: "2026-10-16T09:20:00-04:00",
+          }],
+        }],
+      }),
+    );
+    const html = render(root, { sessionsDir });
+    assert.match(html, /<li>Began by claude-code \(anthropic, claude-sonnet-5\): steps events<\/li>/);
+    assert.match(html, /<li>Carried on by copilot \(openai, gpt-5\.6-sol\): steps renderer, handed over because: Sonnet could not finish it<\/li>/);
+    assert.ok(!render(root).includes("Who wrote what"), "a page with no handover names no authors");
+  });
+
   it("leaves the plan section off for a session the plan does not name", () => {
     const root = repoWithASession();
     const sessionsDir = join(root, "docs", "sessions");

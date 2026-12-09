@@ -1366,6 +1366,20 @@ suite("workExplorer: session actions", () => {
     }
   });
 
+  test("Hand Over Session is offered on a stopped session in flight, runs the handover with a reason, and is not offered without a stop", () => {
+    const stopped = makeSession({ number: 2, status: "in-progress", stopActor: "operator", stopWaivable: false });
+    const working = makeSession({ number: 2, status: "in-progress" });
+    const actions = (session: ReturnType<typeof makeSession>) =>
+      applicableSessionActions(makeRepository({ currentSession: 2, sessions: [session] }), session);
+    const handOver = actions(stopped).find((a) => a.id === "dabbler.handOverSession");
+    assert.ok(handOver);
+    assert.ok(!actions(working).some((a) => a.id === "dabbler.handOverSession"));
+    const repository = makeRepository({ currentSession: 2, sessions: [stopped] });
+    const effect = handOver.does(repository, stopped);
+    assert.deepEqual(effect.argv?.slice(0, 3), ["dabbler", "session", "handover"]);
+    assert.match(effect.reason?.prompt ?? "", /Why does another AI carry session 002 on\?/);
+  });
+
   test("Review exception is offered on a stop `session waive` takes, such as tests, and not on a blocked stop", () => {
     const offered = (stopWaivable: boolean) => {
       const session = makeSession({ number: 2, status: "in-progress", stopActor: "operator", stopWaivable });

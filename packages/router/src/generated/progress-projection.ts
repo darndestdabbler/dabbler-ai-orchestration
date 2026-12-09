@@ -304,6 +304,22 @@ export type ProgressProjectionSession = {
     at: string;
   }>;
   /**
+   * Each AI that authored this session and the work-plan steps it took, oldest first: the one that began it, then each a person handed it over to. Present only on a session that was handed over; a session one author carried names it in its orchestrator and carries no member here.
+   */
+  authors?: {
+    engine: string;
+    provider?: string;
+    model?: string;
+    /**
+     * The work-plan steps this author took, by id.
+     */
+    steps: string[];
+    /**
+     * Why a person handed the session to this author. Absent on the author who began it.
+     */
+    reason?: string;
+  }[];
+  /**
    * Who the stop standing over this session is for, from the router's one reading of it: the engine clears it by answering again, the operator clears it, or -- under the pull, where the framework cannot see the engine -- whoever calls `next` next. Present only while a stop stands on an in-flight session; absent means nothing has stopped, or the run record could not be read (`tasksRefused` says which). A surface offers a person the engine's own command only where this does not say `engine`: two callers on one instruction is what the lease exists to catch and what a button should never invite.
    */
   stopActor?: "engine" | "operator" | "either";

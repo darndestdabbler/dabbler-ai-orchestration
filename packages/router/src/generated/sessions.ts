@@ -28,6 +28,10 @@ export type SessionsSessionRecord = {
   completedAt?: string | null;
   orchestrator?: SessionsOrchestratorBlock | null;
   /**
+   * Each author a person handed this session over to at a stop, oldest first, by `dabbler session handover`. Appended and never rewritten; the orchestrator block stays the author who began the session, and the last handover is the author carrying it now. Absent on a session never handed over.
+   */
+  handovers?: SessionsHandover[];
+  /**
    * Canonical tokens are VERIFIED / ISSUES_FOUND / REMEDIATED_AT_CAP / REVIEWED_BY_PERSON (a person's own review, written only by `verify person-review`, which refuses an engine; plus the retired WAIVED, still read from historical records and refused by every writer). Typed string rather than enum because operators have shipped extension tokens that readers PREFIX-MATCH; the sanctioned writer (verdict.validate_session_verdict) fails closed against an exact allowlist, so a confabulated non-verdict can never persist here. Readers stay lenient; the writer is strict.
    */
   verificationVerdict?: string | null;
@@ -67,6 +71,22 @@ export type SessionsSessionRecord = {
     module: string;
     path: string;
   };
+};
+
+export type SessionsHandover = {
+  engine: string;
+  provider: string;
+  model?: string;
+  effort?: string;
+  /**
+   * The first step this author owed when the session was handed to it: a work-plan step's id, or the run's phase where every step was accepted or none was planned.
+   */
+  fromStep: string;
+  /**
+   * Why the person handed the session over, in their words.
+   */
+  reason: string;
+  at: string;
 };
 
 /**

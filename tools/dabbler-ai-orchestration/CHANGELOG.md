@@ -12,6 +12,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **You can hand a stopped session to another AI, and the record says who
+  wrote what.** When the AI authoring a session cannot finish it, stop the
+  session and run `dabbler session handover --engine <engine> --model
+  <model> --reason "<why>"`, or choose Hand Over Session on its row. The
+  record keeps the AI that began the session and adds the new one, with
+  the step it took over from and your reason. `dabbler status`, the row's
+  tooltip and the session's transcript name each author and the steps
+  each one took. The new AI's first instruction says where things stand:
+  your reason, the session's plan, and which steps are already accepted.
+  A handover is refused to an AI acting on its own, refused while the
+  session is not stopped, and refused to an author from either
+  reviewer's vendor. A consult is now told it never carries a session on
+  itself.
+
 ### Changed
 
 - **Planning names every production split as an equal answer, and keeps

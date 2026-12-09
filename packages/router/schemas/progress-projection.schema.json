@@ -434,6 +434,23 @@
             }
           }
         },
+        "authors": {
+          "type": "array",
+          "minItems": 2,
+          "description": "Each AI that authored this session and the work-plan steps it took, oldest first: the one that began it, then each a person handed it over to. Present only on a session that was handed over; a session one author carried names it in its orchestrator and carries no member here.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["engine", "steps"],
+            "properties": {
+              "engine": { "type": "string" },
+              "provider": { "type": "string" },
+              "model": { "type": "string" },
+              "steps": { "type": "array", "items": { "type": "string" }, "description": "The work-plan steps this author took, by id." },
+              "reason": { "type": "string", "description": "Why a person handed the session to this author. Absent on the author who began it." }
+            }
+          }
+        },
         "stopActor": {
           "type": "string",
           "enum": ["engine", "operator", "either"],

@@ -7875,9 +7875,9 @@
     {
       "number": 397,
       "title": "Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-09T13:52:52.794000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-09T14:13:52.783000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

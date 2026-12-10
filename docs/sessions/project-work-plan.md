@@ -453,7 +453,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 413 | A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock | no | 2026-12-10 |
 | 414 | The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite | no | 2026-12-10 |
 | 415 | A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside | no | 2026-12-10 |
-| 416 | Release 3.43.3 (release: 3.43.3) | — | not declared |
+| 416 | Release 3.43.3 (release: 3.43.3) | yes | 2026-12-10 |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4520,3 +4520,9 @@ Make the run of record test what the land will commit, and stop it at the suite 
 **Releasable: no.**
 
 Stop a Mechanic that only diagnosed from being treated as a fix, keep its log out of the clean-tree stop, keep a set-aside diff out of the committed transcript, and stop session 1's plan from sending the author into the clean-tree stop. In `callInTheMechanic` (packages/router/src/drive.ts) an attempt whose only changed file is the sessions root's `mechanic-log.md` is handed back as one that made no fix -- before the release check, so a release keeps the entry too: the attempt is closed as failed (counted as today), the entry is left on disk, the stop is the person's with the memo, and nothing is run again on its account. `materialPaths` (packages/router/src/checks.ts) leaves the sessions root's `mechanic-log.md` out when asked before the work, so the declaration is not refused over a new entry, and the land's `git add -A` commits it. `renderEvent` (packages/router/src/transcript.ts) renders a `mechanic-diff` line as the paths the diff touched with the lines added and removed in each, never the diff's own lines, in every transcript mode; the diff stays in the loop log on the machine. Session 1 of both plan templates (packages/router/src/bootstrap/templates.ts) says to ask for a missing brief, declare `docs/planning/brief.md` as the first step's file, and write it when that step is asked for. `docs/driving-a-session.md` and the Unreleased section of the extension CHANGELOG say what changed.
+
+### Session 416 — Release 3.43.3 (release: 3.43.3)
+
+**Releasable: yes.**
+
+Release 3.43.3: the framework packs and publishes what is on the trunk.

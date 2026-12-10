@@ -743,6 +743,24 @@ to the next suite and the land. A release still demands it green — the
 whole suites a release session runs stop it on any red expensive suite,
 required for close or not.
 
+The suites run against the tree as git will commit it. A file the session
+created is not in git's index until the land adds it, so a test that lists
+files with `git ls-files` — an architecture rule over the source is the
+usual one — would not see it. For the length of each suite's run of record,
+the session's untracked files that no ignore rule covers are made known to
+the index as intent-to-add, and they are taken back out when the suite
+ends. A cancel or a rollback afterwards finds the index as it was, and the
+tree's digest does not move.
+
+A suite that leaves files in the working tree that were not there when it
+started stops the run of record at that suite, as a tests stop naming the
+suite and the files. Left alone, the land would find files no round
+reviewed and go back to verification, and the next run would write more.
+There are two ways on: point the suite's output outside the tree or at a
+path git ignores, or name the files as the session's work, and continue.
+Nothing the suite wrote is ignored or deleted for you, and the stop comes
+before the next suite runs and before any round is spent.
+
 ### What the Primary Reviewer can see, and what it may ask for
 
 A round on the **Copilot seat** holds three tools — list, search, read —

@@ -6,7 +6,7 @@
 // freshness gate. Each milestone reads real git and real files through the
 // thin readers; the walk stops at the first wrong fact.
 import assert from "node:assert/strict";
-import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
 
@@ -41,12 +41,15 @@ import { roundRef, snapshotWorktreeTree } from "../src/journal.ts";
 import { appendRound, readRounds } from "../src/ledger.ts";
 import { buildProjection, buildTaskRows, readActivityLog } from "../src/progress.ts";
 import {
+  RecordError,
   digestOfEntries,
   enumerateSurface,
+  intendToAdd,
   readRecords,
   recordRun,
   surfaceDigest,
   treeDigest,
+  withdrawIntent,
   type SuiteSpec,
 } from "../src/testEvidence.ts";
 import { appendDecision, declareSessionTask, readTaskDeclaration, registerSessionStart, renderDecisionsLog } from "../src/writers.ts";
@@ -289,5 +292,46 @@ describe("a repository walked through the record one session leaves", () => {
     assert.equal(passed, false);
     assert.match(remediation, /unit: this session changed unit's covered surfaces but no final-full run of record exists \(1 preverify-targeted record\(s\) are present/);
     assert.match(remediation, /run `python -m pytest` after your last code change/);
+  });
+});
+
+describe("the session's new files during a run of record", () => {
+  it("are named by git ls-files while the suite runs, and leave the index as they found it", () => {
+    const repo = makeRepo({ "src/a.ts": "a\n", "scripts/build": "old\n", ".gitignore": ".dabbler/\nout/\n" });
+    // A staged edit to a tracked file the session then replaces with a
+    // directory: the add displaces its entry, and the withdrawal restores it.
+    writeFiles(repo, { "scripts/build": "staged\n" });
+    git(repo, "add", "scripts/build");
+    unlinkSync(join(repo, "scripts", "build"));
+    writeFiles(repo, {
+      "src/new.ts": "new\n",
+      "scripts/build/main.js": "main\n",
+      "out/built.js": "built\n",
+      ".dabbler/runs/x.json": "{}\n",
+    });
+    const before = [gitOut(repo, "ls-files", "-s"), gitOut(repo, "status", "--porcelain")];
+
+    const intended = intendToAdd(repo);
+    assert.deepEqual([...intended.paths].sort(), ["scripts/build/main.js", "src/new.ts"]);
+    const listed = gitOut(repo, "ls-files").split("\n");
+    assert.ok(listed.includes("src/new.ts") && listed.includes("scripts/build/main.js"), listed.join(", "));
+
+    // What a cancel or a rollback after the run finds: the index as it was.
+    withdrawIntent(intended);
+    assert.deepEqual([gitOut(repo, "ls-files", "-s"), gitOut(repo, "status", "--porcelain")], before);
+    assert.ok(existsSync(join(repo, "src", "new.ts")));
+  });
+
+  it("refuses the run, leaving the index as it was, where git cannot add the new files", () => {
+    const repo = makeRepo({ "src/a.ts": "a\n", ".gitignore": ".dabbler/\n" });
+    writeFiles(repo, { "src/new.ts": "new\n" });
+    const before = gitOut(repo, "ls-files", "-s");
+    writeFileSync(join(repo, ".git", "index.lock"), "");
+    try {
+      assert.throws(() => intendToAdd(repo), (error: unknown) => error instanceof RecordError && /could not be made known to git's index/.test(error.message));
+    } finally {
+      unlinkSync(join(repo, ".git", "index.lock"));
+    }
+    assert.equal(gitOut(repo, "ls-files", "-s"), before);
   });
 });

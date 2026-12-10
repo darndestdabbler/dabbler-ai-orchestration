@@ -347,6 +347,15 @@ describe("the run record", () => {
     assert.throws(() => recordRun(root, UNIT, "passed", { ...options, durationSeconds: 0, repoRoot: root }), /duration_seconds must be a positive finite number, got 0\.0/);
   });
 
+  it("names on the row the files a run left in the tree, and only when there are any", () => {
+    const root = tempDir();
+    recordRun(root, UNIT, "passed", { ...options, repoRoot: root, wrote: ["src/coverage.xml"] });
+    recordRun(root, UNIT, "passed", { ...options, repoRoot: root, wrote: [] });
+    const [first, second] = readRecords(root);
+    assert.deepEqual(first?.wrote, ["src/coverage.xml"]);
+    assert.equal(second?.wrote, undefined);
+  });
+
   it("requires a targeted record to name its command and its policy, and a final-full one to name neither", () => {
     const root = tempDir();
     assert.throws(() => recordRun(root, UNIT, "passed", { ...options, command: " ", repoRoot: root }), /must name the command that ran/);

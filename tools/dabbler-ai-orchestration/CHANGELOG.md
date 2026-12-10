@@ -27,6 +27,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   verification, which could not clear it. The lock is now left out of
   every comparison with the verified tree, by the rule the close already
   uses. (Issue 68.)
+- **The run of record sees the files the session created.** The suites
+  ran before the land added the session's new files to git, so a test
+  that lists files with `git ls-files` did not see them: one session was
+  green over four new files that broke an architecture rule, and the next
+  failed that rule on a clean tree. The new files are now made known to
+  git's index for the length of each suite's run and taken back out
+  after it, so a cancel or a rollback finds the index as it was.
+  (Issues 52, 56 and 63.)
+- **A suite that writes into the tree is stopped at the suite.** A suite
+  that wrote files into the working tree sent the session round from the
+  land to verification and back, writing new files each time. The run of
+  record now stops at that suite, naming it and the files, before the next
+  suite runs and before any round is spent, and says the two ways on:
+  point the suite's output outside the tree or at a path git ignores, or
+  name the files as the session's work. (Issue 75.)
 
 ## [3.43.2] — 2026-12-10
 

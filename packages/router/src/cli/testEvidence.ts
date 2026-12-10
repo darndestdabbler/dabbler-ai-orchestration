@@ -29,8 +29,12 @@ import {
   STAGE_FINAL_TARGETED,
   STAGE_PREVERIFY_TARGETED,
   appendSeals,
+  intendToAdd,
   loadSuitesChecked,
   recordRun,
+  untrackedPaths,
+  withdrawIntent,
+  type IndexIntent,
   type SuiteSpec,
 } from "../testEvidence.ts";
 import {
@@ -407,7 +411,29 @@ async function runSuite(argv: readonly string[]): Promise<number> {
   // ends with this process; its own group on POSIX and hidden on Windows.
   // Asynchronous rather than a blocking spawnSync because a process blocked
   // in one cannot observe the signal that would let it end its child.
-  const status = await spawnSuite(command, root, `${suiteName}-${stage}`);
+  // A run of record tests what the land will commit: the session's new files
+  // are known to the index while the suite runs, so a rule over `git
+  // ls-files` sees them, and taken back out after it.
+  // What was in the tree before is read first, so a file the suite writes
+  // there is named on its record: the run of record stops at that suite.
+  const before = new Set(untrackedPaths(root) ?? []);
+  let intended: IndexIntent | null = null;
+  if (stage !== STAGE_PREVERIFY_TARGETED) {
+    try {
+      intended = intendToAdd(root);
+    } catch (error) {
+      if (!(error instanceof RecordError)) throw error;
+      writeErr(`test_evidence: ${error.message}\n`);
+      return EXIT_USAGE;
+    }
+  }
+  let status: number | null;
+  try {
+    status = await spawnSuite(command, root, `${suiteName}-${stage}`);
+  } finally {
+    if (intended !== null) withdrawIntent(intended);
+  }
+  const wrote = (untrackedPaths(root) ?? []).filter((path) => !before.has(path));
   const durationSeconds = Math.max(1, Math.round((Date.now() - started) / 1000));
   const outcome = status === 0 ? OUTCOME_PASSED : OUTCOME_FAILED;
 
@@ -422,6 +448,7 @@ async function runSuite(argv: readonly string[]): Promise<number> {
       sessionNumber: currentSessionNumber(sessionsDir),
       observedStart,
       repoRoot: root,
+      wrote,
     });
     writeOut(
       `recorded ${record.suite} [${record.stage}]: ${record.outcome} ` +

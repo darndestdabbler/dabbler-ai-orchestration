@@ -14356,6 +14356,21 @@
       "dateTime": "2026-12-10T04:46:37.082000-05:00",
       "task": "Fix issues 53 and 68, each of which left a session with a person's waiver on the record and no way to land. First, a waiver of a red run of record sends the session back to the run of record rather than straight to the land: there, a suite whose latest run of record is red and covered by a standing waiver of a tests stop is left red and not run again, every other suite runs as it does today, and the land holds those to green. Second, the lifecycle lock is left out of every comparison of the working tree with a verified tree by reusing the one rule the close already uses (`isSetBookkeeping`, whose set already names `.lifecycle.lock`) in `stepChangedPaths`, so a tree that differs from the verified one only by the lock lands. The tested-tree digests already leave the lock out. The waiver's consequence text, `docs/driving-a-session.md` and the changelog say what the session now does.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 414,
+      "dateTime": "2026-12-10T05:24:46.776000-05:00",
+      "task": "Make the run of record test what the land will commit, and stop it at the suite that writes into the tree. Before a run-of-record suite is spawned, `dabbler test-evidence run` makes the session's untracked, non-ignored files known to git's index as intent-to-add, so a suite that lists `git ls-files` sees them, and withdraws exactly those entries when the suite ends, so a cancel or a rollback finds the index as it was and the tree digest never moves. The same run lists the untracked, non-ignored files before and after the suite and records on its run row the paths the suite left in the tree; the driver's run of record reads that row as soon as the suite's job exits and, where it names any path, stops there with a tests stop naming the suite and the files and the two ways on -- point the suite's output outside the tree or at a path git ignores, or name the files as the session's work -- before the next suite runs, before a failure's fix step, and with no rewind to verification. Nothing the suite wrote is ignored or deleted. The driving guide and the changelog say both.",
+      "releasable": false
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 414,
+      "dateTime": "2026-12-10T05:27:14.553000-05:00",
+      "what": "step 'suites-see-new-files': its files and checks",
+      "reason": "The router's test container refuses real git outside the walkthrough files (test/support/no-git.ts); walk-record.test.ts is the walkthrough for the run record, so the real-repository test of intendToAdd/withdrawIntent belongs there, not in testEvidence.test.ts.",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
     }
   ]
 }

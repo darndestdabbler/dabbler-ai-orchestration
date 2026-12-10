@@ -451,7 +451,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 411 | A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled | no | 2026-12-10 |
 | 412 | Release 3.43.2 (release: 3.43.2) | yes | 2026-12-10 |
 | 413 | A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock | no | 2026-12-10 |
-| 414 | The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite | — | not declared |
+| 414 | The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite | no | 2026-12-10 |
 | 415 | A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside | — | not declared |
 | 416 | Release 3.43.3 (release: 3.43.3) | — | not declared |
 
@@ -4504,3 +4504,13 @@ Release 3.43.2: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Fix issues 53 and 68, each of which left a session with a person's waiver on the record and no way to land. First, a waiver of a red run of record sends the session back to the run of record rather than straight to the land: there, a suite whose latest run of record is red and covered by a standing waiver of a tests stop is left red and not run again, every other suite runs as it does today, and the land holds those to green. Second, the lifecycle lock is left out of every comparison of the working tree with a verified tree by reusing the one rule the close already uses (`isSetBookkeeping`, whose set already names `.lifecycle.lock`) in `stepChangedPaths`, so a tree that differs from the verified one only by the lock lands. The tested-tree digests already leave the lock out. The waiver's consequence text, `docs/driving-a-session.md` and the changelog say what the session now does.
+
+### Session 414 — The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite
+
+**Releasable: no.**
+
+Make the run of record test what the land will commit, and stop it at the suite that writes into the tree. Before a run-of-record suite is spawned, `dabbler test-evidence run` makes the session's untracked, non-ignored files known to git's index as intent-to-add, so a suite that lists `git ls-files` sees them, and withdraws exactly those entries when the suite ends, so a cancel or a rollback finds the index as it was and the tree digest never moves. The same run lists the untracked, non-ignored files before and after the suite and records on its run row the paths the suite left in the tree; the driver's run of record reads that row as soon as the suite's job exits and, where it names any path, stops there with a tests stop naming the suite and the files and the two ways on -- point the suite's output outside the tree or at a path git ignores, or name the files as the session's work -- before the next suite runs, before a failure's fix step, and with no rewind to verification. Nothing the suite wrote is ignored or deleted. The driving guide and the changelog say both.
+
+**Amended after acceptance:**
+
+- 2026-12-10 — step 'suites-see-new-files': its files and checks: The router's test container refuses real git outside the walkthrough files (test/support/no-git.ts); walk-record.test.ts is the walkthrough for the run record, so the real-repository test of intendToAdd/withdrawIntent belongs there, not in testEvidence.test.ts. (claude-code (anthropic, claude-opus-5-5))

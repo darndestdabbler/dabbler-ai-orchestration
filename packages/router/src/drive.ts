@@ -5028,6 +5028,22 @@ class Driver {
         retryAfterSeconds: suiteRetrySeconds(readRecords(this.repoRoot), suite.name),
         stopKind: "tests",
       });
+      // A suite that wrote into the tree is said here, at the suite, before
+      // the next one runs or a round is spent: otherwise the land finds the
+      // files, goes back to verification, and the next run writes more.
+      if (code === EXIT_OK || code === 1) {
+        const ran = readRecords(this.repoRoot).filter((row) => row.suite === suite.name && row.stage === stage).at(-1);
+        const wrote = ran?.wrote ?? [];
+        if (wrote.length > 0) {
+          this.log("run-of-record-wrote", { suite: suite.name, files: wrote });
+          throw new Stop(
+            "tests",
+            `the ${suite.name} suite left files in the working tree that were not there when it started: ` +
+              `${wrote.join(", ")}. Point the suite's output outside the tree or at a path git ignores, ` +
+              "or name the files as the session's work; then continue",
+          );
+        }
+      }
       if (code === EXIT_OK) continue;
       if (code !== 1) {
         throw new Stop("tests", `the run of record for ${suite.name} could not be recorded (exit ${code})`);

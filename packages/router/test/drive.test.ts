@@ -1690,6 +1690,55 @@ describe("a red run of record and what the close demands of the suite", () => {
     );
   });
 
+  it("stops at a suite that wrote into the tree, naming the file, before the next suite and with no rewind", async () => {
+    const yaml =
+      "schema_version: 1\n\ntesting:\n  suites:\n" +
+      ["unit", "e2e"]
+        .map((name) => `    - name: ${name}\n      command: run ${name}\n      expensive: true\n      covers:\n        - src/\n`)
+        .join("");
+    const { repo, sessionsDir } = makeAnsweredSandbox({ "dabbler.yaml": yaml });
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
+      recorded_at: "2026-11-09T10:00:00-05:00",
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "run-of-record", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
+      stop: null, lease_epoch: 1,
+      started_at: "2026-11-09T10:00:00-05:00", updated_at: "2026-11-09T10:00:00-05:00",
+    });
+    const started: string[] = [];
+    const restore = setJobStarter((root, session, options) => {
+      started.push(options.name);
+      // The verb's record of a green run that left a file behind.
+      const stage = options.argv[options.argv.indexOf("--stage") + 1];
+      seed(root, {
+        ".dabbler/runs/test-runs.jsonl": `${JSON.stringify({
+          suite: "unit", command: "run unit", outcome: "passed", surfaceDigest: "s", treeDigest: "t",
+          recordedAt: "2026-11-09T10:01:00-05:00", stage, sessionNumber: 1, durationSeconds: 3,
+          wrote: ["src/coverage.xml"],
+        })}\n`,
+      });
+      const { status } = beginJobRecord(root, session, options.name);
+      writeFileSync(status, JSON.stringify({ exit: 0, ended_at: new Date().toISOString() }));
+      return jobRecord(root, session, options, process.pid);
+    });
+    try {
+      await capture(() => sessionNext(sessionsDir, {}));
+    } finally {
+      restore();
+    }
+    const run = readRun(repo, 1);
+    assert.equal(run?.stop?.kind, "tests");
+    assert.match(run?.stop?.reason ?? "", /the unit suite left files in the working tree .*src\/coverage\.xml/);
+    assert.match(run?.stop?.reason ?? "", /outside the tree or at a path git ignores, or name the files as the session's work/);
+    assert.deepEqual(started, ["run of record: unit"]);
+    assert.equal(run?.pending_step ?? null, null);
+    assert.deepEqual(run?.rewinds ?? [], []);
+  });
+
   it("names only the suites the close demands among those still red", () => {
     const suite = (name: string, requiredForClose?: boolean): SuiteSpec => ({
       name, command: `run ${name}`, covers: [], expensive: true, runsWhole: true,

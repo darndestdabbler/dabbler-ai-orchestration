@@ -13,8 +13,20 @@
 // direction is deliberate: run a suite you did not need rather than skip one
 // you did.
 
-import { createHash } from "node:crypto";
-import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 
 import { repoRootFromSessionsDir } from "./evidence.ts";
@@ -31,6 +43,7 @@ import {
   repoRelativePath,
   repoRootFor,
   runGit,
+  runGitOnPaths,
 } from "./journal.ts";
 import { LIFECYCLE_WRITTEN_FILES, RUNS_DIRNAME } from "./ledger.ts";
 import { PythonFloat, dumps, pythonFloatRepr, pythonRepr } from "./pythonJson.ts";
@@ -369,6 +382,11 @@ export interface TestRunRecord {
   readonly sessionNumber: number | null;
   readonly detail: string;
   readonly durationSeconds: number | null;
+  /**
+   * The paths this run left in the working tree that were not there when it
+   * started: a suite writing into the tree, which the run of record stops at.
+   */
+  readonly wrote?: readonly string[];
 }
 
 /** The row as it is written, in the key order Python inserts them. */
@@ -397,6 +415,7 @@ export function recordToDict(record: TestRunRecord): Record<string, unknown> {
     // `1.0`; an unmarked number would write `1` and drift on the first row.
     out["durationSeconds"] = new PythonFloat(record.durationSeconds);
   }
+  if (record.wrote !== undefined && record.wrote.length > 0) out["wrote"] = [...record.wrote];
   return out;
 }
 
@@ -646,6 +665,80 @@ export function enumerateSurface(
 }
 
 /**
+ * The untracked files no ignore rule covers, the session's record left out:
+ * what the land's `git add -A` will commit that `git ls-files` does not yet
+ * name. Null when git is unavailable.
+ */
+export function untrackedPaths(repoRoot: string): string[] | null {
+  const listed = gitZ(repoRoot, ["ls-files", "--others", "--exclude-standard", "-z", "--"]);
+  return listed === null ? null : listed.filter((rel) => !isSessionRecordPath(rel));
+}
+
+/** What `intendToAdd` changed, for `withdrawIntent` to put back. */
+export interface IndexIntent {
+  /** The paths made known to the index. */
+  readonly paths: readonly string[];
+  /** The index file, and a copy of it as it was -- null where there was none. */
+  readonly index: string | null;
+  readonly saved: string | null;
+}
+
+const NO_INTENT: IndexIntent = { paths: [], index: null, saved: null };
+
+/**
+ * Make the session's new files known to the index as intent-to-add, so a
+ * suite that lists `git ls-files` sees the files the land will commit.
+ * The index is copied first and `withdrawIntent` puts the copy back: an add
+ * can displace an entry -- a tracked file a new directory replaced -- that
+ * withdrawing the new entries alone would not restore. Neither moves a
+ * digest: the surface is tracked and untracked files together. Throws a
+ * RecordError where git refuses, rather than run against an index without
+ * the files.
+ */
+export function intendToAdd(repoRoot: string): IndexIntent {
+  const paths = untrackedPaths(repoRoot) ?? [];
+  if (paths.length === 0) return NO_INTENT;
+  const located = runGit(repoRoot, ["rev-parse", "--git-path", "index"]);
+  if (located.code !== 0) {
+    throw new RecordError(`the session's new files could not be made known to git: ${located.stderr.trim()}`);
+  }
+  const index = resolve(repoRoot, located.stdout.trim());
+  let saved: string | null = null;
+  if (existsSync(index)) {
+    saved = join(tmpdir(), `dabbler-index-${randomUUID()}`);
+    copyFileSync(index, saved);
+    const { atime, mtime } = statSync(index);
+    utimesSync(saved, atime, mtime);
+  }
+  const added = runGitOnPaths(repoRoot, ["add", "-N"], paths);
+  if (added.code !== 0) {
+    withdrawIntent({ paths, index, saved });
+    throw new RecordError(
+      `the session's new files could not be made known to git's index, so the suite would not see them: ` +
+        `${added.stderr.trim() || `git add exited ${added.code}`}`,
+    );
+  }
+  return { paths, index, saved };
+}
+
+/**
+ * Put the index back as `intendToAdd` found it, byte for byte, so a cancel
+ * or a rollback after the run finds what it would have found without one.
+ * Where there was no index, there is none again.
+ */
+export function withdrawIntent(intent: IndexIntent): void {
+  if (intent.index === null) return;
+  if (intent.saved === null) {
+    rmSync(intent.index, { force: true });
+    return;
+  }
+  const { atime, mtime } = statSync(intent.saved);
+  copyFileSync(intent.saved, intent.index);
+  utimesSync(intent.index, atime, mtime);
+  rmSync(intent.saved, { force: true });
+}
+
+/**
  * The digest of a surface: SHA-256 over the sorted (path, content-hash)
  * pairs. Pure -- the same entries in any order digest the same, and only
  * bytes move it, never a timestamp.
@@ -780,6 +873,9 @@ export function readRecords(repoRoot: string): TestRunRecord[] {
       sessionNumber,
       detail: String(row["detail"] ?? ""),
       durationSeconds: duration,
+      ...(Array.isArray(row["wrote"])
+        ? { wrote: row["wrote"].filter((path): path is string => typeof path === "string") }
+        : {}),
     });
   }
   return records;
@@ -804,6 +900,8 @@ export interface RecordRunOptions {
    * a clear one.
    */
   readonly observedStart?: string | null;
+  /** The paths the run left in the tree that were not there when it started. */
+  readonly wrote?: readonly string[];
 }
 
 /**
@@ -970,6 +1068,7 @@ export function recordRun(
       .filter(Boolean)
       .join("\n"),
     durationSeconds: duration,
+    ...(options.wrote !== undefined && options.wrote.length > 0 ? { wrote: [...options.wrote] } : {}),
   };
   const path = runsPath(root);
   mkdirSync(dirname(path), { recursive: true });

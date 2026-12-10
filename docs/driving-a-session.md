@@ -128,6 +128,10 @@ answer now asks, and that a `wait` never reaches the engine.
 - The repository has a `docs/sessions/session-plan.md` with a
   `### Session N of M:` block for the next session, and a `dabbler.yaml`
   at the root. (`dabbler bootstrap` makes both; see `quick-start.md`.)
+  A start of a session that has no section in a plan with sections is
+  refused, naming the file and the heading to add: the section is what
+  the session is held to, so a planned session is committed before it
+  starts. A repository with no session plan starts as it always has.
 - The Primary Reviewer needs a provider key in the environment —
   `DABBLER_ANTHROPIC_API_KEY`, `DABBLER_OPENAI_API_KEY` or
   `DABBLER_GEMINI_API_KEY` — for a provider *other* than the engine's.
@@ -1490,6 +1494,11 @@ dispute to be judged now.
     may not dispute it again. The next round is shown the judgment and says
     whether the fix resolves it. If the fix does not, the reviewer raises it
     again marked `[UPHELD]`, and the author can only answer that `fix`.
+    The reviewer is told of the mark only where a judgment or an
+    adjudication upheld a finding, and the mark names which —
+    `[UPHELD round 2, finding 0]`. The mark is the reviewer's label and not
+    the record: one that names no finding an earlier round's judgment
+    upheld is disputed like any other.
   - If **every** blocking finding of the round is overruled, no fix is
     owed, and nothing reviewable has changed since the round, the session
     is `VERIFIED`, recorded the same way as an adjudication at the cap.

@@ -14,6 +14,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **`[UPHELD]` needs a judgment behind it.** The reviewer was told to
+  re-raise a finding marked `[UPHELD]` whenever any judgment existed,
+  including when every judgment overruled it, and the mark alone made a
+  finding impossible to dispute. A session stopped after seven rounds
+  with no way on but rollback. The reviewer is now told of the mark only
+  where a judgment or adjudication upheld a finding, and the mark names
+  that finding (`[UPHELD round 2, finding 0]`); a mark that names no
+  finding a judgment upheld is disputed like any other.
+- **A session needs a section in the plan.** A session whose number had
+  no `### Session N` heading started anyway, was held to nothing a
+  person wrote, and landed as "Session N: Session N". Where the session
+  plan has sections, such a start is now refused, naming the file and
+  the heading to add. A repository with no session plan starts as before.
 - **The Mechanic is called only where it can help.** With the Mechanic
   set to `unattended`, it was called at a request to judge a dispute, at
   a dispute at the round limit, and at a step blocked because a person

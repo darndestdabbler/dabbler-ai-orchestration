@@ -220,9 +220,44 @@ export function splitDisputes(
  */
 export const UPHELD_MARKER = "[UPHELD]";
 
-/** Whether a round's finding is one a judgment upheld, re-raised. */
-export function reraisesUpheld(finding: Row): boolean {
-  return /^[\s*_#>-]*\[UPHELD\]/.test(String(finding["description"] ?? ""));
+export interface UpholdingRecord {
+  readonly round: number;
+  readonly findingIndex: number;
+}
+
+/** The mark that re-raises one upheld finding, naming it so the record can be checked. */
+export function upheldMark(record: UpholdingRecord): string {
+  return `[UPHELD round ${record.round}, finding ${record.findingIndex}]`;
+}
+
+/**
+ * The upheld finding a round's finding says it re-raises, or null. The mark
+ * is the reviewer's label: a bare `[UPHELD]` names nothing the record can
+ * back, so it re-raises nothing.
+ */
+export function reraisesUpheld(finding: Row): UpholdingRecord | null {
+  const mark = /^[\s*_#>-]*\[UPHELD\s+round\s+(\d+),\s*finding\s+(\d+)\]/i.exec(String(finding["description"] ?? ""));
+  return mark === null ? null : { round: Number(mark[1]), findingIndex: Number(mark[2]) };
+}
+
+/**
+ * Every finding of this session the record says was upheld: by a judgment
+ * before the cap, or on an adjudication row. The `[UPHELD]` prefix means
+ * something only where one of these stands behind it.
+ */
+export function upholdingRecords(rounds: readonly Row[], judgments: readonly Row[]): UpholdingRecord[] {
+  const judged = judgments
+    .filter((row) => row["outcome"] === "UPHELD")
+    .map((row) => ({ round: Number(row["round"]), findingIndex: Number(row["finding_index"]) }));
+  // An adjudication row is recorded as the round after the one it judged.
+  const adjudicated = rounds
+    .filter((row) => row["type"] === "adjudication" && Array.isArray(row["outcomes"]))
+    .flatMap((row) =>
+      (row["outcomes"] as Row[])
+        .filter((outcome) => outcome["outcome"] === "UPHELD")
+        .map((outcome) => ({ round: Number(row["round"]) - 1, findingIndex: Number(outcome["finding_index"]) })),
+    );
+  return [...judged, ...adjudicated];
 }
 
 /** Who gave a judgment, as a round is told it. */
@@ -289,16 +324,28 @@ export function priorFindingsBlock(
       "",
     );
   }
-  if (judged.size > 0) {
+  const upheld = upholdingRecords(rounds, judgments);
+  if (upheld.length > 0) {
+    const named = upheld.map((record) => `round ${record.round}, finding ${record.findingIndex}`).join("; ");
+    lines.splice(
+      2,
+      0,
+      `A judgment upheld ${named} (findings counted from 0 within their round): each ` +
+        "was judged right and was owed as a fix. Say whether the fix resolves it, and " +
+        "if it does not, RE-RAISE it with a description that begins with its own mark, " +
+        `${upheld.map(upheldMark).join(" or ")} -- it stays owed as a fix, and the ` +
+        `author may not dispute it again. Begin no other finding with ${UPHELD_MARKER} ` +
+        "or any such mark.",
+      "",
+    );
+  }
+  if ([...judged.values()].some((judgment) => judgment["outcome"] === "OVERRULED")) {
     lines.splice(
       2,
       0,
       "A finding marked OVERRULED was disputed by the author and judged wrong, " +
         "with a person's agreement, before the round cap: it is settled, and you " +
-        "may not raise it again in any form. A finding marked UPHELD was judged " +
-        "right and was owed as a fix: say whether the fix resolves it, and if it " +
-        `does not, RE-RAISE it with a description that begins ${UPHELD_MARKER} -- ` +
-        "it stays owed as a fix, and the author may not dispute it again.",
+        "may not raise it again in any form.",
       "",
     );
   }
@@ -338,7 +385,7 @@ export function priorFindingsBlock(
                 `${String(judgment["reasons"])} — settled; do not raise it again)`
             : `  - (judged before the cap and UPHELD by ${judgeOf(judgment)}: ` +
                 `${String(judgment["reasons"])} — owed as a fix; say whether the fix resolves it, ` +
-                `and re-raise it beginning ${UPHELD_MARKER} if it does not)`,
+                `and re-raise it beginning ${upheldMark({ round: Number(row["round"]), findingIndex: index })} if it does not)`,
         );
       } else if (settled.has(key)) {
         lines.push(

@@ -697,6 +697,29 @@ export function releaseSessionVersion(sessionsDir: string, sessionNumber: number
   return parseSessionPlans(text).find((plan) => plan.number === sessionNumber)?.release ?? null;
 }
 
+/**
+ * Why session `sessionNumber` cannot start for want of a section, or null.
+ * A plan with sections holds a session to the one written for it; with none
+ * for this number, the session would be held to nothing a person wrote. A
+ * repository with no plan, or a plan with no session headings, has nothing
+ * to look in.
+ */
+export function missingSectionRefusal(sessionsDir: string, sessionNumber: number): string | null {
+  let text: string;
+  try {
+    text = readFileSync(join(sessionsDir, SESSION_PLAN_FILENAME), "utf8");
+  } catch {
+    return null;
+  }
+  const plans = parseSessionPlans(text);
+  if (plans.length === 0 || plans.some((plan) => plan.number === sessionNumber)) return null;
+  return (
+    `session ${sessionNumber} has no section in ${join(sessionsDir, SESSION_PLAN_FILENAME)}. ` +
+    `Add a heading \`### Session ${sessionNumber}: <title>\` with the session's work under it, ` +
+    "commit the plan, and start again: a planned session is committed before it starts."
+  );
+}
+
 // --- start -------------------------------------------------------------------
 
 function isDirectory(path: string): boolean {
@@ -1986,6 +2009,12 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
           return EXIT_BOUNDARY;
         }
         if (pulled.line !== null) writeOut(`start: ${pulled.line}\n`);
+      }
+      // After the pull, so a section the origin holds counts.
+      const unplanned = missingSectionRefusal(sessionsDir, requested);
+      if (unplanned !== null) {
+        refuseStart(unplanned, options.answer);
+        return EXIT_USAGE;
       }
     }
     // What the repository still declares that nothing reads: said, and refused never.

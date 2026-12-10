@@ -2215,12 +2215,37 @@ describe("a disposition set judged before its disputes are written", () => {
       dispositions: [{ finding_index: 0, action: "reject" as const, reason: "still wrong", evidence_paths: ["docs/plan.md"] }],
       recorded_at: "2026-11-29T09:00:00-05:00",
     };
-    const reraised = [{ blocking: true, description: "**[UPHELD] the widget still returns 1" }];
-    const refusals = dispositionRefusals(repo, set, reraised);
+    const reraised = [{ blocking: true, description: "**[UPHELD round 1, finding 0] the widget still returns 1" }];
+    const upheld = [{ round: 1, finding_index: 0, outcome: "UPHELD", reasons: "it is wrong", judged_by: "person", by: "Pat" }];
+    const refusals = dispositionRefusals(repo, set, reraised, [], upheld);
     assert.equal(refusals.length, 1);
     assert.match(refusals[0]!, /^finding 0: refused -- the reviewer re-raised it as \[UPHELD\].*Answer it "fix"/);
-    assert.deepEqual(dispositionRefusals(repo, set, [{ blocking: true, description: "the widget returns 1" }]), []);
+    assert.deepEqual(dispositionRefusals(repo, set, [{ blocking: true, description: "the widget returns 1" }], [], upheld), []);
+    // An adjudication row, recorded as the round after the one it judged, backs the mark the same way.
+    const adjudication = { round: 2, type: "adjudication", findings: [], outcomes: [{ finding_index: 0, outcome: "UPHELD", reasons: "it is wrong" }] };
+    assert.equal(dispositionRefusals(repo, { ...set, round: 3 }, reraised, [adjudication], []).length, 1);
   });
+
+  it("takes a dispute of a mark no upholding judgment of that finding backs", () => {
+    const repo = tempDir();
+    seed(repo, { "docs/plan.md": "the plan" });
+    const set = {
+      schema_version: 1 as const,
+      session_number: 1,
+      seq: 5,
+      round: 3,
+      dispositions: [{ finding_index: 0, action: "reject" as const, reason: "still wrong", evidence_paths: ["docs/plan.md"] }],
+      recorded_at: "2026-11-29T09:00:00-05:00",
+    };
+    // Another finding was upheld; this one's mark names it wrongly, or names nothing.
+    const unrelated = [{ round: 1, finding_index: 1, outcome: "UPHELD", reasons: "it is wrong", judged_by: "person", by: "Pat" }];
+    assert.deepEqual(dispositionRefusals(repo, set, [{ blocking: true, description: "[UPHELD round 1, finding 0] x" }], [], unrelated), []);
+    assert.deepEqual(dispositionRefusals(repo, set, [{ blocking: true, description: "[UPHELD] x" }], [], unrelated), []);
+    // Only overruling judgments: nothing was upheld, so no mark is backed.
+    const overruled = [{ round: 1, finding_index: 0, outcome: "OVERRULED", reasons: "out of scope", judged_by: "person", by: "Pat" }];
+    assert.deepEqual(dispositionRefusals(repo, set, [{ blocking: true, description: "[UPHELD round 1, finding 0] x" }], [], overruled), []);
+  });
+
 });
 
 describe("the landed commit's message", () => {

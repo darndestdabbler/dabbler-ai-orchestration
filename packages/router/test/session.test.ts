@@ -293,6 +293,21 @@ describe("what a start refuses before a session exists", () => {
     }
   });
 
+  it("refuses a session the plan has no section for, naming the heading to add", async () => {
+    const state = stateDir();
+    writeFileSync(join(state.sessionsDir, "session-plan.md"), "### Session 2 of 2: Second things\n1. Polish it.\n", "utf8");
+    try {
+      const refused = await run(() => start(state.sessionsDir, { engine: "claude-code", provider: "anthropic" }));
+      assert.equal(refused.code, EXIT_USAGE);
+      assert.match(refused.err, /session 1 has no section in .*session-plan\.md/);
+      assert.match(refused.err, /### Session 1: <title>/);
+      assert.match(refused.err, /a planned session is committed before it starts/);
+      assert.equal(readRawSessionState(state.sessionsDir), null);
+    } finally {
+      state.restore();
+    }
+  });
+
   it("refuses a tree that already carries work, in the declaration's own words", async () => {
     // The sample's session 1 registered over a change, answered its plan,
     // and was paused inside the same `next` when the declaration refused the

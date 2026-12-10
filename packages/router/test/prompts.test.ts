@@ -122,6 +122,8 @@ describe("the prior-findings block", () => {
     assert.ok(block.includes("- [major] [OVERRULED] the widget is wrong"), block);
     assert.ok(block.includes("OVERRULED by a person, Pat: the plan excludes it — settled; do not raise it again"), block);
     assert.ok(block.includes("may not raise it again in any form"), block);
+    // Nothing was upheld, so the reviewer is not told of the prefix.
+    assert.ok(!block.includes("[UPHELD]"), block);
     // Declined decided nothing: the dispute is in front of the reviewer for UPHOLD or WITHDRAW.
     assert.ok(block.includes("- [major] [DISPUTED] the gadget is wrong"), block);
     assert.ok(block.includes("engage the rebuttal"), block);
@@ -136,7 +138,13 @@ describe("the prior-findings block", () => {
     const block = priorFindingsBlock(rounds, [], null, judgments);
     assert.ok(block.includes("- [major] [UPHELD] the widget is wrong"), block);
     assert.ok(block.includes("UPHELD by the Auxiliary Reviewer, m/google: it is wrong"), block);
-    assert.ok(block.includes("RE-RAISE it with a description that begins [UPHELD]"), block);
+    assert.ok(block.includes("A judgment upheld round 1, finding 0"), block);
+    assert.ok(block.includes("begins with its own mark, [UPHELD round 1, finding 0]"), block);
+    assert.ok(block.includes("re-raise it beginning [UPHELD round 1, finding 0] if it does not"), block);
+    assert.ok(!block.includes("marked OVERRULED"), block);
+    // An adjudication is recorded as the round after the one it judged, and names that round's finding.
+    const adjudicated = [...rounds, { round: 2, type: "adjudication", verdict: "VERIFIED", findings: [], outcomes: [{ finding_index: 0, outcome: "UPHELD" }] }];
+    assert.ok(priorFindingsBlock(adjudicated, [], null, []).includes("[UPHELD round 1, finding 0]"));
   });
 });
 

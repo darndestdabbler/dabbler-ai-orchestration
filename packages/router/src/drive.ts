@@ -208,7 +208,7 @@ import {
   type TestRunRecord,
 } from "./testEvidence.ts";
 import { judgeDisputeEvidence, recordDispute, requestedUnjudged } from "./verify/disputes.ts";
-import { DISPUTE_EVIDENCE_INLINE_CAP, UPHELD_MARKER, reraisesUpheld } from "./verify/prompts.ts";
+import { DISPUTE_EVIDENCE_INLINE_CAP, UPHELD_MARKER, reraisesUpheld, upholdingRecords } from "./verify/prompts.ts";
 import {
   EXIT_BLOCKING,
   EXIT_CALL_FAILED,
@@ -1814,7 +1814,16 @@ export function dispositionRefusals(
   repoRoot: string,
   set: DriverDisposition,
   findings: readonly Row[],
+  rounds: readonly Row[] = [],
+  judgments: readonly Row[] = [],
 ): string[] {
+  // The mark is the reviewer's label; only the upholding judgment or
+  // adjudication of an earlier round that it names makes a finding owed.
+  const upheld = upholdingRecords(rounds, judgments).filter((record) => record.round < set.round);
+  const owedByRecord = (finding: Row | undefined): boolean => {
+    const named = reraisesUpheld(finding ?? {});
+    return named !== null && upheld.some((record) => record.round === named.round && record.findingIndex === named.findingIndex);
+  };
   const evidence = set.dispositions
     .filter((entry) => entry.action === "reject")
     .map((entry) => [entry.finding_index, judgeDisputeEvidence(repoRoot, entry.evidence_paths ?? []).refusal] as const)
@@ -1829,11 +1838,11 @@ export function dispositionRefusals(
         '"judge" from it.',
     );
   const owed = set.dispositions
-    .filter((entry) => entry.action === "reject" && reraisesUpheld(findings[entry.finding_index] ?? {}))
+    .filter((entry) => entry.action === "reject" && owedByRecord(findings[entry.finding_index]))
     .map(
       (entry) =>
         `finding ${entry.finding_index}: refused -- the reviewer re-raised it as ${UPHELD_MARKER}: a ` +
-        "judgment upheld it and the fix did not resolve it, so it is owed as a fix and may not be " +
+        "judgment on the record upheld it and the fix did not resolve it, so it is owed as a fix and may not be " +
         'disputed again. Answer it "fix".',
     );
   return [...evidence, ...minor, ...owed];
@@ -4662,7 +4671,15 @@ class Driver {
 
     // A stored answer is judged like a new one: a loop resumed after a
     // refusal would otherwise record the same refused dispute again.
-    let refusals: string[] = set === null ? [] : dispositionRefusals(this.repoRoot, set, findings);
+    const refusalsOf = (answer: DriverDisposition): string[] =>
+      dispositionRefusals(
+        this.repoRoot,
+        answer,
+        findings,
+        readRounds(this.repoRoot, this.sessionNumber),
+        readJudgments(this.repoRoot, this.sessionNumber),
+      );
+    let refusals: string[] = set === null ? [] : refusalsOf(set);
     // A set the ledger has already judged still owes its disputes: they are
     // written before it is acted on, and what the ledger refuses refuses
     // the answer.
@@ -4692,7 +4709,7 @@ class Driver {
           { seq: instruction.seq, round: roundNumber, dispositions: answered.dispositions.length },
           `judging the dispositions of round ${roundNumber}`,
         );
-        refusals.push(...dispositionRefusals(this.repoRoot, answered, findings));
+        refusals.push(...refusalsOf(answered));
         // The disputes this set implies are written HERE, before it is
         // accepted: one the ledger refuses refuses the answer with it.
         if (refusals.length === 0) refusals.push(...this.recordDisputesOf(answered, roundNumber));

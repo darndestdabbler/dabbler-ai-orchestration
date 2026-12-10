@@ -8225,9 +8225,9 @@
     {
       "number": 414,
       "title": "The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-10T05:22:03.193000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-10T05:39:28.202000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

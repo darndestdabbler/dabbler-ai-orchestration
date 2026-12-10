@@ -903,7 +903,7 @@ describe("dispatching over the seat", () => {
   ].join("\n");
 
   /** A fake seat and a synthetic catalog, bypassing lockfile discovery. */
-  function installFakeSeat(stdout: string): void {
+  function installFakeSeat(stdout: string, exitCode = 0): void {
     installCopilotForTests(
       new CopilotCliTransport({
         spawner: () => ({
@@ -912,7 +912,7 @@ describe("dispatching over the seat", () => {
           kill: () => {
             /* nothing to kill: the streams end on their own */
           },
-          wait: () => Promise.resolve(0),
+          wait: () => Promise.resolve(exitCode),
         }),
       }),
       [seatEntry("claude-x", "anthropic"), seatEntry("gpt-x", "openai")],
@@ -949,6 +949,21 @@ describe("dispatching over the seat", () => {
     configOnDisk();
     installFakeSeat("not json at all\n");
     await assert.rejects(() => route("x", { role: "generator", transport: "copilot-cli" }), /generic-unknown/);
+  });
+
+  it("says the exit code and the end of standard output when a failed dispatch wrote no error output", async () => {
+    // Issue 19: three failures each read `generic-unknown ()`, and a session
+    // waited half an hour on them.
+    configOnDisk();
+    installFakeSeat("model gpt-x is not available on this seat\n", 6);
+    await assert.rejects(
+      () => route("x", { role: "generator", transport: "copilot-cli" }),
+      (error: Error) => {
+        assert.match(error.message, /generic-unknown \(exit 6: model gpt-x is not available on this seat\)/);
+        assert.ok(!error.message.includes("()"), error.message);
+        return true;
+      },
+    );
   });
 
   it("stops on a catalog this machine has not read instead of falling back to the API", async () => {

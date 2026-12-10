@@ -14,6 +14,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **A failed check says where its whole output is.** A refusal showed the
+  last 600 characters of a failed check, which for Maven is help text with
+  no failing test in it, so the check was run again by hand to learn why.
+  The whole output of a failed check or named-test run is now kept under
+  `.dabbler/runs/s<N>/driver/`, and the refusal names the file.
+- **A failed reviewer call says what failed.** A Copilot dispatch that
+  failed without writing an error could read `generic-unknown ()`. It now
+  shows the child's exit code and the end of its standard output where its
+  error output is empty.
+- **VS Code's Copilot launcher is not the Copilot CLI.** VS Code puts a
+  `bin\copilot-shim` folder first on `PATH` whose `copilot.exe` exists where
+  the CLI is not installed, so Copilot was offered and then failed; where
+  the CLI is the npm `copilot.cmd`, the launcher hid it, and the warning
+  and the guard for that shim were skipped. The folder is now passed over
+  wherever `copilot` is looked for.
+- **A setting changed from the Configuration view mid-session is no
+  longer blamed on the step.** The view passes the folder as `d:\...` and
+  git answers `D:/...`; compared as text, the choice was taken for one made
+  in another repository, and the step's report was refused for omitting
+  `.vscode/settings.json`. The two spellings are now one folder, and the
+  land commits the file as it does a choice made from a terminal.
 - **A step's file is one git will commit.** A step could declare a file
   git ignores: its checks read it from disk and passed, while the step's
   measure, the review and the land never saw it, so a session could close

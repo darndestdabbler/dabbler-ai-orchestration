@@ -8155,23 +8155,36 @@
         "identityProvenance": "direct"
       },
       "verificationVerdict": "VERIFIED",
-      "startCommit": "0a6846b4a2497b792f0a5be6e5016a187661819d",
-      "frameworkVersion": "3.42.2",
       "verification": {
         "rounds": 2,
         "verifierModel": "gpt-6.1-terra",
         "verifierProvider": "openai",
         "transport": "api"
-      }
+      },
+      "frameworkVersion": "3.42.2",
+      "startCommit": "0a6846b4a2497b792f0a5be6e5016a187661819d"
     },
     {
       "number": 411,
       "title": "A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled",
-      "status": "not-started",
-      "startedAt": null,
+      "status": "in-progress",
+      "startedAt": "2026-12-10T03:55:12.463000-05:00",
       "completedAt": null,
-      "orchestrator": null,
-      "verificationVerdict": null
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-5",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "VERIFIED",
+      "startCommit": "2ddb01d36ccac36c2e1de7e28294b8cc29088163",
+      "frameworkVersion": "3.42.2",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "gpt-6.1-terra",
+        "verifierProvider": "openai",
+        "transport": "api"
+      }
     },
     {
       "number": 412,

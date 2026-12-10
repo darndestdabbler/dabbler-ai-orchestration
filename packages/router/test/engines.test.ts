@@ -7,8 +7,8 @@
 // pure and are asserted from literals.
 import assert from "node:assert/strict";
 import { type ChildProcess } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { delimiter, join } from "node:path";
 import { describe, it } from "node:test";
 
 import { spawnProgram } from "../src/checks.ts";
@@ -782,6 +782,29 @@ describe("which engine this machine leaves to choose", () => {
       const native = installedEngines({ ...env, PATH: winget }).engines.find((e) => e.engine === "copilot");
       assert.match(String(native?.path), /copilot\.exe$/i);
       assert.equal(native?.shim, false);
+    },
+  );
+
+  it(
+    "passes over VS Code's Copilot launcher: alone it offers no Copilot, and ahead of the npm shim it hides nothing",
+    { skip: process.platform !== "win32" && "a .cmd shim exists only where PATHEXT does" },
+    () => {
+      // Issue 29: the launcher exists where the CLI is not installed, and
+      // ahead of the npm copilot.cmd it hid the shim warning.
+      const env = { PATHEXT: ".COM;.EXE;.BAT;.CMD" };
+      const launcher = join(tempDir("engines-launcher-"), "bin", "copilot-shim");
+      mkdirSync(launcher, { recursive: true });
+      seed(launcher, { "copilot.exe": "", copilot: "#!/bin/sh\n" });
+      const alone = installedEngines({ ...env, PATH: launcher }).engines.find((e) => e.engine === "copilot");
+      assert.equal(alone?.path, null);
+
+      const npm = tempDir("engines-npm-");
+      seed(npm, { "copilot.cmd": "@echo off\n" });
+      const behind = installedEngines({ ...env, PATH: [launcher, npm].join(delimiter) }).engines.find(
+        (e) => e.engine === "copilot",
+      );
+      assert.match(String(behind?.path), /copilot\.cmd$/i);
+      assert.equal(behind?.shim, true);
     },
   );
 });

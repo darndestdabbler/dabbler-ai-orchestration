@@ -39,7 +39,7 @@ import type { ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { basename, delimiter, join, relative } from "node:path";
 
-import { spawnProgram, terminateTree } from "./checks.ts";
+import { isEditorLauncherFolder, spawnProgram, terminateTree } from "./checks.ts";
 import { normalizeModelToken } from "./contracts/models.ts";
 import type { DriverInstruction } from "./generated/index.ts";
 
@@ -459,7 +459,9 @@ function lookupOnPath(
   program: string,
   env: Readonly<Record<string, string | undefined>>,
 ): string | null {
-  const search = (env["PATH"] ?? env["Path"] ?? "").split(delimiter).filter(Boolean);
+  const search = (env["PATH"] ?? env["Path"] ?? "")
+    .split(delimiter)
+    .filter((directory) => directory !== "" && !isEditorLauncherFolder(directory));
   // On Windows a bare name is not executable: what makes `claude` runnable
   // is `claude.cmd` (or another PATHEXT member), and a lookup that ignored
   // that would report every engine missing on the platform this framework

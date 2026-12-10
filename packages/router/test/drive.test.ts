@@ -89,6 +89,7 @@ import {
   setMechanicLauncher,
   unchangedStepFiles,
   checkFailedRefusal,
+  keepCheckOutput,
   contractRefusal,
   runStepChecks,
   CHECK_FAILED_WAYS,
@@ -1477,6 +1478,20 @@ describe("a check that fails", () => {
     });
     assert.match(unstarted, /-> exit none \(failed to start\)\n.*ENOENT/);
     assert.ok(!unstarted.includes("timed out"), unstarted);
+  });
+
+  it("keeps its whole output in a file the refusal names", () => {
+    // Issue 18: Maven's last 600 characters are fixed help text, so the
+    // author ran the check again by hand to learn which test failed.
+    const repo = tempDir("kept-");
+    const output = `Tests run: 3, Failures: 1\nFAILED WidgetTest.renders\n${"help text ".repeat(200)}`;
+    const kept = keepCheckOutput(repo, 7, "check-widget-1", output);
+    assert.equal(kept, ".dabbler/runs/s7/driver/check-widget-1.log");
+    assert.equal(readFileSync(join(repo, kept), "utf8"), output);
+    const refused = checkFailedRefusal("widget", { argv: ["mvn", "test"] }, { exitCode: 1, timedOut: false, treeMutated: false, output }, [], kept);
+    assert.ok(!refused.includes("FAILED WidgetTest"), refused);
+    assert.match(refused, /\n\(the whole output is in \.dabbler\/runs\/s7\/driver\/check-widget-1\.log\)\n/);
+    assert.equal(keepCheckOutput(repo, 7, "check-widget-2", "  \n"), null);
   });
 });
 

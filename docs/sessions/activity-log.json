@@ -14335,6 +14335,13 @@
       "what": "step 'report-refuses-ignored': its files",
       "reason": "The step judgement now asks git check-ignore; the answered test repository must answer it (nothing ignored by default, a setter for a test that ignores a file)",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 411,
+      "dateTime": "2026-12-10T03:56:41.456000-05:00",
+      "task": "Fix four faults that cost a person time each time they happen (issues 18, 19, 25 and 29 part 4). A failed step check or failed named test has its whole output written to a file under the session's run folder (.dabbler/runs/s<N>/driver/), and the refusal names that file beside the 600-character excerpt it carries today. A failed Copilot dispatch carries the child's exit code and, where its error output is empty, the end of its standard output, so the message is never `generic-unknown ()`. Both places that look for `copilot` on PATH -- `lookupOnPath`/`installedEngines` in engines.ts and `resolveProgram` in checks.ts -- pass over VS Code's `bin\\copilot-shim` launcher folder, through one predicate in checks.ts, so Copilot is offered only where the CLI is installed and the npm `copilot.cmd` shim is seen as one. `commitChoice` in configure.ts compares the repository root with git's top level as one folder however its drive letter and separators are spelled, so a choice made from the Configuration view while a session is in flight moves the step baseline as one made from a terminal does. The driving guide and the extension's changelog say so. No new module, verb or setting.",
+      "releasable": false
     }
   ]
 }

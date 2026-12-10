@@ -29,6 +29,7 @@ import {
   normaliseRel,
   parsePorcelain,
   readVsTools,
+  isEditorLauncherFolder,
   resolveProgram,
   shlexSplit,
   spawnOptionsFor,
@@ -449,6 +450,22 @@ describe("finding the program a name means", () => {
       const resolved = resolveProgram("tool");
       assert.equal(resolved.path, join(two, "tool.EXE"));
       assert.equal(resolved.isBatch, false);
+    });
+  });
+
+  it("passes over VS Code's Copilot launcher folder to the npm shim behind it", { skip: !onWindows }, () => {
+    // Issue 29: the launcher's copilot.exe won over the npm copilot.cmd, so
+    // the guard against a prompt cut at its first line break was skipped.
+    const launcher = join(tempDir("path-"), "bin", "copilot-shim");
+    mkdirSync(launcher, { recursive: true });
+    writeFileSync(join(launcher, "copilot.exe"), "", "utf8");
+    const [npm] = pathWith(["copilot.cmd"], []);
+    assert.equal(isEditorLauncherFolder(launcher), true);
+    assert.equal(isEditorLauncherFolder(npm), false);
+    withPath([launcher, npm], () => {
+      const resolved = resolveProgram("copilot");
+      assert.equal(resolved.path, join(npm, "copilot.CMD"));
+      assert.equal(resolved.isBatch, true);
     });
   });
 

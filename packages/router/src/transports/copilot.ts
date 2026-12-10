@@ -1188,6 +1188,9 @@ export class CopilotCliTransport implements Transport {
       retryable: RETRYABLE_ERROR_CLASSES.has(input.errorClass),
       exit_code: input.exitCode ?? null,
       stderr_tail: input.rawStderr.slice(-2000),
+      // A child that wrote its error to standard output, or none at all,
+      // left stderr empty, and the failure said nothing of itself.
+      stdout_tail: input.rawStdout.slice(-2000),
       reprobe_cli_version: input.reprobeCliVersion ?? null,
       partial_output_discarded: Boolean(input.rawStdout),
       ...handoffMetadataFields(input.handoff ?? null, input.handoffAckOutcome ?? null),

@@ -326,6 +326,20 @@ describe("where a choice made with configure is kept", () => {
   // provider left the file for the land, and the next step was refused for
   // omitting it.
   it("moves the run's step baseline over the file, so the step in flight is not measured on it", () => {
+    movesTheBaseline((root) => root);
+  });
+
+  // Issue 25: the Configuration view passes `d:\...`, git answers `D:/...`,
+  // and the choice was taken for one made in some other repository.
+  it(
+    "moves the baseline when the folder is spelled the other way",
+    { skip: process.platform !== "win32" && "only Windows spells a drive letter" },
+    () => {
+      movesTheBaseline((root) => root.charAt(0).toLowerCase() + root.slice(1));
+    },
+  );
+
+  function movesTheBaseline(spelled: (root: string) => string): void {
     const [BASE, MOVED] = ["a".repeat(40), "b".repeat(40)];
     const root = tempDir("configure-baseline-");
     seed(root, {
@@ -355,7 +369,7 @@ describe("where a choice made with configure is kept", () => {
     ]);
     resetProjectRootCache();
     try {
-      assert.equal(configure({ repoRoot: root, engine: "claude-code" }).refusal, null);
+      assert.equal(configure({ repoRoot: spelled(root), engine: "claude-code" }).refusal, null);
       assert.deepEqual(staged, [[".vscode/settings.json"]]);
       assert.equal(readRun(root, 7)?.baseline_tree, MOVED);
     } finally {
@@ -363,7 +377,7 @@ describe("where a choice made with configure is kept", () => {
       resetProjectRootCache();
       writePreferences({ engine: "" });
     }
-  });
+  }
 
   it("is the machine's default and nothing else with --mine, for every choice alike", () => {
     const restore = machine();

@@ -204,6 +204,14 @@ answer now asks, and that a `wait` never reaches the engine.
   `dabbler verify --max-rounds` is unchanged: that is the verb's own flag,
   for a round run by hand outside a driven session.
 
+- **A failed check's whole output is kept, and the refusal names the
+  file.** The refusal carries only the last 600 characters of what a
+  failed check or a failed run of named tests printed, and for a build
+  tool that end is often fixed help text with no failing test in it. The
+  whole output is kept in `.dabbler/runs/s<N>/driver/check-<step>-<n>.log`
+  (or `named-tests-<step>-<suite>.log`), and the refusal says which file
+  to read instead of the check being run again by hand.
+
 - **A step's checks that no longer describe it are amended, not fought.**
   The step's files or its checks move with a reason, through the same verb:
 

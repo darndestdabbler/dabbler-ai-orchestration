@@ -1726,6 +1726,7 @@ export function checkFailedRefusal(
   check: { readonly argv: readonly string[]; readonly owner?: string },
   run: { readonly exitCode: number | null; readonly timedOut: boolean; readonly treeMutated: boolean; readonly output: string },
   moved: readonly string[] = [],
+  kept: string | null = null,
 ): string {
   const earlier = check.owner !== undefined && check.owner !== stepId;
   const owner = earlier ? ` (declared by step '${check.owner}')` : "";
@@ -1736,9 +1737,34 @@ export function checkFailedRefusal(
     `check failed: ${check.argv.join(" ")} -> ${exitWords(run)}` +
       owner +
       (run.treeMutated ? ` (the check changed the tree${shown ? `: ${shown}${more}` : ""})` : "") +
-      (run.output.trim() ? `\n${tail(run.output)}` : "") +
+      outputWords(run.output, kept) +
       `\n${earlier ? ACCEPTED_CHECK_WAYS : CHECK_FAILED_WAYS}`,
   );
+}
+
+/**
+ * The whole output of a failed check, kept under the session's driver
+ * folder. A refusal carries only the end of it, and for a build tool the end
+ * is often fixed help text with no failing test in it. Answers the
+ * repository-relative path, or null where there was nothing to keep or the
+ * write failed -- a refusal is still made without it.
+ */
+export function keepCheckOutput(repoRoot: string, sessionNumber: number, name: string, output: string): string | null {
+  if (output.trim() === "") return null;
+  const file = join(driverDir(repoRoot, sessionNumber), `${name.replace(/[^A-Za-z0-9._-]+/g, "-")}.log`);
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, output);
+  } catch {
+    return null;
+  }
+  return relative(repoRoot, file).split("\\").join("/");
+}
+
+/** The end of a failed run's output, and the file holding all of it. */
+function outputWords(output: string, kept: string | null): string {
+  if (output.trim() === "") return "";
+  return `\n${tail(output)}` + (kept === null ? "" : `\n(the whole output is in ${kept})`);
 }
 
 /**
@@ -4169,8 +4195,12 @@ class Driver {
     }
 
     const observer = this.checkObserver(spec.id);
-    for (const { check, run, moved } of await runStepChecks(this.repoRoot, spec.id, spec.checks, current, config, observer)) {
-      if (!checkRunGreen(run)) reasons.push(checkFailedRefusal(spec.id, check, run, moved));
+    for (const [index, { check, run, moved }] of (
+      await runStepChecks(this.repoRoot, spec.id, spec.checks, current, config, observer)
+    ).entries()) {
+      if (checkRunGreen(run)) continue;
+      const kept = keepCheckOutput(this.repoRoot, this.sessionNumber, `check-${spec.id}-${index + 1}`, run.output);
+      reasons.push(checkFailedRefusal(spec.id, check, run, moved, kept));
     }
     if (reasons.length === 0) {
       const contract = contractRefusal(this.repoRoot, this.sessionsDir, this.sessionNumber, postureOf(config));
@@ -4209,12 +4239,13 @@ class Driver {
       });
       this.checkEnded(fields, run, Math.round((Date.now() - began) / 1000));
       if (!checkRunGreen(run)) {
+        const kept = keepCheckOutput(this.repoRoot, this.sessionNumber, `named-tests-${stepId}-${suite}`, run.output);
         reasons.push(
           refusal(
             RULE.checkFailed,
             `named tests failed: ${command} -> ${exitWords(run)}` +
               (run.treeMutated ? " (the run changed the tree)" : "") +
-              (run.output.trim() ? `\n${tail(run.output)}` : ""),
+              outputWords(run.output, kept),
           ),
         );
       }

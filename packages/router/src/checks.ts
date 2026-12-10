@@ -1787,6 +1787,16 @@ export function endLiveChildren(): number {
 }
 
 /**
+ * VS Code's Copilot launcher folder, which VS Code puts first on PATH in its
+ * own process and its terminals. Its `copilot.exe` exists where the Copilot
+ * CLI is not installed, and where the CLI is the npm `copilot.cmd` it hides
+ * that shim, so every lookup of a program passes the folder over.
+ */
+export function isEditorLauncherFolder(directory: string): boolean {
+  return /[\\/]bin[\\/]copilot-shim[\\/]?$/i.test(directory);
+}
+
+/**
  * A program name as the OS will resolve it, and whether it lands on a
  * Windows batch shim.
  *
@@ -1815,7 +1825,9 @@ export function resolveProgram(program: string): { path: string; isBatch: boolea
   if (/[\\/]/.test(program)) return { path: program, isBatch: batch(program) };
 
   const extensions = (process.env["PATHEXT"] ?? ".COM;.EXE;.BAT;.CMD").split(";");
-  const directories = (process.env["PATH"] ?? "").split(";").filter((dir) => dir !== "");
+  const directories = (process.env["PATH"] ?? "")
+    .split(";")
+    .filter((dir) => dir !== "" && !isEditorLauncherFolder(dir));
   const candidates = /\.[^\\/.]+$/.test(program)
     ? [program]
     : extensions.map((extension) => program + extension);

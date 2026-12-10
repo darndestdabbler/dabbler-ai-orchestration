@@ -884,7 +884,7 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
  */
 function commitChoice(repoRoot: string, keys: readonly string[]): string | null {
   const top = repoRootFor(repoRoot);
-  if (top === null || resolve(top) !== resolve(repoRoot)) return null;
+  if (top === null || !sameFolder(top, repoRoot)) return null;
   const path = SETTINGS_RELPATH.split("\\").join("/");
   const inFlight = inFlightSessions(readRawSessionState(sessionsDirFor(repoRoot)));
   if (inFlight.length > 0) {
@@ -907,6 +907,17 @@ function commitChoice(repoRoot: string, keys: readonly string[]): string | null 
   return pushed.code === 0
     ? `${path} is committed and pushed`
     : `${path} is committed, but git push failed (${firstLine(pushed.stderr)})`;
+}
+
+/**
+ * One folder however it is spelled. The extension passes `d:\x` and git
+ * answers `D:/x`; Windows folders differ in neither case nor separator, and
+ * compared as text the choice was taken for one made in another repository.
+ */
+function sameFolder(a: string, b: string): boolean {
+  const spelled = (path: string): string =>
+    process.platform === "win32" ? resolve(path).toLowerCase() : resolve(path);
+  return spelled(a) === spelled(b);
 }
 
 /**

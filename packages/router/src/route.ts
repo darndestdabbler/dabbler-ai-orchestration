@@ -132,6 +132,20 @@ export class DispatchError extends RouterError {
 }
 
 /**
+ * What a failed dispatch is known to have said, in brackets: its exit code,
+ * and the end of its error output -- or of its standard output, where the
+ * error output is empty. Nothing known says nothing, never `()`.
+ */
+function failureDetail(metadata: Readonly<Record<string, unknown>>): string {
+  const code = metadata["exit_code"];
+  const said = (
+    String(metadata["stderr_tail"] ?? "").trim() || String(metadata["stdout_tail"] ?? "").trim()
+  ).slice(-300);
+  const parts = [typeof code === "number" ? `exit ${code}` : "", said].filter((part) => part !== "");
+  return parts.length === 0 ? "" : ` (${parts.join(": ")})`;
+}
+
+/**
  * The rendered prompt exceeds the model's input budget. Refused, not
  * trimmed: tail-chopping a review bundle drops the end of the diff while the
  * handoff acknowledgement -- appended by the transport after prompting --
@@ -1156,8 +1170,7 @@ async function routeLive(
       }
       throw new DispatchError(
         `dispatch of '${current.model_id}' over ${transportName} ` +
-          `failed: ${String(result.metadata["error_class"])} ` +
-          `(${stderrTail.slice(-300)})`,
+          `failed: ${String(result.metadata["error_class"])}${failureDetail(result.metadata)}`,
         current.provider,
         current.model_id,
       );
@@ -1199,11 +1212,9 @@ async function routeLive(
     if (!isOk(second)) {
       // No falling back to the first answer: it was given before the files
       // arrived, so it is not the answer the second turn was asked for.
-      const stderrTail = String(second.metadata["stderr_tail"] ?? "");
       throw new DispatchError(
         `the follow-up turn of '${current.model_id}' over ${transportName} ` +
-          `failed: ${String(second.metadata["error_class"])} ` +
-          `(${stderrTail.slice(-300)})`,
+          `failed: ${String(second.metadata["error_class"])}${failureDetail(second.metadata)}`,
         current.provider,
         current.model_id,
       );

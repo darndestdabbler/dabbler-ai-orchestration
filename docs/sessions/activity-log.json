@@ -14371,6 +14371,13 @@
       "what": "step 'suites-see-new-files': its files and checks",
       "reason": "The router's test container refuses real git outside the walkthrough files (test/support/no-git.ts); walk-record.test.ts is the walkthrough for the run record, so the real-repository test of intendToAdd/withdrawIntent belongs there, not in testEvidence.test.ts.",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 415,
+      "dateTime": "2026-12-10T05:41:49.398000-05:00",
+      "task": "Stop a Mechanic that only diagnosed from being treated as a fix, keep its log out of the clean-tree stop, keep a set-aside diff out of the committed transcript, and stop session 1's plan from sending the author into the clean-tree stop. In `callInTheMechanic` (packages/router/src/drive.ts) an attempt whose only changed file is the sessions root's `mechanic-log.md` is handed back as one that made no fix -- before the release check, so a release keeps the entry too: the attempt is closed as failed (counted as today), the entry is left on disk, the stop is the person's with the memo, and nothing is run again on its account. `materialPaths` (packages/router/src/checks.ts) leaves the sessions root's `mechanic-log.md` out when asked before the work, so the declaration is not refused over a new entry, and the land's `git add -A` commits it. `renderEvent` (packages/router/src/transcript.ts) renders a `mechanic-diff` line as the paths the diff touched with the lines added and removed in each, never the diff's own lines, in every transcript mode; the diff stays in the loop log on the machine. Session 1 of both plan templates (packages/router/src/bootstrap/templates.ts) says to ask for a missing brief, declare `docs/planning/brief.md` as the first step's file, and write it when that step is asked for. `docs/driving-a-session.md` and the Unreleased section of the extension CHANGELOG say what changed.",
+      "releasable": false
     }
   ]
 }

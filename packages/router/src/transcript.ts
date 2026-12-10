@@ -663,7 +663,30 @@ export function unreviewedAsSuch(event: DriverEvent, rounds: readonly Record<str
   return { ...event, event: "verification-unreviewed", fields: { reason: TERMINAL_HEADLINES[VERDICT_REMEDIATED_AT_CAP] } };
 }
 
+/**
+ * A unified diff as the paths it touches and the lines added and removed in
+ * each. An undone attempt's diff holds files nobody chose to commit, so a
+ * page that is committed and pushed names them and never carries them.
+ */
+function diffSummary(diff: string): string {
+  const counts: { path: string; added: number; removed: number }[] = [];
+  let inHunk = false;
+  for (const line of diff.split("\n")) {
+    const header = /^diff --git a\/.* b\/(.*)$/.exec(line);
+    if (header !== null) {
+      counts.push({ path: header[1], added: 0, removed: 0 });
+      inHunk = false;
+    } else if (line.startsWith("@@")) inHunk = counts.length > 0;
+    else if (inHunk && line.startsWith("+")) counts[counts.length - 1].added += 1;
+    else if (inHunk && line.startsWith("-")) counts[counts.length - 1].removed += 1;
+  }
+  return counts.map((file) => `${file.path} (+${file.added} -${file.removed})`).join(", ");
+}
+
 function renderEvent(event: DriverEvent, secrets: readonly string[]): string {
+  if (event.event === "mechanic-diff") {
+    event = { ...event, fields: { files: diffSummary(text(fieldsOf(event)["diff"])) } };
+  }
   // A report's notes and a dispute's reason are an engine's own words.
   const fields = Object.entries(event.fields ?? {}).map(
     ([key, value]) => [key, scrub(typeof value === "string" ? value : JSON.stringify(value), secrets)] as const,

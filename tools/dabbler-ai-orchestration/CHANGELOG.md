@@ -42,6 +42,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   suite runs and before any round is spent, and says the two ways on:
   point the suite's output outside the tree or at a path git ignores, or
   name the files as the session's work. (Issue 75.)
+- **A Mechanic that only diagnosed is no longer counted as a fix.** An
+  attempt that wrote its `mechanic-log.md` entry and changed nothing
+  else was announced as fixed, the stop came back, the entry -- often the
+  request for an exception a person needed -- was undone, and the failing
+  suite ran again for nothing. Now that attempt is handed back: the entry
+  is kept and the stop comes to the person with the memo. (Issues 51 and
+  66.)
+- **The Mechanic's log no longer blocks the start of the work.** A new
+  `mechanic-log.md` entry is not counted as an uncommitted change before a
+  session's work is declared, and the session's land commits it. (Issue
+  39.)
+- **A transcript no longer prints what the Mechanic set aside.** For an
+  undone attempt the committed page now names each file it touched, with
+  the lines added and removed, and never the diff itself, which stays in
+  the session's log on the machine. (Issue 42.)
+- **Session 1 no longer sends a new project's author into the clean-tree
+  stop.** Where there is no brief, both plan templates now say to ask for
+  it, declare `docs/planning/brief.md` as the first step's file, and
+  write it when that step is asked for, rather than "before any work".
+  (Issue 38.)
 
 ## [3.43.2] — 2026-12-10
 

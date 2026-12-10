@@ -1467,6 +1467,13 @@ Model is chosen, the Mechanic runs on the model the session was started
 on, which its engine has already accepted. An engine that ends at once,
 changing nothing and writing no memo, spends none of the session's two
 attempts; the stop says so and names `dabbler configure --mechanic-model`.
+An attempt that only wrote its `mechanic-log.md` entry is a diagnosis,
+not a fix: the entry is kept, the stop comes to you with the memo, and
+nothing is run again on its account. That log is not an uncommitted
+change before the work is declared, and the session's land commits it.
+Where an attempt is undone, the transcript names the files it touched,
+with the lines added and removed in each; the diff itself stays in the
+session's log on this machine.
 Attended or not, a Mechanic changes nothing outside the working tree: no
 user or machine environment variable, no global git configuration, no
 install. A change it thinks the machine needs is written for you to make.

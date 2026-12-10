@@ -2526,6 +2526,7 @@ describe("the Mechanic, called in without the person, on a real checkout", () =>
     sessionsDir: string;
     launched: Array<readonly [string, string | null]>;
     prompts: string[];
+    jobs: () => number;
     restore: () => void;
     launch: (act: (repo: string) => EngineOutcome | void) => void;
   } {
@@ -2541,7 +2542,9 @@ describe("the Mechanic, called in without the person, on a real checkout", () =>
     // Every round gives no verdict until the Mechanic's file is there; from
     // then on the round is the real one, run in this process. The run's engine
     // is the pull loop's `cli`, and the Mechanic launches on the declared one.
+    let jobs = 0;
     const unsetJob = setJobStarter((root, session, options) => {
+      jobs += 1;
       if (existsSync(join(root, "FIXED"))) {
         unsetJob();
         return startJob(root, session, options);
@@ -2566,6 +2569,7 @@ describe("the Mechanic, called in without the person, on a real checkout", () =>
     });
     return {
       repo, sessionsDir, launched, prompts,
+      jobs: () => jobs,
       launch: (next) => { act = next; },
       restore: () => { unsetJob(); unsetMechanic(); },
     };
@@ -2623,6 +2627,22 @@ describe("the Mechanic, called in without the person, on a real checkout", () =>
       // The same stop has had its attempt: the next call hands it straight back.
       await capture(() => sessionNext(s.sessionsDir, {}));
       assert.equal(s.launched.length, 1);
+    } finally {
+      s.restore();
+    }
+  });
+
+  it("hands back an attempt that only wrote its log, keeping the entry and running nothing again", async () => {
+    const s = stoppedInVerify({});
+    const entry = "# Mechanic log\n\n## Session 1 -- verify\n\n- **Rule in the way:** the reviewer gave no verdict\n";
+    try {
+      s.launch(() => writeFileSync(join(s.sessionsDir, "mechanic-log.md"), entry));
+      await capture(() => sessionNext(s.sessionsDir, {}));
+      const run = readRun(s.repo, 1)!;
+      assert.equal(run.stop?.kind, "verification");
+      assert.equal(run.mechanic_attempts?.[0]?.outcome, "failed");
+      assert.equal(readFileSync(join(s.sessionsDir, "mechanic-log.md"), "utf8"), entry);
+      assert.equal(s.jobs(), 1);
     } finally {
       s.restore();
     }

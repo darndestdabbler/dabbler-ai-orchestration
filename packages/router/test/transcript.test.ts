@@ -386,6 +386,20 @@ describe("one session's transcript", () => {
     assert.match(html, /the close refused: a gate was red/);
   });
 
+  it("names the files an undone Mechanic attempt touched, with its counts, and carries none of its diff", () => {
+    const root = repoWithASession();
+    const diff =
+      "diff --git a/docs/draft.md b/docs/draft.md\nnew file mode 100644\n--- /dev/null\n+++ b/docs/draft.md\n" +
+      "@@ -0,0 +1,2 @@\n+an early draft nobody chose\n+-- a second line\n" +
+      "diff --git a/src/b.ts b/src/b.ts\n--- a/src/b.ts\n+++ b/src/b.ts\n@@ -1 +1 @@\n-old body\n+new body\n";
+    appendDriverEvent(root, 5, "mechanic-diff", { diff }, "verify");
+    for (const jobs of ["failed", "all"] as const) {
+      const html = render(root, { jobs });
+      assert.match(html, /docs\/draft\.md \(\+2 -0\), src\/b\.ts \(\+1 -1\)/);
+      assert.ok(!html.includes("an early draft nobody chose") && !html.includes("old body") && !html.includes("new body"));
+    }
+  });
+
   it("puts the landed commit over the work plan, linked only where the host is known, and each step's reported files in its row", () => {
     // The hash stays in text: a link lasts as long as its host, the hash as
     // long as the clone. No file is linked: GitHub renders a commit's diffs

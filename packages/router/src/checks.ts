@@ -856,6 +856,9 @@ export function materialPaths(
     if (options.beforeWork && options.hookRemoved === true && isFrameworkInstalledPath(path)) {
       continue; // the registration's own edit to the hook file, not work; the land commits it
     }
+    if (options.beforeWork && path === `${setRel}/mechanic-log.md`) {
+      continue; // the Mechanic's log, not work; the land commits it
+    }
     blocking.push(path);
   }
   return blocking;

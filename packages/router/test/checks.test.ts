@@ -765,6 +765,12 @@ describe("what counts as work in a porcelain status", () => {
     assert.deepEqual(materialPaths(" M .vscode/settings.json\n", SESSIONS), [".vscode/settings.json"]);
   });
 
+  it("leaves the Mechanic's log out before the work and counts it after", () => {
+    const status = " M docs/sessions/mechanic-log.md\n";
+    assert.deepEqual(materialPaths(status, SESSIONS, { beforeWork: true }), []);
+    assert.deepEqual(materialPaths(status, SESSIONS), ["docs/sessions/mechanic-log.md"]);
+  });
+
   it("skips a line too short to carry a path", () => {
     assert.deepEqual(materialPaths("??\n\n", SESSIONS), []);
   });

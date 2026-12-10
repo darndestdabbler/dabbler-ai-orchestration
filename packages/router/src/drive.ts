@@ -2607,17 +2607,22 @@ class Driver {
     if (outcome.interrupted === true || outcome.error) {
       return { memo: this.undoMechanic(outcome.error ? `it could not be run: ${outcome.error}` : "its twenty minutes ran out") };
     }
-    // A release session has no review step to take a fix through: on a
-    // refused publish the Mechanic diagnoses, and anything it changed is undone.
-    if (release && files.length > 0) {
-      return { memo: this.undoMechanic("a release session takes no edit, the Mechanic's included") };
-    }
-    if (files.length === 0) {
+    // Its log alone is a diagnosis, not a fix: the entry -- a request for an
+    // exception, perhaps -- stays for the person.
+    const logOnly =
+      files.length === 1 && files[0] === `${repoRelativePath(this.repoRoot, this.sessionsDir)}/${MECHANIC_LOG_FILENAME}`;
+    if (files.length === 0 || logOnly) {
       // Diagnosed and handed back without an edit: there is nothing to try.
       this.run = { ...this.run, mechanic_attempts: this.closeMechanic("failed") };
       this.save();
       this.log("mechanic-handed-back", { stop: stop.kind });
-      return { memo: this.mechanicMemo() ?? this.memoInItsPlace(stop.kind, "it made no change and wrote no memo", []) };
+      const why = logOnly ? "it wrote its log entry, made no fix and wrote no memo" : "it made no change and wrote no memo";
+      return { memo: this.mechanicMemo() ?? this.memoInItsPlace(stop.kind, why, []) };
+    }
+    // A release session has no review step to take a fix through: on a
+    // refused publish the Mechanic diagnoses, and anything it changed is undone.
+    if (release) {
+      return { memo: this.undoMechanic("a release session takes no edit, the Mechanic's included") };
     }
     // Inside a work phase the step is measured against the baseline, and
     // the Mechanic's fix is not the step's: the baseline moves past it, as

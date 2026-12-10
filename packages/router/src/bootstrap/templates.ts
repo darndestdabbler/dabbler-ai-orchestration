@@ -517,7 +517,8 @@ function maintenancePlan(existing: readonly string[]): string {
     "   `docs/planning/brief.md`: what is to change in this repository and\n" +
     "   why -- the defects, the features or the upgrades wanted, and what is\n" +
     "   out of scope. With neither, ask the person who started the session\n" +
-    "   for it and write their answer to that path before any work. The\n" +
+    "   for it, declare that path as the first step's file in the work plan,\n" +
+    "   and write their answer to it when that step is asked for. The\n" +
     "   plan's substance is theirs: do not search neighbouring directories\n" +
     "   for one, and do not draft one from the code.\n" +
     `3. This repository already holds code${found}, and\n` +
@@ -629,8 +630,9 @@ const BOOTSTRAP_PLAN_BRIEF =
   "   `docs/planning/brief.md`: what the solution is — its purpose, who uses\n" +
   "   it, what it must do and what is out of scope, what success looks like,\n" +
   "   and whether a plan or notes already exist. With neither, ask the person\n" +
-  "   who started the session for it and write their answer to that path\n" +
-  "   before any work. The plan's substance is theirs: do not search\n" +
+  "   who started the session for it, declare that path as the first step's\n" +
+  "   file in the work plan, and write their answer to it when that step is\n" +
+  "   asked for. The plan's substance is theirs: do not search\n" +
   "   neighbouring directories for one, and do not draft one from the folder\n" +
   "   name. Before any module is proposed, ask them how production is split:\n" +
   "   what runs separately in production, and which part may talk to the\n" +

@@ -47,6 +47,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   All** mid-step committed your file and the router's state files. The
   extension now puts the router it carries first on Visual Studio's own
   PATH when it loads, and Git Changes shows the guard's refusal.
+- **The Dabbler Terminal in Visual Studio keeps the newest line in view
+  when the next session starts, and stops following only when you scroll
+  it yourself.** Before, giving the Terminal the keyboard scrolled it to
+  the row that took the focus. That happened whenever the window was
+  activated: by its command, a click on its tab, or Visual Studio moving
+  to it. The Terminal treated the jump as your scroll and stopped
+  following, so every later line arrived out of view, sometimes with the
+  view left at the top of its history. A row that takes the focus is no
+  longer scrolled to unless a key moved to it. The mouse wheel, the
+  scroll bar and the arrow, Page and Home/End keys scroll as before. The
+  newest line also stays in view when the Terminal is made shorter, by a
+  resize or a closed-session bar, while it is following.
 - **Set Up pushes the commit it makes.** Where the repository has a
   remote, Set Up pushes its own commit, and says so. Before, nothing
   reached the remote until the first Configure.

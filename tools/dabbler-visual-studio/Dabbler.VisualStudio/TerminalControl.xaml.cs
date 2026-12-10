@@ -52,11 +52,16 @@ namespace Dabbler.VisualStudio
         // scrolls away from the end, and again once they scroll back to it.
         private bool following = true;
 
+        // True while a key pressed in the list is being handled.
+        private bool keyHandling;
+
         public TerminalControl()
         {
             InitializeComponent();
             RowKeys.FocusRowsWhenShown(this, List);
             ((INotifyCollectionChanged)List.Items).CollectionChanged += OnRowsChanged;
+            List.PreviewKeyDown += (_, _) => keyHandling = true;
+            List.AddHandler(KeyDownEvent, new KeyEventHandler((_, _) => keyHandling = false), handledEventsToo: true);
             // A row's colours are chosen as it is drawn, so a change of theme draws them all again.
             Loaded += (_, _) => VSColorTheme.ThemeChanged += OnThemeChanged;
             Unloaded += (_, _) => VSColorTheme.ThemeChanged -= OnThemeChanged;
@@ -100,18 +105,41 @@ namespace Dabbler.VisualStudio
                 following = true;
                 return;
             }
-            if (following) List.ScrollIntoView(List.Items[count - 1]);
+            if (following) ShowNewest();
         }
 
         /// <summary>
         /// Following is decided only by a move the developer made: the offset
         /// changed while the extent did not. Rows arriving change the extent,
-        /// and a resized window changes neither offset nor following.
+        /// and a resized window leaves following as it was, with the newest
+        /// row brought back into view while following.
         /// </summary>
         private void OnScrollChanged(object sender, ScrollChangedEventArgs e)
         {
-            if (e.ExtentHeightChange != 0 || e.VerticalChange == 0) return;
+            if (e.ExtentHeightChange != 0 || e.VerticalChange == 0)
+            {
+                if (following && e.ViewportHeightChange != 0) ShowNewest();
+                return;
+            }
             following = e.VerticalOffset + e.ViewportHeight >= e.ExtentHeight - 0.5;
+        }
+
+        private void ShowNewest()
+        {
+            var count = List.Items.Count;
+            if (count > 0) List.ScrollIntoView(List.Items[count - 1]);
+        }
+
+        /// <summary>
+        /// A row that takes the keyboard without a key -- the window
+        /// activated, the list handed the focus, a row clicked -- is not
+        /// scrolled to, so what is in view moves only for the developer's
+        /// scroll or key, and following is left as it was. A row a key moves
+        /// to is brought into view.
+        /// </summary>
+        private void OnRowBringIntoView(object sender, RequestBringIntoViewEventArgs e)
+        {
+            if (!keyHandling && ((ListBoxItem)sender).IsKeyboardFocusWithin) e.Handled = true;
         }
 
         private void OnThemeChanged(ThemeChangedEventArgs e)

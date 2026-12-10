@@ -1888,6 +1888,156 @@ because no one was listening.
    provider, never "list box item". Type the name of a model the list
    greys out. **Expect** it read with *"Not offered"* and why.
 
+## 17. The Dabbler Terminal keeps following
+
+Section 11.6's finding 16, taken by session 405. In section 11.5's walk the
+Terminal showed the newest line at session 1's close. From session 2's
+start onwards it sat at scroll position 0, at session 001's first lines,
+though nobody had scrolled it. `TerminalControl` stops following when the
+scroll offset moves while the list's extent does not, which is meant to
+mean that a person scrolled.
+
+### What stopped following, measured on 2026-12-09
+
+**What was run.** The extension was built from this tree at `0e347cfc`
+with temporary logging added to `TerminalControl` and `TerminalWindow`,
+installed into the `DabblerProbe` instance with `VSIXInstaller.exe /quiet
+/rootSuffix:DabblerProbe`, and `/updateconfiguration` was run. The logging
+wrote one line to a scratch file outside the tree for each of these
+events, with the time, `following`, the row count, and the list's
+visibility and height:
+
+- every `ScrollChanged`, with its offset, extent and viewport and the
+  change in each;
+- every change to the rows;
+- the window being created, loaded, unloaded, shown, hidden or resized;
+- every restart of the follower.
+
+The logging was removed again before this was written. Visual Studio was
+started as in 11.5, on 11.5's walk repository `C:\temp\s403-greenfield`,
+with the Dabbler Terminal open on the right edge and the engine GitHub
+Copilot CLI 1.0.124 on `claude-sonnet-5.5`. Sessions were started from
+their rows in the Work Explorer, and Visual Studio was read through UI
+Automation and `PrintWindow`.
+
+The list scrolls by rows, not pixels: its offset, extent and viewport
+are counted in rows, and a row that wraps makes the viewport hold fewer.
+
+| Time | What was done | What the log showed |
+| --- | --- | --- |
+| 18:29:53 | Visual Studio opened the solution | One follower start (`RestartAsync`, generation 1), the rows cleared once, 11 rows read. Not scrollable yet. |
+| 18:30:24 | **Start Session** on session 004 | An engine tab opened in the editor. The Terminal's size did not change. Rows arrived, and each `ScrollChanged` that moved the offset with the extent unchanged ended at the bottom: following stayed on. |
+| 18:31:24 | Session 004 closed | The engine's tab closed. The bar *"session 004 is closed"* shrank the Terminal from 808 to 773 pixels. Only the viewport changed (offset 45, extent 70, viewport 25 to 24), so it was ignored and following stayed on. |
+| 18:31:36 | **Start Session** on session 005, the second start in a row | A new engine tab. Following stayed on, 77 rows, offset 61. **Two starts and a close did not stop following.** |
+| 18:32:18 | **Tools > Dabbler Terminal**, which shows the window and gives it the keyboard | 250 ms later: offset 61 to 60, extent 77 unchanged. **Read as a person's scroll: following off.** Keyboard focus was on one of the Terminal's rows. Rows kept arriving, and the view stayed at row 60 while the rows went from 77 to 124. |
+| 18:34:44 | The list scrolled to the bottom through UI Automation's scroll pattern | Following came back on, as a person's scroll back should make it. |
+| 18:35:01 | Focus moved to the Work Explorer, then **Tools > Dabbler Terminal** again | Offset 135 to 128, extent 147 unchanged. **Following off again.** The focus border was on the row now at the top. |
+| 18:35:33 | Visual Studio closed and opened again | The Terminal read only the last session's 12 rows, so nothing to scroll. |
+| 18:38:29 | **Start Session** on session 006, Terminal untouched | Following stayed on as rows arrived, to 56 rows. |
+| 18:40:22 | **Tools > Dabbler Terminal**, the first focus since Visual Studio opened | 200 ms later: offset 45 to 42, extent 56 unchanged. **Following off.** Rows then arrived below a view that stayed at row 42 while the session ran to its close. |
+
+**The cause.** Following stops when the Terminal gets keyboard focus.
+`RowKeys.FocusRowsWhenShown` hands the window's focus to the list, so
+the arrow keys work. The list puts the focus on a row, and WPF brings
+that row into view. That moves the offset while the extent stays where
+it was, which is exactly the move `OnScrollChanged` takes to be a
+person's scroll. Following goes off, and every row after it arrives
+below a view that does not move. Which row takes the focus is the list's
+choice: one at or just above the top of the view in this walk. Session 403's view
+went to position 0, which fits a focus that came back to the first row.
+That row would have taken the focus earlier in session 1, when it was the
+top row.
+
+**Ruled out.** None of the candidates the plan named did it:
+
+- **A new engine tab in the editor.** Three starts opened one each and
+  following held.
+- **A restart of the follower.** There was one, when the window was
+  created, and none at a start or a close.
+- **Re-laid-out rows.** Wrapped rows changed the viewport many times, and
+  each change either left the offset where it was or ended at the
+  bottom.
+- **A resized window.** The closed-session bar changed only the viewport,
+  which is ignored.
+
+The Terminal gets the keyboard whenever it is activated. That happens
+through its command, a click on its tab or caption, **Window**, Visual
+Studio activating it when another window closes, or **Dabbler: Layout**
+showing it. Section 11.5's walk did not record which of these came at
+session 2's start. Any one of them is enough.
+
+**Found on the way, not planned.** Ten `dabbler.cjs view configuration
+--follow`, `view work-explorer --follow` and `terminal --follow` processes
+from earlier `DabblerProbe` instances were still running, their Visual
+Studio gone. Some of those instances had been ended from outside, as
+this walk ended one that stalled while loading. No running Visual Studio
+reads them, and it waits for a second report.
+
+### The walk, on 2026-12-09
+
+**What changed.** A row that takes the keyboard without a key is no
+longer brought into view. That covers the window being activated, the
+list being handed the focus, and a click on a row. A row a key moves to
+still is. The handler is `OnRowBringIntoView` in `TerminalControl`, set
+on every row by the list's item style. Following itself is decided as
+before.
+
+**The build.** The extension was built from this tree with the fix,
+installed into the `DabblerProbe` instance with `VSIXInstaller.exe
+/quiet /rootSuffix:DabblerProbe`, and `/updateconfiguration` was run.
+Visual Studio was started as above, maximized, on the same walk
+repository. The only session left there was its release, so the walk
+repository's own plan was amended, in two commits. Sessions 7 *Usage
+line*, 8 *Message count* and 9 *Version line* were added, each a one-step
+change to the console, and the release moved to 10. A script read the Terminal list's vertical scroll
+percent through UI Automation every two seconds; 100 is the end.
+
+| Time | What was done | What was seen |
+| --- | --- | --- |
+| 18:47:22 | Visual Studio opened the solution, Terminal open | Session 006's last rows, not scrollable. |
+| 18:47:37 | **Start Session** on session 007 | From 18:48:04, when the list first scrolled, every sample read 100. |
+| 18:48:31 | Focus moved to the Work Explorer, then **Tools > Dabbler Terminal** (what stopped following in the measurement above) | Keyboard focus on one of the Terminal's rows, and the view still at 100. Session 007 closed at 18:48:34 with the newest line in view. |
+| 18:57:49 | **Start Session** on session 008, the second start in a row | 100 at every sample through its start and its plan. |
+| 18:58:20 | **Scrolled up by hand**: five turns of the mouse wheel over the Terminal | The view went to the top, 0. |
+| 18:58:22 to 18:59:00 | Rows arrived (the view's share of the list fell from 18.9% to 11%). At 18:59:00 the Terminal was given the keyboard again, as at 18:48:31. | 0 at every sample, and still 0 after the focus. **The view stayed where it was put.** Session 008 closed at 18:58:55. |
+| 18:59:01 | **Scrolled back to the end** with the mouse wheel | 100. |
+| 18:59:48 | **Start Session** on session 009 | 100 at all 34 samples, to its close at 19:00:53 and its transcript at 19:00:54. The newest line, *session-closed session=009*, was at the bottom of the view, with three closed-session bars above the editor. **Following had resumed.** |
+
+Keys were tried against the same build by hand at 18:45, on the walk
+repository with the window made short enough to scroll. After two
+activations of the Terminal the view stayed at 100. After a click on a
+row it stayed at 100. Home went to 0, End to 100, and the Up arrow moved
+the view up a row at a time once the focus reached its top edge.
+
+**A shorter Terminal, from verification round 1.** A Terminal made
+shorter while it followed, by a resize or by a closed-session bar, left
+the newest row below the view until the next row arrived. The trial at
+18:45 showed it: after the window was made short, the view sat at 0 with
+following still on. Now a change of height while following brings the
+newest row back into view, and following is left as it was. The same
+build was tried at 19:05 on the walk repository, with only the last
+session's rows read. Visual Studio was made 480 pixels tall, so the list
+could scroll: **100**. Then it was made 400 pixels tall: **100**. Two
+mouse-wheel turns up gave 0, and a shrink to 360 pixels left it at
+**0**, where it had been put.
+
+### The walk, for a person
+
+1. With the release that carries session 405 installed, open a solution
+   that has Dabbler set up and at least two sessions not started. Open
+   **Tools > Dabbler Terminal**.
+2. Choose **Start Session** on the next session's row. While it runs,
+   click the Dabbler Terminal's tab, then click in the editor, then click
+   the Terminal's tab again. **Expect** the newest line in view each
+   time, and new lines arriving at the bottom.
+3. When it closes, choose **Start Session** on the next row. **Expect**
+   the newest line in view through its start.
+4. While it runs, scroll the Terminal up with the mouse wheel. **Expect**
+   the view to stay where you put it while lines arrive, including after
+   you click the Terminal's tab.
+5. Scroll back to the bottom. **Expect** the Terminal to follow again:
+   each new line comes into view as it arrives.
+
 ## What was not walked
 
 - Section 14 ran Git Changes against a fixture of the driver's record,

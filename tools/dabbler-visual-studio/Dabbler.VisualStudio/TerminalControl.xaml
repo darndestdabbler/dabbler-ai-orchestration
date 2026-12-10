@@ -32,6 +32,7 @@
       <Style TargetType="ListBoxItem">
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="4,0" />
+        <EventSetter Event="RequestBringIntoView" Handler="OnRowBringIntoView" />
         <Setter Property="Foreground" Value="{DynamicResource {x:Static vsshell:VsBrushes.ToolWindowTextKey}}" />
         <!-- WPF's own row draws its selection in fixed colours; this one takes the theme's, focused or not. -->
         <Setter Property="Template">

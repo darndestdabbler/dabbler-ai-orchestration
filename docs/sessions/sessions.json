@@ -8079,9 +8079,9 @@
     {
       "number": 407,
       "title": "Asking for an instruction twice is not a refusal, and an answer is never dropped",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-10T01:39:51.671000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-10T02:25:27.359000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

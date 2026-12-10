@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 387 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 387 transcript</h1>
+<p class="stamp">Rendered 2026-12-04T15:39:55.509Z by dabbler-ai-router 3.42.1 at ef09451f6d78e577341c73b53629c885dcedd923.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-04T10:20:47.320-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 387 of 387: Release 3.42.2 (release: 3.42.2)</h3>
+<p>The framework publishes session 386 as 3.42.2, the Visual Studio extension to the Visual Studio Marketplace for the first time, and nothing else.</p>
+<p>The <code>dabbler</code> that runs this session is the installed 3.42.1, so this is the first release that asks the Marketplace before it records <code>published</code>. It waits while the operator approves the <code>marketplace</code> environment in GitHub for both publish jobs. If the Visual Studio extension is still not served when the wait runs out, the session stops <code>unserved</code> and names it; the workflow's log says why, and the fix is a session of its own.</p>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[15:20:47]</span> <span class="muted">run-started</span> session=387 mode=pull</div>
+<div class="line"><span class="at">[15:20:47]</span> <span class="muted">release-declared</span> version=3.42.2</div>
+<div class="line"><span class="at">[15:20:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[15:20:48]</span> <span class="muted">whole-run-before-release</span> suite=typescript-windows command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[15:20:49]</span> <span class="muted">job-started</span> name=whole run before release: typescript-windows pid=45520 log=.dabbler/runs/s387/driver/jobs/whole-run-before-release-typescript-windows.log</div>
+<div class="line"><span class="at">[15:20:53]</span> <span class="muted">job-finished</span> name=whole run before release: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s387/driver/jobs/whole-run-before-release-typescript-windows.log</div>
+<div class="line"><span class="at">[15:20:54]</span> <span class="muted">whole-run-before-release</span> suite=typescript command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[15:20:54]</span> <span class="muted">job-started</span> name=whole run before release: typescript pid=55764 log=.dabbler/runs/s387/driver/jobs/whole-run-before-release-typescript.log</div>
+<div class="line"><span class="at">[15:21:39]</span> <span class="muted">instruction-issued</span> seq=1 kind=wait</div>
+<div class="line"><span class="at">[15:21:40]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:21:40]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:21:41]</span> <span class="muted">whole-run-before-release</span> suite=typescript command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[15:22:26]</span> <span class="muted">instruction-issued</span> seq=2 kind=wait</div>
+<div class="line"><span class="at">[15:22:26]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:22:27]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:22:28]</span> <span class="muted">whole-run-before-release</span> suite=typescript command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[15:23:05]</span> <span class="muted">job-finished</span> name=whole run before release: typescript exit=<span class="good">0</span> log=.dabbler/runs/s387/driver/jobs/whole-run-before-release-typescript.log</div>
+<div class="line"><span class="at">[15:23:05]</span> <span class="muted">whole-run-before-release</span> suite=extension command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[15:23:06]</span> <span class="muted">job-started</span> name=whole run before release: extension pid=46516 log=.dabbler/runs/s387/driver/jobs/whole-run-before-release-extension.log</div>
+<div class="line"><span class="at">[15:23:26]</span> <span class="muted">job-finished</span> name=whole run before release: extension exit=<span class="good">0</span> log=.dabbler/runs/s387/driver/jobs/whole-run-before-release-extension.log</div>
+<div class="line"><span class="at">[15:23:27]</span> <span class="muted">whole-run-before-release</span> suite=visual-studio command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[15:23:27]</span> <span class="muted">job-started</span> name=whole run before release: visual-studio pid=71960 log=.dabbler/runs/s387/driver/jobs/whole-run-before-release-visual-studio.log</div>
+<div class="line"><span class="at">[15:23:36]</span> <span class="muted">job-finished</span> name=whole run before release: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s387/driver/jobs/whole-run-before-release-visual-studio.log</div>
+<div class="line"><span class="at">[15:23:37]</span> <span class="muted">job-started</span> name=publish pid=71068 log=.dabbler/runs/s387/driver/jobs/publish.log</div>
+<div class="line"><span class="at">[15:24:22]</span> <span class="muted">instruction-issued</span> seq=3 kind=wait</div>
+<div class="line"><span class="at">[15:24:22]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:24:23]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:24:23]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:24:24]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:24:24]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:25:09]</span> <span class="muted">instruction-issued</span> seq=4 kind=wait</div>
+<div class="line"><span class="at">[15:25:10]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:25:11]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:25:11]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:25:12]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:25:12]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:25:57]</span> <span class="muted">instruction-issued</span> seq=5 kind=wait</div>
+<div class="line"><span class="at">[15:25:57]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:25:58]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:25:58]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:25:59]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:25:59]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:26:44]</span> <span class="muted">instruction-issued</span> seq=6 kind=wait</div>
+<div class="line"><span class="at">[15:26:44]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:26:45]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:26:45]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:26:46]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:26:46]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:27:31]</span> <span class="muted">instruction-issued</span> seq=7 kind=wait</div>
+<div class="line"><span class="at">[15:27:32]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:27:33]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:27:33]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:27:33]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:27:34]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:28:19]</span> <span class="muted">instruction-issued</span> seq=8 kind=wait</div>
+<div class="line"><span class="at">[15:28:19]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:28:20]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:28:20]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:28:21]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:28:21]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:29:06]</span> <span class="muted">instruction-issued</span> seq=9 kind=wait</div>
+<div class="line"><span class="at">[15:29:07]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:29:07]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:29:08]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:29:09]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:29:09]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:29:54]</span> <span class="muted">instruction-issued</span> seq=10 kind=wait</div>
+<div class="line"><span class="at">[15:29:54]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:29:55]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:29:55]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:29:56]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:29:56]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:30:41]</span> <span class="muted">instruction-issued</span> seq=11 kind=wait</div>
+<div class="line"><span class="at">[15:30:42]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:30:42]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:30:43]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:30:43]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:30:43]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:31:29]</span> <span class="muted">instruction-issued</span> seq=12 kind=wait</div>
+<div class="line"><span class="at">[15:31:29]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:31:29]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:31:30]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:31:30]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:31:31]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:32:16]</span> <span class="muted">instruction-issued</span> seq=13 kind=wait</div>
+<div class="line"><span class="at">[15:32:16]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:32:17]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:32:17]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:32:18]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:32:18]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:33:03]</span> <span class="muted">instruction-issued</span> seq=14 kind=wait</div>
+<div class="line"><span class="at">[15:33:04]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:33:04]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:33:05]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:33:05]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:33:06]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:33:51]</span> <span class="muted">instruction-issued</span> seq=15 kind=wait</div>
+<div class="line"><span class="at">[15:33:52]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:33:52]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:33:52]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:33:53]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:33:53]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:34:39]</span> <span class="muted">instruction-issued</span> seq=16 kind=wait</div>
+<div class="line"><span class="at">[15:34:39]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:34:39]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:34:40]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:34:40]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:34:41]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:35:26]</span> <span class="muted">instruction-issued</span> seq=17 kind=wait</div>
+<div class="line"><span class="at">[15:35:26]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:35:27]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:35:27]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:35:27]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:35:28]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:36:13]</span> <span class="muted">instruction-issued</span> seq=18 kind=wait</div>
+<div class="line"><span class="at">[15:36:13]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:36:14]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:36:14]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:36:15]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:36:15]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:37:00]</span> <span class="muted">instruction-issued</span> seq=19 kind=wait</div>
+<div class="line"><span class="at">[15:37:01]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:37:01]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:37:01]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:37:02]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:37:02]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:37:48]</span> <span class="muted">instruction-issued</span> seq=20 kind=wait</div>
+<div class="line"><span class="at">[15:37:48]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:37:48]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:37:49]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:37:49]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:37:50]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:38:35]</span> <span class="muted">instruction-issued</span> seq=21 kind=wait</div>
+<div class="line"><span class="at">[15:38:35]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:38:36]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:38:36]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:38:37]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:38:37]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:39:22]</span> <span class="muted">instruction-issued</span> seq=22 kind=wait</div>
+<div class="line"><span class="at">[15:39:23]</span> <span class="muted">run-resumed</span> session=387 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[15:39:24]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-04T10:20:53.670000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:39:24]</span> <span class="muted">whole-run-standing</span> suite=typescript reason=proved by the whole run recorded 2026-12-04T10:23:05.434000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:39:25]</span> <span class="muted">whole-run-standing</span> suite=extension reason=proved by the whole run recorded 2026-12-04T10:23:26.720000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:39:25]</span> <span class="muted">whole-run-standing</span> suite=visual-studio reason=proved by the whole run recorded 2026-12-04T10:23:36.121000-05:00 by session 387</div>
+<div class="line"><span class="at">[15:39:48]</span> <span class="muted">job-finished</span> name=publish exit=<span class="good">0</span> log=.dabbler/runs/s387/driver/jobs/publish.log</div>
+<div class="line"><span class="at">[15:39:48]</span> <span class="muted">published</span> session=387</div>
+<div class="line"><span class="at">[15:39:48]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[15:39:48]</span> <span class="muted">job-started</span> name=close pid=30300 log=.dabbler/runs/s387/driver/jobs/close.log</div>
+<div class="line"><span class="at">[15:39:55]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s387/driver/jobs/close.log</div>
+<div class="line"><span class="at">[15:39:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[15:39:55]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<p>No verification round was recorded.</p>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>3s</td><td></td><td></td><td></td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>129s</td><td></td><td></td><td></td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>19s</td><td></td><td></td><td></td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>7s</td><td></td><td></td><td></td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>publish</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>whole-run-before-release-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>whole-run-before-release-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>whole-run-before-release-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>whole-run-before-release-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

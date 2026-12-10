@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.43.2] — 2026-12-10
+
 ### Fixed
 
 - **A failed check says where its whole output is.** A refusal showed the

@@ -443,7 +443,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 403 | The Visual Studio greenfield walk is repeated on 3.43.1's tree | no | 2026-12-09 |
 | 404 | The commit guard runs from Visual Studio's Git Changes | no | 2026-12-09 |
 | 405 | The Dabbler Terminal keeps following | no | 2026-12-09 |
-| 406 | Release 3.43.1 (release: 3.43.1) | — | not declared |
+| 406 | Release 3.43.1 (release: 3.43.1) | yes | 2026-12-09 |
 | 407 | Asking for an instruction twice is not a refusal, and an answer is never dropped | — | not declared |
 | 408 | The Mechanic is called only where it can help, and changes nothing outside the working tree | — | not declared |
 | 409 | An [UPHELD] needs a judgment behind it, and a session needs a section in the plan | — | not declared |
@@ -4444,3 +4444,9 @@ Make the Dabbler Terminal in Visual Studio keep the newest line in view across s
 **Amended after acceptance:**
 
 - 2026-12-09 — step 'the-fix': its files: The cause step measured that a row taking the keyboard is brought into view; the bring-into-view is answered on the row itself, which needs an EventSetter in the list's item style in TerminalControl.xaml. TerminalWindow.cs is not where the cause lives and is not changed. (claude-code (anthropic, claude-opus-5-5))
+
+### Session 406 — Release 3.43.1 (release: 3.43.1)
+
+**Releasable: yes.**
+
+Release 3.43.1: the framework packs and publishes what is on the trunk.

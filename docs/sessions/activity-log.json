@@ -14276,6 +14276,13 @@
       "what": "step 'the-fix': its files",
       "reason": "The cause step measured that a row taking the keyboard is brought into view; the bring-into-view is answered on the row itself, which needs an EventSetter in the list's item style in TerminalControl.xaml. TerminalWindow.cs is not where the cause lives and is not changed.",
       "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 406,
+      "dateTime": "2026-12-09T19:09:20.787000-05:00",
+      "task": "Release 3.43.1: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

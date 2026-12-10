@@ -60,6 +60,7 @@ import {
   judgeRegistration,
   COMMIT_SUBJECT_WIDTH,
   landCommitMessage,
+  judgeIgnoredFiles,
   judgeReportFiles,
   judgeReportShape,
   reportIsSpent,
@@ -1144,6 +1145,79 @@ describe("whether the report names what the tree moved", () => {
       present,
     );
     assert.deepEqual(rules(refused), ["files-changed-unchanged", "files-changed-omits"]);
+  });
+});
+
+describe("a step file git will not commit", () => {
+  it("refuses an ignored, untracked file with its rule, and not a tracked file or a `!` exception", () => {
+    // check-ignore without --no-index leaves tracked files out of its answer:
+    // `bin/Keep.dll` is tracked under the same rule and is not reported. With
+    // -v it does report a path a negated pattern matched, which is kept.
+    const asked: string[][] = [];
+    const restore = gitAnswers([
+      [
+        ["check-ignore"],
+        (args) => {
+          asked.push([...args]);
+          return { stdout: ".gitignore\u00003\u0000bin/\u0000bin/Notes.md\u0000.gitignore\u00005\u0000!keep.log\u0000keep.log\u0000" };
+        },
+      ],
+    ]);
+    try {
+      const refused = judgeIgnoredFiles("repo", ["bin/Notes.md", "bin/Keep.dll", "keep.log", "bin/Notes.md"]);
+      assert.deepEqual(rules(refused), ["step-file-ignored"]);
+      assert.match(String(refused[0]), /'bin\/Notes\.md' is ignored by git \(\.gitignore:3:bin\/\)/);
+      assert.deepEqual(asked, [["check-ignore", "-v", "-z", "--", "bin/Notes.md", "bin/Keep.dll", "keep.log"]]);
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses a work plan naming an ignored, untracked step file, naming its rule", async () => {
+    const sandbox = makeAnsweredSandbox();
+    const { repo, sessionsDir } = sandbox;
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "plan", seq: 1,
+      invocations: 0, max_invocations: 24, accepted_steps: [], baseline_tree: null,
+      stop: null, lease_epoch: 1,
+      started_at: "2026-12-10T10:00:00-05:00", updated_at: "2026-12-10T10:00:00-05:00",
+    });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [{ id: "one", ask: "Make it.", files: ["bin/Notes.md"], checks: [{ argv: ["node", "-v"] }] }],
+      recorded_at: "2026-12-10T10:00:00-05:00",
+    });
+    sandbox.ignore("bin/Notes.md", ".gitignore:3:bin/");
+    await capture(() => sessionNext(sessionsDir, {}));
+    const rejected = readDriverEvents(repo, 1).find((event) => event.event === "plan-rejected");
+    assert.deepEqual(rules(rejected?.fields["reasons"] as string[]), ["step-file-ignored"]);
+    assert.match(String((rejected?.fields["reasons"] as string[])[0]), /\.gitignore:3:bin\//);
+  });
+
+  it("refuses a report of a step whose file became ignored after the plan, though --files leaves it out", async () => {
+    const sandbox = makeAnsweredSandbox();
+    const { repo, sessionsDir } = sandbox;
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-v"] }] }],
+      recorded_at: "2026-12-10T10:00:00-05:00",
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: [], baseline_tree: null,
+      stop: null, lease_epoch: 1,
+      started_at: "2026-12-10T10:00:00-05:00", updated_at: "2026-12-10T10:00:00-05:00",
+    });
+    await capture(() => sessionNext(sessionsDir, {}));
+    const seq = owedInstruction(repo, 1)?.seq ?? 0;
+    sandbox.ignore("src/widget.py", ".gitignore:1:*.py");
+    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq, step_id: "one", files_changed: [] })));
+    await capture(() => sessionNext(sessionsDir, {}));
+    const rejected = readDriverEvents(repo, 1).find((event) => event.event === "report-rejected");
+    assert.deepEqual(rules(rejected?.fields["reasons"] as string[]), ["step-file-ignored"]);
+    assert.match(String((rejected?.fields["reasons"] as string[])[0]), /\.gitignore:1:\*\.py/);
   });
 });
 

@@ -272,6 +272,8 @@ export interface AnsweredRepo {
    * not an earlier state of this work.
    */
   landedSince(commit: string, paths: readonly string[]): void;
+  /** An untracked path git ignores, by the rule `check-ignore -v` names (`source:line:pattern`). */
+  ignore(path: string, rule: string): void;
 }
 
 /** The same, seeded with the sandbox and naming where its sessions live. */
@@ -331,6 +333,7 @@ export function makeAnsweredRepo(
     headTree: diskTree(repo),
     remoteTags: new Map<string, string>(),
     landed: new Map<string, readonly string[]>(),
+    ignored: new Map<string, string>(),
   };
   const config = new Map<string, string[]>(
     withOrigin
@@ -456,6 +459,17 @@ export function makeAnsweredRepo(
       },
     ],
     [["for-each-ref"], { stdout: "" }],
+    // Nothing is ignored until a test says so; exit 1 is git's "none".
+    [
+      ["check-ignore"],
+      (args) => {
+        const hits = args.slice(args.indexOf("--") + 1).filter((path) => state.ignored.has(String(path)));
+        if (hits.length === 0) return { code: 1 };
+        return {
+          stdout: hits.map((path) => `${(state.ignored.get(String(path)) as string).split(":").join("\0")}\0${path}\0`).join(""),
+        };
+      },
+    ],
     [["diff", "--cached", "--quiet"], { code: 1 }],
     // Two trees differ by nothing when they are the same tree; a diff
     // between two different ones is a fact the test has to state.
@@ -476,6 +490,7 @@ export function makeAnsweredRepo(
     ahead: (count) => { state.ahead = count; },
     remoteTag: (name, commit) => { state.remoteTags.set(name, commit ?? HEAD_COMMIT); },
     landedSince: (commit, paths) => { state.landed.set(commit, [...paths]); },
+    ignore: (path, rule) => { state.ignored.set(path, rule); },
   };
 }
 

@@ -330,6 +330,10 @@ posture: maintenance  # 214 tracked source or build file(s) when bootstrap ran (
 - Bootstrap writes `maintenance` when git already tracks a source or build
   file there, and `greenfield` when it tracks none. It writes the reason
   beside the word and says both in its output.
+- Between `git init` and the first commit, with nothing tracked yet,
+  bootstrap reads the source and build files on disk near the root
+  instead: a repository holding a solution and its projects is
+  `maintenance` before anything is committed.
 - There is no prompt. The confirmation is the commit: you read one line in
   a file you are about to commit, and changing it is changing one word.
 - A third word is refused at load, naming the word and the two accepted
@@ -644,6 +648,16 @@ planned without them:
   `obj/`, `node_modules/` — is invisible to it, and a check that compiles
   is safe. A check that writes a *tracked* file is a check that changed
   the tree under itself, and the report is refused for it.
+- **A step's file is one git will commit.** A file git ignores and does
+  not track is invisible to the step's measure, to the review and to the
+  land, so a plan naming one as a step file is refused, and so is a
+  report of a step whose file became ignored after the plan — each naming
+  the file and the ignore rule that covers it. A tracked file an ignore
+  rule happens to match is measured like any other.
+- **The reviewer is told what the framework wrote.** The root build files
+  and ignore rules the framework writes for the build in a session are in
+  its diff; each round's brief lists them as the framework's, not the
+  author's.
 - **The router's own state writes are in the change set.** Registering a
   session writes `docs/sessions/sessions.json`, and `dabbler affected`
   measures everything since `HEAD`, so a repository maps `docs/sessions`

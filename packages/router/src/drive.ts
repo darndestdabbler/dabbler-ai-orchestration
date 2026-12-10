@@ -788,11 +788,56 @@ export function judgeReportFiles(
         `files_changed omits '${file}', which the tree changed. If it was repaired while ` +
           `the run was stopped, it belongs to no step: \`dabbler session rebaseline --path ${file} ` +
           '--reason "<what was repaired>"` records it and moves the baseline over it alone ' +
-          "-- or delete it, if it is scratch",
+          "-- or, if it is scratch, delete it and leave it out of --files",
       ),
     );
   }
   return reasons;
+}
+
+/** A step file git ignores and does not track, with the rule that covers it. */
+export interface IgnoredStepFile {
+  readonly file: string;
+  /** `source:line:pattern`, as `git check-ignore -v` names it. */
+  readonly rule: string;
+}
+
+/**
+ * The files git ignores and does not track. Tracked files are never in the
+ * answer: without `--no-index`, check-ignore does not report them, and a
+ * tracked file an ignore rule happens to match is committed like any other.
+ * A git that cannot answer refuses nothing; the snapshot is the gate then.
+ */
+export function ignoredStepFiles(repoRoot: string, files: readonly string[]): IgnoredStepFile[] {
+  const wanted = [...new Set(files)];
+  if (wanted.length === 0) return [];
+  const answer = runGit(repoRoot, ["check-ignore", "-v", "-z", "--", ...wanted]);
+  if (answer.code !== 0) return [];
+  const fields = answer.stdout.split("\0");
+  const found: IgnoredStepFile[] = [];
+  for (let at = 0; at + 3 < fields.length; at += 4) {
+    const pattern = fields[at + 2] as string;
+    // `-v` reports a path a `!` exception matched too, and that path is not ignored.
+    if (pattern.startsWith("!")) continue;
+    found.push({ file: fields[at + 3] as string, rule: `${fields[at]}:${fields[at + 1]}:${pattern}` });
+  }
+  return found;
+}
+
+/**
+ * A step file the land would never commit is refused where it is named. The
+ * framework measures a step by a snapshot that leaves ignored files out, so
+ * an edit to one is invisible to the report, the review and the land alike,
+ * while the step's checks read it from disk and pass.
+ */
+export function judgeIgnoredFiles(repoRoot: string, files: readonly string[]): string[] {
+  return ignoredStepFiles(repoRoot, files).map(({ file, rule }) =>
+    refusal(
+      RULE.stepFileIgnored,
+      `'${file}' is ignored by git (${rule}) and not tracked, so the land would never commit it: ` +
+        "name another file, or change the rule",
+    ),
+  );
 }
 
 /**
@@ -1139,6 +1184,8 @@ const RULE = {
   filesChangedUnchanged: "files-changed-unchanged",
   filesChangedMissingFile: "files-changed-missing-file",
   filesChangedOmits: "files-changed-omits",
+  /** A step file git ignores and does not track: the land would never commit it. */
+  stepFileIgnored: "step-file-ignored",
   checkFailed: "check-failed",
   configMalformed: "config-malformed",
   noWorkPlan: "no-work-plan",
@@ -3710,6 +3757,7 @@ class Driver {
         const planReasons = [
           ...judgeWorkPlanRelease(plan).map((reason) => refusal(RULE.planRelease, reason)),
           ...judgeCheckPrograms(plan).map((reason) => refusal(RULE.planCheckProgram, reason)),
+          ...judgeIgnoredFiles(this.repoRoot, plan.steps.flatMap((step) => step.files)),
         ];
         if (planReasons.length === 0) break;
         unlinkSync(planPath(this.repoRoot, this.sessionNumber));
@@ -3838,7 +3886,8 @@ class Driver {
       "\n\nWhen the step is done, report with the answer command. --files may be left out: " +
       "the framework takes the step's files from what changed. Named, it lists every file " +
       "you created, changed or deleted in this step and nothing else -- a deleted file is " +
-      "a change to name. Use --status blocked only if the step cannot be done, " +
+      "named only where it existed before the step, and a file created and deleted within " +
+      "the step is not named. Use --status blocked only if the step cannot be done, " +
       "and say why in --notes." +
       (rejected
         ? "\n\nThe previous report for this step was refused for the reasons listed under " +
@@ -4087,6 +4136,11 @@ class Driver {
     // Before the checks, which build: output nothing ignores is a check that
     // changed the tree it was measuring.
     this.writeRootFiles();
+    // After the framework's own ignore rules, which can cover a step file
+    // too: a file that became ignored after the plan was accepted is out of
+    // every snapshot, so the diff below cannot see it either way.
+    const ignored = judgeIgnoredFiles(this.repoRoot, [...spec.files, ...answered.files_changed]);
+    if (ignored.length > 0) return ignored;
     const current = snapshotWorktreeTree(this.repoRoot);
     if (current === null) throw new Stop("engine", "could not snapshot the working tree");
     const diff = changedPathsBetween(this.repoRoot, String(this.run.baseline_tree), current);

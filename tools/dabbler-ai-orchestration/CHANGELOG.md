@@ -14,6 +14,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **A step's file is one git will commit.** A step could declare a file
+  git ignores: its checks read it from disk and passed, while the step's
+  measure, the review and the land never saw it, so a session could close
+  as verified with its main change in no commit. A plan naming such a
+  file is now refused, and so is a report of a step whose file became
+  ignored, each naming the file and the ignore rule. The message for a
+  file a report leaves out now says to delete scratch and leave it out of
+  `--files`, which no longer contradicts the step's own instruction.
+  Before a repository's first commit, bootstrap reads its posture from
+  the source and build files on disk rather than calling it greenfield.
+  Each review round now lists the build files and ignore rules the
+  framework wrote in the session as the framework's, not the author's.
 - **`[UPHELD]` needs a judgment behind it.** The reviewer was told to
   re-raise a finding marked `[UPHELD]` whenever any judgment existed,
   including when every judgment overruled it, and the mark alone made a

@@ -154,6 +154,25 @@ describe("detectEcosystems", () => {
     }
   });
 
+  it("reads a repository with source on disk and nothing tracked yet as maintenance", () => {
+    // GitHub issue 29: after `git init` and before the first commit, one
+    // holding a solution and nine projects was stamped greenfield.
+    const project = tempDir("detect-");
+    seed(project, {
+      "Acme.slnx": '<Solution>\n  <Project Path="Acme/Acme.csproj" />\n</Solution>\n',
+      "Acme/Acme.csproj": '<Project Sdk="Microsoft.NET.Sdk"/>\n',
+      "Acme/Widget.cs": "class Widget {}\n",
+    });
+    const restore = gitAnswers([[["ls-files"], { stdout: "" }]]);
+    try {
+      const reading = readPosture(project);
+      assert.equal(reading.posture, "maintenance");
+      assert.match(reading.reason, /^nothing tracked yet, and 3 source or build file\(s\) on disk/);
+    } finally {
+      restore();
+    }
+  });
+
   it("declares Gradle from a build.gradle.kts", () => {
     const project = tempDir("detect-");
     seed(project, { "build.gradle.kts": "\n" });

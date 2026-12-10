@@ -447,7 +447,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 407 | Asking for an instruction twice is not a refusal, and an answer is never dropped | no | 2026-12-10 |
 | 408 | The Mechanic is called only where it can help, and changes nothing outside the working tree | no | 2026-12-10 |
 | 409 | An [UPHELD] needs a judgment behind it, and a session needs a section in the plan | no | 2026-12-10 |
-| 410 | A step's file is one git will commit, and the framework's own build files are not blamed on the author | — | not declared |
+| 410 | A step's file is one git will commit, and the framework's own build files are not blamed on the author | no | 2026-12-10 |
 | 411 | A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled | — | not declared |
 | 412 | Release 3.43.2 (release: 3.43.2) | — | not declared |
 | 413 | A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock | — | not declared |
@@ -4476,3 +4476,13 @@ Stop calling the unattended Mechanic where it cannot help, and keep it inside th
 **Releasable: no.**
 
 Make the [UPHELD] prefix follow the record, and refuse a start that has no section in the plan. The reviewer is told to re-raise a finding marked [UPHELD] only where a judgment before the cap (or an adjudication) actually upheld a finding of this session, and the paragraph names which round and finding; the OVERRULED sentence appears only where something was overruled. A dispute of a finding whose description begins [UPHELD] is refused as owed only where the record holds an upholding judgment or adjudication of an earlier round of this session; with nothing behind the prefix the finding is disputed like any other (a re-raised finding gets a new index in its round, so the record cannot name the exact finding; an upholding record of an earlier round is what the check asks for). A fresh `session start` of a number with no `### Session N` heading, where the session plan has sections, is refused after the origin is pulled, naming the plan file and the heading to add and saying a planned session is committed before it starts; a continuation and a repository with no session plan are untouched. The how-to and the changelog say so.
+
+### Session 410 — A step's file is one git will commit, and the framework's own build files are not blamed on the author
+
+**Releasable: no.**
+
+Make a step's files ones git will commit, make the step messages agree, read posture from the disk where git tracks nothing, and tell the reviewer which build files the framework wrote. A work plan naming a step file that git ignores and does not track is refused, naming the file and the ignore rule (source, line and pattern from `git check-ignore -v`); a tracked file an ignore rule matches is measured as today. A report of a step whose declared or named file has become ignored and untracked is refused in the same words, whether or not --files names it. The omitted-file refusal says to delete scratch and leave it out of --files, and the step's instruction says a deleted file is named only where it existed before the step. readPosture, where git lists no tracked file at all, reads the source and build files on disk with the same near-the-root walk bootstrap uses elsewhere. Each verification round's brief lists the files the framework wrote for the build in this session (its root-files events), as the framework's and not the author's. The how-to and the changelog say so.
+
+**Amended after acceptance:**
+
+- 2026-12-10 — step 'report-refuses-ignored': its files: The step judgement now asks git check-ignore; the answered test repository must answer it (nothing ignored by default, a setter for a test that ignores a file) (claude-code (anthropic, claude-opus-5-5))

@@ -506,7 +506,8 @@ export interface PostureReading {
  * `maintenance` where it already holds a source or build file, `greenfield`
  * where it holds none. Tracked rather than present, because what a person
  * has committed is what they are maintaining, and a folder of scratch files
- * is not a codebase.
+ * is not a codebase -- except where git tracks nothing at all, which is a
+ * repository before its first commit, and the files near its root are read.
  */
 export function readPosture(projectDir: string): PostureReading {
   let listed: { code: number; stdout: string };
@@ -521,7 +522,10 @@ export function readPosture(projectDir: string): PostureReading {
     return { posture: "greenfield", reason: "git could not list this repository's tracked files when bootstrap ran" };
   }
   const tracked = listed.stdout.split("\0").filter((path) => path !== "");
-  const code = tracked.filter(
+  // Between `git init` and the first commit nothing is tracked, and what is
+  // on disk is the only account of the repository there is.
+  const onDisk = tracked.length === 0;
+  const code = (onDisk ? filesNear(projectDir) : tracked).filter(
     (path) =>
       (BUILD_FILE.test(basename(path)) && (!SOLUTION_FILE.test(path) || listsProject(projectDir, path))) ||
       SOURCE_FILE.test(path),
@@ -536,7 +540,9 @@ export function readPosture(projectDir: string): PostureReading {
   return {
     posture: "maintenance",
     reason:
-      `${code.length} tracked source or build file(s) when bootstrap ran (${example}): ` +
+      (onDisk
+        ? `nothing tracked yet, and ${code.length} source or build file(s) on disk when bootstrap ran (${example}): `
+        : `${code.length} tracked source or build file(s) when bootstrap ran (${example}): `) +
       "the framework fits itself to them and writes no root build files",
   };
 }

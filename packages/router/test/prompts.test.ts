@@ -18,7 +18,7 @@ import {
   splitEvidenceRange,
   splitLines,
 } from "../src/verify/prompts.ts";
-import { replaceRemainingSteps, writeRun, writeWorkPlan } from "../src/driver.ts";
+import { appendDriverEvent, replaceRemainingSteps, writeRun, writeWorkPlan } from "../src/driver.ts";
 import { controlFact } from "../src/facts.ts";
 import { appendDecision, registerSessionStart } from "../src/writers.ts";
 import { buildVerificationPrompt } from "../src/verifyjob.ts";
@@ -288,6 +288,20 @@ describe("the task block a round opens with", () => {
     assert.match(prompt, /the finish of a user interface or a document [^]*is part of what was asked for, and is never work beyond the task/);
     assert.match(prompt, /A block headed \*\*Word document text\*\* is that document's content [^]*and not its appearance/);
     assert.match(prompt, /a person judges how the document looks/);
+  });
+
+  it("names the files the framework wrote for the build as the framework's, and nothing where it wrote none", () => {
+    // A greenfield session's reviewer raised the framework's own .gitignore
+    // rules as work outside the session.
+    const repo = tempDir();
+    seed(repo, { "docs/sessions/session-plan.md": "### Session 1 of 1: First things\n1. Build the widget.\n" });
+    const sessionsDir = join(repo, "docs", "sessions");
+    assert.ok(!buildTaskBlock(sessionsDir, 1, 1, [], null, repo).includes("Files the framework wrote"));
+    appendDriverEvent(repo, 1, "root-files", { wrote: [".gitignore", "Acme.slnx"] });
+    appendDriverEvent(repo, 1, "root-files", { wrote: [".gitignore"] });
+    const block = buildTaskBlock(sessionsDir, 1, 1, [], null, repo);
+    assert.match(block, /Files the framework wrote for the build[\s\S]*not the author's[\s\S]*- \.gitignore\n- Acme\.slnx/);
+    assert.equal(block.split("- .gitignore").length, 2);
   });
 
   it("carries the decisions recorded during this session, and not another session's", () => {

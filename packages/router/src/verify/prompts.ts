@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { briefing, type AgencyGrant } from "../agency.ts";
-import { readAmendments, readWorkPlan } from "../driver.ts";
+import { readAmendments, readDriverEvents, readWorkPlan } from "../driver.ts";
 import { startPlanText } from "../approvedPlan.ts";
 import { SESSION_PLAN_FILENAME, planSection, repoRootFromSessionsDir, runGit } from "../evidence.ts";
 import { repoRelativePath } from "../journal.ts";
@@ -449,6 +449,32 @@ export function workPlanBlock(repoRoot: string | null, sessionNumber: number): s
 }
 
 /**
+ * The root build files and ignore rules the framework wrote for the build in
+ * this session, from its own `root-files` rows. They are in the diff, and
+ * without this a reviewer reads a `.gitignore` the author never touched as
+ * work outside the session.
+ */
+export function frameworkFilesBlock(repoRoot: string | null, sessionNumber: number): string {
+  if (repoRoot === null) return "";
+  const files = new Set<string>();
+  for (const event of readDriverEvents(repoRoot, sessionNumber)) {
+    if (event.event !== "root-files") continue;
+    const wrote = event.fields["wrote"];
+    if (Array.isArray(wrote)) for (const file of wrote) files.add(String(file));
+  }
+  if (files.size === 0) return "";
+  return [
+    "#### Files the framework wrote for the build",
+    "",
+    "The framework wrote or changed these in this session, for the build, before a step's checks: " +
+      "the root build files it lays out and the ignore rules for build output. Those writes are the " +
+      "framework's and not the author's, and are not work outside the session. A change a step " +
+      "made to the same file is still the author's and is reviewed as such.",
+    ...[...files].sort().map((file) => `- ${file}`),
+  ].join("\n");
+}
+
+/**
  * The decisions this session recorded, in the order they were recorded.
  *
  * Context the session itself wrote down, not findings and not a gate: a
@@ -642,6 +668,8 @@ export function buildTaskBlock(
   );
   const plan = workPlanBlock(repoRoot, sessionNumber);
   if (plan) parts.push(plan);
+  const framework = frameworkFilesBlock(repoRoot, sessionNumber);
+  if (framework) parts.push(framework);
   const decisions = decisionsBlock(sessionsDir, sessionNumber);
   if (decisions) parts.push(decisions);
   if (planChange) parts.push(planChange);

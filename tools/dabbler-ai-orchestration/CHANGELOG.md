@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.43.3] — 2026-12-10
+
 ### Fixed
 
 - **A waived red suite stays waived while the other suites run.** The

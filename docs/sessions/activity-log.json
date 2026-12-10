@@ -14283,6 +14283,14 @@
       "dateTime": "2026-12-09T19:09:20.787000-05:00",
       "task": "Release 3.43.1: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "rollback",
+      "sessionNumber": 407,
+      "through": 407,
+      "dateTime": "2026-12-10T01:39:28.427000-05:00",
+      "reason": "Rollback to Start of This Session from the Work Explorer",
+      "by": "operator"
     }
   ]
 }

@@ -4450,3 +4450,9 @@ Make the Dabbler Terminal in Visual Studio keep the newest line in view across s
 **Releasable: yes.**
 
 Release 3.43.1: the framework packs and publishes what is on the trunk.
+
+### Session 407 — Asking for an instruction twice is not a refusal, and an answer is never dropped
+
+**Rolled back:**
+
+- 2026-12-10 — session 407 — Rollback to Start of This Session from the Work Explorer (operator)

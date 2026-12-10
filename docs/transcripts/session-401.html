@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 401 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 401 transcript</h1>
+<p class="stamp">Rendered 2026-12-09T21:40:38.600Z by dabbler-ai-router 3.42.2 at bf8ffb0b7a3da1505ba55ca01df119a20ab99092.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-09T16:26:51.935-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 401 of 414: A model the vehicle cannot run is said on its row, and refused before a launch</h3>
+<p>Scope: <code>packages/router/src/views/configuration.ts</code>, the router's <code>session launch</code> where a model is passed, their tests, <code>tools/dabbler-visual-studio/</code> only where it shows what the router prints, <code>docs/uat/uat-visual-studio.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code></p>
+<p><strong>Why.</strong> Findings 4, 8 and 13.</p>
+<ul><li>**On a Copilot vehicle, the Authoring Model row read <code>claude-opus-5-5 () · machine default</code>.** That is the Anthropic API's spelling of a model the seat lists as <code>claude-opus-5.5</code>, with an empty provider.</li><li>**The Mechanic Model row read <code>claude-fable-5-1</code>.<strong> </strong>Open a Mechanic** launched <code>copilot --model claude-fable-5-1</code>, and Copilot refused it at once: *&quot;Model ... is not available&quot;*. A person had to type <code>/model</code> in the tab and paste the opening instruction again.</li><li><strong>Once, unexplained, the Configuration window's follower read a document cut off at 163,518 characters.</strong></li></ul>
+<p><strong>Step 1 -- the row says it.</strong> A model a role's vehicle does not list is shown on its row as not on that vehicle, with the layer that chose it. The provider is never shown as empty brackets. The row's action to change the model is offered there, as for any other choice. Nothing is substituted silently: a selection is used or refused.</p>
+<p><strong>Step 2 -- a launch refuses it first.</strong> <code>session launch</code> refuses a model its engine's catalog does not list, before anything opens. It names the row and the command that changes it, as <code>session start</code> already does for the author. The Mechanic and a consult are held to the same rule as a session.</p>
+<p><strong>Step 3 -- the cut read, diagnosed.</strong> The step reproduces the Configuration follower's cut document, or records that it could not. A fix goes in only where the cause is found; a fix by guess is a non-goal.</p>
+<p><strong>Step 4 -- the walk.</strong> On a Copilot vehicle with a machine default in the API's spelling, <strong>expect</strong> the rows to say it and <strong>Open a Mechanic</strong> to refuse with a way on, not to open a tab that fails.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Translating one vendor's spelling into another's.</li><li>Changing which models a seat lists.</li></ul>
+<p><strong>Tests.</strong> A model its vehicle does not list is marked on its row. A launch with one is refused before it starts, naming the row.</p>
+<p><strong>Releasable.</strong> Yes, as part of 3.43.1 in session 404.</p>
+<h2>Work Plan</h2>
+<p>A model the engine that runs it does not list is said on its Configuration row and refused by <code>dabbler session launch</code> before anything opens. Today a Copilot seat lists <code>claude-opus-5.5</code> and <code>claude-fable-5.1</code>, and the rows hold the API's <code>claude-opus-5-5</code> and <code>claude-fable-5-1</code>: the authoring row counts the API spelling as listed (by normalized token) and shows it with an empty provider as <code>claude-opus-5-5 ()</code>, the Mechanic Model row is never checked at all, and Open a Mechanic launched <code>copilot --model claude-fable-5-1</code>, which the seat refused. One exported rule in packages/router/src/engines.ts says whether an engine's CLI takes a model its list names: a seat (Copilot) takes exactly the ids it lists, as it lists them; an engine whose list is only a suggestion (Claude Code over the API enumeration) keeps the normalized-token match it has now. The projection's authoring <code>notListedBy</code> and its <code>chosen</code> lookup read that rule; the view drops the empty brackets when no provider is known; and the Mechanic Model row is marked <code>not listed by &lt;engine&gt; ⚠</code> with the layer that chose it, its action to change the model still offered. <code>session launch</code> reads the same engine list and refuses a model it does not list, naming the row (Authoring Model, or Mechanic Model where that setting supplied the model) and the <code>dabbler configure</code> command that changes it, before printing any launch line; an unread list or the alias floor refuses nothing. Nothing is translated or substituted. The Configuration follower's cut document (finding 13) is reproduced or recorded as not reproduced, fixed only where its cause is found. The walk on a Copilot vehicle with an API-spelled machine default is recorded in docs/uat/uat-visual-studio.md, and the change is added to the changelog.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/c118153a39cba36a6d258f015c38b0211db6e6bd"><code>c118153a39cba36a6d258f015c38b0211db6e6bd</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Row says it</td><td><p>In packages/router/src/engines.ts export one rule, <code>engineListsModel(engine, listed, model)</code>: true where <code>listed</code> (model ids) is empty, or where it names <code>model</code> -- exactly (trimmed) for an engine that is a seat and takes only its own ids (copilot), and by normalizeModelToken for any other engine, as now. In packages/router/src/projection.ts make authoringNode's <code>notListedBy</code> and its <code>chosen</code> lookup use it (chosen takes the listed entry's provider where the rule finds it). In packages/router/src/views/configuration.ts make modelText leave out the brackets when the provider is empty, and mark the Mechanic Model row the way a role row is marked when its chosen model is not listed by the authoring engine's list (config.authoring candidates, not on the alias floor, list readable): description <code>&lt;model&gt; · &lt;whose layer&gt; — not listed by &lt;engine&gt; ⚠</code>, a tooltip sentence saying the Mechanic will not open on it until it is changed, and its change action kept. Tests: engineListsModel in packages/router/test/engines.test.ts; in packages/router/test/configurationView.test.ts the authoring row on a copilot engine with an API-spelled model reads not listed and shows no <code>()</code>, and the Mechanic Model row with an unlisted model is marked.</p></td><td></td><td><code>node --test packages/router/test/engines.test.ts</code><br><code>node --test packages/router/test/configurationView.test.ts</code><br><code>node node_modules/typescript/bin/tsc -p packages/router --noEmit</code></td><td>yes</td></tr>
+<tr><td>Launch refuses</td><td><p>Make <code>dabbler session launch</code> refuse a model its engine's list does not name, before it prints a launch line. launchLine in packages/router/src/engines.ts takes the engine's listed ids (empty where the list is unread or is the alias floor) and the row the model came from, and returns the refusal string when engineListsModel says no: <code>&lt;Row&gt; is set to '&lt;model&gt;', which &lt;engine label&gt; does not list. </code>dabbler configure --&lt;authoring-model|mechanic-model&gt; &lt;id&gt;<code> changes it, and </code>dabbler configuration options<code> lists what this machine may choose. Nothing was opened.</code> In packages/router/src/cli/session.ts the launch subcommand reads the list from authoringNode(repoRoot, engine) and names the Mechanic Model row only where the purpose is mechanic and the model is this checkout's mechanic model (mechanicChoicesOf), the Authoring Model row otherwise; a session, a consult and a Mechanic are held to the same rule. Test in packages/router/test/engines.test.ts: a launch with an unlisted model is refused naming the row, and an empty list refuses nothing. Add the row marking and the launch refusal to the Unreleased section of tools/dabbler-ai-orchestration/CHANGELOG.md.</p></td><td></td><td><code>node --test packages/router/test/engines.test.ts</code><br><code>node node_modules/typescript/bin/tsc -p packages/router --noEmit</code><br><code>node -e const c=require('fs').readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const s=c.indexOf('## [Unreleased]');const u=c.slice(s,c.indexOf('\n## [',s+5));process.exit(s&gt;=0&amp;&amp;/Mechanic/.test(u)&amp;&amp;/not list/i.test(u)?0:1)</code></td><td>yes</td></tr>
+<tr><td>Cut read diagnosed</td><td><p>Try to reproduce finding 13: the Configuration follower (<code>dabbler view configuration --follow</code>, read line by line by tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/RouterFollow.cs) handing on a document cut off at 163,518 characters. Candidates to test, not to assume: a follower killed mid-document (Dispose) whose last partial line the async reader still delivers at end of stream; a large line split by the pipe; a file read while the catalog is being rewritten. Record what was tried and what was found in docs/uat/uat-visual-studio.md under a new section '## 15. Models a vehicle does not list' with a subsection '### 15.1 The cut document', and update finding 13's outcome to point at it. A fix goes in only where the cause is reproduced; if one does, its files are added to this step by <code>dabbler session plan amend</code> first.</p></td><td></td><td><code>git grep -q -F ### 15.1 The cut document -- docs/uat/uat-visual-studio.md</code><br><code>dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests --filter FullyQualifiedName~RouterFollowTests</code></td><td>yes</td></tr>
+<tr><td>Walk</td><td><p>Walk it with this tree's built router: on a Copilot engine with a machine-default authoring model in the API's spelling (claude-opus-5-5) and a Mechanic Model of claude-fable-5-1, read <code>dabbler view configuration</code> and expect the Authoring Model and Mechanic Model rows to say the model is not listed by copilot, with no <code>()</code>; run <code>dabbler session launch --for mechanic --engine copilot --model claude-fable-5-1</code> and <code>--for session</code> with claude-opus-5-5 and expect each refused with its row and the configure command, and a model the seat lists to print a launch line. In Visual Studio, where it can be reached, Open a Mechanic should show the refusal rather than open a tab that fails. Restore the machine's settings afterwards. Record it in docs/uat/uat-visual-studio.md under '### 15.2 The walk, on 2026-12-09', with what was and was not walked and a short walk for a person, and set findings 4 and 8 to point at it.</p></td><td></td><td><code>git grep -q -F ### 15.2 The walk, on -- docs/uat/uat-visual-studio.md</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[21:26:51]</span> <span class="muted">run-started</span> session=401 mode=pull</div>
+<div class="line"><span class="at">[21:26:52]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[21:29:15]</span> <span class="muted">run-resumed</span> session=401 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[21:29:15]</span> <span class="muted">answer-taken</span> steps=4</div>
+<div class="line"><span class="at">[21:29:15]</span> <span class="muted">plan-accepted</span> steps=[&quot;row-says-it&quot;,&quot;launch-refuses&quot;,&quot;cut-read-diagnosed&quot;,&quot;walk&quot;]</div>
+<div class="line"><span class="at">[21:29:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[21:29:16]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=row-says-it</div>
+<div class="line"><span class="at">[21:31:31]</span> <span class="muted">run-resumed</span> session=401 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:31:31]</span> <span class="muted">answer-taken</span> seq=2 step=row-says-it status=done notes=engineListsModel holds a seat to its own ids; authoring notListedBy/chosen use it; no empty brackets; Mechanic Model row marked via engineNotListing</div>
+<div class="line"><span class="at">[21:31:31]</span> <span class="muted">check-started</span> step=row-says-it argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/engines.test.ts&quot;]</div>
+<div class="line"><span class="at">[21:31:34]</span> <span class="muted">check-ended</span> step=row-says-it argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/engines.test.ts&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[21:31:34]</span> <span class="muted">check-started</span> step=row-says-it argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/configurationView.test.ts&quot;]</div>
+<div class="line"><span class="at">[21:31:35]</span> <span class="muted">check-ended</span> step=row-says-it argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/configurationView.test.ts&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[21:31:35]</span> <span class="muted">check-started</span> step=row-says-it argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;]</div>
+<div class="line"><span class="at">[21:31:38]</span> <span class="muted">check-ended</span> step=row-says-it argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[21:31:38]</span> <span class="muted">check-started</span> step=row-says-it suite=typescript command=node scripts/suite.mjs container packages/router/test/configuration.test.ts packages/router/test/configurationView.test.ts packages/router/test/engines.test.ts packages/router/test/projection.test.ts</div>
+<div class="line"><span class="at">[21:31:44]</span> <span class="muted">check-ended</span> step=row-says-it suite=typescript command=node scripts/suite.mjs container packages/router/test/configuration.test.ts packages/router/test/configurationView.test.ts packages/router/test/engines.test.ts packages/router/test/projection.test.ts outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[21:31:44]</span> <span class="muted">check-started</span> step=row-says-it suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/projection.test.ts</div>
+<div class="line"><span class="at">[21:31:48]</span> <span class="muted">check-ended</span> step=row-says-it suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/projection.test.ts outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[21:31:48]</span> <span class="muted">report-accepted</span> seq=2 step=row-says-it files=[] notes=engineListsModel holds a seat to its own ids; authoring notListedBy/chosen use it; no empty brackets; Mechanic Model row marked via engineNotListing</div>
+<div class="line"><span class="at">[21:31:48]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=launch-refuses</div>
+<div class="line"><span class="at">[21:32:48]</span> <span class="muted">run-resumed</span> session=401 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:32:48]</span> <span class="muted">answer-taken</span> seq=3 step=launch-refuses status=done notes=launchLine refuses a model engineListsModel rejects, naming Authoring or Mechanic Model row and the configure flag; session launch reads the engine's list from configurationNode; changelog entry</div>
+<div class="line"><span class="at">[21:32:48]</span> <span class="muted">check-started</span> step=launch-refuses argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/engines.test.ts&quot;]</div>
+<div class="line"><span class="at">[21:32:51]</span> <span class="muted">check-ended</span> step=launch-refuses argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/engines.test.ts&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[21:32:51]</span> <span class="muted">check-started</span> step=launch-refuses argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;]</div>
+<div class="line"><span class="at">[21:32:54]</span> <span class="muted">check-ended</span> step=launch-refuses argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[21:32:54]</span> <span class="muted">check-started</span> step=launch-refuses argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const c=require('fs').readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const s=c.indexOf('## [Unreleased]');const u=c.slice(s,c.indexOf('\\n## [',s+5));process.exit(s&gt;=0&amp;&amp;/Mechanic/.test(u)&amp;&amp;/not list/i.test(u)?0:1)&quot;]</div>
+<div class="line"><span class="at">[21:32:54]</span> <span class="muted">check-ended</span> step=launch-refuses argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const c=require('fs').readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const s=c.indexOf('## [Unreleased]');const u=c.slice(s,c.indexOf('\\n## [',s+5));process.exit(s&gt;=0&amp;&amp;/Mechanic/.test(u)&amp;&amp;/not list/i.test(u)?0:1)&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[21:32:54]</span> <span class="muted">check-started</span> step=launch-refuses suite=typescript command=node scripts/suite.mjs container packages/router/test/engines.test.ts packages/router/test/session.test.ts</div>
+<div class="line"><span class="at">[21:33:00]</span> <span class="muted">check-ended</span> step=launch-refuses suite=typescript command=node scripts/suite.mjs container packages/router/test/engines.test.ts packages/router/test/session.test.ts outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[21:33:01]</span> <span class="muted">report-accepted</span> seq=3 step=launch-refuses files=[] notes=launchLine refuses a model engineListsModel rejects, naming Authoring or Mechanic Model row and the configure flag; session launch reads the engine's list from configurationNode; changelog entry</div>
+<div class="line"><span class="at">[21:33:01]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=cut-read-diagnosed</div>
+<div class="line"><span class="at">[21:35:32]</span> <span class="muted">run-resumed</span> session=401 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:35:32]</span> <span class="muted">answer-taken</span> seq=4 step=cut-read-diagnosed status=done notes=Reproduced: RouterFollow hands on the partial last line after Dispose kills the router mid-document (real router killed at 280 ms: 135,993 chars, not JSON). Fixed: nothing handed on after Dispose; test fails without it. Recorded in uat 15.1.</div>
+<div class="line"><span class="at">[21:35:32]</span> <span class="muted">check-started</span> step=cut-read-diagnosed argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;### 15.1 The cut document&quot;,&quot;--&quot;,&quot;docs/uat/uat-visual-studio.md&quot;]</div>
+<div class="line"><span class="at">[21:35:32]</span> <span class="muted">check-ended</span> step=cut-read-diagnosed argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;### 15.1 The cut document&quot;,&quot;--&quot;,&quot;docs/uat/uat-visual-studio.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[21:35:32]</span> <span class="muted">check-started</span> step=cut-read-diagnosed argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RouterFollowTests&quot;]</div>
+<div class="line"><span class="at">[21:35:37]</span> <span class="muted">check-ended</span> step=cut-read-diagnosed argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests&quot;,&quot;--filter&quot;,&quot;FullyQualifiedName~RouterFollowTests&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[21:35:37]</span> <span class="muted">check-started</span> step=cut-read-diagnosed suite=visual-studio command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo --filter RouterFollowTests</div>
+<div class="line"><span class="at">[21:35:41]</span> <span class="muted">check-ended</span> step=cut-read-diagnosed suite=visual-studio command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo --filter RouterFollowTests outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[21:35:41]</span> <span class="muted">report-accepted</span> seq=4 step=cut-read-diagnosed files=[] notes=Reproduced: RouterFollow hands on the partial last line after Dispose kills the router mid-document (real router killed at 280 ms: 135,993 chars, not JSON). Fixed: nothing handed on after Dispose; test fails without it. Recorded in uat 15.1.</div>
+<div class="line"><span class="at">[21:35:41]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=walk</div>
+<div class="line"><span class="at">[21:36:43]</span> <span class="muted">run-resumed</span> session=401 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[21:36:43]</span> <span class="muted">answer-taken</span> seq=5 step=walk status=done notes=Walked with this tree's router on a Copilot engine (walk-only preferences copy, machine file untouched): both rows say not listed by copilot with no (), launches refused naming the row, the seat's spelling launches; VS Open a Mechanic not pressed (needs the release VSIX), code path recorded. uat 15.2; findings 4 and 8 point at it.</div>
+<div class="line"><span class="at">[21:36:43]</span> <span class="muted">check-started</span> step=walk argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;### 15.2 The walk, on&quot;,&quot;--&quot;,&quot;docs/uat/uat-visual-studio.md&quot;]</div>
+<div class="line"><span class="at">[21:36:43]</span> <span class="muted">check-ended</span> step=walk argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;### 15.2 The walk, on&quot;,&quot;--&quot;,&quot;docs/uat/uat-visual-studio.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[21:36:44]</span> <span class="muted">report-accepted</span> seq=5 step=walk files=[] notes=Walked with this tree's router on a Copilot engine (walk-only preferences copy, machine file untouched): both rows say not listed by copilot with no (), launches refused naming the row, the seat's spelling launches; VS Open a Mechanic not pressed (needs the release VSIX), code path recorded. uat 15.2; findings 4 and 8 point at it.</div>
+<div class="line"><span class="at">[21:36:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[21:36:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[21:36:44]</span> <span class="muted">job-started</span> name=verification pid=16116 log=.dabbler/runs/s401/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[21:38:35]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s401/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[21:38:35]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[21:38:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[21:38:35]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[21:38:35]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=39448 log=.dabbler/runs/s401/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[21:38:37]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s401/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[21:38:37]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[21:38:37]</span> <span class="muted">job-started</span> name=run of record: typescript pid=14292 log=.dabbler/runs/s401/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[21:40:05]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s401/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[21:40:05]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[21:40:05]</span> <span class="muted">job-started</span> name=run of record: extension pid=8220 log=.dabbler/runs/s401/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[21:40:22]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s401/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[21:40:22]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[21:40:22]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=45364 log=.dabbler/runs/s401/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[21:40:27]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s401/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[21:40:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[21:40:28]</span> <span class="muted">committing</span> subject=Session 401: A model the vehicle cannot run is said on its row, and ref…</div>
+<div class="line"><span class="at">[21:40:28]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[21:40:31]</span> <span class="muted">landed</span> commit=c118153a39cba36a6d258f015c38b0211db6e6bd</div>
+<div class="line"><span class="at">[21:40:31]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[21:40:31]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[21:40:31]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[21:40:31]</span> <span class="muted">job-started</span> name=close pid=27944 log=.dabbler/runs/s401/driver/jobs/close.log</div>
+<div class="line"><span class="at">[21:40:38]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s401/driver/jobs/close.log</div>
+<div class="line"><span class="at">[21:40:38]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[21:40:38]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gpt-6.1-terra</td><td>openai</td><td>api</td><td><details><summary>5 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Issue →** An in-flight authoring model is not marked unlisted. **Location →** `packages/router/src/projection.ts`: `notListedBy` requires `model === null`. **Fix →** With a session declaring `claude-opus-5-5` and Copilot listing only `claude-opus-5.5`, assert that its row identifies the declared model as unlisted; today it does not.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Issue →** An inherited unlisted Mechanic model is not marked on the Mechanic row. **Location →** `packages/router/src/views/configuration.ts`: the check receives `mechanicModel`, which is null when it inherits the Authoring Model. **Fix →** With no separate Mechanic choice and an unlisted Authoring Model, assert that the Mechanic row also warns; today it only says “same as Authoring Model.”</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Issue →** The added launch test injects the catalog into `launchLine`, so it does not pin the CLI’s catalog wiring. **Location →** `packages/router/test/engines.test.ts`. **Fix →** Seed a Copilot catalog containing `claude-fable-5.1`, invoke `session launch --for mechanic --engine copilot --model claude-fable-5-1`, and assert exit 2, a Mechanic Model refusal, and no launch JSON. The visible added tests would still pass if `sessionVerb` stopped passing the catalog to `launchLine`.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Issue →** The planned Visual Studio **Open a Mechanic** walk was not performed; the recorded walk exercises the router directly. **Location →** `docs/uat/uat-visual-studio.md`, section 15.2. **Fix →** Record the actual UI action and whether it shows the refusal without opening a tab.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Issue →** The cut-document experiment establishes a reproducible disposal failure, not that disposal caused the original incident. **Location →** `docs/uat/uat-visual-studio.md`, section 15.1. **Fix →** Distinguish the reproduced cause from the unconfirmed cause of the earlier observation.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>88s</td><td>1782</td><td>0</td><td>16</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>16s</td><td>193</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>4s</td><td>112</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

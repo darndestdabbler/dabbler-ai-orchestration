@@ -8247,9 +8247,9 @@
     {
       "number": 415,
       "title": "A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-10T05:40:05.693000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-10T05:49:21.804000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

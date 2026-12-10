@@ -186,6 +186,26 @@ describe("mechanicBrief", () => {
     assert.ok(!brief.includes("Once the person agrees"));
   });
 
+  it("names the machine in both modes", () => {
+    const { repo, sessionsDir } = repository();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeRun(repo, 1, {
+      ...RUN,
+      phase: "work",
+      stop: { kind: "rejected-thrice", reason: "the step was refused three times", at: "2026-08-31T12:30:00-04:00" },
+    });
+    const attended = mechanicBrief(sessionsDir);
+    const unattended = mechanicBrief(sessionsDir, { memoPath: ".dabbler/scratch/mechanic-memo-s1.md" });
+    for (const brief of [attended, unattended]) {
+      assert.match(brief, /Change nothing outside this repository's working tree: no user or machine environment variable, no global git configuration, no install\./);
+    }
+    assert.match(attended, /the person's to make: tell the person\./);
+    assert.match(unattended, /the person's to make: say so in your memo\./);
+    // A plan change it drafts is a file inside the tree, never one written elsewhere.
+    assert.match(unattended, /written under `\.dabbler\/scratch\/`, untracked/);
+    assert.ok(!unattended.includes("outside the tree"));
+  });
+
   it("called in on a refused publish, diagnoses only, reads the whole job log and names both causes", () => {
     const { repo, sessionsDir } = repository();
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
@@ -199,6 +219,7 @@ describe("mechanicBrief", () => {
     assert.match(brief, /`\.dabbler\/runs\/s1\/jobs\/publish\.log`/);
     assert.match(brief, /the release resumes at publish/);
     assert.match(brief, /new release session/);
+    assert.match(brief, /Change nothing outside this repository's working tree: no user or machine environment variable, no global git configuration, no install\./);
     assert.ok(!brief.includes("minimum viable unblocking fix"));
   });
 });

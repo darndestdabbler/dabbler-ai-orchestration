@@ -559,6 +559,9 @@ type MechanicAttempt = NonNullable<DriverRun["mechanic_attempts"]>[number];
 /** How long one unattended Mechanic may work before its attempt is undone. */
 export const MECHANIC_DEADLINE_MS = 20 * 60 * 1000;
 
+/** An engine that ends sooner than this, having done nothing, never started the work. */
+export const MECHANIC_AT_ONCE_MS = 10 * 1000;
+
 /** How many times one session may call the Mechanic in; one stop gets one. */
 export const MECHANIC_ATTEMPTS_PER_SESSION = 2;
 
@@ -567,18 +570,39 @@ export const MECHANIC_ATTEMPTS_PER_SESSION = 2;
  * first. A wait for funds and a person's own interrupt are the person's by
  * what they are; a release is the person's by its session, past a refused
  * publish, which a Mechanic diagnoses without an edit; an unreachable
- * provider is retried, and an edit cannot reach it; and the budget is one
- * attempt per stop, two per session, never a Mechanic calling a Mechanic.
+ * provider is retried, and an edit cannot reach it; a judgment asked for
+ * early or a dispute at the round limit is a person's to decide, and an edit
+ * decides neither; a step reported blocked at the step a person stopped the
+ * session on (`previous`, the stop before this one) is the person's cancel or
+ * rollback; and the budget is one attempt per stop, two per session, never a
+ * Mechanic calling a Mechanic.
  */
 export function mechanicHandsBack(
-  stop: { readonly kind: string; readonly code?: string | null; readonly reason: string },
+  stop: {
+    readonly kind: string;
+    readonly code?: string | null;
+    readonly reason: string;
+    readonly step_id?: string | null;
+  },
   mode: string,
   release: boolean,
   attempts: readonly MechanicAttempt[],
+  previous: { readonly kind: string; readonly step_id?: string | null } | null = null,
 ): string | null {
   if (mode !== "unattended") return `dabbler.mechanic is '${mode}'`;
   if (stop.kind === "funds") return "a wait for funds is the person's: nothing in the tree can pay for it";
   if (stop.kind === "interrupted") return "a person asked the session to stop";
+  if (stop.code === "judgment-requested") return "only a person may agree to a judgment or decline it";
+  if (stop.code === "cap-disputed") return "the judgment of a dispute at the round limit is not the engine's";
+  if (
+    stop.kind === "blocked" &&
+    previous?.kind === "interrupted" &&
+    // Same step only where both name one: two absent ids are no evidence.
+    (stop.step_id ?? null) !== null &&
+    previous.step_id === stop.step_id
+  ) {
+    return "a person stopped the session at this step: a cancel or rollback is theirs";
+  }
   if (stop.code === "provider-unreachable") return "an unreachable provider is retried: nothing in the tree reaches it";
   if (release && stop.kind !== "publish") return "a release session is the person's";
   if (attempts.some((attempt) => attempt.outcome === "open")) return "a Mechanic is already at work, and never calls a Mechanic";
@@ -2330,14 +2354,23 @@ class Driver {
     const release = releaseSessionVersion(this.sessionsDir, this.sessionNumber) !== null;
     try {
       mode = explainMechanic(this.repoRoot).transport;
-      const why = mechanicHandsBack({ kind: stop.kind, code: stop.code, reason: stop.message }, mode, release, attempts);
+      // The last entry of the history is this stop; the one before it is what it follows.
+      const previous = (this.run.stop_history ?? []).at(-2) ?? null;
+      const why = mechanicHandsBack(
+        { kind: stop.kind, code: stop.code, reason: stop.message, step_id: this.currentStep },
+        mode,
+        release,
+        attempts,
+        previous,
+      );
       if (why !== null) {
         if (mode === "unattended") this.log("mechanic-not-called", { why });
         return { memo: null };
       }
-      // Unset, the Authoring Model; where that is unset too, the model the session was started on.
-      const reading = explainMechanicModel(this.repoRoot, this.primaryModel());
-      model = reading.transport || author.model;
+      // Unset, the model the session was started on, which its engine has
+      // already accepted; where there is none, the Authoring Model.
+      const reading = explainMechanicModel(this.repoRoot, this.primaryModel(), author.model);
+      model = reading.transport || null;
       decidedBy = reading.decidedBy;
       configured = explainEngine(null, this.repoRoot).transport || null;
     } catch (error) {
@@ -2397,6 +2430,7 @@ class Driver {
     const controller = new AbortController();
     const deadline = setTimeout(() => controller.abort("the Mechanic's twenty minutes ran out"), MECHANIC_DEADLINE_MS);
     let outcome: EngineOutcome;
+    const startedMs = Date.now();
     try {
       outcome = await engine.invoke({
         instruction: readInstruction(this.repoRoot, this.sessionNumber) ?? ({} as DriverInstruction),
@@ -2427,13 +2461,34 @@ class Driver {
     };
     // A model the engine's CLI refused is a choice a person made, said as the
     // setting that made it, as an Authoring Model's refusal is.
-    if (outcome.refusedModel) {
-      const refusal =
-        `The engine refused the Mechanic Model '${outcome.refusedModel}', decided by ` +
+    const refusal = outcome.refusedModel
+      ? `The engine refused the Mechanic Model '${outcome.refusedModel}', decided by ` +
         `${decidedBy ?? `${SETTING_AUTHORING_MODEL}, which ${SETTING_MECHANIC_MODEL} falls back to`}. ` +
-        `Name one this engine accepts with \`dabbler configure --mechanic-model <model>\` (${SETTING_MECHANIC_MODEL}).`;
-      return { memo: this.undoMechanic("the engine refused its model", refusal) };
+        `Name one this engine accepts with \`dabbler configure --mechanic-model <model>\` (${SETTING_MECHANIC_MODEL}).`
+      : null;
+    // An engine that ended at once, changing nothing and writing nothing,
+    // never worked the stop -- it refused its model, marked or not. It spends
+    // no attempt.
+    if (Date.now() - startedMs < MECHANIC_AT_ONCE_MS && files.length === 0 && this.mechanicMemo() === null) {
+      this.run = {
+        ...this.run,
+        mechanic_attempts: (this.run.mechanic_attempts ?? []).filter((row) => row.outcome !== "open"),
+      };
+      this.save();
+      this.log("mechanic-not-started", { stop: stop.kind, model: model ?? "the engine's default" });
+      const atOnce =
+        `The Mechanic's engine ended at once on ${model === null ? "its default model" : `the model '${model}'`}, ` +
+        "changing nothing and writing no memo, so it spent no attempt.";
+      return {
+        memo:
+          refusal === null
+            ? `${atOnce} If the engine does not accept that model, name one it does with ` +
+              `\`dabbler configure --mechanic-model <model>\` (${SETTING_MECHANIC_MODEL}). ` +
+              `Its transcript is under .dabbler/runs/s${this.sessionNumber}/driver/.`
+            : `${refusal}\n${atOnce}`,
+      };
     }
+    if (refusal !== null) return { memo: this.undoMechanic("the engine refused its model", refusal) };
     if (outcome.interrupted === true || outcome.error) {
       return { memo: this.undoMechanic(outcome.error ? `it could not be run: ${outcome.error}` : "its twenty minutes ran out") };
     }

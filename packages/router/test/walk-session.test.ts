@@ -2637,7 +2637,9 @@ describe("the Mechanic, called in without the person, on a real checkout", () =>
         driven.stderr,
         /refused the Mechanic Model 'claude-opus-9', decided by \.vscode.settings\.json \(dabbler\.mechanicModel\)/,
       );
-      assert.equal(readRun(s.repo, 1)?.mechanic_attempts?.[0]?.outcome, "failed");
+      assert.match(driven.stderr, /dabbler configure --mechanic-model <model>/);
+      // Refused at once, it never worked the stop, and spends no attempt.
+      assert.equal(readRun(s.repo, 1)?.mechanic_attempts?.length ?? 0, 0);
     } finally {
       s.restore();
     }

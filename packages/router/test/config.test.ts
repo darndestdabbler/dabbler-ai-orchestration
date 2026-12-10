@@ -887,6 +887,17 @@ describe("the Mechanic and its model, read through the layers", () => {
     assert.throws(() => explainMechanicModel(root, "gpt-5.6-sol"), /Primary Model.*dabbler.mechanicModel/);
     assert.equal(explainMechanicModel(root, "claude-opus-5-5").transport, "gpt-5.6-sol");
   });
+
+  it("takes the session's own model before a saved authoring model", () => {
+    const root = tempDir("mechanic-session-");
+    writeSettings(root, { [SETTING_AUTHORING_MODEL]: "claude-opus-5-5" });
+    assert.equal(explainMechanicModel(root, null, "gpt-5.6-sol").transport, "gpt-5.6-sol");
+    // No session model: the saved authoring model, as before.
+    assert.equal(explainMechanicModel(root, null, null).transport, "claude-opus-5-5");
+    // A chosen Mechanic Model still outranks both.
+    writeSettings(root, { [SETTING_AUTHORING_MODEL]: "claude-opus-5-5", [SETTING_MECHANIC_MODEL]: "claude-fable-5-1" });
+    assert.equal(explainMechanicModel(root, null, "gpt-5.6-sol").transport, "claude-fable-5-1");
+  });
 });
 
 describe("what a session's committed transcript carries", () => {

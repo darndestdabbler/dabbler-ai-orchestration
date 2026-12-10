@@ -85,6 +85,7 @@ import {
   judgeIntervention,
   interventionsClosing,
   mechanicHandsBack,
+  setMechanicLauncher,
   unchangedStepFiles,
   checkFailedRefusal,
   contractRefusal,
@@ -131,7 +132,8 @@ import { PHASE_CAP_REVIEW, capDisputedRefusal } from "../src/verify/rounds.ts";
 import type { DriverInstruction, DriverReport } from "../src/generated/index.ts";
 import { gitAnswers, makeAnsweredSandbox, seed, tempDir } from "./support/answers.ts";
 import { recordHandover, registerSessionStart } from "../src/writers.ts";
-import { SETTING_TRANSCRIPT, writeSettings } from "../src/settings.ts";
+import { SETTING_AUTHORING_MODEL, SETTING_MECHANIC, SETTING_TRANSCRIPT, writeSettings } from "../src/settings.ts";
+import { report as reportStep } from "../src/session.ts";
 const INSTRUCTION = {
   schema_version: 1,
   seq: 4,
@@ -601,6 +603,68 @@ describe("the Mechanic, called in without the person", () => {
       String(mechanicHandsBack(stop, "unattended", false, [attempt("cleared"), attempt("cleared", "another")])),
       /spent its 2 attempts/,
     );
+  });
+
+  it("hands a stop only a person can decide back", () => {
+    const disputed = { kind: "verification", reason: "disputed" };
+    assert.match(
+      String(mechanicHandsBack({ ...disputed, code: "judgment-requested" }, "unattended", false, [])),
+      /only a person may agree/,
+    );
+    assert.match(String(mechanicHandsBack({ ...disputed, code: "cap-disputed" }, "unattended", false, [])), /round limit/);
+    const blocked = { kind: "blocked", reason: "asked to cancel", step_id: "two" };
+    assert.match(
+      String(mechanicHandsBack(blocked, "unattended", false, [], { kind: "interrupted", step_id: "two" })),
+      /a person stopped the session at this step/,
+    );
+    // A step accepted since the person's stop: the block is the author's, and the Mechanic is called.
+    assert.equal(mechanicHandsBack(blocked, "unattended", false, [], { kind: "interrupted", step_id: "one" }), null);
+    // Two stops that name no step are not known to be at the same one.
+    assert.equal(
+      mechanicHandsBack({ ...blocked, step_id: null }, "unattended", false, [], { kind: "interrupted", step_id: null }),
+      null,
+    );
+  });
+
+  it("an engine that ends at once spends no attempt", async () => {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5-5" });
+    // A saved Authoring Model the session was not started on: the session's own is the one launched.
+    writeSettings(repo, { [SETTING_MECHANIC]: "unattended", [SETTING_AUTHORING_MODEL]: "gpt-5.6-sol" });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: [process.execPath, "-e", "0"] }] }],
+      recorded_at: "2026-12-10T10:00:00-05:00",
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: [], baseline_tree: null,
+      stop: null, lease_epoch: 1,
+      started_at: "2026-12-10T10:00:00-05:00", updated_at: "2026-12-10T10:00:00-05:00",
+    });
+    const step = JSON.parse((await capture(() => sessionNext(sessionsDir, {}))).stdout) as DriverInstruction;
+    const blocked = await capture(() =>
+      Promise.resolve(
+        reportStep(sessionsDir, { seq: step.seq, stepId: "one", status: "blocked", files: [], testsRun: null, notes: "cannot" }),
+      ),
+    );
+    assert.equal(blocked.value, 0, blocked.stderr);
+    const launched: Array<string | null> = [];
+    const unset = setMechanicLauncher((_engine, model) => {
+      launched.push(model);
+      return { name: "stand-in-mechanic", invoke: () => Promise.resolve({ exitCode: 0 }) };
+    });
+    try {
+      const stopped = await capture(() => sessionNext(sessionsDir, {}));
+      const run = readRun(repo, 1)!;
+      assert.deepEqual(launched, ["claude-sonnet-5-5"]);
+      assert.equal(run.stop?.kind, "blocked", stopped.stderr);
+      assert.equal(run.mechanic_attempts?.length ?? 0, 0);
+      assert.match(stopped.stderr, /ended at once[\s\S]*dabbler configure --mechanic-model/);
+      assert.ok(readDriverEvents(repo, 1).some((event) => event["event"] === "mechanic-not-started"));
+    } finally {
+      unset();
+    }
   });
 });
 

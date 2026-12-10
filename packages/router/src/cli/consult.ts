@@ -256,7 +256,7 @@ export const UNATTENDED_DENIED = [
   "waive a stop",
   "change the session plan or what counts as done",
   "make a significant design choice or add a dependency the plan did not approve",
-  "touch credentials, spend money, or reach anything outside this repository",
+  "touch credentials or spend money",
   "weaken a test or a gate",
   "write the record or a verdict",
 ] as const;
@@ -295,6 +295,7 @@ function releaseMandateLines(runDir: string, memoPath: string): string[] {
     "- The framework called you in without the person on a refused publish. A release session has no review " +
       "step, so you diagnose only: make no edit, write no mechanic-log entry, and run no packaging or publish " +
       "-- anything you change is undone.",
+    machineLine("say so in your memo"),
     "",
     "## Your instructions",
     `- Read the publish job's whole log, \`${runDir}/jobs/publish.log\`, and say what went wrong.`,
@@ -307,6 +308,17 @@ function releaseMandateLines(runDir: string, memoPath: string): string[] {
 }
 
 /**
+ * The one wall a Mechanic holds in both modes: the framework sees only the
+ * tree, so a change to the machine is one nobody reviews and nothing undoes.
+ */
+function machineLine(where: string): string {
+  return (
+    "- Change nothing outside this repository's working tree: no user or machine environment variable, no global " +
+    `git configuration, no install. A change you think the machine needs is the person's to make: ${where}.`
+  );
+}
+
+/**
  * The brief's licence. Attended, the person agrees before anything is done;
  * unattended -- the framework called it in -- it fixes within the deny-list
  * and hands back what it may not fix, always with a memo.
@@ -314,6 +326,7 @@ function releaseMandateLines(runDir: string, memoPath: string): string[] {
 function mandateLines(root: string, memoPath: string | null): string[] {
   if (memoPath === null) {
     return [
+      machineLine("tell the person"),
       "- A person's verbs are theirs: recommend them and let the person type them -- " +
         '`dabbler session hold-release --reason "<why>"`, `dabbler session cancel --force --reason "<why>"`, ' +
         'and `dabbler session waive --reason "<why>"`, which takes the session past the stop it stands at on the ' +
@@ -332,6 +345,7 @@ function mandateLines(root: string, memoPath: string | null): string[] {
   return [
     "- The framework called you in without the person, and the person's authority stays theirs. You may not:",
     ...UNATTENDED_DENIED.map((denied) => `  - ${denied};`),
+    machineLine("say so in your memo"),
     "- Anything else that gets the session moving again is yours to do, as the minimum. A fix that needs any of " +
       "the above is diagnosed and handed back: make no edit, and say in the memo what the person must decide.",
     "- Commit nothing and push nothing, and run no waiter: leave the fix and its log entry in the working tree. " +
@@ -344,7 +358,7 @@ function mandateLines(root: string, memoPath: string | null): string[] {
     `- Always end by writing a memo to \`${memoPath}\` for the person: the cause and its evidence, what you tried, ` +
       "the line it reached, and one recommendation -- with the `dabbler session plan amend ... --reason \"<why>\"` " +
       "drafted for them to approve where the plan needs one, and `--remaining-file <path>` with the steps file " +
-      "written outside the tree where the steps not yet done are the wrong steps.",
+      "written under `.dabbler/scratch/`, untracked, where the steps not yet done are the wrong steps.",
     ...exceptionRequestLines(root),
     "- Unattended, a request is all you do about such a wall: write it, make no other edit for it, say in the memo " +
       "that an exception is requested and for which rule, and hand back.",

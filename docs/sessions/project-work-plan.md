@@ -445,7 +445,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 405 | The Dabbler Terminal keeps following | no | 2026-12-09 |
 | 406 | Release 3.43.1 (release: 3.43.1) | yes | 2026-12-09 |
 | 407 | Asking for an instruction twice is not a refusal, and an answer is never dropped | no | 2026-12-10 |
-| 408 | The Mechanic is called only where it can help, and changes nothing outside the working tree | — | not declared |
+| 408 | The Mechanic is called only where it can help, and changes nothing outside the working tree | no | 2026-12-10 |
 | 409 | An [UPHELD] needs a judgment behind it, and a session needs a section in the plan | — | not declared |
 | 410 | A step's file is one git will commit, and the framework's own build files are not blamed on the author | — | not declared |
 | 411 | A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled | — | not declared |
@@ -4464,3 +4464,9 @@ Make asking for an instruction twice harmless and make sure no answer is silentl
 **Rolled back:**
 
 - 2026-12-10 — session 407 — Rollback to Start of This Session from the Work Explorer (operator)
+
+### Session 408 — The Mechanic is called only where it can help, and changes nothing outside the working tree
+
+**Releasable: no.**
+
+Stop calling the unattended Mechanic where it cannot help, and keep it inside the working tree. `mechanicHandsBack` in drive.ts hands the stop back, with the reason logged as `mechanic-not-called`, at a request to judge a dispute early (code `judgment-requested`), at a dispute at the round limit (code `cap-disputed`), and at a step reported blocked straight after a person's own stop -- the previous entry of `stop_history` is an `interrupted` stop at the same step, so no step was accepted between. The managed instructions in bootstrap/templates.ts tell an AI asked to cancel, roll back or close to say where the person does it, and to report a step blocked only for work it cannot do, within the managed section's line budget. Where no Mechanic Model is chosen, `explainMechanicModel` in config.ts takes the session's own model before a saved Authoring Model, and drive.ts passes it; an engine that ends within a few seconds having changed nothing and written no memo spends no attempt (its row is taken off `mechanic_attempts`, the log keeps it) and the stop names `dabbler configure --mechanic-model`. The Mechanic's brief in cli/consult.ts says in both modes that it changes nothing outside the working tree -- no user or machine environment variable, no global git configuration, no install -- and that a change it thinks the machine needs goes in its memo for the person. docs/driving-a-session.md and the changelog's Unreleased section say so.

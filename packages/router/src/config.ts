@@ -1090,6 +1090,7 @@ export const MECHANIC_SOURCE_SETTINGS = `${SETTINGS_RELPATH} (${SETTING_MECHANIC
 export const MECHANIC_SOURCE_PREFERENCES = "preferences.json (mechanic)";
 export const MECHANIC_MODEL_SOURCE_SETTINGS = `${SETTINGS_RELPATH} (${SETTING_MECHANIC_MODEL})`;
 export const MECHANIC_MODEL_SOURCE_PREFERENCES = "preferences.json (mechanic_model)";
+export const MECHANIC_MODEL_SOURCE_SESSION = "the model this session was started on";
 
 /**
  * Whether the framework may call in the Mechanic: `unattended` engages it on
@@ -1128,21 +1129,31 @@ export function mechanicModeOrDefault(root: string): string {
 /**
  * The Mechanic Model in force, and every layer that named one.
  *
- * Unset, it is the Authoring Model's reading: the one criterion -- at least
- * as capable as the author -- is met by being the author's. It may never be
- * the session's Primary Model, because the Mechanic's fix is the Primary
- * Reviewer's to review and nobody reviews their own fix.
+ * Unset, it is the model the session was started on (`session`), and where
+ * there is none, the Authoring Model's reading: the one criterion -- at least
+ * as capable as the author -- is met by being the author's. The session's
+ * own comes first because its engine has already accepted it; a saved
+ * Authoring Model may be another engine's. It may never be the session's
+ * Primary Model, because the Mechanic's fix is the Primary Reviewer's to
+ * review and nobody reviews their own fix.
  */
 export function explainMechanicModel(
   root?: string | null,
   primary?: string | null,
+  session?: string | null,
 ): TransportReading {
   const checkout = root === undefined ? projectRoot() : root;
   const named = explainChoice([
     [MECHANIC_MODEL_SOURCE_SETTINGS, checkoutSettings(checkout)[SETTING_MECHANIC_MODEL] ?? null],
     [MECHANIC_MODEL_SOURCE_PREFERENCES, personal(() => readPreferences().mechanic_model)],
   ]);
-  const reading = named.decidedBy === null ? explainAuthoringModel(null, checkout) : named;
+  const sessionModel = (session ?? "").trim();
+  const reading =
+    named.decidedBy !== null
+      ? named
+      : sessionModel !== ""
+        ? { ...named, transport: sessionModel, decidedBy: MECHANIC_MODEL_SOURCE_SESSION }
+        : explainAuthoringModel(null, checkout);
   const primaryModel = (primary ?? "").trim();
   if (primaryModel !== "" && reading.transport === primaryModel) {
     throw new ConfigError(

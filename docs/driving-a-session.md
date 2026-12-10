@@ -1410,6 +1410,21 @@ Mechanic when the *framework* is in the way: a stop no author could
 answer, a rule that misfires, a wall. The Mechanic fixes the wall and
 hands the session back to the same author.
 
+**When the framework calls the Mechanic by itself.** With the Mechanic
+set to `unattended` (`dabbler configure --mechanic unattended`), the
+framework calls a Mechanic at
+a stop before the stop becomes yours, and never at a stop only you can
+decide: a request to judge a dispute early, a dispute at the round limit,
+or a step reported blocked at the step where you stopped the session.
+Those come straight to you, and the loop log says why. Where no Mechanic
+Model is chosen, the Mechanic runs on the model the session was started
+on, which its engine has already accepted. An engine that ends at once,
+changing nothing and writing no memo, spends none of the session's two
+attempts; the stop says so and names `dabbler configure --mechanic-model`.
+Attended or not, a Mechanic changes nothing outside the working tree: no
+user or machine environment variable, no global git configuration, no
+install. A change it thinks the machine needs is written for you to make.
+
 ### What closes a finding
 
 Every blocking finding carries an **acceptance criterion**: the closed

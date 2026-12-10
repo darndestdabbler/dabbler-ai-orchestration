@@ -14,6 +14,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **The Mechanic is called only where it can help.** With the Mechanic
+  set to `unattended`, it was called at a request to judge a dispute, at
+  a dispute at the round limit, and at a step blocked because a person
+  asked to cancel, where it could only write that it had nothing to fix
+  and still used up one of the session's two attempts. Those stops now
+  come straight to the person. With no Mechanic Model chosen, it runs on
+  the model the session was started on rather than a saved authoring
+  model another engine may refuse. An engine that ends at once, changing
+  nothing and writing no memo, no longer uses up an attempt, and the stop
+  names `dabbler configure --mechanic-model`. Asked to cancel, an AI now
+  says where the person cancels instead of reporting its step blocked.
+- **The Mechanic changes nothing outside the working tree.** Attended or
+  not, its brief now says no user or machine environment variable, no
+  global git configuration and no install; a change it thinks the machine
+  needs is left for the person.
+
 - **Asking for an instruction again no longer counts as a refusal.**
   Running `dabbler session next` a second time while a work plan or an
   answer to a review round was owed used to be judged as a missing

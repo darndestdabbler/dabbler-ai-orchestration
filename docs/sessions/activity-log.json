@@ -14291,6 +14291,21 @@
       "dateTime": "2026-12-10T01:39:28.427000-05:00",
       "reason": "Rollback to Start of This Session from the Work Explorer",
       "by": "operator"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 407,
+      "dateTime": "2026-12-10T01:42:49.641000-05:00",
+      "task": "Make asking for an instruction twice harmless and make sure no answer is silently dropped (issue 29, parts 1 and 6). Under the pull, the one place the outstanding instruction is read (`pullConverse` in drive.ts) hands that same instruction out again, same seq and no refusal counted, whenever no answer to it is on disk (`instructionAnswered`) -- in every phase, so the plan and a round's dispositions get the guard a step already had, and the step's own copy of the guard is removed. `session report` records each answer it writes on the run's supervision record, and a chained answer whose seq is behind the outstanding one is taken as a repeat only where that record shows it was answered; otherwise it is refused, naming the instruction owed and its answer command, and nothing is counted. `session next` and a chained answer command hold a small beacon (pid and start time) beside the driver's records while they run, and a second one for the same session is refused while the first's process is alive, saying since when, and takes nothing from it. The driving guide and the changelog say all three.",
+      "releasable": false
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 407,
+      "dateTime": "2026-12-10T01:51:09.748000-05:00",
+      "what": "step 'reissue-owed': its files",
+      "reason": "walk-session's pause test reached rejected-thrice by asking next three times with no plan, the behaviour this step removes; it now gets there with three refused plans, which needed the plan phase to judge a plan found on disk (under the pull the plan judges never ran)",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
     }
   ]
 }

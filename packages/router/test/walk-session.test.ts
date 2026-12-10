@@ -908,6 +908,25 @@ describe("a session whose answers chain (`report --next`)", () => {
     }
   });
 
+  it("goes on from an answer it already wrote when run again after its answer file was spent", async () => {
+    const { repo, sessionsDir, plan } = await begun();
+    const planFile = join(repo, ".dabbler", "scratch", "plan-s1.json");
+    mkdirSync(join(repo, ".dabbler", "scratch"), { recursive: true });
+    writeFileSync(planFile, JSON.stringify(PLAN), "utf8");
+    // The answer is written and its file spent, and the process dies before
+    // anything judges it.
+    const written = await capture(() =>
+      Promise.resolve(report(sessionsDir, { seq: plan.seq, answerFile: planFile, chained: true })),
+    );
+    assert.equal(written.value, EXIT_OK, written.stderr);
+    assert.equal(existsSync(planFile), false);
+
+    const again = await chained(sessionsDir, { seq: plan.seq, answerFile: planFile });
+    assert.equal(again.code, EXIT_OK, again.err);
+    assert.equal(again.instruction?.step_id, "widget");
+    assert.equal(readRun(repo, 1)?.phase, "work");
+  });
+
   it("stands a chained call down before the land once another has taken the lease", async () => {
     const { repo, sessionsDir, plan, planFile } = await begun();
     const step = await chained(sessionsDir, { seq: plan.seq, answerFile: planFile });
@@ -1232,13 +1251,16 @@ describe("a session paused, then moving again", () => {
       Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })),
     );
 
-    // --- three calls with no plan written stop the loop ----------------------
-    // Under the pull an outstanding instruction is judged on the next call,
-    // and a plan instruction nobody answered is judged as no plan: each call
-    // is one refusal, and the third stops the session.
+    // --- three refused plans stop the loop -----------------------------------
+    // Asking again with no answer written is no refusal: the same instruction
+    // is handed out. Each plan the judge refuses is one, and the third stops
+    // the session.
     let asked = await next(sessionsDir);
     assert.equal(asked.instruction?.step_id, "plan");
+    assert.equal((await next(sessionsDir)).instruction?.seq, asked.instruction?.seq);
+    const refused = { ...PLAN, steps: [{ ...PLAN.steps[0]!, checks: [{ argv: ["dabbler", "noop"] }] }] };
     for (let refusal = 0; refusal < 3; refusal += 1) {
+      assert.equal(await answerPlan(sessionsDir, asked.instruction?.seq ?? 0, refused), EXIT_OK, asked.err);
       asked = await next(sessionsDir);
     }
     assert.equal(asked.instruction, null, "a stop prints no instruction");

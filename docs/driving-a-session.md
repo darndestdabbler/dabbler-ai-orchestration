@@ -75,8 +75,27 @@ decided the framework would finish the job alone, and ended its turn.)
 If its report was already taken, the framework carries on from the phase
 and the job the record names, and no check, round, commit or push runs
 twice; if the next instruction had already been issued, that instruction is
-what it prints. Two of them alive at once are settled by the run's lease:
-the one that lost it stands down before the commit, the push or the close.
+what it prints.
+
+**An answer is taken or refused, never dropped.** An answer whose seq is
+behind the outstanding instruction is a repeat only where that instruction
+was in fact answered. Where it was never answered — it was issued again
+under a later seq before any answer reached it — the answer is refused,
+nothing is written, and the refusal names the instruction owed and its
+answer command. It counts nothing against the session.
+
+**Asking again counts nothing.** `dabbler session next` called while an
+instruction is owed and no answer to it is on disk prints that same
+instruction, under the same seq, in every phase — a step, the work plan, a
+round's dispositions. Only an answer is judged, so only an answer can be
+refused.
+
+**One answer command at a time.** While `session next` or an answer
+command runs for a session, a second one for the same session is refused:
+an answer command is already running, since when, and under which process.
+It takes nothing from the first and writes nothing; wait for the first to
+exit and act on what it prints. A command whose process has ended holds
+nothing, so starting a cut-off command again is never refused for it.
 
 **The engine stays in its own CLI.** Nothing spawns Claude Code or a
 Copilot seat; you are already talking to one, in the terminal you like,

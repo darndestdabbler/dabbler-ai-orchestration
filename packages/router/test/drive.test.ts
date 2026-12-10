@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { describe, it } from "node:test";
 
 import {
@@ -46,6 +47,8 @@ import {
   failingTestsIn,
   alreadyRewoundFor,
   closedAsk,
+  answerCommandDir,
+  reportAndNext,
   sessionNext,
   endedAsk,
   judgeSessionEnded,
@@ -2312,5 +2315,129 @@ describe("the Log phase, which records the session it cannot stop", () => {
     const asked = await capture(() => sessionNext(sessionsDir, {}));
     assert.match(asked.stderr, /transcript-failed/);
     assert.equal(readRun(repo, 1)?.phase, "complete");
+  });
+});
+
+describe("`session next` asked again before the answer", () => {
+  /** Two calls of `next` and the instruction each printed. */
+  async function askedTwice(sessionsDir: string): Promise<DriverInstruction[]> {
+    const printed: DriverInstruction[] = [];
+    for (let call = 0; call < 2; call += 1) {
+      const asked = await capture(() => sessionNext(sessionsDir, {}));
+      assert.equal(asked.value, 0, asked.stderr);
+      printed.push(JSON.parse(asked.stdout) as DriverInstruction);
+    }
+    return printed;
+  }
+
+  it("hands an owed instruction out again: a work plan, the same seq, no refusal", async () => {
+    // Issue 29: the second call was judged as an answer, found none, counted
+    // a refusal and issued the plan again under a new seq.
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    const [first, second] = await askedTwice(sessionsDir);
+    assert.equal(first!.step_id, "plan");
+    assert.equal(second!.seq, first!.seq);
+    assert.equal(readRun(repo, 1)?.rejections ?? 0, 0);
+  });
+
+  it("hands an owed instruction out again: a round's dispositions, the same seq, no refusal", async () => {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "dispositions", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
+      stop: null, lease_epoch: 1,
+      started_at: "2026-12-10T10:00:00-05:00", updated_at: "2026-12-10T10:00:00-05:00",
+    });
+    appendRound(repo, 1, {
+      round: 1, phase: "full", verdict: "ISSUES_FOUND", blocking: true,
+      findings: [{ description: "the widget still returns 3", severity: "major", blocking: true }],
+      reviewer_model: "o-gpt", reviewer_provider: "openai", orchestrator_provider: "anthropic",
+      completion_tree: "a".repeat(40), recorded_at: "2026-12-10T10:00:00.000000-05:00",
+    });
+    const [first, second] = await askedTwice(sessionsDir);
+    assert.equal(first!.round, 1);
+    assert.equal(second!.seq, first!.seq);
+    assert.equal(readRun(repo, 1)?.rejections ?? 0, 0);
+  });
+});
+
+describe("a second answer command for one session", () => {
+  const DRIVE = new URL("../src/drive.ts", import.meta.url).href;
+  /** Takes a turn in a process of its own, says what it got, and keeps it until killed. */
+  const HOLD =
+    "const [drive, repo] = process.argv.slice(1);" +
+    "const m = await import(drive);" +
+    "const held = m.holdAnswerCommand(repo, 1);" +
+    "process.stdout.write(typeof held === 'number' ? 'refused\\n' : 'held\\n');" +
+    "setTimeout(() => {}, 60000);";
+
+  function contender(repo: string): { child: ChildProcess; said: Promise<string> } {
+    const child = spawn(process.execPath, ["--input-type=module", "-e", HOLD, DRIVE, repo], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const said = new Promise<string>((resolve) => {
+      let out = "";
+      child.stdout!.on("data", (chunk: Buffer) => {
+        out += chunk.toString();
+        if (out.includes("\n")) resolve(out.trim());
+      });
+      child.on("exit", () => resolve(out.trim()));
+    });
+    return { child, said };
+  }
+
+  const ended = (child: ChildProcess): Promise<unknown> =>
+    new Promise((resolve) => (child.exitCode !== null || child.signalCode !== null ? resolve(null) : child.on("exit", resolve)));
+
+  it("is refused while the first runs, saying since when, and takes nothing from it", async () => {
+    // Issue 29: an answer command started again while the first was alive took
+    // the session from it, and both ran checks against one tree.
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    const dir = answerCommandDir(repo, 1);
+    mkdirSync(dir, { recursive: true });
+    // What an interrupted command leaves: a turn whose process has ended, and
+    // one created and never written.
+    const gone = spawnSync(process.execPath, ["-e", ""]).pid;
+    writeFileSync(join(dir, "1.json"), JSON.stringify({ pid: gone, at: "2026-12-10T01:00:00.000Z" }));
+    writeFileSync(join(dir, "2.json"), "");
+
+    // Retries started together, over both: never more than one takes it. Two
+    // that each see the other both stand down, and the next retry goes on.
+    const all = [contender(repo), contender(repo), contender(repo), contender(repo)];
+    try {
+      const said = await Promise.all(all.map((one) => one.said));
+      assert.ok(said.filter((word) => word === "held").length <= 1, said.join(" "));
+      if (!said.includes("held")) {
+        all.push(contender(repo));
+        said.push(await all[all.length - 1]!.said);
+        assert.equal(said[said.length - 1], "held");
+      }
+      const winner = all[said.indexOf("held")]!.child.pid;
+      assert.deepEqual(readdirSync(dir).length, 1, "the ended turns are cleared, and the losers leave nothing");
+
+      const asked = await capture(() => sessionNext(sessionsDir, {}));
+      assert.equal(asked.value, 3);
+      assert.match(asked.stderr, new RegExp(`an answer command is already running for session 001 \\(process ${winner}, since `));
+      assert.equal(asked.stdout, "");
+      const answered = await capture(() =>
+        reportAndNext(sessionsDir, { seq: 1, stepId: "plan", status: "done", notes: "again" }),
+      );
+      assert.equal(answered.value, 3);
+      assert.equal(readRun(repo, 1), null);
+      assert.deepEqual(readdirSync(dir).length, 1);
+    } finally {
+      for (const one of all) one.child.kill();
+    }
+    await Promise.all(all.map((one) => ended(one.child)));
+
+    // The holder has ended, and holds nothing: the next command goes on, and
+    // leaves nothing behind it.
+    const after = await capture(() => sessionNext(sessionsDir, {}));
+    assert.equal(after.value, 0, after.stderr);
+    assert.equal((JSON.parse(after.stdout) as DriverInstruction).step_id, "plan");
+    assert.deepEqual(readdirSync(dir), []);
   });
 });

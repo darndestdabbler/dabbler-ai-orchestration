@@ -317,7 +317,7 @@ export class LockContentionError extends Error {
  * because a lock whose holder cannot be established is not a lock to
  * reclaim.
  */
-function pidRunning(pid: number): boolean {
+export function pidRunning(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
@@ -2402,6 +2402,30 @@ export function lastSessionDone(sessionsDir: string): DriverInstruction | null {
   return null;
 }
 
+/** The supervision row `report` writes for every answer it puts on disk. */
+const ANSWER_WRITTEN = "answer-written";
+
+/**
+ * Whether `report` wrote an answer to instruction `seq`. The answer files
+ * cannot say: a refused plan is removed, and each kind keeps only its latest.
+ */
+function answerWritten(repoRoot: string, sessionNumber: number, seq: number): boolean {
+  let text: string;
+  try {
+    text = readFileSync(join(driverDir(repoRoot, sessionNumber), "supervision.jsonl"), "utf8");
+  } catch {
+    return false;
+  }
+  return text.split("\n").some((line) => {
+    try {
+      const row = JSON.parse(line) as Record<string, unknown>;
+      return row["event"] === ANSWER_WRITTEN && row["seq"] === seq;
+    } catch {
+      return false;
+    }
+  });
+}
+
 export function report(sessionsDir: string, options: ReportCliOptions): number {
   if (!isDirectory(sessionsDir)) {
     writeErr(`report: not a directory: ${sessionsDir}\n`);
@@ -2440,19 +2464,41 @@ export function report(sessionsDir: string, options: ReportCliOptions): number {
     );
     return EXIT_BOUNDARY;
   }
-  if (options.chained === true && options.seq < instruction.seq) {
-    // A chained answer repeated after its process died, or one overtaken by an
-    // interruption: the instruction it names is behind the one outstanding.
-    // Nothing is written -- an answer is taken once -- and the caller asks for
-    // what is owed now, which is what the process that died never printed.
+  if (options.chained === true && options.seq < instruction.seq && !answerWritten(repoRoot, target, options.seq)) {
+    // Behind, and never answered: the instruction it names was re-issued
+    // under a later number before any answer reached it. Taken for a repeat,
+    // this answer would be dropped in silence while the session went on
+    // waiting for it; refused, it is answered again under the number owed.
+    appendSupervision(repoRoot, target, {
+      event: "unanswered-answer-refused",
+      got_seq: options.seq,
+      outstanding_seq: instruction.seq,
+    });
+    writeErr(
+      `report: refused -- instruction ${options.seq} was never answered, and instruction ` +
+        `${instruction.seq} is owed now; nothing was written. Answer it: ` +
+        `\`${String(instruction.answer_command)}\`\n`,
+    );
+    return EXIT_BOUNDARY;
+  }
+  if (
+    options.chained === true &&
+    (options.seq < instruction.seq ||
+      (options.seq === instruction.seq && answerWritten(repoRoot, target, options.seq)))
+  ) {
+    // A chained answer repeated after its process died: the instruction it
+    // names was answered, and is behind the one outstanding or still being
+    // judged. Nothing is written -- an answer is taken once, and an answer
+    // file is spent once written -- and the caller asks for what is owed
+    // now, which is what the process that died never printed.
     appendSupervision(repoRoot, target, {
       event: "chained-answer-repeated",
       got_seq: options.seq,
       outstanding_seq: instruction.seq,
     });
     writeErr(
-      `report: instruction ${options.seq} is behind the outstanding one, ${instruction.seq}; ` +
-        "nothing is accepted twice, and the instruction owed follows.\n",
+      `report: instruction ${options.seq} was answered already; nothing is accepted twice, ` +
+        "and the instruction owed follows.\n",
     );
     return EXIT_OK;
   }
@@ -2510,6 +2556,7 @@ export function report(sessionsDir: string, options: ReportCliOptions): number {
       writeErr(`report: refused -- ${error.message}\n`);
       return EXIT_USAGE;
     }
+    appendSupervision(repoRoot, target, { event: ANSWER_WRITTEN, seq: written.seq });
     writeOut(
       `report: session ${sessionDisplayNumber(target)} seq ${written.seq} ` +
         `(${written.step_id}, ${written.status}; ${written.files_changed.length} file(s)) written to ` +
@@ -2613,6 +2660,7 @@ export function report(sessionsDir: string, options: ReportCliOptions): number {
     writeErr(`report: refused -- ${error.message}\n`);
     return EXIT_USAGE;
   }
+  appendSupervision(repoRoot, target, { event: ANSWER_WRITTEN, seq: instruction.seq });
   spendAnswerFile(repoRoot, source);
   writeOut(
     `report: session ${sessionDisplayNumber(target)} seq ${instruction.seq} answered; ` +

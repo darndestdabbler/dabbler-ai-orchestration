@@ -12,6 +12,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Asking for an instruction again no longer counts as a refusal.**
+  Running `dabbler session next` a second time while a work plan or an
+  answer to a review round was owed used to be judged as a missing
+  answer: it counted one of the three refusals and handed the
+  instruction out again under a new number. Now it prints the same
+  instruction, under the same number, and counts nothing, in every
+  phase.
+- **An answer is never dropped in silence.** An answer naming an
+  instruction behind the current one used to be taken for a repeat and
+  ignored, even when that instruction had never been answered. Now it is
+  a repeat only if it really was answered; otherwise it is refused, and
+  the refusal names the instruction owed and the command that answers it.
+- **Two answer commands can no longer run at once.** Starting `dabbler
+  session next` or an answer command again while the first is still
+  running is refused, saying one is already running and since when. The
+  first keeps the session; before, the second took it over while its
+  checks were running.
+- **A work plan is checked under every way of running a session.** When
+  the AI answered through its own terminal, a plan whose checks could not
+  run on this machine was accepted unchecked. It is now refused there as
+  it is everywhere else.
+
 ## [3.43.1] — 2026-12-09
 
 ### Fixed

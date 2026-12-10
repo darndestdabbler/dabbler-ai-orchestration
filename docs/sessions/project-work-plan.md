@@ -444,7 +444,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 404 | The commit guard runs from Visual Studio's Git Changes | no | 2026-12-09 |
 | 405 | The Dabbler Terminal keeps following | no | 2026-12-09 |
 | 406 | Release 3.43.1 (release: 3.43.1) | yes | 2026-12-09 |
-| 407 | Asking for an instruction twice is not a refusal, and an answer is never dropped | — | not declared |
+| 407 | Asking for an instruction twice is not a refusal, and an answer is never dropped | no | 2026-12-10 |
 | 408 | The Mechanic is called only where it can help, and changes nothing outside the working tree | — | not declared |
 | 409 | An [UPHELD] needs a judgment behind it, and a session needs a section in the plan | — | not declared |
 | 410 | A step's file is one git will commit, and the framework's own build files are not blamed on the author | — | not declared |
@@ -4452,6 +4452,14 @@ Make the Dabbler Terminal in Visual Studio keep the newest line in view across s
 Release 3.43.1: the framework packs and publishes what is on the trunk.
 
 ### Session 407 — Asking for an instruction twice is not a refusal, and an answer is never dropped
+
+**Releasable: no.**
+
+Make asking for an instruction twice harmless and make sure no answer is silently dropped (issue 29, parts 1 and 6). Under the pull, the one place the outstanding instruction is read (`pullConverse` in drive.ts) hands that same instruction out again, same seq and no refusal counted, whenever no answer to it is on disk (`instructionAnswered`) -- in every phase, so the plan and a round's dispositions get the guard a step already had, and the step's own copy of the guard is removed. `session report` records each answer it writes on the run's supervision record, and a chained answer whose seq is behind the outstanding one is taken as a repeat only where that record shows it was answered; otherwise it is refused, naming the instruction owed and its answer command, and nothing is counted. `session next` and a chained answer command hold a small beacon (pid and start time) beside the driver's records while they run, and a second one for the same session is refused while the first's process is alive, saying since when, and takes nothing from it. The driving guide and the changelog say all three.
+
+**Amended after acceptance:**
+
+- 2026-12-10 — step 'reissue-owed': its files: walk-session's pause test reached rejected-thrice by asking next three times with no plan, the behaviour this step removes; it now gets there with three refused plans, which needed the plan phase to judge a plan found on disk (under the pull the plan judges never ran) (claude-code (anthropic, claude-opus-5-5))
 
 **Rolled back:**
 

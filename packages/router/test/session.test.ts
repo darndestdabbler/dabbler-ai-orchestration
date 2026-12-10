@@ -1806,6 +1806,26 @@ describe("an answer file, which says whose it is", () => {
     }
   });
 
+  it("takes a chained answer run again after its file was spent for the repeat it is, and goes on", async () => {
+    // The process died after writing the plan and before `next` judged it;
+    // the same command, run again, found its answer file already removed.
+    const state = owing(PLAN_STEP);
+    try {
+      const path = join(state.repo, ".dabbler", "scratch", "plan-s1.json");
+      mkdirSync(join(state.repo, ".dabbler", "scratch"), { recursive: true });
+      writeFileSync(path, JSON.stringify({ session_number: 1, ...PLAN_BODY }), "utf8");
+      const first = await run(() => report(state.sessionsDir, { seq: 1, answerFile: path, chained: true }));
+      assert.equal(first.code, EXIT_OK, first.err);
+      assert.equal(existsSync(path), false);
+      const again = await run(() => report(state.sessionsDir, { seq: 1, answerFile: path, chained: true }));
+      assert.equal(again.code, EXIT_OK, again.err);
+      assert.match(again.err, /instruction 1 was answered already; nothing is accepted twice/);
+      assert.equal(existsSync(planPath(state.repo, 1)), true);
+    } finally {
+      state.restore();
+    }
+  });
+
   it("leaves an accepted answer anywhere else, because that file is the engine's own", async () => {
     const state = owing(PLAN_STEP);
     try {
@@ -1832,30 +1852,53 @@ describe("an answer file, which says whose it is", () => {
 });
 
 describe("a chained report (`--next`) that is not the answer owed", () => {
-  it("takes nothing for an instruction already behind and lets the caller ask, and still refuses one that was never issued", async () => {
+  /** A step instruction for the widget, under `seq`. */
+  const widget = (seq: number) => ({
+    schema_version: 1 as const, seq, kind: "step" as const, session_number: 1,
+    issued_at: "2026-09-20T10:00:00-04:00", step_id: "widget", ask: "Make the widget real.",
+    answer_schema: "driver-report.schema.json",
+    answer_command: `dabbler session report --seq ${seq} --next --step widget ...`,
+  });
+  const answer = { stepId: "widget", status: "done", notes: "made it real", chained: true };
+
+  it("takes nothing for an instruction already answered and lets the caller ask, and still refuses one that was never issued", async () => {
     // A chained command repeated after its process died names an instruction
     // the run is past. Refusing it left the AI with no instruction at all.
     const state = stateDir();
     try {
       registerSessionStart(state.sessionsDir, 1, { engine: "claude-code" });
-      writeInstruction(state.repo, 1, {
-        schema_version: 1, seq: 5, kind: "step", session_number: 1,
-        issued_at: "2026-09-20T10:00:00-04:00", step_id: "widget", ask: "Make the widget real.",
-        answer_schema: "driver-report.schema.json",
-        answer_command: "dabbler session report --seq 5 --next --step widget ...",
-      });
-      const answer = { stepId: "widget", status: "done", notes: "made it real", chained: true };
+      writeInstruction(state.repo, 1, widget(4));
+      assert.equal((await run(() => report(state.sessionsDir, { ...answer, seq: 4 }))).code, EXIT_OK);
+      writeInstruction(state.repo, 1, widget(5));
 
       const repeated = await run(() => report(state.sessionsDir, { ...answer, seq: 4 }));
       assert.equal(repeated.code, EXIT_OK, repeated.err);
       assert.match(repeated.err, /nothing is accepted twice/);
-      assert.equal(readReport(state.repo, 1), null);
+      assert.equal(readReport(state.repo, 1)?.seq, 4);
 
       // Malformed, or ahead of anything issued: refused, and 5 is still owed.
       const ahead = await run(() => report(state.sessionsDir, { ...answer, seq: 6 }));
       assert.equal(ahead.code, EXIT_BOUNDARY);
       const malformed = await run(() => report(state.sessionsDir, { ...answer, seq: 5, status: "finished" }));
       assert.notEqual(malformed.code, EXIT_OK);
+      assert.equal(readReport(state.repo, 1)?.seq, 4);
+      assert.equal(readInstruction(state.repo, 1)?.seq, 5);
+    } finally {
+      state.restore();
+    }
+  });
+
+  it("refuses an answer behind an instruction never answered, naming the one owed, and writes nothing", async () => {
+    // Issue 29: the instruction was issued again under a later number, and the
+    // real answer to the earlier one was taken for a repeat and dropped.
+    const state = stateDir();
+    try {
+      registerSessionStart(state.sessionsDir, 1, { engine: "claude-code" });
+      writeInstruction(state.repo, 1, widget(5));
+      const dropped = await run(() => report(state.sessionsDir, { ...answer, seq: 4 }));
+      assert.equal(dropped.code, EXIT_BOUNDARY);
+      assert.match(dropped.err, /instruction 4 was never answered, and instruction 5 is owed now/);
+      assert.match(dropped.err, /--seq 5 --next/);
       assert.equal(readReport(state.repo, 1), null);
       assert.equal(readInstruction(state.repo, 1)?.seq, 5);
     } finally {

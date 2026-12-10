@@ -33,7 +33,7 @@
 // continues from the phase it reached.
 
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 
 import {
@@ -180,6 +180,7 @@ import {
   RELEASE_ENGINE,
   declare,
   liveLoopSession,
+  pidRunning,
   releaseSessionVersion,
   lastSessionDone,
   report,
@@ -3427,6 +3428,13 @@ class Driver {
   private pullConverse(fields: Record<string, unknown>): DriverInstruction {
     const outstanding = readInstruction(this.repoRoot, this.sessionNumber);
     if (!this.answered && outstanding !== null && this.isOutstandingFor(outstanding, fields)) {
+      // A call with no answer on disk is a call asking what is owed, in every
+      // phase: the same instruction, same seq, and no refusal spent. Judged
+      // as an answer, a second `next` while a plan was owed counted one.
+      if (!instructionAnswered(this.repoRoot, this.sessionNumber, outstanding)) {
+        this.log("instruction-outstanding", { seq: outstanding.seq, step: outstanding.step_id ?? undefined, round: outstanding.round ?? undefined });
+        throw new Awaiting(outstanding);
+      }
       this.answered = true;
       return outstanding;
     }
@@ -3600,22 +3608,38 @@ class Driver {
       this.declareRelease(releasing);
       return;
     }
+    // A plan already on disk is the answer to the outstanding instruction --
+    // under the pull, `report` wrote it before this call -- and it is judged
+    // exactly as one written inside the loop. Taken here, it is answered.
     let plan = readWorkPlan(this.repoRoot, this.sessionNumber);
-    if (plan !== null) this.answerTaken({ steps: plan.steps.length }, "judging the work plan");
+    let seq: number | undefined = plan === null ? undefined : this.run.seq;
+    if (plan !== null) this.answered = true;
     let reasons: string[] = [];
-    while (plan === null) {
-      const instruction = await this.converse({
-        // An instruction is a rejection exactly when it carries reasons.
-        kind: reasons.length > 0 ? "rejection" : "step",
-        step_id: "plan",
-        ask: this.planAsk(),
-        ...(reasons.length > 0 ? { reasons } : {}),
-        answer_schema: WORK_PLAN_SCHEMA,
-        answer_command: this.answerCommand("file"),
-      });
-      plan = readWorkPlan(this.repoRoot, this.sessionNumber);
+    for (;;) {
+      if (plan === null) {
+        const instruction = await this.converse({
+          // An instruction is a rejection exactly when it carries reasons.
+          kind: reasons.length > 0 ? "rejection" : "step",
+          step_id: "plan",
+          ask: this.planAsk(),
+          ...(reasons.length > 0 ? { reasons } : {}),
+          answer_schema: WORK_PLAN_SCHEMA,
+          answer_command: this.answerCommand("file"),
+        });
+        seq = instruction.seq;
+        plan = readWorkPlan(this.repoRoot, this.sessionNumber);
+        if (plan === null) {
+          reasons = [
+            refusal(
+              RULE.noWorkPlan,
+              `no work plan was written for instruction ${instruction.seq}; the answer is ` +
+                `\`${instruction.answer_command}\``,
+            ),
+          ];
+        }
+      }
       if (plan !== null) {
-        this.answerTaken({ seq: instruction.seq, steps: plan.steps.length }, "judging the work plan");
+        this.answerTaken({ seq, steps: plan.steps.length }, "judging the work plan");
         // The schema accepted it; what a schema cannot say may still refuse
         // it. A refused plan is handed back with the judge's own words, and
         // the file is removed so the next answer is judged afresh.
@@ -3627,17 +3651,9 @@ class Driver {
         unlinkSync(planPath(this.repoRoot, this.sessionNumber));
         plan = null;
         reasons = planReasons;
-      } else {
-        reasons = [
-          refusal(
-            RULE.noWorkPlan,
-            `no work plan was written for instruction ${instruction.seq}; the answer is ` +
-              `\`${instruction.answer_command}\``,
-          ),
-        ];
       }
       this.setRejections(this.rejections + 1);
-      this.log("plan-rejected", { seq: instruction.seq, rejection: this.rejections, reasons });
+      this.log("plan-rejected", { seq, rejection: this.rejections, reasons });
       if (this.rejections >= MAX_REJECTIONS) {
         throw new Stop(
           "rejected-thrice",
@@ -3925,15 +3941,10 @@ class Driver {
         answer_schema: REPORT_SCHEMA,
         answer_command: this.answerCommand("step", spec.id),
       });
+      // Under the push an engine invoked that wrote nothing is the refusal
+      // `judge` makes of it; under the pull `converse` hands an unanswered
+      // instruction out again before it gets here.
       const report = readReport(this.repoRoot, this.sessionNumber);
-      // Under the pull, a call with nothing new to judge is a call asking
-      // what is outstanding: the instruction is printed again, same seq,
-      // and no refusal is spent. Under the push the engine was invoked and
-      // wrote nothing, which is the refusal `judge` makes of it.
-      if (this.pull && (report === null || reportIsSpent(report, instruction))) {
-        this.log("instruction-outstanding", { seq: instruction.seq, step: spec.id });
-        throw new Awaiting(instruction);
-      }
       if (report !== null) {
         this.answerTaken(
           { seq: report.seq, step: report.step_id, status: report.status, notes: report.notes },
@@ -5652,6 +5663,122 @@ export async function driveSession(sessionsDir: string, options: DriveOptions): 
  * that one is about an answer that is not getting better.
  */
 export async function sessionNext(sessionsDir: string, options: NextOptions): Promise<number> {
+  const held = holdAnswerCommand(repoRootFor(sessionsDir), readSessionState(sessionsDir)?.["currentSession"]);
+  if (typeof held === "number") return held;
+  try {
+    return await advanceAndPrint(sessionsDir, options);
+  } finally {
+    held();
+  }
+}
+
+/** The folder of answer-command beacons: one `<turn>.json` per command that took a turn, naming its pid and start. */
+export function answerCommandDir(repoRoot: string, sessionNumber: number): string {
+  return join(driverDir(repoRoot, sessionNumber), "next");
+}
+
+/** The beacon this process holds, so the `next` inside a chained answer does not take a second turn. */
+let answerCommandHeld: string | null = null;
+
+/**
+ * Take a turn as the session's one running answer command, or refuse where
+ * another that is still running has it.
+ *
+ * The managed instructions tell an AI whose answer command was cut off to
+ * start it again, and where the first was still alive the second took the
+ * session from it while its checks ran, so both judged one tree.
+ *
+ * Each command creates the next turn's file exclusively, writes its pid into
+ * it, and only then looks at the others: it stands down where a later turn
+ * exists, or an earlier one names a process still running. Of any two, the
+ * one that looks last sees the other's file, written, so both never go on.
+ * Nothing is removed to take a turn, so an ended holder needs no recovery: a
+ * file whose process has ended, or that was never written, holds nothing --
+ * its writer, if it is only slow, sees the later turn and stands down.
+ * Returns the release, or the exit code of the refusal it wrote.
+ */
+export function holdAnswerCommand(repoRoot: string | null, current: unknown): (() => void) | number {
+  if (repoRoot === null || typeof current !== "number" || answerCommandHeld !== null) return () => {};
+  const dir = answerCommandDir(repoRoot, current);
+  const refuse = (who: string): number => {
+    writeErr(
+      `dabbler: refused -- an answer command is already running for session ` +
+        `${sessionDisplayNumber(current)} (${who}). ` +
+        "Nothing was taken from it; wait for it to exit and act on what it prints.\n",
+    );
+    return EXIT_BOUNDARY;
+  };
+  try {
+    mkdirSync(dir, { recursive: true });
+  } catch {
+    // The create below says whether the folder is there.
+  }
+  const turn = Math.max(0, ...answerCommandTurns(dir)) + 1;
+  const mine = join(dir, `${turn}.json`);
+  try {
+    const handle = openSync(mine, "wx");
+    try {
+      writeSync(handle, `${JSON.stringify({ pid: process.pid, at: new Date().toISOString() })}\n`);
+    } finally {
+      closeSync(handle);
+    }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") return refuse("another took it as this one started");
+    return () => {}; // A beacon that cannot be written at all guards nothing, and stops nothing.
+  }
+  for (const other of answerCommandTurns(dir)) {
+    if (other === turn) continue;
+    const holder = other > turn ? null : answerCommandHolder(join(dir, `${other}.json`));
+    if (other > turn || holder !== null) {
+      rmSync(mine, { force: true });
+      return refuse(holder === null ? "another took it as this one started" : `process ${holder.pid}, since ${holder.at}`);
+    }
+  }
+  // Every earlier turn has ended or was never written: cleared, as this one will be.
+  for (const other of answerCommandTurns(dir)) {
+    if (other < turn) rmSync(join(dir, `${other}.json`), { force: true });
+  }
+  answerCommandHeld = mine;
+  return () => {
+    answerCommandHeld = null;
+    rmSync(mine, { force: true });
+  };
+}
+
+/** The turns taken in a beacon folder, by number. */
+function answerCommandTurns(dir: string): number[] {
+  try {
+    return readdirSync(dir)
+      .map((name) => /^(\d+)\.json$/.exec(name)?.[1])
+      .filter((turn): turn is string => turn !== undefined)
+      .map(Number);
+  } catch {
+    return [];
+  }
+}
+
+/** The process a written turn names, where it is another and still running; null otherwise. */
+function answerCommandHolder(path: string): { pid: number; at: string } | null {
+  try {
+    const held = JSON.parse(readFileSync(path, "utf8")) as { pid?: unknown; at?: unknown };
+    if (typeof held.pid !== "number" || held.pid === process.pid || !pidRunning(held.pid)) return null;
+    return { pid: held.pid, at: String(held.at) };
+  } catch {
+    return null;
+  }
+}
+
+/** Write a beat file naming this process, now. An unwritten one is a holder nobody sees. */
+function beatAt(path: string): void {
+  try {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify({ pid: process.pid, at: new Date().toISOString() })}\n`, "utf8");
+  } catch {
+    // Nothing to say: see above.
+  }
+}
+
+async function advanceAndPrint(sessionsDir: string, options: NextOptions): Promise<number> {
   // A live loop holds the lease, and registering here would take it: the
   // loop's next save is refused, the save in its own stop handler is refused
   // too, and it dies with no stop recorded and the answer it had just accepted
@@ -5717,6 +5844,17 @@ export async function sessionNext(sessionsDir: string, options: NextOptions): Pr
  * after its process died re-enters the same phases from the record.
  */
 export async function reportAndNext(sessionsDir: string, options: ReportCliOptions): Promise<number> {
+  // Held before the report: a second answer command writes nothing while the first runs.
+  const held = holdAnswerCommand(repoRootFor(sessionsDir), readSessionState(sessionsDir)?.["currentSession"]);
+  if (typeof held === "number") return held;
+  try {
+    return await reportThenNext(sessionsDir, options);
+  } finally {
+    held();
+  }
+}
+
+async function reportThenNext(sessionsDir: string, options: ReportCliOptions): Promise<number> {
   const reported = await divertOut(async () => report(sessionsDir, { ...options, chained: true }));
   if (reported !== EXIT_OK) return reported;
   if (typeof readSessionState(sessionsDir)?.["currentSession"] !== "number") {
@@ -6087,13 +6225,7 @@ export async function sessionWait(
  * beta test six hours.
  */
 export function beatWaiter(repoRoot: string, sessionNumber: number): void {
-  try {
-    const path = waiterPath(repoRoot, sessionNumber);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, `${JSON.stringify({ pid: process.pid, at: new Date().toISOString() })}\n`, "utf8");
-  } catch {
-    // Nothing to say: an unwritten beacon is an unheard waiter.
-  }
+  beatAt(waiterPath(repoRoot, sessionNumber));
 }
 
 /**

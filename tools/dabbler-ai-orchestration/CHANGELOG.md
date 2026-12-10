@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.43.1] — 2026-12-09
+
 ### Fixed
 
 - **A session you stopped can be continued from its row.** After **Stop

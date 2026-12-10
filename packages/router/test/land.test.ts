@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { type LandFacts, judgeLandReadiness } from "../src/land.ts";
+import { stepChangedPaths } from "../src/drive.ts";
 
 const GREEN = { outcome: "passed", treeDigest: "tree-a", surfaceDigest: "surface-a", recordedAt: "2026-09-07T00:00:00Z" };
 
@@ -47,5 +48,11 @@ describe("the land", () => {
     assert.equal(refusal?.rewindTo, "verify");
 
     assert.equal(judgeLandReadiness({ ...facts, moved: ["docs/transcripts/session-001.html"] }), null);
+  });
+
+  it("lands a tree that differs from the verified one only by the lifecycle lock", () => {
+    const moved = stepChangedPaths(["docs/sessions/.lifecycle.lock"], "docs/sessions");
+    const facts: LandFacts = { treeNow: "tree-a", suites: [{ name: "unit", latest: GREEN, surfaceNow: "surface-a" }], moved };
+    assert.equal(judgeLandReadiness(facts), null);
   });
 });

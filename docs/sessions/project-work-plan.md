@@ -450,7 +450,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 410 | A step's file is one git will commit, and the framework's own build files are not blamed on the author | no | 2026-12-10 |
 | 411 | A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled | no | 2026-12-10 |
 | 412 | Release 3.43.2 (release: 3.43.2) | yes | 2026-12-10 |
-| 413 | A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock | — | not declared |
+| 413 | A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock | no | 2026-12-10 |
 | 414 | The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite | — | not declared |
 | 415 | A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside | — | not declared |
 | 416 | Release 3.43.3 (release: 3.43.3) | — | not declared |
@@ -4498,3 +4498,9 @@ Fix four faults that cost a person time each time they happen (issues 18, 19, 25
 **Releasable: yes.**
 
 Release 3.43.2: the framework packs and publishes what is on the trunk.
+
+### Session 413 — A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock
+
+**Releasable: no.**
+
+Fix issues 53 and 68, each of which left a session with a person's waiver on the record and no way to land. First, a waiver of a red run of record sends the session back to the run of record rather than straight to the land: there, a suite whose latest run of record is red and covered by a standing waiver of a tests stop is left red and not run again, every other suite runs as it does today, and the land holds those to green. Second, the lifecycle lock is left out of every comparison of the working tree with a verified tree by reusing the one rule the close already uses (`isSetBookkeeping`, whose set already names `.lifecycle.lock`) in `stepChangedPaths`, so a tree that differs from the verified one only by the lock lands. The tested-tree digests already leave the lock out. The waiver's consequence text, `docs/driving-a-session.md` and the changelog say what the session now does.

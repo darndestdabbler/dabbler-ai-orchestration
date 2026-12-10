@@ -114,15 +114,17 @@ import {
   clearBeatIfMine,
   redSuitesOwingAFix,
   phasePastWaiver,
+  waivedRedRuns,
+  isWaivedRun,
   unservedStopReason,
   suitesTheLandHolds,
   type RegistrationFacts,
   type StepSpec,
 } from "../src/drive.ts";
-import type { SuiteSpec, TestRunRecord } from "../src/testEvidence.ts";
+import { type SuiteSpec, type TestRunRecord, treeDigest } from "../src/testEvidence.ts";
 import { beginJobRecord, jobRecord, jobStatusPath, setJobStarter } from "../src/jobs.ts";
 import { EXIT_BLOCKING, EXIT_FUNDS } from "../src/contracts/exitCodes.ts";
-import { appendJudgment, appendReopen, appendRound, readDisputes } from "../src/ledger.ts";
+import { appendException, appendJudgment, appendReopen, appendRound, readDisputes } from "../src/ledger.ts";
 import { rewindPhaseFor } from "../src/gates.ts";
 import { judgeLandReadiness, type LandSuiteFact } from "../src/land.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
@@ -1625,6 +1627,69 @@ describe("a red run of record and what the close demands of the suite", () => {
     assert.equal(readRun(repo, 1)?.pending_step?.id, "fix-run-of-record");
   });
 
+  it("steps over the waived red suite, runs the other two, and reaches the land", async () => {
+    const yaml =
+      "schema_version: 1\n\ntesting:\n  suites:\n" +
+      ["unit", "contract", "e2e"]
+        .map((name) => `    - name: ${name}\n      command: run ${name}\n      expensive: true\n      covers:\n        - src/\n`)
+        .join("");
+    const { repo, sessionsDir } = makeAnsweredSandbox({ "dabbler.yaml": yaml });
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
+      recorded_at: "2026-11-09T10:00:00-05:00",
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "run-of-record", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
+      stop: null, lease_epoch: 1,
+      started_at: "2026-11-09T10:00:00-05:00", updated_at: "2026-11-09T10:00:00-05:00",
+    });
+    // The first suite's red run of this tree made the stop a person waived.
+    // The second went red earlier on the same tree: not the run waived.
+    const red = (suite: string, tree: string, recordedAt: string) => JSON.stringify({
+      suite, command: `run ${suite}`, outcome: "failed", surfaceDigest: "s", treeDigest: tree,
+      recordedAt, stage: "final-full", sessionNumber: 1,
+      policy: "", policyReason: "", selectedTests: [], detail: "", durationSeconds: 3,
+    });
+    const now = treeDigest(repo, { sessionsDir });
+    assert.ok(now !== null);
+    seed(repo, {
+      ".dabbler/runs/test-runs.jsonl":
+        `${red("contract", now, "2026-11-09T10:00:30-05:00")}\n${red("unit", now, "2026-11-09T10:01:00-05:00")}\n`,
+    });
+    appendException(repo, 1, {
+      schema_version: 1, session_number: 1,
+      stop: { kind: "tests", code: null, step_id: null, reason: "unit is red", at: "2026-11-09T10:02:00-05:00" },
+      reason: "unit's clock test is flaky on this host", by: "the operator",
+      recorded_at: "2026-11-09T10:03:00-05:00", commit: "a".repeat(40), tree: snapshotWorktreeTree(repo),
+    });
+    const started: string[] = [];
+    const restore = setJobStarter((root, session, options) => {
+      started.push(options.name);
+      const { status } = beginJobRecord(root, session, options.name);
+      writeFileSync(status, JSON.stringify({ exit: 0, ended_at: new Date().toISOString() }));
+      return jobRecord(root, session, options, process.pid);
+    });
+    try {
+      await capture(() => sessionNext(sessionsDir, {}));
+    } catch {
+      // The land's own git, which is not what is under test.
+    } finally {
+      restore();
+    }
+    const events = readDriverEvents(repo, 1);
+    assert.ok(events.some((event) => event.event === "run-of-record-waived"), events.map((event) => event.event).join(", "));
+    // Not run again, however many times the run of record is entered.
+    assert.ok(!started.includes("run of record: unit"), started.join(", "));
+    assert.ok(started.includes("run of record: contract") && started.includes("run of record: e2e"), started.join(", "));
+    assert.ok(
+      events.some((event) => event.event === "phase" && (event["fields"] as Record<string, unknown> | undefined)?.["phase"] === "land"),
+      events.map((event) => event.event).join(", "),
+    );
+  });
+
   it("names only the suites the close demands among those still red", () => {
     const suite = (name: string, requiredForClose?: boolean): SuiteSpec => ({
       name, command: `run ${name}`, covers: [], expensive: true, runsWhole: true,
@@ -1668,6 +1733,10 @@ describe("what belongs to a step and what does not", () => {
       "src/widget.py",
       "docs/sessions/session-plan.md",
     ]);
+  });
+
+  it("never counts the lifecycle lock as a path that moved", () => {
+    assert.deepEqual(stepChangedPaths(["docs/sessions/.lifecycle.lock"], "docs/sessions"), []);
   });
 
   it("keeps a bookkeeping basename that lives somewhere else", () => {
@@ -2081,8 +2150,8 @@ describe("going on past a waived stop", () => {
   const AT = "2026-11-11T10:00:00-05:00";
   const waiverOf = (kind: string) => ({ stop: { kind, code: null, step_id: null, reason: "unmet", at: AT }, reason: "go on", by: "the operator" });
 
-  it("goes on from a waived tests stop to the land, the failed run still failed", () => {
-    assert.equal(phasePastWaiver({ kind: "tests", at: AT }, waiverOf("tests"), "run-of-record"), "land");
+  it("goes on from a waived tests stop to the run of record, the failed run still failed", () => {
+    assert.equal(phasePastWaiver({ kind: "tests", at: AT }, waiverOf("tests"), "run-of-record"), "run-of-record");
     const red: LandSuiteFact = {
       name: "unit",
       latest: { outcome: "failed", treeDigest: "tree-a", surfaceDigest: "surface-a", recordedAt: AT },
@@ -2090,9 +2159,29 @@ describe("going on past a waived stop", () => {
     };
     const facts = { treeNow: "tree-a", suites: [red], moved: [] as string[] };
     assert.match(judgeLandReadiness(facts)?.reason ?? "", /unit's run of record is failed, not green/);
-    assert.equal(judgeLandReadiness({ ...facts, suites: suitesTheLandHolds(facts.suites, true) }), null);
+    assert.equal(judgeLandReadiness({ ...facts, suites: suitesTheLandHolds(facts.suites, [{ suite: "unit", recordedAt: AT }]) }), null);
     assert.equal(red.latest?.outcome, "failed");
-    assert.deepEqual(suitesTheLandHolds(facts.suites, false), [red]);
+    assert.deepEqual(suitesTheLandHolds(facts.suites, []), [red]);
+    // Another run of the suite than the one waived is held to green.
+    assert.deepEqual(suitesTheLandHolds(facts.suites, [{ suite: "unit", recordedAt: "2026-11-11T09:00:00-05:00" }]), [red]);
+  });
+
+  it("waives only the red run the stop was made by: the last before it, of this tree", () => {
+    const run = (suite: string, outcome: string, recordedAt: string, tree = "tree-a"): TestRunRecord => ({
+      suite, command: `run ${suite}`, outcome, surfaceDigest: "s", recordedAt, stage: "final-full",
+      treeDigest: tree, policy: "", policyReason: "", selectedTests: [], sessionNumber: 1, detail: "", durationSeconds: 3,
+    });
+    const stopAt = "2026-11-11T10:00:00-05:00";
+    // B went red earlier on this same tree; A's red run made the stop.
+    const records = [run("b", "failed", "2026-11-11T09:00:00-05:00"), run("a", "failed", "2026-11-11T09:30:00-05:00")];
+    assert.deepEqual(waivedRedRuns(records, [stopAt], "tree-a"), [{ suite: "a", recordedAt: "2026-11-11T09:30:00-05:00" }]);
+    // A red run recorded after the stop -- B run and failing again -- is not waived.
+    const later = [...records, run("b", "failed", "2026-11-11T10:30:00-05:00")];
+    assert.deepEqual(waivedRedRuns(later, [stopAt], "tree-a").map((waived) => waived.suite), ["a"]);
+    assert.equal(isWaivedRun("b", later.at(-1), waivedRedRuns(later, [stopAt], "tree-a")), false);
+    // A tree that moved since, or a green last run, waives nothing.
+    assert.deepEqual(waivedRedRuns(records, [stopAt], "tree-b"), []);
+    assert.deepEqual(waivedRedRuns([run("a", "passed", "2026-11-11T09:30:00-05:00")], [stopAt], "tree-a"), []);
   });
 
   it("goes on from a waived verification stop to the run of record, a close's and a step's where they stand", () => {

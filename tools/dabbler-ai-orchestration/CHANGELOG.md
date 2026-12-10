@@ -12,6 +12,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A waived red suite stays waived while the other suites run.** The
+  run of record stops at the first red suite, so the suites after it had
+  not run. Waiving that stop sent the session to the land, which found
+  no green run for them and went back to the run of record, which ran
+  the waived suite first and stopped on it again. Now the run of record
+  leaves a red suite covered by a standing waiver red, runs every other
+  suite, and the land holds those to green. (Issue 53.)
+- **The land no longer refuses the framework's own lifecycle lock.**
+  Where `.lifecycle.lock` was on disk at one snapshot and not the other,
+  the land named it as unreviewed work and sent the session back to
+  verification, which could not clear it. The lock is now left out of
+  every comparison with the verified tree, by the rule the close already
+  uses. (Issue 68.)
+
 ## [3.43.2] — 2026-12-10
 
 ### Fixed

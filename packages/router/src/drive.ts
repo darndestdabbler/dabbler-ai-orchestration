@@ -39,6 +39,7 @@ import { dirname, join, relative } from "node:path";
 import {
   type CheckRun,
   checkRunGreen,
+  isSetBookkeeping,
   judgeCheckPrograms,
   loadSelectionConfig,
   makeCheck,
@@ -123,7 +124,6 @@ import {
 } from "./selection.ts";
 import { SESSION_PLAN_FILENAME, planSection } from "./evidence.ts";
 import {
-  SET_BOOKKEEPING_COMMIT_BASENAMES,
   type EvidencePhase,
   checkVerificationClean,
   codeEcosystems,
@@ -364,16 +364,15 @@ export function nextLeaseEpoch(existing: number | null | undefined): number {
  *
  * The ledger's own bookkeeping is not a step's work: it is written by the
  * lifecycle on the way past, and counting it would make every step's report
- * omit a file it never touched. Canonical, because git answers with its own
+ * omit a file it never touched. Nor is the lifecycle lock, which comes and
+ * goes with whoever holds it: counted, the land refused its own lock as
+ * work no round reviewed. The close's rule, so the two cannot disagree.
+ * Canonical, because git answers with its own
  * spelling of the root while the sessions directory is whatever the caller
  * was handed.
  */
 export function stepChangedPaths(diff: readonly string[], sessionsRel: string): string[] {
-  return diff.filter((path) => {
-    const canonical = path.split("\\").join("/");
-    const name = canonical.split("/").pop() ?? canonical;
-    return !(canonical.startsWith(`${sessionsRel}/`) && SET_BOOKKEEPING_COMMIT_BASENAMES.includes(name));
-  });
+  return diff.filter((path) => !isSetBookkeeping(path.split("\\").join("/"), sessionsRel));
 }
 
 /** The step a red run of record asks for. */
@@ -383,7 +382,8 @@ const RUN_OF_RECORD_FIX = "fix-run-of-record";
  * Where a run resumed over a waived stop goes on from, or null where the
  * waiver is not of this stop -- a waiver is of the stop it names and never
  * carries to the next one. What the stop judged is left as it was written:
- * a red run of record goes on to the land still red, a verification goes on
+ * a red run of record goes back to the run of record, which leaves the
+ * waived suite red and runs the ones after it, a verification goes on
  * to the run of record with its verdict what it was, a step refused three
  * times is accepted where it stands, and a close is run again over gates
  * that read the waiver.
@@ -395,8 +395,7 @@ export function phasePastWaiver(
 ): DriverRun["phase"] | null {
   const waived = waiver?.["stop"] as Row | undefined;
   if (waived === undefined || waived["at"] !== stop.at || waived["kind"] !== stop.kind) return null;
-  if (stop.kind === "tests") return "land";
-  if (stop.kind === "verification") return "run-of-record";
+  if (stop.kind === "tests" || stop.kind === "verification") return "run-of-record";
   if (stop.kind === "close" || stop.kind === "rejected-thrice") return phase;
   if (stop.kind === "unserved") return "close";
   return null;
@@ -419,16 +418,50 @@ export function unservedStopReason(row: Row | undefined): string | null {
   );
 }
 
+/** One run of record a waiver let through: the suite, and when the run was recorded. */
+export interface WaivedRun {
+  readonly suite: string;
+  readonly recordedAt: string;
+}
+
+/**
+ * The red runs of record the standing waivers of tests stops let through:
+ * for each stop, the last run of record before it, where that run is red
+ * and of the tree as it is now. That is the run the stop was made by and
+ * the person saw. A red run of another suite, an earlier tree, or one
+ * recorded after the stop is not waived, and its suite is held to green.
+ */
+export function waivedRedRuns(
+  records: readonly TestRunRecord[],
+  stopsAt: readonly string[],
+  treeNow: string | null,
+): WaivedRun[] {
+  if (treeNow === null) return [];
+  const finals = records.filter((row) => row.stage === STAGE_FINAL_FULL || row.stage === STAGE_FINAL_TARGETED);
+  return stopsAt.flatMap((at) => {
+    const stoppedAt = Date.parse(at);
+    const last = finals.filter((row) => Date.parse(row.recordedAt) <= stoppedAt).at(-1);
+    const red = last !== undefined && last.outcome !== OUTCOME_PASSED && last.outcome !== "none-selected";
+    return red && last.treeDigest === treeNow ? [{ suite: last.suite, recordedAt: last.recordedAt }] : [];
+  });
+}
+
+/** Whether `latest` is a run of record of `suite` that a waiver let through. */
+export function isWaivedRun(
+  suite: string,
+  latest: { readonly recordedAt: string } | null | undefined,
+  waived: readonly WaivedRun[],
+): boolean {
+  return latest != null && waived.some((run) => run.suite === suite && run.recordedAt === latest.recordedAt);
+}
+
 /**
  * The suites the land holds to a green run of record: every one owed, less
- * those whose red run a standing waiver let through. Their runs stay red on
- * the record; the land still holds every other suite, and the tree, to it.
+ * those whose latest run is a red run a waiver let through. Their runs stay
+ * red on the record; the land still holds every other suite, and the tree.
  */
-export function suitesTheLandHolds(suites: readonly LandSuiteFact[], redWaived: boolean): LandSuiteFact[] {
-  if (!redWaived) return [...suites];
-  return suites.filter(
-    (suite) => suite.latest === null || suite.latest.outcome === "passed" || suite.latest.outcome === "none-selected",
-  );
+export function suitesTheLandHolds(suites: readonly LandSuiteFact[], waived: readonly WaivedRun[]): LandSuiteFact[] {
+  return suites.filter((suite) => !isWaivedRun(suite.name, suite.latest, waived));
 }
 
 /**
@@ -4944,12 +4977,21 @@ class Driver {
     }
     const records = readRecords(this.repoRoot);
     const sessionSeconds = closedSessionSeconds(readSessionState(this.sessionsDir));
+    // The run of record stops at the first red suite, so a waiver of that
+    // stop covers a suite whose successors never ran: it is left red and
+    // stepped over, and they run. The land holds them to green, as ever.
+    const waivedRuns = this.waivedRuns(records);
     for (const suite of suites) {
       const jobName = `run of record: ${suite.name}`;
       // Whole, or the tests the session's changes select: the same rule the
       // close's freshness gate and the land read.
       const owed = runsWholeAtClose(suite, records, sessionSeconds, this.sessionNumber);
       const stage = owed.whole ? STAGE_FINAL_FULL : STAGE_FINAL_TARGETED;
+      const latest = records.filter((row) => row.suite === suite.name && row.stage === stage).at(-1);
+      if (latest !== undefined && isWaivedRun(suite.name, latest, waivedRuns)) {
+        this.log("run-of-record-waived", { suite: suite.name, outcome: latest.outcome });
+        continue;
+      }
       const standing = evaluateFreshness(this.sessionsDir, null, [suite], {
         repoRoot: this.repoRoot,
       }).find((verdict) => verdict.suite === suite.name);
@@ -5067,14 +5109,24 @@ class Driver {
     // a verification's to that tree rather than the round's, a red run of
     // record by leaving its suite's runs red and unheld. One that no longer
     // stands -- the tree moved since -- is no waiver here.
-    const waived = standingWaivers(this.sessionsDir).map(({ row }) => row);
-    const kindWaived = (kind: string) => waived.find((row) => (row["stop"] as Row)["kind"] === kind);
-    const verification = kindWaived("verification");
+    const verification = standingWaivers(this.sessionsDir)
+      .map(({ row }) => row)
+      .find((row) => (row["stop"] as Row)["kind"] === "verification");
     return {
       treeNow: treeDigest(this.repoRoot, { sessionsDir: this.sessionsDir }),
-      suites: suitesTheLandHolds(suites, kindWaived("tests") !== undefined),
+      suites: suitesTheLandHolds(suites, this.waivedRuns(runs)),
       moved: this.movedSinceVerified(typeof verification?.["tree"] === "string" ? verification["tree"] : null),
     };
+  }
+
+  /** The red runs of record this session's standing waivers of tests stops let through. */
+  private waivedRuns(records: readonly TestRunRecord[]): WaivedRun[] {
+    const stopsAt = standingWaivers(this.sessionsDir)
+      .map(({ row }) => row["stop"] as Row)
+      .filter((stop) => stop["kind"] === "tests")
+      .map((stop) => String(stop["at"]));
+    if (stopsAt.length === 0) return [];
+    return waivedRedRuns(records, stopsAt, treeDigest(this.repoRoot, { sessionsDir: this.sessionsDir }));
   }
 
   /**

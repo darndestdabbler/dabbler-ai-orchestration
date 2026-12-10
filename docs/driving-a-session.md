@@ -1205,7 +1205,9 @@ instead of into it, and what was unmet stays written as unmet:
 
 - a step refused three times is accepted where it stands, its checks run once
   more so its row carries each one's real result;
-- a test run stays a failed run, and the session goes on to the land;
+- a test run stays a failed run, and the session
+  goes on to the run of record, which runs every other suite and does not
+  run the waived one again; the land holds the others to green;
 - a verification -- every code of it -- keeps its verdict, none or the
   findings as they stand, and the session goes on to the run of record;
 - a refused close records the gates it named as waived, and completes this

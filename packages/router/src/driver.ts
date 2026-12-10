@@ -1600,7 +1600,7 @@ const WAIVE_STEP = waiveChoice(
   "The step is accepted where it stands, and its checks are run once more so its row carries each one's real result. Only a step of the work plan.",
 );
 const WAIVE_TESTS = waiveChoice(
-  "The session goes on to the land with the run of record still failed, and the close's suite gate reads the waiver instead of refusing.",
+  "The session goes back to the run of record still failed: the failed suite is left red and not run again, every other suite runs, and the close's suite gate reads the waiver instead of refusing.",
 );
 const WAIVE_VERIFICATION = waiveChoice(
   "The session goes on to the run of record with the verdict as it stands -- none, or the findings as they are -- and the close's verification gate reads the waiver instead of refusing.",

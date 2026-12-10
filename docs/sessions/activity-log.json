@@ -14349,6 +14349,13 @@
       "dateTime": "2026-12-10T04:20:52.357000-05:00",
       "task": "Release 3.43.2: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 413,
+      "dateTime": "2026-12-10T04:46:37.082000-05:00",
+      "task": "Fix issues 53 and 68, each of which left a session with a person's waiver on the record and no way to land. First, a waiver of a red run of record sends the session back to the run of record rather than straight to the land: there, a suite whose latest run of record is red and covered by a standing waiver of a tests stop is left red and not run again, every other suite runs as it does today, and the land holds those to green. Second, the lifecycle lock is left out of every comparison of the working tree with a verified tree by reusing the one rule the close already uses (`isSetBookkeeping`, whose set already names `.lifecycle.lock`) in `stepChangedPaths`, so a tree that differs from the verified one only by the lock lands. The tested-tree digests already leave the lock out. The waiver's consequence text, `docs/driving-a-session.md` and the changelog say what the session now does.",
+      "releasable": false
     }
   ]
 }

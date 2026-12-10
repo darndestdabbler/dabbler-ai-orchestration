@@ -449,7 +449,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 409 | An [UPHELD] needs a judgment behind it, and a session needs a section in the plan | no | 2026-12-10 |
 | 410 | A step's file is one git will commit, and the framework's own build files are not blamed on the author | no | 2026-12-10 |
 | 411 | A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled | no | 2026-12-10 |
-| 412 | Release 3.43.2 (release: 3.43.2) | — | not declared |
+| 412 | Release 3.43.2 (release: 3.43.2) | yes | 2026-12-10 |
 | 413 | A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock | — | not declared |
 | 414 | The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite | — | not declared |
 | 415 | A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside | — | not declared |
@@ -4492,3 +4492,9 @@ Make a step's files ones git will commit, make the step messages agree, read pos
 **Releasable: no.**
 
 Fix four faults that cost a person time each time they happen (issues 18, 19, 25 and 29 part 4). A failed step check or failed named test has its whole output written to a file under the session's run folder (.dabbler/runs/s<N>/driver/), and the refusal names that file beside the 600-character excerpt it carries today. A failed Copilot dispatch carries the child's exit code and, where its error output is empty, the end of its standard output, so the message is never `generic-unknown ()`. Both places that look for `copilot` on PATH -- `lookupOnPath`/`installedEngines` in engines.ts and `resolveProgram` in checks.ts -- pass over VS Code's `bin\copilot-shim` launcher folder, through one predicate in checks.ts, so Copilot is offered only where the CLI is installed and the npm `copilot.cmd` shim is seen as one. `commitChoice` in configure.ts compares the repository root with git's top level as one folder however its drive letter and separators are spelled, so a choice made from the Configuration view while a session is in flight moves the step baseline as one made from a terminal does. The driving guide and the extension's changelog say so. No new module, verb or setting.
+
+### Session 412 — Release 3.43.2 (release: 3.43.2)
+
+**Releasable: yes.**
+
+Release 3.43.2: the framework packs and publishes what is on the trunk.

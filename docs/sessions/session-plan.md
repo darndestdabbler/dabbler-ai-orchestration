@@ -21684,7 +21684,7 @@ with the two real engines, before anything is built on it. If its page
 does not say go, 369 to 372 are re-planned by the operator, with
 Microsoft's WPF terminal control as the next candidate.
 
-### Session 368 of 416: An engine pane in Visual Studio takes the keys
+### Session 368 of 418: An engine pane in Visual Studio takes the keys
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (an Engine
 tool window, its terminal page and its key handling),
@@ -21743,7 +21743,7 @@ makes Ctrl+C a copy; a zero size is never sent. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 369 of 416: An engine outlives Visual Studio
+### Session 369 of 418: An engine outlives Visual Studio
 
 Scope: `tools/dabbler-visual-studio/` (a new project, the engine host: a
 small program shipped in the package; the pane's connection to it; the
@@ -21799,7 +21799,7 @@ has one. The rest is the walk.
 
 **Releasable.** No.
 
-### Session 370 of 416: Start Session opens the engine inside Visual Studio
+### Session 370 of 418: Start Session opens the engine inside Visual Studio
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (`EngineTab.cs`,
 `SessionStarter.cs`, the Engine window, an options page),
@@ -21848,7 +21848,7 @@ engine is attached to; a finished session's tab is the one closed.
 
 **Releasable.** No.
 
-### Session 371 of 416: A Dabbler layout, and the way back
+### Session 371 of 418: A Dabbler layout, and the way back
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` (the layout
 command, the package's window registrations, the options page),
@@ -21948,7 +21948,7 @@ with the verb 372 adds. It is not a step of either session: a session
 cannot review another while it is in flight, and the review is the
 operator's to buy.
 
-### Session 372 of 416: A session closed at the cap can be reviewed again
+### Session 372 of 418: A session closed at the cap can be reviewed again
 
 Scope: `packages/router/src/verify/reopen.ts`,
 `packages/router/src/verify/rounds.ts`, `packages/router/src/cli/verify.ts`,
@@ -22016,7 +22016,7 @@ router does not have the verb, so it is run from the tree:
 
 If the round finds something, that is a session planned before 373.
 
-### Session 373 of 416: A fix made at the cap is reviewed before the session closes
+### Session 373 of 418: A fix made at the cap is reviewed before the session closes
 
 Scope: `packages/router/src/verify/rounds.ts` (`terminateAtCap`,
 `noRoundReason`), `packages/router/src/drive.ts` and
@@ -22078,7 +22078,7 @@ the round as a plan change; an unreviewed ending is not called passed.
 
 **Releasable.** Yes, as 3.40.0 in session 375.
 
-### Session 374 of 416: A session that ends also ends its engine whose tab was closed
+### Session 374 of 418: A session that ends also ends its engine whose tab was closed
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (`EndSessionEngines`), `tools/dabbler-visual-studio/Dabbler.VisualStudio/EngineHost.cs`,
@@ -22129,7 +22129,7 @@ A clean round makes 370 `VERIFIED` and session 375 can start. If the
 round finds another blocking thing, no third fix is planned: session 376
 is moved ahead of the release, and the operator reviews 370.
 
-### Session 375 of 416: A person may review the work, and the record says a person did
+### Session 375 of 418: A person may review the work, and the record says a person did
 
 Scope: `packages/router/src/verdict.ts` (the verdict vocabulary and its
 headline), `packages/router/src/verify/` (a verb a person runs to review),
@@ -22199,7 +22199,7 @@ as a stated limitation. A person's review of 370 lets session 376 start.
 after the review of session 370 found another blocking thing in round
 10, as session 374 said it would be.)
 
-### Session 376 of 416: Release 3.40.0 (release: 3.40.0)
+### Session 376 of 418: Release 3.40.0 (release: 3.40.0)
 
 The framework publishes sessions 368 to 375 as 3.40.0, and nothing else.
 
@@ -22207,7 +22207,7 @@ It is started with the tree's build, `node packages/router/dist/dabbler.cjs
 session start`, if the installed router is older than session 375: an
 older one does not accept a person's review of session 370.
 
-### Session 377 of 416: A session that closes while Visual Studio is not running ends its engine
+### Session 377 of 418: A session that closes while Visual Studio is not running ends its engine
 
 Scope: `tools/dabbler-visual-studio/` (the engine host and the
 extension), their tests, `tools/dabbler-ai-orchestration/CHANGELOG.md`
@@ -22234,7 +22234,7 @@ another repository's.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 378 of 416: A disputed finding can be judged before the cap, when the author asks and a person agrees
+### Session 378 of 418: A disputed finding can be judged before the cap, when the author asks and a person agrees
 
 Scope: `packages/router/schemas/driver-disposition.schema.json` (the
 author's answer to a round), `packages/router/src/drive.ts` (the ask that
@@ -22313,7 +22313,7 @@ next round with the dispute in front of the reviewer.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 379 of 416: A release stamps its own version
+### Session 379 of 418: A release stamps its own version
 
 Scope: `packages/router/src/session.ts` (the release preflight),
 `packages/router/src/drive.ts` (what a release session runs, and in what
@@ -22373,12 +22373,12 @@ version is not newer than the version file is refused.
 
 **Releasable.** Yes, as part of 3.41.0 in session 380.
 
-### Session 380 of 416: Release 3.41.0 (release: 3.41.0)
+### Session 380 of 418: Release 3.41.0 (release: 3.41.0)
 
 The framework publishes sessions 377, 378 and 379 as 3.41.0, and nothing
 else.
 
-### Session 381 of 416: Only the person's session plan says what a session will not do
+### Session 381 of 418: Only the person's session plan says what a session will not do
 
 Scope: `packages/router/schemas/driver-work-plan.schema.json` and the
 type generated from it, `packages/router/src/driver.ts` (the work plan,
@@ -22463,7 +22463,7 @@ drop are deleted with them.
 
 **Releasable.** Yes, as part of 3.42.0 in session 383.
 
-### Session 382 of 416: The reviewer answers last round's question, and a person's judgment changes a plan
+### Session 382 of 418: The reviewer answers last round's question, and a person's judgment changes a plan
 
 Scope: `packages/router/src/verify/prompts.ts` (what a round is told
 where the session's section changed, and what a fix round is told about
@@ -22537,12 +22537,12 @@ wording alone.
 
 **Releasable.** Yes, as part of 3.42.0 in session 383.
 
-### Session 383 of 416: Release 3.42.0 (release: 3.42.0)
+### Session 383 of 418: Release 3.42.0 (release: 3.42.0)
 
 The framework publishes sessions 381 and 382 as 3.42.0, and nothing
 else.
 
-### Session 384 of 416: The Visual Studio extension's tags are accepted, and a release asks whether it was published
+### Session 384 of 418: The Visual Studio extension's tags are accepted, and a release asks whether it was published
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest`
 (the tags), `packages/router/scripts/stamp-version.ts` (what `npm run
@@ -22635,7 +22635,7 @@ are changed with it.
 person runs changes except a release that used to close on a failed
 publish.
 
-### Session 385 of 416: Release 3.42.1 (release: 3.42.1)
+### Session 385 of 418: Release 3.42.1 (release: 3.42.1)
 
 The framework publishes session 384 as 3.42.1, the Visual Studio
 extension to the Visual Studio Marketplace for the first time, and
@@ -22650,7 +22650,7 @@ for this extension; they are the ones the VS Code extension publishes
 with. If the Visual Studio extension is still not served, the workflow's
 log says why, and the fix is a session of its own.
 
-### Session 386 of 416: The Visual Studio extension names its publisher as the Marketplace does
+### Session 386 of 418: The Visual Studio extension names its publisher as the Marketplace does
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/source.extension.vsixmanifest`
 (the `Publisher` attribute), `.github/workflows/publish-visual-studio.yml`
@@ -22698,7 +22698,7 @@ check:version` passes as it does today. The proof is session 387.
 **Releasable.** Yes, as 3.42.2 in session 387: a patch, because nothing
 a person runs changes.
 
-### Session 387 of 416: Release 3.42.2 (release: 3.42.2)
+### Session 387 of 418: Release 3.42.2 (release: 3.42.2)
 
 The framework publishes session 386 as 3.42.2, the Visual Studio
 extension to the Visual Studio Marketplace for the first time, and
@@ -22712,7 +22712,7 @@ extension is still not served when the wait runs out, the session stops
 `unserved` and names it; the workflow's log says why, and the fix is a
 session of its own.
 
-### Session 388 of 416: A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do
+### Session 388 of 418: A planning session in a new Visual Studio repository is asked for nothing it is forbidden to do
 
 Scope: `packages/router/src/bootstrap/detect.ts` (what says a repository
 builds code), `packages/router/src/drive.ts` (the sentence a plan is
@@ -22798,12 +22798,12 @@ that pin the suite sentence are changed with it.
 **Releasable.** Yes, as 3.42.3 in session 389: a patch, because nothing a
 person runs changes, and the reporter is stopped on it now.
 
-### Session 389 of 416: Release 3.42.3 (release: 3.42.3)
+### Session 389 of 418: Release 3.42.3 (release: 3.42.3)
 
 The framework publishes session 388 as 3.42.3, both extensions, and
 nothing else.
 
-### Session 390 of 416: Dabbler Layout shows the Configuration window, and it stays in view
+### Session 390 of 418: Dabbler Layout shows the Configuration window, and it stays in view
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (where the Configuration window is first placed),
@@ -22856,7 +22856,7 @@ Studio's and is seen, not asserted.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 391 of 416: A new repository is walked in Visual Studio, from Set Up to a closed skeleton
+### Session 391 of 418: A new repository is walked in Visual Studio, from Set Up to a closed skeleton
 
 Scope: `docs/uat/uat-visual-studio.md` (a new section, the walk and what
 it found), `docs/guide/visual-studio.md` where the walk shows a page is
@@ -22904,7 +22904,7 @@ and its record is the page.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 392 of 416: The production split is asked once, every answer is equal, and the answer is kept
+### Session 392 of 418: The production split is asked once, every answer is equal, and the answer is kept
 
 Scope: `packages/router/src/bootstrap/templates.ts` (session 1's
 question, the skeleton's architecture test, and the maintenance posture's
@@ -22962,7 +22962,7 @@ as found. None of them asserts a whole paragraph.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 393 of 416: A person hands a stopped session to another AI, and the record says who wrote what
+### Session 393 of 418: A person hands a stopped session to another AI, and the record says who wrote what
 
 Scope: `packages/router/src/session.ts` (the handover and what the record
 keeps), `packages/router/src/cli/session.ts`,
@@ -23037,7 +23037,7 @@ says a consult does not carry it on.
 **Releasable.** Yes, as part of 3.43.0 in session 398: a minor, because a
 person gains a verb.
 
-### Session 394 of 416: A person replaces the steps a stopped session has not yet done
+### Session 394 of 418: A person replaces the steps a stopped session has not yet done
 
 Scope: `packages/router/src/session.ts` and
 `packages/router/src/cli/session.ts` (`session plan amend`),
@@ -23092,7 +23092,7 @@ accepted step is refused. A round after it is shown the amended plan.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 395 of 416: The Work Explorer in Visual Studio shows the status icons
+### Session 395 of 418: The Work Explorer in Visual Studio shows the status icons
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/StatusPictures.cs`,
 `tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/` only where the
@@ -23132,7 +23132,7 @@ is the walk.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 396 of 416: Dabbler Layout says when it cannot work, and recovers from a lost record
+### Session 396 of 418: Dabbler Layout says when it cannot work, and recovers from a lost record
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerLayoutCommand.cs`,
 `tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/DabblerLayout.cs`,
@@ -23178,7 +23178,7 @@ layout afresh. A use that changes nothing has a message.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 397 of 416: Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right
+### Session 397 of 418: Dabbler Layout in Visual Studio is VS Code's: Configuration over the Work Explorer on the left, the Dabbler Terminal down the right
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (where each window is first placed),
@@ -23259,7 +23259,7 @@ not asserted.
 
 **Releasable.** Yes, as part of 3.43.0 in session 398.
 
-### Session 398 of 416: Release 3.43.0 (release: 3.43.0)
+### Session 398 of 418: Release 3.43.0 (release: 3.43.0)
 
 The framework publishes sessions 390 to 397 as 3.43.0, both extensions,
 and nothing else: a minor, because a person gains the handover and the
@@ -23277,7 +23277,7 @@ Session 403 walked the same path again on the fixed tree, and section
 11.6 lists what it found. It fixed finding 14 itself. The operator asked,
 the same day, for sessions for findings 15 and 16, which are 404 and 405.
 
-### Session 399 of 416: A stopped session continues from its own row, keeps its anchor, and has one engine
+### Session 399 of 418: A stopped session continues from its own row, keeps its anchor, and has one engine
 
 Scope: `packages/router/src/views/workExplorer.ts` (when Continue
 Session is offered), `packages/router/src/session.ts` (what a start
@@ -23349,7 +23349,7 @@ start commit. The paused notice reads as two sentences.
 
 **Releasable.** Yes, as part of 3.43.1 in session 406.
 
-### Session 400 of 416: A commit made mid-step is refused under the session driver, and Set Up pushes
+### Session 400 of 418: A commit made mid-step is refused under the session driver, and Set Up pushes
 
 Scope: `packages/router/src/verify/steps.ts` (what the commit guard
 reads), `packages/router/src/bootstrap/templates.ts` (the hook) only if
@@ -23406,7 +23406,7 @@ exists.
 
 **Releasable.** Yes, as part of 3.43.1 in session 406.
 
-### Session 401 of 416: A model the vehicle cannot run is said on its row, and refused before a launch
+### Session 401 of 418: A model the vehicle cannot run is said on its row, and refused before a launch
 
 Scope: `packages/router/src/views/configuration.ts`, the router's
 `session launch` where a model is passed, their tests,
@@ -23458,7 +23458,7 @@ launch with one is refused before it starts, naming the row.
 
 **Releasable.** Yes, as part of 3.43.1 in session 406.
 
-### Session 402 of 416: Visual Studio's engine tab and pickers say what they are
+### Session 402 of 418: Visual Studio's engine tab and pickers say what they are
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/DabblerPackage.cs`
 (the engine window's registration), `EngineWindow.cs`, `PickDialog.cs`,
@@ -23504,7 +23504,7 @@ item's says why.
 
 **Releasable.** Yes, as part of 3.43.1 in session 406.
 
-### Session 403 of 416: The Visual Studio greenfield walk is repeated on 3.43.1's tree
+### Session 403 of 418: The Visual Studio greenfield walk is repeated on 3.43.1's tree
 
 Scope: `docs/uat/uat-visual-studio.md` (section 11),
 `tools/dabbler-ai-orchestration/CHANGELOG.md` only for a small fix found
@@ -23531,7 +23531,7 @@ fixed here with its test. Anything else is recorded and planned.
 
 **Releasable.** Yes, as part of 3.43.1 in session 406.
 
-### Session 404 of 416: The commit guard runs from Visual Studio's Git Changes
+### Session 404 of 418: The commit guard runs from Visual Studio's Git Changes
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/` where the
 package starts and where an engine's PATH is built, the router's
@@ -23583,7 +23583,7 @@ in Core, where that PATH is decided.
 
 **Releasable.** Yes, as part of 3.43.1 in session 406.
 
-### Session 405 of 416: The Dabbler Terminal keeps following
+### Session 405 of 418: The Dabbler Terminal keeps following
 
 Scope: `tools/dabbler-visual-studio/Dabbler.VisualStudio/TerminalControl.xaml.cs`
 and `TerminalWindow.cs`, a Core test only where the cause is decided in
@@ -23624,7 +23624,7 @@ only WPF layout shows is walked rather than tested.
 
 **Releasable.** Yes, as part of 3.43.1 in session 406.
 
-### Session 406 of 416: Release 3.43.1 (release: 3.43.1)
+### Session 406 of 418: Release 3.43.1 (release: 3.43.1)
 
 The framework publishes sessions 399 to 405 as 3.43.1, both extensions,
 and nothing else: a patch, because each one mends something a person
@@ -23670,7 +23670,7 @@ Session 412 releases these as 3.43.2. When it is published, issues 16
 to 20, 22, 25 and 29 to 34 are each closed with a comment naming the
 version and whatever part of the report was not planned.
 
-### Session 407 of 416: Asking for an instruction twice is not a refusal, and an answer is never dropped
+### Session 407 of 418: Asking for an instruction twice is not a refusal, and an answer is never dropped
 
 Scope: `packages/router/src/drive.ts` (`pullConverse`, the plan and
 dispositions phases, `sessionNext`), `packages/router/src/session.ts`
@@ -23726,7 +23726,7 @@ answer command is refused while the first runs.
 
 **Releasable.** Yes, as part of 3.43.2 in session 412.
 
-### Session 408 of 416: The Mechanic is called only where it can help, and changes nothing outside the working tree
+### Session 408 of 418: The Mechanic is called only where it can help, and changes nothing outside the working tree
 
 Scope: `packages/router/src/drive.ts` (`mechanicHandsBack`,
 `callInTheMechanic`), `packages/router/src/config.ts` (which model the
@@ -23794,7 +23794,7 @@ in both modes.
 
 **Releasable.** Yes, as part of 3.43.2 in session 412.
 
-### Session 409 of 416: An [UPHELD] needs a judgment behind it, and a session needs a section in the plan
+### Session 409 of 418: An [UPHELD] needs a judgment behind it, and a session needs a section in the plan
 
 Scope: `packages/router/src/verify/prompts.ts` (what the reviewer is
 told about judged findings), `packages/router/src/drive.ts` (what a
@@ -23848,7 +23848,7 @@ still refused. A start with no section is refused, naming the heading.
 
 **Releasable.** Yes, as part of 3.43.2 in session 412.
 
-### Session 410 of 416: A step's file is one git will commit, and the framework's own build files are not blamed on the author
+### Session 410 of 418: A step's file is one git will commit, and the framework's own build files are not blamed on the author
 
 Scope: `packages/router/src/drive.ts` (what a work plan and a report are
 refused for, and the words of both),
@@ -23925,7 +23925,7 @@ framework's.
 
 **Releasable.** Yes, as part of 3.43.2 in session 412.
 
-### Session 411 of 416: A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled
+### Session 411 of 418: A failure says what failed, VS Code's Copilot launcher is not the Copilot CLI, and one folder is one folder however it is spelled
 
 Scope: `packages/router/src/drive.ts` (what a failed check's refusal
 carries), `packages/router/src/route.ts` and
@@ -23993,7 +23993,7 @@ with the folder spelled the other way moves the baseline.
 
 **Releasable.** Yes, as part of 3.43.2 in session 412.
 
-### Session 412 of 416: Release 3.43.2 (release: 3.43.2)
+### Session 412 of 418: Release 3.43.2 (release: 3.43.2)
 
 The framework publishes sessions 407 to 411 as 3.43.2, both extensions,
 and nothing else: a patch, because each one mends something a person
@@ -24042,7 +24042,7 @@ Session 416 releases these as 3.43.3. When it is published, issues 38,
 comment naming the version. The thirty-two above are closed as not
 planned when this plan is committed.
 
-### Session 413 of 416: A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock
+### Session 413 of 418: A waived red suite stays waived while the others run, and the land does not refuse the framework's own lock
 
 Scope: `packages/router/src/drive.ts` (`phasePastWaiver`,
 `phaseRunOfRecord`, `movedSinceVerified`), `packages/router/src/land.ts`
@@ -24090,7 +24090,7 @@ lands.
 
 **Releasable.** Yes, as part of 3.43.3 in session 416.
 
-### Session 414 of 416: The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite
+### Session 414 of 418: The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite
 
 Scope: `packages/router/src/drive.ts` (`phaseRunOfRecord`, the rewind
 from the land), `packages/router/src/testEvidence.ts`, their tests,
@@ -24140,7 +24140,7 @@ suite, naming the file, with no rewind to verification.
 
 **Releasable.** Yes, as part of 3.43.3 in session 416.
 
-### Session 415 of 416: A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside
+### Session 415 of 418: A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside
 
 Scope: `packages/router/src/drive.ts` (`callInTheMechanic`,
 `undoMechanic`, the clean-tree stop before the declaration),
@@ -24207,8 +24207,123 @@ the diff's lines.
 
 **Releasable.** Yes, as part of 3.43.3 in session 416.
 
-### Session 416 of 416: Release 3.43.3 (release: 3.43.3)
+### Session 416 of 418: Release 3.43.3 (release: 3.43.3)
 
 The framework publishes sessions 413 to 415 as 3.43.3, both extensions,
 and nothing else: a patch, because each one mends something a person
 already had.
+
+## Why sessions 417–418 exist: the first session asks what the work is for, and no more
+
+The operator set this on 2026-12-13. A project's first session is too
+rigid. It follows one of two fixed scripts, chosen by whether the
+repository holds code, and both assume the work is a .NET or Java
+solution.
+
+- **A new repository is asked about a database.** The author must ask
+  how production is split and which part may reach the database, and
+  the plan must carry modules, contracts and handoff artifacts. A
+  policy document, a blog post, a website or a PowerShell script is
+  asked the same and given the same plan.
+- **An existing repository cannot be upgraded.** Session 1 lets a
+  person ask for a retarget by name. Session 2 then says no session
+  proposes restructuring, retargeting or reformatting, with no
+  exception. A move to a newer .NET or JDK, or a change of UI
+  framework, is work people bring, and the two sessions contradict
+  each other on it.
+- **Nothing asks for constraints or guidance.** The rule that all
+  database access goes through an API is one constraint among many a
+  person may have. Written requirements, a sample architecture, an
+  example document and a standard to follow are never asked for.
+
+The operator's ruling: the first session finds out the purpose, the
+general direction, the major constraints and the main guidance, takes
+the answer in any form, and gets going. The production-split question
+is dropped. It was asked for on 2026-09-14 and made equal-answered in
+session 392; a person who needs an API tier now says so as a
+constraint.
+
+Session 418 releases this as 3.44.0.
+
+### Session 417 of 418: The first session asks what the work is for, and takes the answer in any form
+
+Scope: `packages/router/src/bootstrap/templates.ts` (sessions 1 and 2
+of both plan templates, `PLAN_PROMPT`, `MAINTENANCE_PLAN_PROMPT` and
+the two decomposition prompts), `packages/router/test/templates.test.ts`,
+`docs/driving-a-session.md`,
+`docs/tutorials/csv-solution/csv-multi-module-walkthrough.md` and
+`tools/dabbler-ai-orchestration/scripts/render-csv-walkthrough.mjs`,
+`docs/uat/uat-maintenance-walk.md`, `docs/uat/uat-visual-studio.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`
+
+**Why.** See the introduction above.
+
+**Step 1 -- one first session, and four questions.** Session 1 is the
+same text in a new repository and an existing one. The author reads
+what the repository holds, then asks, in one message, what the
+repository and the prompt do not already answer:
+
+- **The purpose:** what the work is for, and what it should produce.
+- **The general direction:** new work or work on something that
+  exists, the approach, and any technology the person prefers.
+- **The major constraints:** for example, that all communication with
+  the database goes through an API layer.
+- **The main guidance:** documents to read (written requirements, a
+  sample architecture, an example of the document wanted), standards
+  or online guidance to follow, and anything to research first.
+
+The answer is taken in whatever form it comes: a paragraph, a list, a
+pasted document. A follow-up is asked only where the purpose calls for
+it, and a few at most. The questions are not a checklist to complete.
+What the person did not say is recorded as not said, for a later
+session to settle. The production-split question is deleted, with its
+list of answers.
+
+**Step 2 -- the plan carries what was said.** `solution-plan.md` holds
+the purpose, the direction, the constraints as the person stated them,
+the guidance and what the author took from each document it read, what
+the repository holds today, and the areas of work. It has no required
+*Production split*, *Handoff artifacts* or module section. A plan that
+already records a *Production split* keeps it, as a constraint.
+
+**Step 3 -- the structure is session 2's, and only where something is
+built.** Where the plan builds new software, session 2 proposes the
+structure before it lists sessions: the projects or modules, what each
+is for, and how each is handed over. One module is still a fine
+answer, and a cut that is not obvious still gets more than one
+candidate. The skeleton session is planned only for new software in a
+repository with no build. It adds an architecture test for a
+constraint the plan states that a test can hold, and none otherwise. A
+document, a script or a website is given no skeleton, no modules and
+no packaging session.
+
+**Step 4 -- a change the plan asks for is planned.** Under `posture:
+maintenance`, session 2 keeps the projects as they are except where
+the plan asks for a change to them. A retarget, a restructure or a
+change of UI framework the person asked for is planned as sessions,
+and each session that moves a build file's target names it under
+**Contract change.**, which the build contract already honours.
+
+**Non-goals.**
+
+- A different plan file or template for each kind of work.
+- How `posture` is read at set-up. A script or a website repository
+  read as new can have the word changed in `dabbler.yaml`.
+- A check that the author asked. The instruction is prose, as it is
+  today.
+- Rewriting the plan of a project whose first two sessions are done.
+- A research session of its own kind. Research too large for session 1
+  is a session in the plan like any other.
+
+**Tests.** Session 1 is one text under both postures and asks for no
+production split. Session 2 under `maintenance` plans a retarget the
+plan asks for. The existing template tests that name the *Production
+split* are changed to match, and none is added for wording.
+
+**Releasable.** Yes, as 3.44.0 in session 418.
+
+### Session 418 of 418: Release 3.44.0 (release: 3.44.0)
+
+The framework publishes session 417 as 3.44.0, both extensions, and
+nothing else: a minor version, because what a new project's first
+session asks a person has changed.

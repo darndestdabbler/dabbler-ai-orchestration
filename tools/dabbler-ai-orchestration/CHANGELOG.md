@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.44.0] — 2026-12-13
+
 ### Changed
 
 - **A project's first session asks what the work is for.** Session 1 is

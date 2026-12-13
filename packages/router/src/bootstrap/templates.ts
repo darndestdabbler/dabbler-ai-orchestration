@@ -210,6 +210,8 @@ export const AGENTS_TAIL =
 
 /**
  * A scaffolded repository's session 1, for running the same work untracked.
+ * One text under both postures: what the work is for is asked the same way
+ * whether the repository is new or maintained.
  */
 export const PLAN_PROMPT =
   "You are preparing the solution plan for the Dabbler session workflow.\n" +
@@ -219,68 +221,40 @@ export const PLAN_PROMPT =
   "`docs/planning/project-plan.md` has its plan there: amend that file in\n" +
   "place rather than writing a second one.\n" +
   "\n" +
-  "The plan's substance is the operator's, not yours. Before writing\n" +
-  "anything, ask them what the solution is: its purpose, who uses it, what\n" +
-  "it must do and what is deliberately out of scope, what success looks\n" +
-  "like, and whether a plan, brief or notes already exist that should be\n" +
-  "imported. Ask when the repository and your prompt do not already answer\n" +
-  "those questions. Do not search neighbouring directories for a plan, and\n" +
-  "do not draft one from the folder name — a guessed plan is broken by the\n" +
-  "next session into sessions nobody asked for.\n" +
+  "Read what the repository holds first: a solution or build and its\n" +
+  "projects, their target frameworks or JDKs, their build tools and their\n" +
+  "tests, or the documents, scripts or pages it keeps. The plan's substance\n" +
+  "is the operator's, not yours: do not search neighbouring directories for\n" +
+  "a plan, and do not draft one from the folder name or the code -- a\n" +
+  "guessed plan is broken by the next session into sessions nobody asked for.\n" +
   "\n" +
-  "Before any module is proposed, ask them how production is split: what\n" +
-  "runs separately in production, and which part may talk to the database?\n" +
-  "Name the answers they may give, recommending none: an application that\n" +
-  "calls an API tier which alone reaches the database; an application that\n" +
-  "reaches the database itself; no database; or whatever an existing system\n" +
-  "already does, recorded as it is found. Take their answer as given, and do\n" +
-  "not argue for another. Where the plan already records a *Production\n" +
-  "split*, that is their answer: do not ask again.\n" +
+  "Then ask them, in one message, what the repository and your prompt do not\n" +
+  "already answer:\n" +
+  "- **The purpose:** what the work is for, and what it should produce.\n" +
+  "- **The general direction:** new work or work on something that exists,\n" +
+  "  the approach, and any technology they prefer.\n" +
+  "- **The major constraints:** for example, that all communication with the\n" +
+  "  database goes through an API layer.\n" +
+  "- **The main guidance:** documents to read -- written requirements, a\n" +
+  "  sample architecture, an example of the document wanted -- standards or\n" +
+  "  online guidance to follow, and anything to research first.\n" +
   "\n" +
-  "What the plan carries, in this order:\n" +
-  "- **The objective**, stated so a reader can act on it: what the solution\n" +
-  "  is for, who uses it, what it must do, and what is deliberately out of\n" +
-  "  scope. Vagueness that would let two people build different things is\n" +
+  "Take the answer in whatever form it comes: a paragraph, a list, a pasted\n" +
+  "document. Ask a follow-up only where the purpose calls for it, and a few\n" +
+  "at most: these questions are not a checklist to complete. What they did\n" +
+  "not say is recorded as not said, for a later session to settle.\n" +
+  "\n" +
+  "What the plan carries:\n" +
+  "- **The purpose** and **the direction**, stated so a reader can act on\n" +
+  "  them. Vagueness that would let two people build different things is\n" +
   "  the defect to look for.\n" +
-  "- **Production split**: each part that runs separately in production,\n" +
-  "  and which one may reach the database.\n" +
-  "- **Handoff artifacts**: what each of those parts is handed over as, with\n" +
-  "  the standard command for its form -- for .NET an IIS site package\n" +
-  "  (`dotnet publish`) or a Windows Service (a Worker Service published for\n" +
-  "  a service host); for Java a runnable jar or a war (`mvn package`) or an\n" +
-  "  image (Spring Boot's `build-image`); for the database a SQL migration\n" +
-  "  script (`dotnet ef migrations script --idempotent`). The real form is\n" +
-  "  produced later; a tutorial produces the easiest one to test.\n" +
-  "- **The modules.** What each is responsible for, the contract each\n" +
-  "  exposes to the others (what must be true going in, what is guaranteed\n" +
-  "  coming out, what is kept on purpose, how it fails, and what callers\n" +
-  "  must not depend on), the dependency direction, the reason for each cut,\n" +
-  "  and the cuts deferred. ONE MODULE IS A FINE ANSWER, and most small\n" +
-  "  solutions are one module: say so and stop. Where a cut is not obvious,\n" +
-  "  give more than one candidate decomposition in plain language, recommend\n" +
-  "  one and say why; modules should hide decisions likely to change rather\n" +
-  "  than mirror processing steps, and a single candidate presented as the\n" +
-  "  only option is a defect.\n" +
-  "- **The phases or feature areas** and each one's key deliverables. Keep\n" +
-  "  it concise — session 2 turns each into numbered sessions, so scope each\n" +
-  "  to a handful of focused AI sessions.\n" +
-  "\n" +
-  "Each module is a project in the solution's build files -- a `.csproj`\n" +
-  "listed in the root solution file for .NET, a Maven module listed in the\n" +
-  "parent `pom.xml` -- and reaches a sibling by project reference: a\n" +
-  "`<ProjectReference>` for .NET, a dependency at `${project.version}` for\n" +
-  "Maven. Who depends on a module is read from those references, never\n" +
-  "written. In a repository with no solution or build yet, the first\n" +
-  "numbered session, the skeleton, writes the projects.\n" +
-  "\n" +
-  "Where the repository already holds a solution or build at its root (a\n" +
-  "`.sln`, a `.csproj`, a `pom.xml`, a `build.gradle`), read its structure\n" +
-  "before planning: say in the plan whether it suits this module-per-folder\n" +
-  "layout and what does not, and plan the first sessions as alignment --\n" +
-  "Dabbler's documents, suites and module boundaries fitted to the projects\n" +
-  "that exist -- before any feature work. The first numbered session adopts\n" +
-  "that solution and adds only what the plan names that is missing.\n" +
-  "Restructuring existing code is the operator's to approve with the plan.\n" +
+  "- **The constraints**, in the operator's words. A plan that already\n" +
+  "  records a *Production split* keeps it, as a constraint they stated.\n" +
+  "- **The guidance**, and what you took from each document you read.\n" +
+  "- **What the repository holds today.**\n" +
+  "- **The areas of work** and each one's key deliverables. Keep it concise:\n" +
+  "  session 2 turns each into numbered sessions, so scope each to a handful\n" +
+  "  of focused AI sessions.\n" +
   "\n" +
   "This session writes the plan and nothing else: it creates, edits or\n" +
   "deletes no code, project, build file, test, `dabbler.yaml` suite or\n" +
@@ -292,8 +266,66 @@ export const PLAN_PROMPT =
   "\n" +
   "A later revision is just another plan session that amends the same file.\n";
 
+/** Each line of `lines` on its own line, the first after `first` and the rest after `rest`. */
+function indented(lines: readonly string[], first: string, rest: string = first): string {
+  return lines.map((line, index) => `${index === 0 ? first : rest}${line}\n`).join("");
+}
+
 /**
- * Its session 2, likewise.
+ * How a constraint the person stated is held, in every session 2. The
+ * API-layer rule was the example session 1 gave, and an example read as the
+ * rule wanted planned an architecture test nobody asked for.
+ */
+const CONSTRAINT_RULE: readonly string[] = [
+  "The plan's constraints are the person's, in their words, and the work",
+  "follows them. An architecture test is planned only for a constraint the",
+  "person said, in so many words, is hard: do not ask whether one is, and",
+  "do not infer it from an example. No session plans a refactor towards a",
+  "constraint the person did not ask for, and none refuses work because",
+  "existing code breaks one.",
+];
+
+/**
+ * A change to the projects themselves under `posture: maintenance`. The
+ * build contract holds every target to the session's start commit except
+ * the files a `**Contract change.**` paragraph names, so a retarget the
+ * person asked for is planned with one.
+ */
+const RETARGET_RULE: readonly string[] = [
+  "A retarget, a restructure or a change of UI framework the plan asks",
+  "for is planned as sessions, and each session that moves a build file's",
+  "target names that file in backticks in a `**Contract change.**`",
+  "paragraph of its section, with the reason -- which the build contract",
+  "honours.",
+];
+
+/**
+ * New software a maintained repository's plan asks for: beside its projects,
+ * or in one that holds only scripts or pages and has none yet.
+ */
+const NEW_BESIDE_RULE: readonly string[] = [
+  "Where the plan builds new software -- beside the projects that exist, or",
+  "in a repository that has none yet -- propose its structure in the plan",
+  "before listing sessions: the new projects, what each is for, and how each",
+  "is handed over -- one is a fine answer -- and the first session that",
+  "builds it writes the projects it names. A document, a script or a",
+  "website needs none.",
+];
+
+/** How each part of new software is handed over, with the command for its form. */
+const HANDOFF_FORMS: readonly string[] = [
+  "-- for .NET an IIS site package (`dotnet publish`) or a Windows Service",
+  "(a Worker Service published for a service host); for Java a runnable jar",
+  "or a war (`mvn package` writing into `{output}`, which `packaging.pack`",
+  "requires -- say through a property the POM's jar or war plugin takes as",
+  "its output directory, `-Dhandoff.dir={output}`) or an image (Spring",
+  "Boot's `build-image`); for the database a SQL migration script",
+  "(`dotnet ef migrations script --idempotent`). The real form is produced",
+  "later, and a tutorial produces the easiest one to test.",
+];
+
+/**
+ * Its session 2: the structure where something is built, then the sessions.
  */
 export const DECOMPOSITION_PROMPT =
   "You are a session architect for an AI-led development workflow (the\n" +
@@ -301,11 +333,25 @@ export const DECOMPOSITION_PROMPT =
   "\n" +
   "Read `docs/planning/solution-plan.md` in this workspace (or\n" +
   "`docs/planning/project-plan.md` where that is the file; it is deliberately\n" +
-  "not inlined here). First CHALLENGE it: for each module, ask whether it\n" +
-  "should exist at all, whether its contract is a promise something can\n" +
-  "prove, and whether the dependency direction is the one that hides the\n" +
-  "decisions most likely to change; where the plan deferred a cut, decide it\n" +
-  "or say why it stays deferred. Record the answers in the plan's rationale.\n" +
+  "not inlined here).\n" +
+  "\n" +
+  "Where the plan builds new software, first propose its structure in the\n" +
+  "plan: the projects or modules, what each is for, the contract each\n" +
+  "exposes to the others (what must be true going in, what is guaranteed\n" +
+  "coming out, how it fails), the dependency direction, and how each is\n" +
+  "handed over, with the standard command for its form\n" +
+  indented(HANDOFF_FORMS, "") +
+  "\n" +
+  "ONE MODULE IS A FINE ANSWER, and most small solutions are one: say so and\n" +
+  "stop. Where a cut is not obvious, give more than one candidate in plain\n" +
+  "language, recommend one and say why; modules should hide decisions likely\n" +
+  "to change rather than mirror processing steps. Each module is a project\n" +
+  "in the build files -- a `.csproj` listed in the root solution file for\n" +
+  ".NET, a Maven module listed in the parent `pom.xml` -- and reaches a\n" +
+  "sibling by project reference: a `<ProjectReference>`, or a dependency at\n" +
+  "`${project.version}`. A document, a script or a website is given no\n" +
+  "skeleton, no modules and no packaging session.\n" +
+  "\n" +
   "Then decompose the plan into a sequence of numbered sessions. Each\n" +
   "session is a focused unit of work that one AI coding session can complete.\n" +
   "\n" +
@@ -317,31 +363,27 @@ export const DECOMPOSITION_PROMPT =
   "- **Plans only:** this session writes the plan and the session list, and\n" +
   "  creates, edits or deletes no code, project, build file, test,\n" +
   "  `dabbler.yaml` suite or packaging.\n" +
-  "- **The production split is kept:** the plan's *Production split* is the\n" +
-  "  person's answer. No session asks it again or proposes a different one,\n" +
-  "  and a session that finds the code and the recorded split disagree says\n" +
-  "  so to the person instead of changing either.\n" +
-  "- **The skeleton comes first:** the first numbered session is the\n" +
-  "  skeleton. For .NET it writes the solution file and every project the\n" +
-  "  plan names, with their references; for Maven or Gradle, the parent\n" +
-  "  build and every module. Either way it declares the test suite in\n" +
-  "  `dabbler.yaml` under `testing.suites` -- a suite that covers the whole\n" +
-  "  repository (`covers: [\".\"]`) is `expensive: true` -- with a hang limit\n" +
-  "  in its command --\n" +
+  "- **Constraints:**\n" +
+  indented(CONSTRAINT_RULE, "  ") +
+  "- **The skeleton comes first, for new software:** where the plan builds\n" +
+  "  new software in a repository with no solution or build yet, the first\n" +
+  "  numbered session is the skeleton. For .NET it writes the solution file\n" +
+  "  and every project the plan names, with their references; for Maven or\n" +
+  "  Gradle, the parent build and every module. Either way it declares the\n" +
+  "  test suite in `dabbler.yaml` under `testing.suites` -- a suite that\n" +
+  "  covers the whole repository (`covers: [\".\"]`) is `expensive: true` --\n" +
+  "  with a hang limit in its command --\n" +
   "  `dotnet test --blame-hang-timeout 5m`, or Surefire's\n" +
-  "  `forkedProcessTimeoutInSeconds` -- so every later run inherits it,\n" +
-  "  and adds an architecture test for the rule the *Production split*\n" +
-  "  states, and none where it states none. Later sessions fill the modules\n" +
-  "  in and never re-create what the skeleton made. The skeleton is for a\n" +
-  "  repository with no solution or build yet: where one already exists, the\n" +
-  "  first numbered session adopts it instead, adding only the projects,\n" +
-  "  references and suite the plan names that are missing, and the\n" +
-  "  architecture test for a rule the *Production split* states; and\n" +
+  "  `forkedProcessTimeoutInSeconds` -- so every later run inherits it.\n" +
+  "  Later sessions fill the modules in and never re-create what the\n" +
+  "  skeleton made. Where a solution or build already exists, the first\n" +
+  "  numbered session adopts it instead, adding only the projects,\n" +
+  "  references and suite the plan names that are missing; and\n" +
   "  no session re-creates a project that exists.\n" +
-  "- **Packaging and releases are sessions of their own:** where the plan\n" +
-  "  names *Handoff artifacts*, plan one packaging session -- early, with\n" +
-  "  project files only, or later -- that writes the `packaging:` block in\n" +
-  "  `dabbler.yaml` and does nothing else; no other session writes it. Its\n" +
+  "- **Packaging and releases are sessions of their own:** where the\n" +
+  "  structure says how parts are handed over, plan one packaging session --\n" +
+  "  early, with project files only, or later -- that writes the `packaging:`\n" +
+  "  block in `dabbler.yaml` and does nothing else; no other session writes it. Its\n" +
   "  check is `dabbler packaging --rehearse`, which runs the pack and pushes\n" +
   "  nothing. A release is a session with no steps, headed `### Session <N>: Release\n" +
   "  <version> (release: <version>)`: the framework packs and publishes what\n" +
@@ -374,54 +416,9 @@ export const DECOMPOSITION_PROMPT =
   "  to get under.\n";
 
 /**
- * Session 1 for a repository under `posture: maintenance`: a plan of changes
- * to the projects as they are, with no production split and no new cuts --
- * the projects are the givens, and the plan is what changes in them.
- */
-export const MAINTENANCE_PLAN_PROMPT =
-  "You are preparing the change plan for the Dabbler session workflow, in a\n" +
-  "repository that already holds code (`dabbler.yaml` says `posture:\n" +
-  "maintenance`).\n" +
-  "\n" +
-  "Create — or import — `docs/planning/solution-plan.md`, the stable artifact\n" +
-  "session 2 reads from. A repository that already carries\n" +
-  "`docs/planning/project-plan.md` has its plan there: amend that file in\n" +
-  "place rather than writing a second one.\n" +
-  "\n" +
-  "The plan's substance is the operator's, not yours. Before writing\n" +
-  "anything, ask them what is to change and why: the defects, the features\n" +
-  "or the upgrades they want, what is out of scope, and whether a ticket, a\n" +
-  "brief or notes already exist that should be imported. Do not search\n" +
-  "neighbouring directories for a plan, and do not draft one from the code.\n" +
-  "\n" +
-  "Read the repository before planning: its projects, their target\n" +
-  "frameworks or JDKs, their project formats, their build tools, their test\n" +
-  "frameworks and their folders. Those are the plan's givens. Do not ask how\n" +
-  "production is split: read it from the code, and propose no change to it\n" +
-  "and no new boundaries between projects.\n" +
-  "\n" +
-  "What the plan carries, short:\n" +
-  "- **The repository as found**: one paragraph naming the projects and what\n" +
-  "  each is built and tested with, and how the system's parts reach the\n" +
-  "  database today, as the code shows it.\n" +
-  "- **One section per change**: what changes, in which project, and how it\n" +
-  "  is shown to work.\n" +
-  "\n" +
-  "Fit this framework's documents and suites to the projects that exist, and\n" +
-  "change nothing else: where `dabbler.yaml` declares no suite that runs the\n" +
-  "tests these projects have, say which session declares one. Restructuring,\n" +
-  "retargeting or reformatting a project is not a change this plan makes\n" +
-  "unless the operator asks for it by name.\n" +
-  "\n" +
-  "This session writes the plan and nothing else: it creates, edits or\n" +
-  "deletes no code, project, build file, test, `dabbler.yaml` suite or\n" +
-  "packaging.\n" +
-  "\n" +
-  "A later revision is just another plan session that amends the same file.\n";
-
-/**
- * Its session 2: the changes broken into sessions of three to six steps,
- * with no skeleton and no restructuring.
+ * Its session 2 under `posture: maintenance`: the changes broken into
+ * sessions of three to six steps, with no skeleton, and a change to the
+ * projects themselves only where the plan asks for one.
  */
 export const MAINTENANCE_DECOMPOSITION_PROMPT =
   "You are a session architect for an AI-led development workflow (the\n" +
@@ -437,10 +434,15 @@ export const MAINTENANCE_DECOMPOSITION_PROMPT =
   "- **Plans only:** this session writes the session list, and creates,\n" +
   "  edits or deletes no code, project, build file, test, `dabbler.yaml`\n" +
   "  suite or packaging.\n" +
-  "- **The projects stay as they are:** no session writes a skeleton, and\n" +
-  "  none proposes restructuring, retargeting or reformatting a project. A\n" +
-  "  step that adds a file to a non-SDK project lists it in that project's\n" +
-  "  `.csproj`.\n" +
+  "- **The projects stay as they are, except where the plan asks:**\n" +
+  "  no session writes a skeleton, and none restructures, retargets or\n" +
+  "  reformats a project the plan does not ask to change. A step that adds\n" +
+  "  a file to a non-SDK project lists it in that project's `.csproj`.\n" +
+  "- **A change the plan asks for is planned:**\n" +
+  indented(RETARGET_RULE, "  ") +
+  indented(NEW_BESIDE_RULE, "  ") +
+  "- **Constraints:**\n" +
+  indented(CONSTRAINT_RULE, "  ") +
   "- **Size:** each session is three to six work steps, one concern each.\n" +
   "- **Releases are sessions of their own:** a release is a session with no\n" +
   "  steps, headed `### Session <N>: Release <version> (release: <version>)`;\n" +
@@ -459,85 +461,89 @@ export const MAINTENANCE_DECOMPOSITION_PROMPT =
 /**
  * The two setup sessions, written only into a repository with no plan.
  *
- * `existing` is the solution and build files already there. Empty, the
- * first numbered session is the skeleton that writes them; named, the plan is
- * fitted to them and the first session adopts them, because a skeleton
- * written over a solution that exists re-creates its projects. Under
- * `maintenance` the plan is a plan of changes to those projects as they are.
+ * `existing` is the solution and build files already there. Session 1 is
+ * the same text under both postures and names them as what the repository
+ * holds today. Under `greenfield`, an empty list makes the first numbered
+ * session the skeleton that writes them, and a named one has it adopt them,
+ * because a skeleton written over a solution that exists re-creates its
+ * projects. Under `maintenance` session 2 plans changes to the projects as
+ * they are.
  */
 export function bootstrapPlan(existing: readonly string[], posture: Posture = "greenfield"): string {
-  if (posture === "maintenance") return maintenancePlan(existing);
+  const first = PLAN_HEADER + sessionOne(existing);
+  if (posture === "maintenance") return first + maintenanceSessionTwo();
   const adopting = existing.length > 0;
   return (
-    BOOTSTRAP_PLAN_BRIEF +
-    (adopting ? existingSurvey(existing) : "") +
-    BOOTSTRAP_PLAN_PROJECTS +
-    (adopting ? FIRST_SESSION_ADOPTS : FIRST_SESSION_SKELETON) +
+    first +
     BOOTSTRAP_PLAN_DECOMPOSITION +
     (adopting ? ADOPTION_SESSION : SKELETON_SESSION) +
     BOOTSTRAP_PLAN_TAIL +
-    (adopting ? "starting with the session that adopts the solution.\n" : "starting with the skeleton session.\n") +
+    (adopting
+      ? "starting, where software is built, with the session that adopts the solution.\n"
+      : "starting, where new software is built, with the skeleton session.\n") +
     BOOTSTRAP_PLAN_END
   );
 }
 
-function existingSurvey(existing: readonly string[]): string {
-  return (
-    "   This repository already holds a solution or build at its root:\n" +
-    `   ${existing.map((name) => `\`${name}\``).join(", ")}. Read its structure before\n` +
-    "   planning -- the projects, their references and their tests -- and\n" +
-    "   say in the plan whether it suits the framework's module-per-folder\n" +
-    "   layout, a project each reaching a sibling by project reference, and\n" +
-    "   what does not. Plan the first sessions as alignment: Dabbler's\n" +
-    "   documents, suites and module boundaries fitted to the projects that\n" +
-    "   exist, before any feature work. Restructuring existing code is the\n" +
-    "   person's to approve with the plan.\n"
-  );
-}
+const PLAN_HEADER =
+  "# Session plan\n" +
+  "\n" +
+  "> **Purpose:** the numbered sessions this repository runs, in order. The\n" +
+  "> first two set the work up; everything after them is the work.\n" +
+  "> **Workflow:** Full\n" +
+  "\n" +
+  "---\n" +
+  "\n" +
+  "## Sessions\n" +
+  "\n";
 
-/** The setup sessions under `posture: maintenance`: a change plan, then sessions of three to six steps. */
-function maintenancePlan(existing: readonly string[]): string {
-  const found =
-    existing.length > 0 ? `: ${existing.map((name) => `\`${name}\``).join(", ")}` : "";
+/** Session 1, the same under both postures: what the work is for, asked once. */
+function sessionOne(existing: readonly string[]): string {
+  const holds =
+    existing.length > 0
+      ? "2. Read what this repository holds. It already holds a solution or\n" +
+        `   build: ${existing.map((name) => `\`${name}\``).join(", ")}.\n` +
+        "   Read its projects, their target frameworks or JDKs, their build\n" +
+        "   tools and their tests.\n"
+      : "2. Read what this repository holds.\n";
   return (
-    "# Session plan\n" +
-    "\n" +
-    "> **Purpose:** the numbered sessions this repository runs, in order. The\n" +
-    "> first two set the work up; everything after them is the work.\n" +
-    "> **Workflow:** Full\n" +
-    "\n" +
-    "---\n" +
-    "\n" +
-    "## Sessions\n" +
-    "\n" +
-    "### Session 1: Author or import the change plan\n" +
+    "### Session 1: Author or import the solution plan\n" +
     "\n" +
     "1. Register.\n" +
-    "2. The brief is the prompt this session was started with, or\n" +
-    "   `docs/planning/brief.md`: what is to change in this repository and\n" +
-    "   why -- the defects, the features or the upgrades wanted, and what is\n" +
-    "   out of scope. With neither, ask the person who started the session\n" +
-    "   for it, declare that path as the first step's file in the work plan,\n" +
-    "   and write their answer to it when that step is asked for. The\n" +
-    "   plan's substance is theirs: do not search neighbouring directories\n" +
-    "   for one, and do not draft one from the code.\n" +
-    `3. This repository already holds code${found}, and\n` +
-    "   `dabbler.yaml` says `posture: maintenance`. Read it before planning --\n" +
-    "   its projects, their target frameworks or JDKs, their project formats,\n" +
-    "   their build tools, their test frameworks and their folders -- and take\n" +
-    "   all of them as the plan's givens. Do not ask how production is split:\n" +
-    "   read it from the code, and propose no change to it and no new\n" +
-    "   boundaries between projects. Then create — or\n" +
-    "   import — `docs/planning/solution-plan.md`, short: one paragraph on the\n" +
-    "   repository as found, recording how the system's parts reach the\n" +
-    "   database today, and one section per change, saying what changes,\n" +
-    "   in which project, and how it is shown to work. A repository that\n" +
+    holds +
+    "   The brief is the prompt this session was started with, or\n" +
+    "   `docs/planning/brief.md`. The plan's substance is the person's: do\n" +
+    "   not search neighbouring directories for one, and do not draft one\n" +
+    "   from the folder name or the code.\n" +
+    "3. In one message, ask the person\n" +
+    "   who started the session what the repository and the brief do not\n" +
+    "   already answer:\n" +
+    "   - **The purpose:** what the work is for, and what it should produce.\n" +
+    "   - **The general direction:** new work or work on something that\n" +
+    "     exists, the approach, and any technology they prefer.\n" +
+    "   - **The major constraints:** for example, that all communication\n" +
+    "     with the database goes through an API layer.\n" +
+    "   - **The main guidance:** documents to read -- written requirements,\n" +
+    "     a sample architecture, an example of the document wanted --\n" +
+    "     standards or online guidance to follow, and anything to research\n" +
+    "     first.\n" +
+    "\n" +
+    "   Take the answer in whatever form it comes: a paragraph, a list, a\n" +
+    "   pasted document. Ask a follow-up only where the purpose calls for it,\n" +
+    "   and a few at most: these questions are not a checklist to complete.\n" +
+    "   What they did not say is recorded as not said, for a later session\n" +
+    "   to settle. With no brief at all, that one message is how the brief is\n" +
+    "   asked for: declare `docs/planning/brief.md` as the first step's file\n" +
+    "   in the work plan, and write their answer to it when that step is\n" +
+    "   asked for.\n" +
+    "4. Then create — or import — `docs/planning/solution-plan.md`: the\n" +
+    "   purpose and the direction, stated so a reader can act on them; the\n" +
+    "   constraints, in their words; the guidance, and what you took from\n" +
+    "   each document you read; what the repository holds today; and the\n" +
+    "   areas of work with their key deliverables, each scoped to a handful\n" +
+    "   of focused AI sessions. A plan that already records a *Production\n" +
+    "   split* keeps it, as a constraint they stated. A repository that\n" +
     "   already has `docs/planning/project-plan.md` amends that file instead.\n" +
-    "4. Fit this framework's documents and suites to the projects that exist,\n" +
-    "   and change nothing else: where `dabbler.yaml` declares no suite that\n" +
-    "   runs the tests these projects have, say which session declares one.\n" +
-    "   Restructuring, retargeting or reformatting a project is not a change\n" +
-    "   this plan makes unless the person asks for it by name.\n" +
     FRAMEWORK_STEPS +
     "\n" +
     "This session writes the plan and nothing else: it creates, edits or\n" +
@@ -546,8 +552,14 @@ function maintenancePlan(existing: readonly string[]): string {
     "\n" +
     "**Creates:** `docs/planning/solution-plan.md`. A later revision is just\n" +
     "another plan session that amends the same file.\n" +
-    "\n" +
-    "### Session 2: Break the change plan into numbered sessions\n" +
+    "\n"
+  );
+}
+
+/** Session 2 under `posture: maintenance`: the plan's changes, in sessions of three to six steps. */
+function maintenanceSessionTwo(): string {
+  return (
+    "### Session 2: Break the plan into numbered sessions\n" +
     "\n" +
     "1. Register.\n" +
     "2. Read `docs/planning/solution-plan.md` (or `docs/planning/project-plan.md`\n" +
@@ -559,10 +571,17 @@ function maintenancePlan(existing: readonly string[]): string {
     "   record and the close are the framework's, never steps to plan. Never\n" +
     "   write a step that says \"run the tests\" without saying which run it\n" +
     "   means.\n" +
-    "3. No session writes a skeleton, and none proposes restructuring,\n" +
-    "   retargeting or reformatting a project: the projects stay as they are,\n" +
-    "   and a step that adds a file to a non-SDK project lists it in that\n" +
-    "   project's `.csproj`. A release is a session with no steps, headed\n" +
+    "3. The projects stay as they are except where the plan asks for a change\n" +
+    "   to them: no session writes a skeleton, and none restructures,\n" +
+    "   retargets or reformats a project the plan does not ask to change.\n" +
+    indented(RETARGET_RULE, "   ") +
+    indented(NEW_BESIDE_RULE, "   ") +
+    "   A step that adds a file to a non-SDK project lists it in that\n" +
+    "   project's `.csproj`. Fit this framework's documents and suites to the\n" +
+    "   projects that exist: where `dabbler.yaml` declares no suite that runs\n" +
+    "   the tests these projects have, plan the session that declares one.\n" +
+    indented(CONSTRAINT_RULE, "   ") +
+    "   A release is a session with no steps, headed\n" +
     "   `### Session <N>: Release <version> (release: <version>)`; propose its\n" +
     "   version -- patch, minor or major -- for the person to approve with\n" +
     "   the plan.\n" +
@@ -577,16 +596,9 @@ function maintenancePlan(existing: readonly string[]): string {
   );
 }
 
-const FIRST_SESSION_SKELETON =
-  "   `${project.version}`. The first numbered session, the skeleton, writes\n" +
-  "   the projects.\n";
-
-const FIRST_SESSION_ADOPTS =
-  "   `${project.version}`. The first numbered session adopts the solution\n" +
-  "   already there and adds only what the plan names that is missing.\n";
-
 const SKELETON_SESSION =
-  "   The first numbered session is the skeleton. For .NET it writes the\n" +
+  "   Where the plan builds new software,\n" +
+  "   the first numbered session is the skeleton. For .NET it writes the\n" +
   "   solution file and every project the plan names, with their\n" +
   "   references; for Maven or Gradle, the parent build and every module.\n" +
   "   Either way it declares the test suite in `dabbler.yaml` under\n" +
@@ -594,81 +606,21 @@ const SKELETON_SESSION =
   "   the whole repository (`covers: [\".\"]`) is `expensive: true` -- with\n" +
   "   a hang limit in its command --\n" +
   "   `dotnet test --blame-hang-timeout 5m`, or Surefire's\n" +
-  "   `forkedProcessTimeoutInSeconds` -- so every later run inherits it,\n" +
-  "   and adds an architecture test for the rule the *Production split*\n" +
-  "   states, and none where it states none. Later sessions fill the\n" +
-  "   modules in and never re-create what the skeleton made.\n";
+  "   `forkedProcessTimeoutInSeconds` -- so every later run inherits it.\n" +
+  "   Later sessions fill the modules in and never re-create what the\n" +
+  "   skeleton made.\n";
 
 const ADOPTION_SESSION =
-  "   The first numbered session adopts the solution already there rather\n" +
-  "   than writing a skeleton over it: it adds only the projects and\n" +
-  "   references the plan names that are missing, an architecture test for\n" +
-  "   the rule the *Production split* states and none where it states none,\n" +
-  "   and makes sure\n" +
+  "   Where the plan builds software, the first numbered session\n" +
+  "   adopts the solution already there rather than writing a skeleton over\n" +
+  "   it: it adds only the projects and references the plan names that are\n" +
+  "   missing, and makes sure\n" +
   "   `dabbler.yaml` declares the test suite under `testing.suites` -- a\n" +
   "   suite that covers the whole repository (`covers: [\".\"]`) is\n" +
   "   `expensive: true` -- with a hang limit in its command --\n" +
   "   `dotnet test --blame-hang-timeout 5m`, or\n" +
   "   Surefire's `forkedProcessTimeoutInSeconds`. No session re-creates a\n" +
   "   project that exists.\n";
-
-const BOOTSTRAP_PLAN_BRIEF =
-  "# Session plan\n" +
-  "\n" +
-  "> **Purpose:** the numbered sessions this repository runs, in order. The\n" +
-  "> first two set the project up; everything after them is the work.\n" +
-  "> **Workflow:** Full\n" +
-  "\n" +
-  "---\n" +
-  "\n" +
-  "## Sessions\n" +
-  "\n" +
-  "### Session 1: Author or import the solution plan\n" +
-  "\n" +
-  "1. Register.\n" +
-  "2. The brief is the prompt this session was started with, or\n" +
-  "   `docs/planning/brief.md`: what the solution is — its purpose, who uses\n" +
-  "   it, what it must do and what is out of scope, what success looks like,\n" +
-  "   and whether a plan or notes already exist. With neither, ask the person\n" +
-  "   who started the session for it, declare that path as the first step's\n" +
-  "   file in the work plan, and write their answer to it when that step is\n" +
-  "   asked for. The plan's substance is theirs: do not search\n" +
-  "   neighbouring directories for one, and do not draft one from the folder\n" +
-  "   name. Before any module is proposed, ask them how production is split:\n" +
-  "   what runs separately in production, and which part may talk to the\n" +
-  "   database? Name the answers they may give, recommending none: an\n" +
-  "   application that calls an API tier which alone reaches the database;\n" +
-  "   an application that reaches the database itself; no database; or\n" +
-  "   whatever an existing system already does, recorded as it is found.\n" +
-  "   Take their answer as given, and do not argue for another; where the\n" +
-  "   plan already records a *Production split*, that is their answer, and\n" +
-  "   it is not asked again. Then create — or\n" +
-  "   import — `docs/planning/solution-plan.md`: the\n" +
-  "   objective a reader can act on; the *Production split* they answered;\n" +
-  "   the *Handoff artifacts*, what each separately running part is handed\n" +
-  "   over as, with the standard command for its form -- for .NET an IIS site\n" +
-  "   package (`dotnet publish`) or a Windows Service (a Worker Service\n" +
-  "   published for a service host), for Java a runnable jar or a war (`mvn\n" +
-  "   package` writing into `{output}`, which `packaging.pack` requires --\n" +
-  "   say through a property the POM's jar or war plugin takes as its\n" +
-  "   output directory, `-Dhandoff.dir={output}`) or an image (Spring\n" +
-  "   Boot's `build-image`), for the database a\n" +
-  "   SQL migration script (`dotnet ef migrations script --idempotent`); the\n" +
-  "   real form is produced later, and a tutorial produces the easiest one to\n" +
-  "   test; the modules, with what each is\n" +
-  "   responsible for, the contract each exposes (what must be true going\n" +
-  "   in, what is guaranteed coming out, how it fails), the dependency\n" +
-  "   direction, the reason for each cut and the cuts deferred — one module\n" +
-  "   is a fine answer, and most small solutions are one; and the phases or\n" +
-  "   feature areas with their key deliverables, each scoped to a handful of\n" +
-  "   focused AI sessions. A repository that already has\n" +
-  "   `docs/planning/project-plan.md` amends that file instead.\n";
-
-const BOOTSTRAP_PLAN_PROJECTS =
-  "3. Where the plan has several modules, say in it how each is a project:\n" +
-  "   a `.csproj` listed in the root solution file for .NET, or a Maven module\n" +
-  "   listed in the parent `pom.xml`, each reaching a sibling by project\n" +
-  "   reference -- a `<ProjectReference>`, or a dependency at\n";
 
 /**
  * What follows every session's work without being planned. Listed as items
@@ -682,30 +634,27 @@ const FRAMEWORK_STEPS =
   "not steps to plan.\n";
 
 const BOOTSTRAP_PLAN_DECOMPOSITION =
-  FRAMEWORK_STEPS +
-  "\n" +
-  "This session writes the plan and nothing else: it creates, edits or\n" +
-  "deletes no code, project, build file, test, `dabbler.yaml` suite or\n" +
-  "packaging.\n" +
-  "\n" +
-  "**Creates:** `docs/planning/solution-plan.md`. A later revision is just\n" +
-  "another plan session that amends the same file.\n" +
-  "\n" +
-  "### Session 2: Challenge the plan, then break it into numbered sessions\n" +
+  "### Session 2: Propose the structure, then break the plan into numbered sessions\n" +
   "\n" +
   "1. Register.\n" +
   "2. Read `docs/planning/solution-plan.md` (or `docs/planning/project-plan.md`\n" +
-  "   where that is the file this repository keeps its plan in) and challenge\n" +
-  "   its cuts: for each\n" +
-  "   module, whether it should exist, whether its contract is a promise\n" +
-  "   something can prove, and whether the dependency direction hides the\n" +
-  "   decisions most likely to change; decide each deferred cut or say why it\n" +
-  "   stays deferred. Record the answers in the plan's rationale. The\n" +
-  "   *Production split* is the person's answer and is kept: no session asks\n" +
-  "   it again or proposes a different one, and a session that finds the\n" +
-  "   code and the recorded split disagree says so to the person instead of\n" +
-  "   changing either.\n" +
-  "3. Break the plan into numbered sessions appended to this file. Each\n" +
+  "   where that is the file this repository keeps its plan in).\n" +
+  indented(CONSTRAINT_RULE, "   ") +
+  "3. Where the plan builds new software, propose its structure in the plan\n" +
+  "   before listing sessions: the projects or modules, what each is for,\n" +
+  "   the contract each exposes (what must be true going in, what is\n" +
+  "   guaranteed coming out, how it fails), the dependency direction, and\n" +
+  "   how each is handed over, with the standard command for its form\n" +
+  indented(HANDOFF_FORMS, "   ") +
+  "   One module is a fine answer, and most small solutions are one. Where a\n" +
+  "   cut is not obvious, give more than one candidate in plain language,\n" +
+  "   recommend one and say why. Each module is a project: a `.csproj`\n" +
+  "   listed in the root solution file for .NET, or a Maven module listed in\n" +
+  "   the parent `pom.xml`, each reaching a sibling by project reference --\n" +
+  "   a `<ProjectReference>`, or a dependency at `${project.version}`. A\n" +
+  "   document, a script or a website is given no skeleton, no modules and\n" +
+  "   no packaging session.\n" +
+  "4. Break the plan into numbered sessions appended to this file. Each\n" +
   "   session is a focused unit of\n" +
   "   work one AI coding session can complete: one\n" +
   "   `### Session <N>: <title>` heading, and its steps as a top-level\n" +
@@ -720,9 +669,9 @@ const BOOTSTRAP_PLAN_DECOMPOSITION =
 
 const BOOTSTRAP_PLAN_TAIL =
   "\n" +
-  "   Packaging and releases are sessions of their own. Where the plan\n" +
-  "   names *Handoff artifacts*, plan one packaging session -- early, with\n" +
-  "   project files only, or later -- that writes the `packaging:` block in\n" +
+  "   Packaging and releases are sessions of their own. Where the structure\n" +
+  "   says how parts are handed over, plan one packaging session -- early,\n" +
+  "   with project files only, or later -- that writes the `packaging:` block in\n" +
   "   `dabbler.yaml` and does nothing else; its check is `dabbler packaging\n" +
   "   --rehearse`, which runs the pack and pushes nothing. A release is a\n" +
   "   session with no steps, headed `### Session <N>: Release <version> (release:\n" +

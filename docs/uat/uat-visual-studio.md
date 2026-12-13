@@ -1387,6 +1387,13 @@ database itself"*, *"No database"*, *"Whatever an existing system
 already does"* and *"Other"*. The brief went in as one paragraph, and
 **No database** was chosen.
 
+> **Changed in 3.44.0 (2026-12-13).** Session 1 no longer asks how
+> production is split. It asks, in one message, what the repository and
+> the brief do not already answer -- the purpose, the general direction,
+> the major constraints and the main guidance -- and takes the answer in
+> any form. A walk on 3.44.0 or later sees no **Production split** tab; a
+> person who needs the API tier says so as a constraint.
+
 The engine then **wrote `docs/planning/brief.md` before it answered the
 plan**. The framework refused the declaration (a `tree` stop, at
 17:49:38): *"You can't start a session while there are new or changed

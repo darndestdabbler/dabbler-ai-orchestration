@@ -37,7 +37,6 @@ import { commitBeforeDeclaring, undeclaredSessionInFlight } from "../writers.ts"
 import {
   DECOMPOSITION_PROMPT,
   MAINTENANCE_DECOMPOSITION_PROMPT,
-  MAINTENANCE_PLAN_PROMPT,
   PLAN_PROMPT,
   declaredPosture,
   declaresPackaging,
@@ -213,14 +212,14 @@ export async function bootstrapVerb(argv: string[]): Promise<number> {
     return EXIT_USAGE;
   }
 
-  // The prompt for the project's own posture: a repository maintained as it
-  // is is not asked how production is split.
-  const maintained = declaredPosture(parsed.projectDir) === "maintenance";
+  // Session 1 asks what the work is for the same way under either posture;
+  // session 2 plans for the project's own posture.
   if (parsed.printPlanPrompt) {
-    writeOut((maintained ? MAINTENANCE_PLAN_PROMPT : PLAN_PROMPT) + "\n");
+    writeOut(PLAN_PROMPT + "\n");
     return EXIT_OK;
   }
   if (parsed.printDecompositionPrompt) {
+    const maintained = declaredPosture(parsed.projectDir) === "maintenance";
     writeOut((maintained ? MAINTENANCE_DECOMPOSITION_PROMPT : DECOMPOSITION_PROMPT) + "\n");
     return EXIT_OK;
   }

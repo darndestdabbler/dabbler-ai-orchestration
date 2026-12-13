@@ -366,15 +366,28 @@ tree it measures, naming the paths, and the rule is the person's to add.
 Under `greenfield` the framework still writes the ignore rules for `bin/`,
 `obj/` and `target/`.
 
-Planning fits the repository. The first two sessions ask what is to change
-and why. They treat the projects, their targets, their formats and their
-folders as givens, write one plan section per change, and break the work
-into sessions of three to six steps. They ask for no production split,
-write no skeleton and propose no restructuring. The managed body tells the
-engine to keep each project's target framework or JDK, project format,
-build tool and test framework as found. A new file in a non-SDK project is
-listed in its `.csproj` as a `Compile` or `Content` item, and a target
-change is a plan the person approves.
+Planning fits the repository. Session 1 is the same under both postures:
+the engine reads what the repository holds, then asks in one message what
+the repository and the brief do not already answer -- the purpose, the
+general direction, the major constraints and the main guidance -- and takes
+the answer in whatever form it comes. What the person did not say is
+recorded as not said. A constraint is kept in the person's words, and an
+architecture test is planned for one only where the person called it hard.
+Under `maintenance`, session 2 keeps the projects as they are except where
+the plan asks for a change to them, writes no skeleton, and breaks the work
+into sessions of three to six steps. A retarget, a restructure or a change
+of UI framework the plan asks for is planned as sessions, and each session
+that moves a build file's target names that file under **Contract
+change.**, below. The managed body tells the engine to keep each project's
+target framework or JDK, project format, build tool and test framework as
+found. A new file in a non-SDK project is listed in its `.csproj` as a
+`Compile` or `Content` item, and a target change is a plan the person
+approves.
+
+Set-up reads a repository as `maintenance` where git tracks a source or
+build file, and a script or a page counts: PowerShell, shell and batch
+scripts, HTML and style sheets. A repository already set up keeps the word
+it was given; its `dabbler.yaml` says how to change it.
 
 **The build contract.** Under `maintenance`, the framework checks that the
 target a session finds is the target it leaves. This check is the

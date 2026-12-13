@@ -173,6 +173,19 @@ describe("detectEcosystems", () => {
     }
   });
 
+  it("reads a repository tracking only a PowerShell script, or only an HTML page, as maintenance", () => {
+    for (const file of ["Deploy.ps1", "site/index.html"]) {
+      const project = tempDir("detect-");
+      seed(project, { [file]: "\n" });
+      const restore = gitAnswers([[["ls-files"], { stdout: `${file}\0` }]]);
+      try {
+        assert.equal(readPosture(project).posture, "maintenance", file);
+      } finally {
+        restore();
+      }
+    }
+  });
+
   it("declares Gradle from a build.gradle.kts", () => {
     const project = tempDir("detect-");
     seed(project, { "build.gradle.kts": "\n" });

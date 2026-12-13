@@ -491,9 +491,13 @@ export function detectEcosystems(projectDir: string): Ecosystem[] {
 /** The solution and build files the .NET, Maven and Gradle detectors read. */
 const BUILD_FILE = /^(.+\.(sln|slnx|csproj|fsproj)|pom\.xml|build\.gradle(\.kts)?)$/;
 
-/** A file that is code: what a repository already holding some is maintained in. */
+/**
+ * A file that is code: what a repository already holding some is maintained
+ * in. A script or a page is code too -- a repository of PowerShell or of
+ * HTML is existing work, not a new one.
+ */
 const SOURCE_FILE =
-  /\.(cs|vb|fs|java|kt|kts|scala|groovy|ts|tsx|js|jsx|mjs|cjs|py|go|rs|rb|php|cshtml|vbhtml|razor|aspx|ascx|asax|ashx|master|jsp|jspx|sql)$/i;
+  /\.(cs|vb|fs|java|kt|kts|scala|groovy|ts|tsx|js|jsx|mjs|cjs|py|go|rs|rb|php|cshtml|vbhtml|razor|aspx|ascx|asax|ashx|master|jsp|jspx|sql|ps1|psm1|psd1|sh|bash|bat|cmd|html|htm|css|scss|sass|less)$/i;
 
 /** The posture set-up chose for a repository, and the sentence that says why. */
 export interface PostureReading {

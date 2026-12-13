@@ -12,6 +12,36 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **A project's first session asks what the work is for.** Session 1 is
+  now the same in a new repository and an existing one. The engine reads
+  what the repository holds, then asks in one message what it and the
+  brief do not already answer: the purpose, the general direction, the
+  major constraints and the main guidance (documents, standards, anything
+  to research first). The answer is taken in any form, and what was not
+  said is recorded as not said. The production-split question and its
+  list of answers are gone; a person who needs an API tier says so as a
+  constraint, and a plan that already records a *Production split* keeps
+  it as one.
+- **Session 2 proposes structure only where something is built.** Where
+  the plan builds new software, session 2 proposes the projects or
+  modules and how each is handed over before it lists sessions. A
+  document, a script or a website gets no skeleton, no modules and no
+  packaging session.
+- **An architecture test only for a constraint called hard.** A
+  constraint is kept in the person's words and the work follows it. An
+  architecture test is planned only where the person said it is a hard
+  constraint, and no session refactors towards, or refuses work over, one
+  nobody asked for.
+- **A retarget the plan asks for is planned under `maintenance`.** A
+  retarget, a restructure or a change of UI framework the plan asks for
+  is planned as sessions, each naming the moved build file under
+  **Contract change.**, which the build contract honours.
+- **Scripts and pages are existing code.** Set-up reads a repository whose
+  git tracks only PowerShell, shell or batch scripts, HTML or style sheets
+  as `maintenance`.
+
 ## [3.43.3] — 2026-12-10
 
 ### Fixed

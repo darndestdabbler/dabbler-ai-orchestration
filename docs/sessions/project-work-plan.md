@@ -454,6 +454,8 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 414 | The run of record tests what the land will commit, and a suite that writes into the tree is stopped at the suite | no | 2026-12-10 |
 | 415 | A Mechanic that only diagnosed has not fixed anything, its log dirties no tree, and a transcript does not print what it set aside | no | 2026-12-10 |
 | 416 | Release 3.43.3 (release: 3.43.3) | yes | 2026-12-10 |
+| 417 | The first session asks what the work is for, and takes the answer in any form | no | 2026-12-13 |
+| 418 | Release 3.44.0 (release: 3.44.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4526,3 +4528,9 @@ Stop a Mechanic that only diagnosed from being treated as a fix, keep its log ou
 **Releasable: yes.**
 
 Release 3.43.3: the framework packs and publishes what is on the trunk.
+
+### Session 417 — The first session asks what the work is for, and takes the answer in any form
+
+**Releasable: no.**
+
+Make a project's first session ask what the work is for and take the answer in any form, and let the second session plan what was asked. In packages/router/src/bootstrap/templates.ts, session 1 becomes one text under both postures (shared by `bootstrapPlan` and the maintenance template, with the existing-build survey line kept where build files exist): the author reads the repository, then asks in one message what the repository and prompt do not already answer -- the purpose, the general direction, the major constraints (the API-layer rule only as an example) and the main guidance (documents, standards, research) -- takes the answer in whatever form it comes, asks a few follow-ups at most only where the purpose calls for it, and records what was not said as not said; the production-split question and its list of answers are deleted. `solution-plan.md` carries the purpose, the direction, the constraints in the person's words, the guidance and what the author took from each document, what the repository holds today, and the areas of work, with no required *Production split*, *Handoff artifacts* or module section; a plan already recording a *Production split* keeps it as a stated constraint. `PLAN_PROMPT` becomes that one text and `MAINTENANCE_PLAN_PROMPT` is deleted, so `dabbler bootstrap --print-plan-prompt` prints it under either posture. Session 2 proposes the structure (projects or modules, what each is for, how each is handed over) only where the plan builds new software; the skeleton only for new software in a repository with no build; no skeleton, modules or packaging session for a document, script or website; an architecture test only for a constraint the person called hard in so many words, and no refactor towards, or refusal over, a constraint the person did not ask for. Under `maintenance`, session 2 and `MAINTENANCE_DECOMPOSITION_PROMPT` keep the projects as they are except where the plan asks for a change, and plan a requested retarget, restructure or UI-framework change as sessions, each naming a moved build-file target under **Contract change.**. `readPosture`'s source-file list in packages/router/src/bootstrap/detect.ts adds PowerShell, shell and batch scripts, HTML and style sheets. The tests that named the production split are changed to match, the CSV tutorial (renderer and rendered document), docs/driving-a-session.md, the two UAT records and the extension CHANGELOG's Unreleased section say what changed.

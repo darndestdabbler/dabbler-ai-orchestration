@@ -92,7 +92,8 @@ dabbler bootstrap
 
 **You should see** bootstrap say that it declares no test suite and no
 packaging: an empty folder has nothing that says how its tests run or what a
-package is built from. Session 2 declares both. Every session's close pushes,
+package is built from. The sessions session 2 plans declare both. Every
+session's close pushes,
 so the repository needs its remote before session 1 can finish.
 
 ---
@@ -100,15 +101,17 @@ so the repository needs its remote before session 1 can finish.
 ## 2. Session 1: the plan
 
 Press **Start Session**, choose your engine, and tell it what you are building.
-Session 1 asks for the brief and, before any project is proposed, **how
-production is split**: what runs separately, and which part may talk to the
-database. The default it offers is this solution's answer — an application tier
-that calls an API tier, and only the API tier talks to the database.
+Session 1 reads the repository and asks, in one message, what you have not
+already said: **the purpose**, **the general direction**, **the major
+constraints** and **the main guidance**. Answer in whatever form suits you. For
+this solution: import CSV files of people into SQLite; new .NET 10 work with
+xUnit; and one hard constraint — only the API tier talks to the database.
+Because you called it hard, session 2 may plan an architecture test for it; a
+constraint nobody called hard gets none.
 
 The engine writes \`brief.md\` and \`solution-plan.md\` under \`docs/planning\`:
-the objective, the *Production split*, the
-*Handoff artifacts* each tier is handed over as with the command that makes
-it, the projects with their contracts, and the phases later sessions build.
+the purpose, the direction, the constraint in your words, the guidance, what
+the repository holds today, and the areas of work later sessions build.
 
 Then let the framework drive. In the CLI, run what the terminal tells you:
 
@@ -128,10 +131,18 @@ not a release — and closes. Walked: 2 minutes 22 seconds, the review 21 of the
 
 ---
 
-## 3. Session 2: the projects, the suite and the pack
+## 3. Session 2 and the skeleton: the projects, the suite and the pack
 
-Session 2 challenges the plan's cuts, then creates what the production split
-names. Write the six projects, each \`.csproj\` referencing its siblings, and a
+Session 2 proposes the structure — the projects, what each is for, and how
+each tier is handed over — then lists the sessions that build it, and writes
+no code itself. The first session it lists is the skeleton.
+
+**The walk recorded here predates that split.** It did the skeleton's work as
+session 2's own steps, so its Person model is session 3, and the screenshots
+show session 2's older title. On 3.44.0 and later the skeleton is session 3,
+and every session after it is one number higher than below.
+
+The skeleton: write the six projects, each \`.csproj\` referencing its siblings, and a
 \`global.json\` pinning the SDK. **Do not write the solution file:** before the
 step's checks run, the framework writes \`<folder>.slnx\` listing every project,
 \`Directory.Build.props\` and \`Directory.Build.targets\`, and adds \`bin/\` and
@@ -156,7 +167,8 @@ testing:
       select_separator: "|"
 \`\`\`
 
-Declare how the tiers are handed over. The pack runs one MSBuild file that
+A packaging session of its own declares how the tiers are handed over. The
+pack runs one MSBuild file that
 publishes the API and the importer into the folder the framework gives it,
 and pushes nothing: the release is the tag it makes.
 
@@ -171,9 +183,10 @@ file: with \`Handoff.proj\` beside the \`.slnx\`, \`dotnet test\` refuses with
 *MSB1011* and the session's run of record fails. The walk met exactly that,
 and the framework handed back a *fix-run-of-record* step to move it.
 
-Add the architecture test — one test in \`People.Api.Tests\` that only
-\`People.Api\` references \`Microsoft.Data.Sqlite\` — and append sessions 3 to 6
-to \`docs/sessions/session-plan.md\`, one per phase.
+The skeleton also adds the architecture test — one test in
+\`People.Api.Tests\` that only \`People.Api\` references \`Microsoft.Data.Sqlite\`
+— and session 2 has appended the sessions after it to
+\`docs/sessions/session-plan.md\`, one per phase.
 
 **You should see:** each step's build accepted, the \`.slnx\` appear before the
 review, and the run of record run \`dotnet test\` whole. Walked: 9 minutes,

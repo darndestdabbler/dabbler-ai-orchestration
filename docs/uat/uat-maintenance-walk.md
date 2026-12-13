@@ -21,6 +21,16 @@ rolled back on 2026-11-11. Its work was kept outside the tree, in
 back this record and the run's fixes, re-reads the six checkouts under
 3.32.0, and drives no fork's session a second time.
 
+> **Changed in 3.44.0 (2026-12-13).** The walk below ran when session 1
+> under `maintenance` asked only what was to change, and session 2 said no
+> session proposes a retarget. Since 3.44.0, session 1 is the same under both
+> postures -- the purpose, the general direction, the major constraints
+> and the main guidance -- and session 2 plans a retarget, restructure or
+> change of UI framework the plan asks for, each session that moves a
+> build file's target naming it under **Contract change.** A target the
+> plan does not ask to move is still held by the `contract` control, as
+> recorded here.
+
 ## The six repositories
 
 Stars as read on 2026-11-10. Paths inside a fork are written with

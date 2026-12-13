@@ -528,15 +528,12 @@ describe("the scaffolded setup sessions", () => {
     assert.doesNotMatch(text, /Ask the operator/);
   });
 
-  it("asks how production is split in session 1, and has session 2 plan the skeleton rather than build it", () => {
+  it("asks what the work is for in session 1, and has session 2 plan the skeleton rather than build it", () => {
     const text = readFileSync(scaffoldBootstrapSessions(tempDir("bootstrap-"))[0] as string, "utf8");
     const [first, second] = text.split("### Session 2:") as [string, string];
-    // Asked before any module is proposed.
-    assert.match(first, /what runs separately in production, and which part may talk to the\s+database\?/);
-    assert.ok(first.indexOf("production is split") < first.indexOf("the modules, with"), first);
-    assert.match(first, /\*Production split\*/);
-    assert.match(first, /\*Handoff artifacts\*/);
-    assert.match(first, /dotnet ef migrations script --idempotent/);
+    assert.match(first, /\*\*The purpose:\*\*/);
+    assert.match(first, /\*\*The major constraints:\*\*/);
+    assert.doesNotMatch(first, /production is split|\*Handoff artifacts\*/);
     // Neither setup session creates anything but a plan: no step of either
     // opens with a verb that builds.
     for (const session of [first, second]) {

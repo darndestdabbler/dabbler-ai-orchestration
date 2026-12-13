@@ -24249,8 +24249,10 @@ Session 418 releases this as 3.44.0.
 
 Scope: `packages/router/src/bootstrap/templates.ts` (sessions 1 and 2
 of both plan templates, `PLAN_PROMPT`, `MAINTENANCE_PLAN_PROMPT` and
-the two decomposition prompts), `packages/router/test/templates.test.ts`,
-`docs/driving-a-session.md`,
+the two decomposition prompts),
+`packages/router/src/bootstrap/detect.ts` (`readPosture`'s list of
+source files), `packages/router/test/templates.test.ts`,
+`packages/router/test/detect.test.ts`, `docs/driving-a-session.md`,
 `docs/tutorials/csv-solution/csv-multi-module-walkthrough.md` and
 `tools/dabbler-ai-orchestration/scripts/render-csv-walkthrough.mjs`,
 `docs/uat/uat-maintenance-walk.md`, `docs/uat/uat-visual-studio.md`,
@@ -24284,7 +24286,8 @@ the purpose, the direction, the constraints as the person stated them,
 the guidance and what the author took from each document it read, what
 the repository holds today, and the areas of work. It has no required
 *Production split*, *Handoff artifacts* or module section. A plan that
-already records a *Production split* keeps it, as a constraint.
+already records a *Production split* keeps it, as a constraint the
+person stated.
 
 **Step 3 -- the structure is session 2's, and only where something is
 built.** Where the plan builds new software, session 2 proposes the
@@ -24292,10 +24295,18 @@ structure before it lists sessions: the projects or modules, what each
 is for, and how each is handed over. One module is still a fine
 answer, and a cut that is not obvious still gets more than one
 candidate. The skeleton session is planned only for new software in a
-repository with no build. It adds an architecture test for a
-constraint the plan states that a test can hold, and none otherwise. A
-document, a script or a website is given no skeleton, no modules and
-no packaging session.
+repository with no build. A document, a script or a website is given
+no skeleton, no modules and no packaging session.
+
+**A constraint is tested only where the person called it hard.** A
+constraint is recorded in the plan in the person's words, and the work
+follows it. An architecture test for one is planned only where the
+person said, in so many words, that it is a hard constraint. The
+author does not ask whether it is, and does not infer it from an
+example it offered. Nobody is made to adopt the API layer: a solution
+that does not conform is maintained, upgraded and enhanced as it is,
+no session plans a refactor towards a constraint the person did not
+ask for, and none refuses work because existing code breaks one.
 
 **Step 4 -- a change the plan asks for is planned.** Under `posture:
 maintenance`, session 2 keeps the projects as they are except where
@@ -24304,11 +24315,21 @@ change of UI framework the person asked for is planned as sessions,
 and each session that moves a build file's target names it under
 **Contract change.**, which the build contract already honours.
 
+**Step 5 -- a repository of scripts or pages is an existing one.**
+Set-up reads a repository as existing where git tracks a source or
+build file, and its list of source files leaves out PowerShell
+(`.ps1`, `.psm1`, `.psd1`), shell and batch scripts, HTML and style
+sheets. A repository holding only those is read as new, and its second
+session is the one for new work. They are added to the list. A
+repository already set up keeps the word it was given, and its
+`dabbler.yaml` says how to change it.
+
 **Non-goals.**
 
 - A different plan file or template for each kind of work.
-- How `posture` is read at set-up. A script or a website repository
-  read as new can have the word changed in `dabbler.yaml`.
+- Reading a repository of documents alone as an existing one. Nothing
+  in the first two sessions now turns on it.
+- Removing an architecture test a project already has.
 - A check that the author asked. The instruction is prose, as it is
   today.
 - Rewriting the plan of a project whose first two sessions are done.
@@ -24317,8 +24338,10 @@ and each session that moves a build file's target names it under
 
 **Tests.** Session 1 is one text under both postures and asks for no
 production split. Session 2 under `maintenance` plans a retarget the
-plan asks for. The existing template tests that name the *Production
-split* are changed to match, and none is added for wording.
+plan asks for. A repository tracking only a PowerShell script, and one
+tracking only an HTML page, are each read as `maintenance`. The
+existing template tests that name the *Production split* are changed
+to match, and none is added for wording.
 
 **Releasable.** Yes, as 3.44.0 in session 418.
 

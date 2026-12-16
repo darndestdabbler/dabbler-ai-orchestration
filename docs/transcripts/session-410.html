@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 410 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 410 transcript</h1>
+<p class="stamp">Rendered 2026-12-10T08:24:10.520Z by dabbler-ai-router 3.42.2 at 2ebedbac54945d1bee716dc3d56b232b79e8351a.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-10T03:08:21.671-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 410 of 416: A step's file is one git will commit, and the framework's own build files are not blamed on the author</h3>
+<p>Scope: <code>packages/router/src/drive.ts</code> (what a work plan and a report are refused for, and the words of both), <code>packages/router/src/bootstrap/detect.ts</code> (<code>readPosture</code>), <code>packages/router/src/verify/prompts.ts</code> (what the reviewer is told), their tests, <code>docs/driving-a-session.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code></p>
+<p><strong>Why.</strong> Issues 20, 30 and 34, and issues 16 and 29 part 3, with one correction.</p>
+<ul><li><strong>A step may declare a file git ignores.</strong> The plan is accepted. The framework measures a step by a snapshot that leaves ignored files out, so the edit is invisible. Named in <code>--files</code>, it is refused as a file &quot;the tree did not change&quot;. Left out, the report is accepted and nothing is said.</li><li><strong>Then nothing downstream agrees.</strong> The step's checks run against the disk and pass. The reviewer's evidence leaves the file out and raises a false finding. A dispute cites lines the framework reads from disk, and the round passes. The land never commits the file. A session closed as verified with its main change in no commit.</li><li><strong>Two messages contradict each other.</strong> A file the report omits may be deleted &quot;if it is scratch&quot;, and a step is told &quot;a deleted file is a change to name&quot;. A scratch file created and deleted within the step is in neither snapshot, so naming it is refused as a file that &quot;does not exist&quot;.</li><li><strong>Posture is read from git alone.</strong> In a repository after <code>git init</code> and before its first commit nothing is tracked, so one holding a solution and nine projects was stamped <code>greenfield</code>, while the same bootstrap read the disk and wrote a plan for an existing solution. The correction to issue 16: a repository that tracks its source has been given the maintenance posture since 3.31.0, and under it the framework writes no root build file and no ignore rule.</li><li>**A greenfield session has <code>.gitignore</code> edited under it.** The framework adds ignore rules when the first step is judged, in a plan-only session too. The author's step is not charged, but the change is in the session's diff, nothing tells the reviewer who wrote it, and the reviewer raised it as work outside the session.</li></ul>
+<p><strong>Step 1 -- the plan is refused.</strong> A work plan naming a step file that git ignores and does not track is refused, naming the file and the ignore rule that covers it. A tracked file an ignore rule happens to match is measured as it is today.</p>
+<p><strong>Step 2 -- the report is refused the same way.</strong> Where a file becomes ignored after the plan was accepted, a report of its step is refused in the same words, whether or not <code>--files</code> names it. Nothing is accepted that the land will not commit.</p>
+<p><strong>Step 3 -- the two messages agree.</strong> The omitted-file message says to delete scratch and leave it out of <code>--files</code>, and the step's instruction says a deleted file is named only where it existed before the step.</p>
+<p><strong>Step 4 -- posture reads the disk where git has nothing.</strong> Where the repository tracks no file yet, posture is read from the source and build files on disk, by the same reading the rest of bootstrap uses.</p>
+<p><strong>Step 5 -- the reviewer is told.</strong> Each round's evidence lists the files the framework wrote for the build in this session, as the framework's and not the author's.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Committing an ignored file by force.</li><li>One reason for many omitted files.</li><li>Which build files count as projects, and what the planning instruction says of root files.</li></ul>
+<p><strong>Tests.</strong> A plan naming an ignored, untracked file is refused with its rule. A report of a step whose file became ignored is refused. A repository with source on disk and nothing tracked is read as maintenance. The evidence names a framework-written file as the framework's.</p>
+<p><strong>Releasable.</strong> Yes, as part of 3.43.2 in session 412.</p>
+<h2>Work Plan</h2>
+<p>Make a step's files ones git will commit, make the step messages agree, read posture from the disk where git tracks nothing, and tell the reviewer which build files the framework wrote. A work plan naming a step file that git ignores and does not track is refused, naming the file and the ignore rule (source, line and pattern from <code>git check-ignore -v</code>); a tracked file an ignore rule matches is measured as today. A report of a step whose declared or named file has become ignored and untracked is refused in the same words, whether or not --files names it. The omitted-file refusal says to delete scratch and leave it out of --files, and the step's instruction says a deleted file is named only where it existed before the step. readPosture, where git lists no tracked file at all, reads the source and build files on disk with the same near-the-root walk bootstrap uses elsewhere. Each verification round's brief lists the files the framework wrote for the build in this session (its root-files events), as the framework's and not the author's. The how-to and the changelog say so.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/a52d9835197a768cf6bc41eddf8e461bfc8ecb1b"><code>a52d9835197a768cf6bc41eddf8e461bfc8ecb1b</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Plan refuses ignored</td><td><p>In packages/router/src/drive.ts add an exported helper <code>ignoredStepFiles(repoRoot, files)</code> that runs <code>git check-ignore -v -z</code> (no --no-index, so tracked files are never reported) over the given repository-relative files and returns each ignored one with the rule that covers it (source:line:pattern), and <code>judgeIgnoredFiles(repoRoot, files)</code> that turns them into refusal reasons under a new RULE <code>step-file-ignored</code>, wording: the file is ignored by git (rule) and not tracked, so the land would never commit it; name another file, or change the rule. In phasePlan, add the reasons for every plan step's files to planReasons. Tests in packages/router/test/drive.test.ts: a plan step naming an ignored, untracked file is refused with its rule; a tracked file the rule matches is not.</p></td><td><span class="mono">packages/router/src/drive.ts</span><br><span class="mono">packages/router/test/drive.test.ts</span></td><td><code>node --test packages/router/test/drive.test.ts</code><br><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router/tsconfig.json</code></td><td>yes</td></tr>
+<tr><td>Report refuses ignored</td><td><p>In packages/router/src/drive.ts, in the step judgement (judge), before judgeReportFiles, refuse the report with judgeIgnoredFiles over the step's declared files together with the report's named files_changed, so a file that became ignored after the plan was accepted is refused in the same words whether or not --files names it. Test in packages/router/test/drive.test.ts: a report of a step whose file became ignored is refused.</p></td><td><span class="mono">packages/router/src/drive.ts</span><br><span class="mono">packages/router/test/drive.test.ts</span><br><span class="mono">packages/router/test/support/answers.ts</span></td><td><code>node --test packages/router/test/drive.test.ts</code><br><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router/tsconfig.json</code></td><td>yes</td></tr>
+<tr><td>Messages agree</td><td><p>In packages/router/src/drive.ts, make the files-changed-omits refusal say: or, if it is scratch, delete it and leave it out of --files. Make stepAsk say a deleted file is named only where it existed before the step -- a file created and deleted within the step is not named. Confirm or update any drive.test.ts test that reads these refusals.</p></td><td><span class="mono">packages/router/src/drive.ts</span></td><td><code>node --test packages/router/test/drive.test.ts</code></td><td>yes</td></tr>
+<tr><td>Posture reads disk</td><td><p>In packages/router/src/bootstrap/detect.ts, readPosture: where git lists the repository's tracked files and there are none, read the candidates from filesNear(projectDir) -- the same walk existingBuildFiles uses -- with the same source/build/solution-lists-a-project test, and say in the reason that nothing is tracked yet and the files were read from disk. A repository with tracked files is read as today. Test in packages/router/test/detect.test.ts: a repository with source on disk and nothing tracked is read as maintenance.</p></td><td><span class="mono">packages/router/src/bootstrap/detect.ts</span><br><span class="mono">packages/router/test/detect.test.ts</span></td><td><code>node --test packages/router/test/detect.test.ts</code><br><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router/tsconfig.json</code></td><td>yes</td></tr>
+<tr><td>Reviewer told</td><td><p>In packages/router/src/verify/prompts.ts add an exported <code>frameworkFilesBlock(repoRoot, sessionNumber)</code> that reads this session's driver events (readDriverEvents) for root-files rows and lists the files in their <code>wrote</code> member, each once, under a heading saying the framework wrote them for the build in this session and they are the framework's, not the author's; empty where there are none or repoRoot is null. buildTaskBlock adds it after the work plan block. Test in packages/router/test/prompts.test.ts: the evidence names a framework-written file as the framework's, and says nothing where none was written.</p></td><td><span class="mono">packages/router/src/verify/prompts.ts</span><br><span class="mono">packages/router/test/prompts.test.ts</span></td><td><code>node --test packages/router/test/prompts.test.ts</code><br><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router/tsconfig.json</code></td><td>yes</td></tr>
+<tr><td>Docs</td><td><p>In docs/driving-a-session.md: under the posture section say bootstrap reads the disk where git tracks nothing yet; near 'Ignored build output does not move the tree' say a step file git ignores and does not track is refused at the plan and at the report, naming the rule; and say the reviewer is told which build files the framework wrote. Add a Fixed entry to the Unreleased section of tools/dabbler-ai-orchestration/CHANGELOG.md headed 'A step's file is one git will commit'.</p></td><td><span class="mono">docs/driving-a-session.md</span><br><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span></td><td><code>git grep -q nothing tracked yet -- docs/driving-a-session.md</code><br><code>git grep -q A step's file is one git will commit -- tools/dabbler-ai-orchestration/CHANGELOG.md</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[08:08:21]</span> <span class="muted">run-started</span> session=410 mode=pull</div>
+<div class="line"><span class="at">[08:08:21]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[08:09:47]</span> <span class="muted">run-resumed</span> session=410 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[08:09:47]</span> <span class="muted">answer-taken</span> steps=6</div>
+<div class="line"><span class="at">[08:09:47]</span> <span class="muted">plan-accepted</span> steps=[&quot;plan-refuses-ignored&quot;,&quot;report-refuses-ignored&quot;,&quot;messages-agree&quot;,&quot;posture-reads-disk&quot;,&quot;reviewer-told&quot;,&quot;docs&quot;]</div>
+<div class="line"><span class="at">[08:09:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[08:09:47]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=plan-refuses-ignored</div>
+<div class="line"><span class="at">[08:10:46]</span> <span class="muted">run-resumed</span> session=410 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:10:46]</span> <span class="muted">answer-taken</span> seq=2 step=plan-refuses-ignored status=done notes=ignoredStepFiles/judgeIgnoredFiles via git check-ignore -v -z; phasePlan refuses ignored untracked step files under step-file-ignored</div>
+<div class="line"><span class="at">[08:10:47]</span> <span class="muted">check-started</span> step=plan-refuses-ignored argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;]</div>
+<div class="line"><span class="at">[08:10:49]</span> <span class="muted">check-ended</span> step=plan-refuses-ignored argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:10:49]</span> <span class="muted">check-started</span> step=plan-refuses-ignored argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;]</div>
+<div class="line"><span class="at">[08:10:53]</span> <span class="muted">check-ended</span> step=plan-refuses-ignored argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:10:53]</span> <span class="muted">check-started</span> step=plan-refuses-ignored suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts</div>
+<div class="line"><span class="at">[08:11:48]</span> <span class="muted">check-ended</span> step=plan-refuses-ignored suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts outcome=<span class="good">passed</span> seconds=56</div>
+<div class="line"><span class="at">[08:11:49]</span> <span class="muted">report-accepted</span> seq=2 step=plan-refuses-ignored files=[&quot;packages/router/src/drive.ts&quot;,&quot;packages/router/test/drive.test.ts&quot;] notes=ignoredStepFiles/judgeIgnoredFiles via git check-ignore -v -z; phasePlan refuses ignored untracked step files under step-file-ignored</div>
+<div class="line"><span class="at">[08:11:49]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=report-refuses-ignored</div>
+<div class="line"><span class="at">[08:12:54]</span> <span class="muted">run-resumed</span> session=410 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:12:54]</span> <span class="muted">answer-taken</span> seq=3 step=report-refuses-ignored status=done notes=judge refuses a step whose declared or named file is ignored and untracked; answered repo answers check-ignore with an ignore() setter</div>
+<div class="line"><span class="at">[08:12:54]</span> <span class="muted">check-started</span> step=report-refuses-ignored argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;]</div>
+<div class="line"><span class="at">[08:12:57]</span> <span class="muted">check-ended</span> step=report-refuses-ignored argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:12:57]</span> <span class="muted">check-started</span> step=report-refuses-ignored argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;]</div>
+<div class="line"><span class="at">[08:13:00]</span> <span class="muted">check-ended</span> step=report-refuses-ignored argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:13:00]</span> <span class="muted">check-started</span> step=report-refuses-ignored suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/schema.test.ts</div>
+<div class="line"><span class="at">[08:13:55]</span> <span class="muted">check-ended</span> step=report-refuses-ignored suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/schema.test.ts outcome=<span class="good">passed</span> seconds=55</div>
+<div class="line"><span class="at">[08:13:55]</span> <span class="muted">report-accepted</span> seq=3 step=report-refuses-ignored files=[&quot;packages/router/src/drive.ts&quot;,&quot;packages/router/test/drive.test.ts&quot;,&quot;packages/router/test/support/answers.ts&quot;] notes=judge refuses a step whose declared or named file is ignored and untracked; answered repo answers check-ignore with an ignore() setter</div>
+<div class="line"><span class="at">[08:13:55]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=messages-agree</div>
+<div class="line"><span class="at">[08:14:10]</span> <span class="muted">run-resumed</span> session=410 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:14:10]</span> <span class="muted">answer-taken</span> seq=4 step=messages-agree status=done notes=omits refusal: if scratch, delete it and leave it out of --files; stepAsk: a deleted file is named only where it existed before the step; no test reads the changed words</div>
+<div class="line"><span class="at">[08:14:11]</span> <span class="muted">step-file-unchanged</span> step=messages-agree file=packages/router/test/drive.test.ts</div>
+<div class="line"><span class="at">[08:14:11]</span> <span class="muted">check-started</span> step=messages-agree argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;]</div>
+<div class="line"><span class="at">[08:14:13]</span> <span class="muted">check-ended</span> step=messages-agree argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:14:13]</span> <span class="muted">check-started</span> step=messages-agree suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts</div>
+<div class="line"><span class="at">[08:15:09]</span> <span class="muted">check-ended</span> step=messages-agree suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts outcome=<span class="good">passed</span> seconds=56</div>
+<div class="line"><span class="at">[08:15:09]</span> <span class="muted">report-accepted</span> seq=4 step=messages-agree files=[&quot;packages/router/src/drive.ts&quot;] notes=omits refusal: if scratch, delete it and leave it out of --files; stepAsk: a deleted file is named only where it existed before the step; no test reads the changed words</div>
+<div class="line"><span class="at">[08:15:09]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=posture-reads-disk</div>
+<div class="line"><span class="at">[08:15:49]</span> <span class="muted">run-resumed</span> session=410 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:15:49]</span> <span class="muted">answer-taken</span> seq=5 step=posture-reads-disk status=done notes=readPosture reads filesNear where git tracks nothing; maintenance reason says nothing tracked yet and the files were on disk; greenfield wording unchanged</div>
+<div class="line"><span class="at">[08:15:49]</span> <span class="muted">check-started</span> step=posture-reads-disk argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/detect.test.ts&quot;]</div>
+<div class="line"><span class="at">[08:15:50]</span> <span class="muted">check-ended</span> step=posture-reads-disk argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/detect.test.ts&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[08:15:50]</span> <span class="muted">check-started</span> step=posture-reads-disk argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;]</div>
+<div class="line"><span class="at">[08:15:53]</span> <span class="muted">check-ended</span> step=posture-reads-disk argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:15:53]</span> <span class="muted">check-started</span> step=posture-reads-disk suite=typescript command=node scripts/suite.mjs container packages/router/test/detect.test.ts</div>
+<div class="line"><span class="at">[08:15:56]</span> <span class="muted">check-ended</span> step=posture-reads-disk suite=typescript command=node scripts/suite.mjs container packages/router/test/detect.test.ts outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:15:57]</span> <span class="muted">report-accepted</span> seq=5 step=posture-reads-disk files=[&quot;packages/router/src/bootstrap/detect.ts&quot;,&quot;packages/router/test/detect.test.ts&quot;] notes=readPosture reads filesNear where git tracks nothing; maintenance reason says nothing tracked yet and the files were on disk; greenfield wording unchanged</div>
+<div class="line"><span class="at">[08:15:57]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=reviewer-told</div>
+<div class="line"><span class="at">[08:16:32]</span> <span class="muted">run-resumed</span> session=410 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:16:32]</span> <span class="muted">answer-taken</span> seq=6 step=reviewer-told status=done notes=frameworkFilesBlock lists this session's root-files wrote paths as the framework's; buildTaskBlock adds it after the work plan block</div>
+<div class="line"><span class="at">[08:16:32]</span> <span class="muted">check-started</span> step=reviewer-told argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;]</div>
+<div class="line"><span class="at">[08:16:33]</span> <span class="muted">check-ended</span> step=reviewer-told argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[08:16:33]</span> <span class="muted">check-started</span> step=reviewer-told argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;]</div>
+<div class="line"><span class="at">[08:16:36]</span> <span class="muted">check-ended</span> step=reviewer-told argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:16:36]</span> <span class="muted">check-started</span> step=reviewer-told suite=typescript command=node scripts/suite.mjs container packages/router/test/prompts.test.ts</div>
+<div class="line"><span class="at">[08:16:40]</span> <span class="muted">check-ended</span> step=reviewer-told suite=typescript command=node scripts/suite.mjs container packages/router/test/prompts.test.ts outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:16:40]</span> <span class="muted">report-accepted</span> seq=6 step=reviewer-told files=[&quot;packages/router/src/verify/prompts.ts&quot;,&quot;packages/router/test/prompts.test.ts&quot;] notes=frameworkFilesBlock lists this session's root-files wrote paths as the framework's; buildTaskBlock adds it after the work plan block</div>
+<div class="line"><span class="at">[08:16:40]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=docs</div>
+<div class="line"><span class="at">[08:16:57]</span> <span class="muted">run-resumed</span> session=410 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:16:57]</span> <span class="muted">answer-taken</span> seq=7 step=docs status=done notes=how-to: posture before first commit, ignored step files refused, reviewer told of framework-written files; changelog Fixed entry</div>
+<div class="line"><span class="at">[08:16:57]</span> <span class="muted">check-started</span> step=docs argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;nothing tracked yet&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;]</div>
+<div class="line"><span class="at">[08:16:57]</span> <span class="muted">check-ended</span> step=docs argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;nothing tracked yet&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[08:16:57]</span> <span class="muted">check-started</span> step=docs argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;A step's file is one git will commit&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;]</div>
+<div class="line"><span class="at">[08:16:58]</span> <span class="muted">check-ended</span> step=docs argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;A step's file is one git will commit&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[08:16:58]</span> <span class="muted">report-accepted</span> seq=7 step=docs files=[&quot;docs/driving-a-session.md&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] notes=how-to: posture before first commit, ignored step files refused, reviewer told of framework-written files; changelog Fixed entry</div>
+<div class="line"><span class="at">[08:16:58]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[08:16:58]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[08:16:58]</span> <span class="muted">job-started</span> name=verification pid=50392 log=.dabbler/runs/s410/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:18:40]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s410/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:18:40]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[08:18:40]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[08:18:40]</span> <span class="muted">instruction-issued</span> seq=8 kind=rejection reasons=4</div>
+<div class="line"><span class="at">[08:18:54]</span> <span class="muted">run-resumed</span> session=410 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[08:18:54]</span> <span class="muted">answer-taken</span> seq=8 round=1 dispositions=4</div>
+<div class="line"><span class="at">[08:18:54]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[0,1,2,3] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;},{&quot;finding&quot;:1,&quot;action&quot;:&quot;fix&quot;},{&quot;finding&quot;:2,&quot;action&quot;:&quot;fix&quot;},{&quot;finding&quot;:3,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[08:18:54]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[08:18:54]</span> <span class="muted">instruction-issued</span> seq=9 kind=step step=fix-round-1</div>
+<div class="line"><span class="at">[08:19:43]</span> <span class="muted">run-resumed</span> session=410 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[08:19:43]</span> <span class="muted">answer-taken</span> seq=9 step=fix-round-1 status=done notes=ignored check after writeRootFiles; skip ! exceptions; plan refusal tested through sessionNext; framework-files block keeps a step's own edits the author's</div>
+<div class="line"><span class="at">[08:19:43]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] owner=plan-refuses-ignored</div>
+<div class="line"><span class="at">[08:19:46]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] owner=plan-refuses-ignored outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:19:46]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] owner=plan-refuses-ignored</div>
+<div class="line"><span class="at">[08:19:50]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] owner=plan-refuses-ignored outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:19:50]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] owner=report-refuses-ignored</div>
+<div class="line"><span class="at">[08:19:52]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] owner=report-refuses-ignored outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:19:52]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] owner=report-refuses-ignored</div>
+<div class="line"><span class="at">[08:19:56]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] owner=report-refuses-ignored outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:19:56]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] owner=messages-agree</div>
+<div class="line"><span class="at">[08:19:58]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] owner=messages-agree outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:19:58]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/detect.test.ts&quot;] owner=posture-reads-disk</div>
+<div class="line"><span class="at">[08:19:59]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/detect.test.ts&quot;] owner=posture-reads-disk outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[08:19:59]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] owner=posture-reads-disk</div>
+<div class="line"><span class="at">[08:20:02]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] owner=posture-reads-disk outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:20:02]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;] owner=reviewer-told</div>
+<div class="line"><span class="at">[08:20:03]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;] owner=reviewer-told outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[08:20:03]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] owner=reviewer-told</div>
+<div class="line"><span class="at">[08:20:06]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router/tsconfig.json&quot;] owner=reviewer-told outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[08:20:06]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;nothing tracked yet&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;] owner=docs</div>
+<div class="line"><span class="at">[08:20:06]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;nothing tracked yet&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;] owner=docs outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[08:20:06]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;A step's file is one git will commit&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] owner=docs</div>
+<div class="line"><span class="at">[08:20:06]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;A step's file is one git will commit&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] owner=docs outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[08:20:06]</span> <span class="muted">check-started</span> step=fix-round-1 suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/prompts.test.ts</div>
+<div class="line"><span class="at">[08:21:02]</span> <span class="muted">check-ended</span> step=fix-round-1 suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/prompts.test.ts outcome=<span class="good">passed</span> seconds=56</div>
+<div class="line"><span class="at">[08:21:03]</span> <span class="muted">report-accepted</span> seq=9 step=fix-round-1 files=[&quot;packages/router/src/drive.ts&quot;,&quot;packages/router/test/drive.test.ts&quot;,&quot;packages/router/src/verify/prompts.ts&quot;] notes=ignored check after writeRootFiles; skip ! exceptions; plan refusal tested through sessionNext; framework-files block keeps a step's own edits the author's</div>
+<div class="line"><span class="at">[08:21:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[08:21:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[08:21:03]</span> <span class="muted">job-started</span> name=verification pid=55128 log=.dabbler/runs/s410/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:21:59]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s410/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:21:59]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[08:21:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[08:21:59]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[08:21:59]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=15220 log=.dabbler/runs/s410/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[08:22:01]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s410/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[08:22:01]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[08:22:01]</span> <span class="muted">job-started</span> name=run of record: typescript pid=54292 log=.dabbler/runs/s410/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[08:23:35]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s410/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[08:23:35]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[08:23:35]</span> <span class="muted">job-started</span> name=run of record: extension pid=48336 log=.dabbler/runs/s410/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[08:23:52]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s410/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[08:23:53]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[08:23:53]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=45364 log=.dabbler/runs/s410/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[08:24:00]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s410/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[08:24:00]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[08:24:00]</span> <span class="muted">committing</span> subject=Session 410: A step's file is one git will commit, and the framework's…</div>
+<div class="line"><span class="at">[08:24:01]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[08:24:04]</span> <span class="muted">landed</span> commit=a52d9835197a768cf6bc41eddf8e461bfc8ecb1b</div>
+<div class="line"><span class="at">[08:24:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[08:24:04]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[08:24:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[08:24:04]</span> <span class="muted">job-started</span> name=close pid=36396 log=.dabbler/runs/s410/driver/jobs/close.log</div>
+<div class="line"><span class="at">[08:24:10]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s410/driver/jobs/close.log</div>
+<div class="line"><span class="at">[08:24:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[08:24:10]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>gpt-6.1-terra</td><td>openai</td><td>api</td><td><details open><summary>4 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>Framework-added ignore rules are applied after the report’s ignored-file check**</td><td>fixed — ignored check after writeRootFiles; skip ! exceptions; plan refusal tested through sessionNext; framework-files block keeps a step's own edits the author's — (packages/router/src/drive.ts, packages/router/test/drive.test.ts, packages/router/src/verify/prompts.ts)</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Negated ignore patterns:** `packages/router/src/drive.ts` treats every verbose `check-ignore` result as an ignored file, including a matching `!` exception. With `.gitignore` containing `*.log` and `!keep.log`, check both untracked `debug.log` and `keep.log`: only `debug.log` should be refused, but the parser also treats the negated match as ignored. Filter negated matches and test against real git.</td><td>fixed — ignored check after writeRootFiles; skip ! exceptions; plan refusal tested through sessionNext; framework-files block keeps a step's own edits the author's — (packages/router/src/drive.ts, packages/router/test/drive.test.ts, packages/router/src/verify/prompts.ts)</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Plan-refusal test:** The new plan-named test calls `judgeIgnoredFiles()` with a stubbed git response; it does not submit a work plan. With an actual repository ignoring an untracked `bin/Notes.md`, submit a plan naming it and assert the plan is rejected with the rule. The visible test cannot distinguish that behavior from a plan path that never invokes the helper; coverage elsewhere is not visible.</td><td>fixed — ignored check after writeRootFiles; skip ! exceptions; plan refusal tested through sessionNext; framework-files block keeps a step's own edits the author's — (packages/router/src/drive.ts, packages/router/test/drive.test.ts, packages/router/src/verify/prompts.ts)</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Shared framework-written files:** `frameworkFilesBlock()` says listed files are “not the author’s” even if the author also changed the same `.gitignore` before the framework appended rules. Attribute the framework’s writes without telling the reviewer to disregard unrelated author edits to that file.</td><td>fixed — ignored check after writeRootFiles; skip ! exceptions; plan refusal tested through sessionNext; framework-files block keeps a step's own edits the author's — (packages/router/src/drive.ts, packages/router/test/drive.test.ts, packages/router/src/verify/prompts.ts)</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>fix-delta</td><td><span class="good">VERIFIED</span></td><td>gpt-6.1-terra</td><td>openai</td><td>api</td><td><details><summary>6 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Framework-added ignore rules: Pass.** The report checks declared files after `writeRootFiles()` and before measuring the tree.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Negated patterns: Not fully established.** The filter is present, but the visible negation test stubs Git rather than exercising it.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Plan-refusal test: Not fully established.** The new test submits a plan, but the implementation of `sandbox.ignore()` is not visible, so its use of a real Git repository cannot be confirmed.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Shared framework-written files: Pass.** The prompt now distinguishes framework writes from author changes to the same file.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Greenfield regression case:** With an initially unignored, untracked `bin/cli.js` declared by a step, submit an auto-file report after the framework adds `bin/`; assert refusal names that rule. The new ordering appears to satisfy this, but no visible test would catch its reversal.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Real-Git negation case:** With `*.log` and `!keep.log` in `.gitignore`, submit untracked `debug.log` and `keep.log`; assert only `debug.log` is refused. The visible test supplies a fabricated Git response, so it does not establish the real boundary.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>93s</td><td>1800</td><td>0</td><td>16</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>17s</td><td>193</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>6s</td><td>115</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

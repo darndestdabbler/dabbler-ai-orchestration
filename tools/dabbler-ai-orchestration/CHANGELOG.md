@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.44.1] — 2026-12-16
+
 ### Changed
 
 - **A Copilot author does the work itself, and is not asked before each

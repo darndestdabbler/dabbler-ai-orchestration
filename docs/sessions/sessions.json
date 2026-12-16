@@ -8329,23 +8329,37 @@
         "identityProvenance": "direct"
       },
       "verificationVerdict": "VERIFIED",
-      "startCommit": "f6f148d63df8f2f103a1f842f2c265d0c357b7e1",
-      "frameworkVersion": "3.44.0",
       "verification": {
         "rounds": 1,
         "verifierModel": "gpt-6.1-terra",
         "verifierProvider": "openai",
         "transport": "api"
-      }
+      },
+      "frameworkVersion": "3.44.0",
+      "startCommit": "f6f148d63df8f2f103a1f842f2c265d0c357b7e1"
     },
     {
       "number": 420,
       "title": "Release 3.44.1 (release: 3.44.1)",
-      "status": "not-started",
-      "startedAt": null,
+      "status": "cancelled",
+      "startedAt": "2026-12-16T09:41:51.518000-05:00",
       "completedAt": null,
-      "orchestrator": null,
-      "verificationVerdict": null
+      "orchestrator": {
+        "engine": "framework",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": "REVIEWED_BY_PERSON",
+      "startCommit": "94cc569eb3eb7bb2eece4620a023b6f3df967d4e",
+      "frameworkVersion": "3.44.0",
+      "verification": {
+        "rounds": 1,
+        "reviewedBy": "darndestdabbler",
+        "reason": "There is a framework defect that needs fixed.",
+        "reviewedTree": "89ebb0eb01423854f4d4d9748ff3e7ae9b3762ac"
+      },
+      "preCancelStatus": "in-progress",
+      "cancelledReason": "the session is stuck with a framework issue.",
+      "cancelledAt": "2026-12-16T11:03:23-05:00"
     }
   ]
 }

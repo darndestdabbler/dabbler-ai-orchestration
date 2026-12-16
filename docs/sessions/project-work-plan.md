@@ -457,7 +457,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 417 | The first session asks what the work is for, and takes the answer in any form | no | 2026-12-13 |
 | 418 | Release 3.44.0 (release: 3.44.0) | yes | 2026-12-13 |
 | 419 | A Copilot author does the work itself, and is not asked before each edit | no | 2026-12-16 |
-| 420 | Release 3.44.1 (release: 3.44.1) | — | not declared |
+| 420 | Release 3.44.1 (release: 3.44.1) | yes | 2026-12-16 |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4548,3 +4548,13 @@ Release 3.44.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Make a Copilot author do the session's work itself and stop asking a person before each file edit. The Copilot entry of `ENGINE_LAUNCH` in packages/router/src/engines.ts gains, beside its existing `--allow-tool shell(dabbler:*)` grant, `--allow-tool write` (every file edit allowed without a prompt) and `--excluded-tools` naming every tool of the installed Copilot CLI that starts or reads a subagent -- read from the CLI 1.0.124 bundle during planning as `task`, `list_agents`, `read_agent` and `write_agent`, and confirmed against the installed CLI in a scratch folder before it is written. A shell command the author runs in the background (`powershell`/`read_powershell` and the like) is not a subagent and stays offered; a shell command other than `dabbler` is still asked about. The existing launchLine test of the Copilot arguments is updated to carry the exclusion and both grants. A short walk in a scratch folder, with the launch's own arguments on a free seat model, confirms two files are edited with no approval asked and no subagent tool started. docs/quick-start.md says, where it names Copilot as an engine, what a Copilot author is and is not asked, and the [Unreleased] section of the changelog says the same. docs/copilot-cli-walkthrough.md describes only the reviewer's `copilot -p` transport, whose argv this session does not change, so nothing in it differs and it is left as it is.
+
+### Session 420 — Release 3.44.1 (release: 3.44.1)
+
+**Releasable: yes.**
+
+Release 3.44.1: the framework packs and publishes what is on the trunk.
+
+**Amended after acceptance:**
+
+- 2026-12-16 — reviewed by a person at round 1: REVIEWED_BY_PERSON: There is a framework defect that needs fixed. (darndestdabbler)

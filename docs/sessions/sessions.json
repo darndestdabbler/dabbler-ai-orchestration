@@ -8364,9 +8364,9 @@
     {
       "number": 421,
       "title": "The extension suite runs against the router in the tree",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-16T11:46:59.731000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-16T11:59:07.714000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

@@ -79,6 +79,20 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 
+// What a Copilot author is launched with, before its sentence: the model, the
+// `dabbler` and file-edit grants, and the subagent tools it is never offered.
+const COPILOT_LAUNCH_ARGS = [
+  "--model",
+  "gpt-5-6-luna",
+  "--allow-tool",
+  "shell(dabbler:*)",
+  "--allow-tool",
+  "write",
+  "--excluded-tools",
+  "task,list_agents,read_agent,write_agent,run_dynamic_workflow,dynamic_workflows_manage,search_code_subagent",
+  "-i",
+];
+
 function cancelUi(overrides: Partial<CancelLifecycleUi> = {}): {
   ui: CancelLifecycleUi;
   errors: string[];
@@ -856,7 +870,7 @@ suite("Start opens the person's own CLI", () => {
     assert.match(claudeArgs[2], /dabbler session next/);
 
     const seat = engineTerminalFor(repository, copilot, "gpt-5-6-luna");
-    assert.deepStrictEqual((seat as EngineTerminal).args.slice(0, 5), ["--model", "gpt-5-6-luna", "--allow-tool", "shell(dabbler:*)", "-i"]);
+    assert.deepStrictEqual((seat as EngineTerminal).args.slice(0, 9), COPILOT_LAUNCH_ARGS);
 
     // Empty means the engine's own default, and a flag with nothing after it
     // is a launch that fails in front of the person.
@@ -957,9 +971,9 @@ suite("Start opens the person's own CLI", () => {
     const [cli] = run.terminals;
     assert.strictEqual(cli.program, "copilot");
     assert.match(cli.name, /^Consult/);
-    assert.deepStrictEqual(cli.args.slice(0, 5), ["--model", "gpt-5-6-luna", "--allow-tool", "shell(dabbler:*)", "-i"]);
-    assert.match(cli.args[5], /dabbler consult --sessions-dir docs\/sessions --session 7/);
-    assert.doesNotMatch(cli.args[5], /session (wait|next)/);
+    assert.deepStrictEqual(cli.args.slice(0, 9), COPILOT_LAUNCH_ARGS);
+    assert.match(cli.args[9], /dabbler consult --sessions-dir docs\/sessions --session 7/);
+    assert.doesNotMatch(cli.args[9], /session (wait|next)/);
 
     // A model the installed CLI refuses is refused here as at Start: nothing opens.
     const refused = driveUi({ engineKnowsModel: async (_choice, model) => model });
@@ -1207,8 +1221,8 @@ suite("Start opens the person's own CLI", () => {
     assert.deepStrictEqual(register.calls[1].slice(-2), ["--model", "gpt-5-6-luna"]);
     assert.strictEqual(terminals.length, 4);
     assert.strictEqual(terminals[2].options.shellPath, "copilot");
-    assert.deepStrictEqual(terminals[2].options.shellArgs.slice(0, 5), ["--model", "gpt-5-6-luna", "--allow-tool", "shell(dabbler:*)", "-i"]);
-    assert.match(terminals[2].options.shellArgs[5], /dabbler session next/);
+    assert.deepStrictEqual(terminals[2].options.shellArgs.slice(0, 9), COPILOT_LAUNCH_ARGS);
+    assert.match(terminals[2].options.shellArgs[9], /dabbler session next/);
     assert.deepStrictEqual(terminals[2].sent, []);
 
     // A second session in the same window opens a second CLI, and the

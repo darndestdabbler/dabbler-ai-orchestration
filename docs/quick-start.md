@@ -154,6 +154,13 @@ idempotent — safe to re-run after a context reset. It refuses to start
 a session that is already in flight, re-open a completed one, or skip
 ahead.
 
+**What a Copilot author is asked.** Dabbler starts Copilot allowed to
+edit files and to run the `dabbler` command without asking you. Any other
+command — a build, a test run, `git` — Copilot asks about the first time,
+and its "don't ask again in this repo" answer settles it for good. Dabbler
+does not offer the author subagents, so the session's work is done in the
+conversation you can see.
+
 ## 2b. Run it — the whole session, one command
 
 In VS Code, **Start Session** does 2 and opens your AI's CLI with the one

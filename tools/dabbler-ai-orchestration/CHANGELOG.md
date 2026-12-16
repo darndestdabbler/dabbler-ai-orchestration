@@ -12,6 +12,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **A Copilot author does the work itself, and is not asked before each
+  edit.** Copilot now starts allowed to edit files, as well as to run
+  `dabbler`, so a session no longer stops for your approval before every
+  file it changes. Any other command is still asked about once, and
+  Copilot's "don't ask again in this repo" answers it for good. The author
+  is no longer offered subagents, so it no longer hands the session's work
+  to one you cannot see.
+
 ## [3.44.0] — 2026-12-13
 
 ### Changed

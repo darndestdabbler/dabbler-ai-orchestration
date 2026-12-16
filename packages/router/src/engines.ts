@@ -243,8 +243,11 @@ const ENGINE_LAUNCH: Readonly<
       readonly promptArgs: ((sentence: string) => string[]) | null;
       readonly modelFlag: string | null;
       readonly modelRequired: boolean;
-      /** What the CLI is told it may run without asking a person. */
-      readonly grantArgs: readonly string[];
+      /**
+       * What the CLI is told about its tools: which it may run without
+       * asking a person, and which the model is never offered.
+       */
+      readonly toolArgs: readonly string[];
       /**
        * True for a seat: its CLI takes exactly the ids its own list spells,
        * and refuses another spelling of the same model.
@@ -253,7 +256,7 @@ const ENGINE_LAUNCH: Readonly<
     }
   >
 > = {
-  "claude-code": { label: "Claude Code", promptArgs: (sentence) => [sentence], modelFlag: "--model", modelRequired: false, grantArgs: [] },
+  "claude-code": { label: "Claude Code", promptArgs: (sentence) => [sentence], modelFlag: "--model", modelRequired: false, toolArgs: [] },
   copilot: {
     label: "GitHub Copilot",
     promptArgs: (sentence) => ["-i", sentence],
@@ -261,13 +264,31 @@ const ENGINE_LAUNCH: Readonly<
     modelRequired: true,
     // Every instruction is answered by a `dabbler` command. Without this
     // the first one waits on a person's approval in a tab that may be
-    // behind another window, before the framework has said anything.
-    grantArgs: ["--allow-tool", "shell(dabbler:*)"],
+    // behind another window, before the framework has said anything. A file
+    // edit is not asked about either: a session's work is edits, and a
+    // prompt before each one is a person kept at the keyboard. Any other
+    // shell command is still asked about, and Copilot's own "don't ask
+    // again in this repo" answers it once.
+    //
+    // The author is never offered a subagent: the session's work is done in
+    // the conversation the framework is talking to. These are every tool
+    // Copilot CLI 1.0.124 offers that starts, steers or reads one, as the
+    // seat listed them on 2026-12-16; a comma-joined value is what the CLI
+    // splits. A shell command run in the background is not a subagent and
+    // stays offered.
+    toolArgs: [
+      "--allow-tool",
+      "shell(dabbler:*)",
+      "--allow-tool",
+      "write",
+      "--excluded-tools",
+      "task,list_agents,read_agent,write_agent,run_dynamic_workflow,dynamic_workflows_manage,search_code_subagent",
+    ],
     // Measured 2026-12-09: the seat lists `claude-fable-5.1`, and
     // `copilot --model claude-fable-5-1` was refused as not available.
     takesOnlyListedIds: true,
   },
-  codex: { label: "Codex", promptArgs: null, modelFlag: null, modelRequired: false, grantArgs: [] },
+  codex: { label: "Codex", promptArgs: null, modelFlag: null, modelRequired: false, toolArgs: [] },
 };
 
 /**
@@ -408,7 +429,7 @@ export function launchLine(request: LaunchRequest): EngineLaunch | string {
   const modelArgs = cli.modelFlag !== null && wanted !== "" ? [cli.modelFlag, wanted] : [];
   return {
     program,
-    args: [...modelArgs, ...cli.grantArgs, ...(cli.promptArgs !== null ? cli.promptArgs(sentence) : [])],
+    args: [...modelArgs, ...cli.toolArgs, ...(cli.promptArgs !== null ? cli.promptArgs(sentence) : [])],
     cwd: request.repoRoot,
     // Inherited by every command the AI spawns, so the router tells an
     // engine from a person whichever engine this is.

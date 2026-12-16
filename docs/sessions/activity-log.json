@@ -14421,6 +14421,13 @@
       "what": "reviewed by a person at round 1: REVIEWED_BY_PERSON",
       "reason": "There is a framework defect that needs fixed.",
       "by": "darndestdabbler"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 421,
+      "dateTime": "2026-12-16T11:50:33.901000-05:00",
+      "task": "Make the extension suite's door, `node scripts/suite.mjs extension`, build the router's bundle (`packages/router/dist`) from the source in the tree on the host before any spec runs, whole or targeted, and exit 2 (could not run) when that build fails; and say so in `docs/design/suite-runners.md`. What rebuilt the bundle at 09:43:04 on 2026-12-16 is found: session 420's `whole-run-before-release-typescript.log` shows the container door's `npm ci --ignore-scripts` into the dependency volumes (the 3.44.1 stamp had moved `package-lock.json`) ending then, and npm 10.9.8 in the image runs a workspace link's `prepare` even under `--ignore-scripts` (arborist `rebuild.js` `#build`: `if (type === 'links') await this.#runScripts('prepare')` sits outside the `ignoreScripts` test) -- so the router's `prepare: node build.mjs` wrote the operator's bundle through the bind mount. The rule in `suite.mjs` is restored by giving that populate run a throwaway `--tmpfs` over `/repo/packages/router/dist`, and the comment that claimed `--ignore-scripts` was enough is corrected; the extension's build runs on the host, where the container never writes. `run-unit.mjs` gains only a comment saying it links against the built bundle and builds nothing, and `npm run test:unit` (CI's door, where the workflow already builds) is unchanged. The plan's step 2 -- the three `commandFlows.test.ts` assertions stated once as `COPILOT_LAUNCH_ARGS` with the model, both grants and the exclusion -- is already in the tree: the person committed the Mechanic's change as `61a4f6f1` before this session started, so it needs no edit here, and step 1's check proves it by running that spec through the door against the freshly built bundle.",
+      "releasable": false
     }
   ]
 }

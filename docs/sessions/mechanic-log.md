@@ -50,3 +50,33 @@ path, step, module, project, URL or person. The entry's other lines were
 written for this repository's record and stay in it.
 
 <!-- Entries follow. -->
+
+## Session 420 -- the whole extension run failed before the release of 3.44.1
+
+- **Stop:** kind `tests`, no code, at `2026-12-16T09:45:43.606-05:00`: "the
+  whole extension run before the release of 3.44.1 failed, and a release
+  publishes only what its whole suites pass."
+- **Diagnosis:** 190 passing, 3 failing, all three in
+  `tools/dabbler-ai-orchestration/src/test/suite/commandFlows.test.ts` and all
+  one stale expectation. Session 419 lengthened the Copilot author's launch
+  arguments in `packages/router/src/engines.ts` -- `--allow-tool write` and
+  `--excluded-tools` naming the subagent tools -- and updated the router's own
+  test of them. These three extension tests still expected `-i` straight after
+  `shell(dabbler:*)` and the launch sentence at index 5. The launch is as 419
+  meant it; the tests were behind it. Both router suites passed.
+- **Agreed:** the person agreed to the three assertions being brought up to
+  the launch 419 wrote, and to this entry, left uncommitted. They typed no
+  verb.
+- **Files:** `tools/dabbler-ai-orchestration/src/test/suite/commandFlows.test.ts`,
+  `docs/sessions/mechanic-log.md`.
+- **Why this was the minimum:** no product code changed, and nothing of 419's
+  work or of the 3.44.1 stamp. The three assertions now expect the whole
+  argument list before the sentence -- both grants and the exclusion -- where
+  they expected its first four and `-i`, so they hold the launch to more than
+  they did. The spec file run alone through `node scripts/suite.mjs extension`
+  passed, 92 of 92; the whole extension suite has not been run again, and the
+  framework's run on `dabbler session next` is the one that counts.
+- **Deterministic fix:** a session that changes a router source the extension
+  suite reads would have the extension suite in its run of record, so the
+  session that makes the change is the one that meets the failure, not the
+  release after it. Why 419's close did not run it was not looked into here.

@@ -9,7 +9,10 @@
 // through the package's own `run-unit.mjs`. It is there for what the container
 // does NOT have: no `claude`, no Copilot login and no provider keys, which is
 // the GitHub runner's environment. On this host the operator's own machine
-// answered for tests that CI then failed.
+// answered for tests that CI then failed. Those tests link against the
+// router's built bundle, `packages/router/dist/index.cjs`, and not its source,
+// so this door builds that bundle from the tree first -- on the host, because
+// the container never writes the operator's `dist`.
 //
 // `container` runs the platform-independent tests in a CPU-bounded Podman
 // container, which is where nearly all of them belong: 360 seconds on this
@@ -295,11 +298,14 @@ function mountArgs() {
  * after `npm ci` succeeds, so an interrupted install is not mistaken for a
  * complete one.
  *
- * `--ignore-scripts` is the other point of care: `npm ci` would otherwise run
- * the router's `prepare`, which builds `packages/router/dist` -- and `dist` is
- * on the bind mount, so the container would overwrite the operator's own build
- * with a Linux one. Nothing the tests do needs a lifecycle script; the tests
- * read TypeScript sources directly, which Node strips itself.
+ * `dist` is the other point of care: the router's `prepare` builds
+ * `packages/router/dist`, which is on the bind mount, and the container must
+ * never write the operator's bundle. `--ignore-scripts` is not enough: npm 10
+ * runs a workspace link's `prepare` even under it, and that is what rebuilt the
+ * bundle in the middle of session 420. So the install also gets a throwaway
+ * tmpfs over `dist`, and whatever `prepare` writes is discarded with the
+ * container. Nothing the tests do needs a lifecycle script; the tests read
+ * TypeScript sources directly, which Node strips itself.
  */
 function ensureVolumes() {
   for (const volume of VOLUMES) {
@@ -336,7 +342,19 @@ function ensureVolumes() {
     `npm ci --ignore-scripts && printf %s "$want" > ${STAMP}; ` +
     "fi";
   const result = podman(
-    ["run", "--rm", ...mountArgs(), "--workdir", "/repo", IMAGE, "sh", "-c", populate],
+    [
+      "run",
+      "--rm",
+      ...mountArgs(),
+      "--tmpfs",
+      "/repo/packages/router/dist",
+      "--workdir",
+      "/repo",
+      IMAGE,
+      "sh",
+      "-c",
+      populate,
+    ],
     "inherit",
   );
   if (result.status !== 0) {
@@ -542,10 +560,30 @@ function runHost(tests) {
 }
 
 /**
- * The extension's mocha suite, in the container. Mocha's reporter is not TAP
- * and counts nothing as cancelled, so its own exit status is the verdict.
- * With no specs asked for, `run-unit.mjs` runs the whole suite -- unless the
- * manifest keeps a spec on the host, in which case the rest are named.
+ * The router's bundle, built on the host from the source in the tree. The
+ * extension's specs link against `packages/router/dist/index.cjs`, and a
+ * bundle built before a router change lets them pass against code that is no
+ * longer there. A build that fails is a suite that could not run.
+ */
+function buildRouter() {
+  const built = spawnSync(process.execPath, ["build.mjs"], {
+    cwd: join(ROOT, "packages", "router"),
+    stdio: "inherit",
+  });
+  if (built.status !== 0) {
+    stop(
+      "the router's bundle could not be built, and the extension's tests link against it.",
+      "Read the build output above, or run it yourself: npm run build -w dabbler-ai-router",
+    );
+  }
+}
+
+/**
+ * The extension's mocha suite, in the container, against a router bundle
+ * built first on the host. Mocha's reporter is not TAP and counts nothing as
+ * cancelled, so its own exit status is the verdict. With no specs asked for,
+ * `run-unit.mjs` runs the whole suite -- unless the manifest keeps a spec on
+ * the host, in which case the rest are named.
  */
 function runExtension(asked) {
   const host = new Set(extensionHostOnly().map(normalize));
@@ -559,6 +597,7 @@ function runExtension(asked) {
     note(`nothing for the extension suite among the ${offered.length} path(s) offered`);
     return 0;
   }
+  buildRouter();
   prepareContainer();
   return new Promise((done) => {
     const child = spawn(

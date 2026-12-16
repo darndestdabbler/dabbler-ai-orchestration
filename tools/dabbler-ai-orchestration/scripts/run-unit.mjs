@@ -32,6 +32,11 @@
 // was written and handed to mocha absolute, so neither caller has to know
 // which directory the runner works in. With no specs at all it runs the
 // whole suite.
+//
+// It builds nothing. The specs link against the router's built bundle,
+// `packages/router/dist/index.cjs`: `scripts/suite.mjs extension` builds it on
+// the host before running this in the container, and CI's workflow builds it
+// before `npm run test:unit`.
 
 import { existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";

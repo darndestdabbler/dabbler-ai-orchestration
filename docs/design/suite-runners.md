@@ -125,8 +125,14 @@ suite with nothing in it reading as a suite that passed.
 Two details there are each a bug that was found rather than avoided.
 `--ignore-scripts` is the first: a plain `npm ci` runs the router's `prepare`,
 which builds `packages/router/dist` — and `dist` is on the bind mount, so the
-container would overwrite the operator's own build with a Linux one. The
-second is what counts as populated. It is **npm's own record of the install**,
+container would overwrite the operator's own build with a Linux one. The flag
+is not the whole of it, though. npm 10, the version in the image, still runs a
+workspace link's `prepare` under `--ignore-scripts`, and that is what rebuilt
+the operator's bundle in the middle of session 420, when the 3.44.1 stamp
+moved `package-lock.json` and the volumes were reinstalled. So the run that
+populates them also puts a throwaway tmpfs over `packages/router/dist`: what
+`prepare` writes there is discarded with the container. The second is what
+counts as populated. It is **npm's own record of the install**,
 `node_modules/.package-lock.json`, and not whether the directories have
 anything in them: this is one workspace install across three volumes, and npm
 hoists the router's dependencies to the root, so
@@ -292,7 +298,22 @@ with the same three dependency volumes. `dabbler.yaml` declares the
 test:unit` on `windows-latest`, and `scripts/ci-suites.json` carries that
 divergence and its reason.
 
-The reason is not speed. **The host answered for the suite.** Sessions 199 and
+**The suite runs against the router's bundle, so the door builds it first.**
+The extension's specs link against `packages/router/dist/index.cjs`, the
+router's built bundle, and not its source: the test runner is CommonJS and the
+router's source is not. Before any spec runs, whole or targeted, the door
+builds that bundle from the source in the tree with `packages/router`'s
+`build.mjs`, on the host — the container never writes the operator's `dist`.
+A build that fails is a suite that could not run, and the door exits 2 without
+running a spec. It did not always: session 419 changed the Copilot author's
+launch arguments in the router, and its run of record passed 193 of 193
+against a bundle built before that change. Three specs expected the old
+arguments, and nothing saw it until the bundle was rebuilt during session
+420's release and the release failed. CI's door, `npm run test:unit`, builds
+nothing either; the workflow builds the router before it.
+
+The reason the suite runs in the container is not speed. **The host answered
+for the suite.** Sessions 199 and
 200 closed with the extension suite green here and `Test` red on the GitHub
 runner, both times on the one spec that starts a session through the
 in-process router: `session start` looks up `claude` on PATH, refreshes the

@@ -24515,3 +24515,193 @@ was written during that run. No test file is added for the runner.
 The framework publishes sessions 419 and 421 as 3.44.1, both
 extensions, and nothing else: a patch, because it mends how a session a
 person already runs is started.
+
+## Why sessions 423–425 exist: a dispute and a failed review call wait for a person who has nothing to decide
+
+On 2026-12-20 the operator said he and his staff spend far too long
+handling disputes, and proposed three things: a tracking number for
+every issue, a dispute the reviewer upholds going to the Auxiliary
+Reviewer with no person, and the Auxiliary AI taking over as author
+where it upholds the finding. Round 35 put that to Astra and Carbon
+(`docs/design/consults/round35-synthesis.md`).
+
+What the run records say, on the operator's machine, for 278 sessions in
+22 repositories since 2026-11-29:
+
+- **Ten disputes went to judgment and all ten overruled the Primary
+  Reviewer.** Seven were judged by the Auxiliary Reviewer and three by
+  the person. All ten were readings of the plan's words and not code
+  defects.
+- **The sessions waited 21 hours 27 minutes for those ten judgments**,
+  up to six hours each. The Auxiliary Reviewer's call takes under a
+  minute. The person's only part in seven of them was to run the
+  command that makes the call.
+- **A reviewer's second look settles most disputes.** Of 33 disputed
+  sessions, 23 ended without a judgment, mostly in one more round.
+- **`no-verdict` stopped a person as often, ten times.** Four were
+  `fetch failed`. Three were a failing lint control, which is the
+  author's to fix. Two were session 420's own dead end and one was an
+  evidence bundle over its size cap.
+
+Planned from that: the framework calls the Auxiliary Reviewer itself
+(423), and a review call that failed or a red control does not stop a
+person (424). Session 425 releases both as 3.45.0.
+
+**Not planned: the role switch.** Its trigger is an Auxiliary Reviewer
+upholding a finding, which has happened 0 times in 10. Google is reached
+only as a reviewer and cannot author. Once the judge has authored, no
+vendor is left that has neither written nor reviewed the session. If an
+author is recorded failing to fix an upheld finding, that is the case to
+plan from, and the Mechanic at that failed fix is the first thing to
+try. The operator agreed to leave it out on 2026-12-20.
+
+**Not planned: a new numbering of findings.** A finding is already
+`round R, finding I`. Session 423 has a later round cite that reference
+where it keeps a disputed finding.
+
+Staff machines (Copilot, Sonnet, Sol, .NET) are not measured. One run
+folder from a staff repository would say whether these numbers hold
+there.
+
+### Session 423 of 425: A dispute the reviewer keeps is judged at once, with no person
+
+Scope: `packages/router/src/drive.ts` (`phaseDispositions`,
+`dispositionAsk`, `mechanicHandsBack`),
+`packages/router/src/verify/disputes.ts`,
+`packages/router/src/verify/prompts.ts`,
+`packages/router/prompt-templates/verification.md`,
+`packages/router/src/driver.ts` (the `judgment-requested` stop's ways
+on), `docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
+after the source files changed
+
+**Why.** See the introduction above.
+
+**Step 1 -- the framework calls the Auxiliary Reviewer itself.** Two
+answers send a dispute to judgment, and neither stops the session:
+
+- a `reject` of a blocking finding in a round that was shown the
+  author's dispute from the round before. The reviewer has had its
+  second look and kept the finding;
+- a `reject` that carries `"judge": true`, at any round, as today.
+
+The framework makes the one call `dabbler verify adjudicate` makes,
+over those findings only, and carries on. What a judgment does to the
+rounds that follow is unchanged: an overruled finding is settled, an
+upheld one goes back to the author as a fix it may not dispute again,
+and a finding is judged once. The loop log and the terminal say that a
+judgment was asked for, of which findings, who gave it and what it was.
+
+**Step 2 -- where the call cannot be made, today's stop stands.** The
+session stops with `judgment-requested` and its three ways on, and the
+stop says which of these is why:
+
+- no third vendor is reachable on this machine;
+- the call failed, or the account has no funds;
+- the finding reports that the session's plan section changed during
+  the session. That one is a person's to judge, because only a person
+  knows whether they approved the change. The session first finds how a
+  round marks such a finding, and keeps the stop for those alone.
+
+**Step 3 -- a kept finding cites the one it keeps.** The reviewer is
+told that a finding it raises again after a dispute names the earlier
+one, `round R, finding I`, as the `[UPHELD round R, finding I]` mark
+already does after a judgment. The author's instruction, a stop and the
+transcript show that reference beside the finding. It is the reviewer's
+label and not the record: step 1 does not depend on it.
+
+**Step 4 -- the reviewer reads the plan's silence as permission.** One
+sentence in `verification.md`: where the session's plan says nothing
+about a thing, the repository's existing conventions and default values
+stand, and a blocking finding from the plan's words quotes the words it
+rests on. The session reads the ten overruled findings in the run
+records of the configurator, trainer and blog repositories first, and
+words the sentence so that it would have answered them and no wider.
+
+**Step 5 -- the documents say what now happens.** *A dispute judged
+before the cap* in `docs/driving-a-session.md` is rewritten: the
+sentence "The framework never sends a dispute to be judged before the
+cap by itself" goes. The author's instruction no longer says a person
+must agree. A changelog entry says a dispute no longer waits for a
+person.
+
+**Non-goals.**
+
+- The Auxiliary AI becoming the author. See the introduction.
+- A setting that turns the automatic judgment off, or a cap on how many
+  a session may have. The round cap bounds the session and a finding is
+  judged once.
+- Any change at the round cap: `cap-reviewed` and `cap-disputed` and
+  their ways on are as they are.
+- Any change to `dabbler verify adjudicate`, `verify judge` or `verify
+  person-review` as a person runs them.
+- A new identifier for a finding, or a check that the reviewer cited
+  the right one.
+- A judgment at the author's first `reject` where it did not ask for
+  one. The reviewer's second look settles two disputes in three.
+
+**Tests.** In the files named after the source: a second `reject` is
+judged with no stop; `"judge": true` at a first `reject` is judged with
+no stop; an unreachable Auxiliary Reviewer and a failed call each leave
+the `judgment-requested` stop; a plan-change finding still stops. Tests
+of the old stop that no longer describe a behavior are removed and not
+kept beside the new ones.
+
+**Releasable.** Yes, as 3.45.0 in session 425.
+
+### Session 424 of 425: A review call that failed is tried again, and a red control goes back to the author
+
+Scope: `packages/router/src/drive.ts` (the verification phase's reading
+of `dabbler verify`'s exit), `packages/router/src/transports/api.ts`,
+`packages/router/src/cli/verify.ts`, `docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
+after the source files changed
+
+**Why.** See the introduction above. Seven of the ten `no-verdict`
+stops asked a person for something the framework or the author could
+have done.
+
+**Step 1 -- `fetch failed` is a call that failed, and is tried again.**
+Four sessions stopped with `dabbler verify refused (exit 1): dabbler:
+fetch failed` (trainer sessions 67 twice, 122 and 127). The session
+first finds where that error leaves the transport: whether the
+transport's own retries see it, and why it reaches the driver as exit 1
+and not as the call-failed exit. It then makes two things true. A
+network failure is retried by the retries the provider's configuration
+already declares. One that outlasts them stops as
+`provider-unreachable`, which already says to try again, and not as
+`no-verdict`.
+
+**Step 2 -- a red control goes back to the author.** Where `dabbler
+verify` refuses because a required deterministic control is not green,
+the author gets a step, as it does for a red run of record
+(`fix-run-of-record`): the control's name and its kept output, and the
+ask to put it right. Its fix is judged like any step, and the round is
+asked again. The same control red again after that fix stops for a
+person, as today.
+
+**Step 3 -- the page says so.** `docs/driving-a-session.md` names both
+under *When the framework stops*, and the changelog has an entry.
+
+**Non-goals.**
+
+- The evidence bundle over its size cap (one stop), and session 420's
+  provider dead end, which belongs to the review of 2026-12-16.
+- A fallback to another reviewer model or vendor when the call fails.
+- A new retry setting. The provider's `retry` block is the one there
+  is.
+- Any change to what a control checks or to which controls are
+  required.
+
+**Tests.** In the files named after the source: a thrown network error
+is retried and then succeeds; one that outlasts the retries exits as
+the call-failed exit; a red control produces a step and not a stop; the
+same control red after the fix stops. No live network.
+
+**Releasable.** Yes, as 3.45.0 in session 425.
+
+### Session 425 of 425: Release 3.45.0 (release: 3.45.0)
+
+The framework publishes sessions 423 and 424 as 3.45.0, both
+extensions, and nothing else: a minor, because a session a person
+already runs now carries on by itself where it used to stop for them.

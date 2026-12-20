@@ -320,7 +320,9 @@ export function priorFindingsBlock(
         "re-raise a disputed finding: engage the rebuttal — UPHOLD the " +
         "finding with reasons that address the cited evidence, or " +
         "WITHDRAW it. A withdrawn finding no longer counts as " +
-        "unresolved.",
+        "unresolved. A finding you UPHOLD is raised again with a description " +
+        "that begins with the mark shown beside it, `[KEPT round R, finding I]`, " +
+        "naming the finding it keeps, so whoever reads it next sees which one it is.",
       "",
     );
   }
@@ -343,9 +345,9 @@ export function priorFindingsBlock(
     lines.splice(
       2,
       0,
-      "A finding marked OVERRULED was disputed by the author and judged wrong, " +
-        "with a person's agreement, before the round cap: it is settled, and you " +
-        "may not raise it again in any form.",
+      "A finding marked OVERRULED was disputed by the author and judged wrong " +
+        "before the round cap: it is settled, and you may not raise it again in " +
+        "any form.",
       "",
     );
   }
@@ -374,6 +376,7 @@ export function priorFindingsBlock(
       if (dispute) {
         lines.push(
           "  - Orchestrator's rebuttal (grounds): " + String(dispute["grounds"]),
+          `  - (if you uphold it, begin it [KEPT round ${String(row["round"])}, finding ${index}])`,
         );
         for (const cite of (dispute["evidence_paths"] as string[]) ?? []) {
           lines.push(...citedEvidenceLines(repoRoot, cite));

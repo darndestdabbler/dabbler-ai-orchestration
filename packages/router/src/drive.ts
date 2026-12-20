@@ -207,14 +207,28 @@ import {
   type SuiteSpec,
   type TestRunRecord,
 } from "./testEvidence.ts";
-import { judgeDisputeEvidence, recordDispute, requestedUnjudged } from "./verify/disputes.ts";
-import { DISPUTE_EVIDENCE_INLINE_CAP, UPHELD_MARKER, reraisesUpheld, upholdingRecords } from "./verify/prompts.ts";
+import {
+  type AuxiliaryDispatch,
+  judgeDisputeEvidence,
+  recordDispute,
+  requestedUnjudged,
+  runAdjudication,
+} from "./verify/disputes.ts";
+import {
+  DISPUTE_EVIDENCE_INLINE_CAP,
+  UPHELD_MARKER,
+  reraisesUpheld,
+  splitDisputes,
+  upholdingRecords,
+} from "./verify/prompts.ts";
 import {
   EXIT_BLOCKING,
   EXIT_CALL_FAILED,
   EXIT_OK as VERIFY_OK,
+  EXIT_UNAVAILABLE,
   EXIT_UNRESOLVED,
 } from "./verify/errors.ts";
+import { FundsError } from "./transports/api.ts";
 import { EXIT_FUNDS } from "./contracts/exitCodes.ts";
 import {
   NO_ROUND_CAP_CLEAN,
@@ -481,12 +495,13 @@ export function dispositionAsk(round: number, sessionNumber: number): string {
     `A cited file over ${DISPUTE_EVIDENCE_INLINE_CAP.toLocaleString("en-US")} bytes is cited ` +
     "as path:START-END. A reject becomes a dispute the next round must engage, and a " +
     "dispute without evidence is refused. A reject of a BLOCKING finding may add " +
-    '"judge": true to ask for that dispute to be judged now rather than at the round cap: ' +
-    "the session stops for a person, who may have the Auxiliary Reviewer judge it, judge it " +
-    "themselves, or decline, and an upheld finding comes back to you as a fix you may not " +
-    `dispute again; a later round re-raises it beginning ${UPHELD_MARKER}, and that is answered ` +
-    '"fix". A finding about a change to the session plan that a person approved is answered by ' +
-    'rejecting it with "judge": true, so a person judges it. ' +
+    '"judge": true to ask for that dispute to be judged now rather than at the round cap, and ' +
+    "a reject of a blocking finding the reviewer kept after your dispute is judged now without " +
+    "asking: the Auxiliary Reviewer judges it at once, and the session carries on. An upheld " +
+    "finding comes back to you as a fix you may not dispute again; a later round re-raises it " +
+    `beginning ${UPHELD_MARKER}, and that is answered "fix". A finding about a change to the ` +
+    'session plan that a person approved is answered by rejecting it with "judge": true, and a ' +
+    "person judges it, because only they know what they approved. " +
     "Change no file now: the fixes are asked for as a step after your answer."
   );
 }
@@ -603,9 +618,9 @@ export const MECHANIC_ATTEMPTS_PER_SESSION = 2;
  * first. A wait for funds and a person's own interrupt are the person's by
  * what they are; a release is the person's by its session, past a refused
  * publish, which a Mechanic diagnoses without an edit; an unreachable
- * provider is retried, and an edit cannot reach it; a judgment asked for
- * early or a dispute at the round limit is a person's to decide, and an edit
- * decides neither; a step reported blocked at the step a person stopped the
+ * provider is retried, and an edit cannot reach it; a judgment before the
+ * cap that the framework could not get, or a dispute at the round limit, is a
+ * person's to decide, and an edit decides neither; a step reported blocked at the step a person stopped the
  * session on (`previous`, the stop before this one) is the person's cancel or
  * rollback; and the budget is one attempt per stop, two per session, never a
  * Mechanic calling a Mechanic.
@@ -625,7 +640,9 @@ export function mechanicHandsBack(
   if (mode !== "unattended") return `dabbler.mechanic is '${mode}'`;
   if (stop.kind === "funds") return "a wait for funds is the person's: nothing in the tree can pay for it";
   if (stop.kind === "interrupted") return "a person asked the session to stop";
-  if (stop.code === "judgment-requested") return "only a person may agree to a judgment or decline it";
+  if (stop.code === "judgment-requested") {
+    return "a judgment the framework could not get, or one of a change to the plan, is a person's: an edit gives neither";
+  }
   if (stop.code === "cap-disputed") return "the judgment of a dispute at the round limit is not the engine's";
   if (
     stop.kind === "blocked" &&
@@ -1377,6 +1394,43 @@ export function recordDisputesFor(
     recorded.push(entry.finding_index);
   }
   return { refusals, recorded };
+}
+
+/**
+ * The set as its disputes are recorded. A reject of a blocking finding in a
+ * round that was shown the author's dispute from the round before goes to
+ * judgment as though it asked to: the reviewer has had its second look and
+ * kept the finding, and a third round would say the same again.
+ */
+function judgedWhenKept(
+  set: DriverDisposition,
+  rounds: readonly Row[],
+  disputes: readonly Row[],
+  judgments: readonly Row[],
+): DriverDisposition {
+  const shown = [...splitDisputes(rounds, disputes, judgments).settled.values()].includes(set.round);
+  if (!shown) return set;
+  const findings = rounds.find((row) => Number(row["round"]) === set.round)?.["findings"];
+  const blocking = (index: number): boolean =>
+    Array.isArray(findings) && (findings[index] as Row | undefined)?.["blocking"] === true;
+  return {
+    ...set,
+    dispositions: set.dispositions.map((entry) =>
+      entry.action === "reject" && blocking(entry.finding_index) ? { ...entry, judge: true } : entry,
+    ),
+  };
+}
+
+/** How the driver's own judgment reaches the Auxiliary Reviewer; null is the real dispatch. */
+let auxiliaryDispatch: AuxiliaryDispatch | null = null;
+
+/** Stand in for the Auxiliary Reviewer's dispatch; returns the restore. */
+export function setAuxiliaryDispatch(dispatch: AuxiliaryDispatch | null): () => void {
+  const held = auxiliaryDispatch;
+  auxiliaryDispatch = dispatch;
+  return () => {
+    auxiliaryDispatch = held;
+  };
 }
 
 /**
@@ -4851,26 +4905,22 @@ class Driver {
     this.setRejections(0);
     this.log("dispositions-accepted", dispositionsAcceptedFields(set));
 
-    // The author asked for a dispute to be judged now. Below the cap that is
-    // a person's to agree to or decline, so the session stops for them; at
-    // the cap the cap's own stop follows and offers the adjudication anyway.
-    const judgments = readJudgments(this.repoRoot, this.sessionNumber);
-    const unanswered = requestedUnjudged(round, readDisputes(this.repoRoot, this.sessionNumber), judgments);
+    // A dispute sent to judgment -- one the reviewer kept after its second
+    // look, or one the author asked about -- is judged now, below the cap,
+    // by the Auxiliary Reviewer. At the cap the cap's own stop follows and
+    // offers the adjudication anyway.
+    const unanswered = requestedUnjudged(
+      round,
+      readDisputes(this.repoRoot, this.sessionNumber),
+      readJudgments(this.repoRoot, this.sessionNumber),
+    );
     const cap = effectiveCap(
       this.repoRoot,
       this.sessionNumber,
       this.run.verification?.max_rounds || verificationRoundCap(this.config()),
     );
-    if (unanswered.length > 0 && roundNumber < cap) {
-      throw new Stop(
-        "verification",
-        `the author asks for ${unanswered.length} disputed finding(s) of round ${roundNumber} to be ` +
-          "judged now, before the round cap, and only a person may agree to that or decline it",
-        "judgment-requested",
-        disputedFindingsBrief(round, unanswered),
-      );
-    }
-    const upheld = upheldByJudgment(round, judgments);
+    if (unanswered.length > 0 && roundNumber < cap) await this.judgeNow(round, unanswered, cap);
+    const upheld = upheldByJudgment(round, readJudgments(this.repoRoot, this.sessionNumber));
     this.setPhase(set.dispositions.some((entry) => entry.action === "fix") || upheld.length > 0 ? "fix" : "verify");
   }
 
@@ -4886,11 +4936,97 @@ class Driver {
    * on every restart, with nobody able to clear it.
    */
   private recordDisputesOf(set: DriverDisposition, roundNumber: number): string[] {
-    const written = recordDisputesFor(this.sessionsDir, this.repoRoot, this.sessionNumber, set, roundNumber);
+    const rounds = readRounds(this.repoRoot, this.sessionNumber);
+    const judged = judgedWhenKept(
+      set,
+      rounds,
+      readDisputes(this.repoRoot, this.sessionNumber),
+      readJudgments(this.repoRoot, this.sessionNumber),
+    );
+    const written = recordDisputesFor(this.sessionsDir, this.repoRoot, this.sessionNumber, judged, roundNumber);
     for (const finding of written.recorded) {
       this.log("dispute-recorded", { round: roundNumber, finding });
     }
     return [...written.refusals];
+  }
+
+  /**
+   * The Auxiliary Reviewer judges `asked`, the disputes of `round` sent to
+   * judgment: the one call `dabbler verify adjudicate` makes, and its rows
+   * are the ones that call writes. Where the call cannot be made the session
+   * stops for a person, who has the same three ways on as ever.
+   */
+  private async judgeNow(round: Row, asked: readonly Row[], cap: number): Promise<void> {
+    const roundNumber = Number(round["round"]);
+    const roundFindings = Array.isArray(round["findings"]) ? (round["findings"] as Row[]) : [];
+    const persons = this.planChangeFindings(asked.map((row) => roundFindings[Number(row["finding_index"])] ?? {}));
+    const findings = asked.map((row) => Number(row["finding_index"])).filter((_index, at) => !persons.includes(at));
+    const stop = (why: string, standing: readonly Row[]): Stop =>
+      new Stop(
+        "verification",
+        `${standing.length} disputed finding(s) of round ${roundNumber} are to be judged before the round cap, ` +
+          `and a person is needed: ${why}`,
+        "judgment-requested",
+        disputedFindingsBrief(round, standing),
+      );
+    if (findings.length > 0) {
+      this.log("judgment-asked", { round: roundNumber, findings });
+      let exit: number;
+      try {
+        exit = await runAdjudication(this.sessionsDir, {
+          maxRounds: cap,
+          transport: this.run.verification?.transport ?? null,
+          dispatch: auxiliaryDispatch,
+          only: findings,
+        });
+      } catch (error) {
+        if (!(error instanceof FundsError)) throw error;
+        throw stop(`the account that pays for the Auxiliary Reviewer has no funds: ${error.message}`, asked);
+      }
+      if (exit === EXIT_UNAVAILABLE) {
+        throw stop("no third vendor, neither the author's nor a reviewer's, is reachable on this machine", asked);
+      }
+      if (exit !== VERIFY_OK) throw stop(`the call to the Auxiliary Reviewer failed (exit ${exit})`, asked);
+      const given = readJudgments(this.repoRoot, this.sessionNumber).filter(
+        (row) => Number(row["round"]) === roundNumber && findings.includes(Number(row["finding_index"])),
+      );
+      this.log("judgment-given", {
+        round: roundNumber,
+        by: given.map((row) => String(row["by"])).find(Boolean) ?? null,
+        outcomes: given.map((row) => ({ finding: row["finding_index"], outcome: row["outcome"], reasons: row["reasons"] })),
+      });
+    }
+    if (persons.length > 0) {
+      throw stop(
+        "the finding reports that this session's plan section changed during the session, and only a person " +
+          "knows whether they approved the change",
+        persons.map((at) => asked[at] as Row),
+      );
+    }
+  }
+
+  /**
+   * Which of `findings` (by position) report a change to this session's
+   * plan section: the section differs from the one committed at the start,
+   * and the finding cites the session plan, as the round was told to.
+   */
+  private planChangeFindings(findings: readonly Row[]): number[] {
+    const start = startPlanText(this.repoRoot, this.sessionsDir, this.sessionNumber);
+    let now: string | null;
+    try {
+      now = planSection(readFileSync(join(this.sessionsDir, SESSION_PLAN_FILENAME), "utf8"), this.sessionNumber);
+    } catch {
+      now = null;
+    }
+    if (start === null || planSection(start, this.sessionNumber) === now) return [];
+    const planPath = repoRelativePath(this.repoRoot, join(this.sessionsDir, SESSION_PLAN_FILENAME));
+    return findings.flatMap((finding, at) => {
+      const cited = Array.isArray(finding["evidencePaths"]) ? (finding["evidencePaths"] as unknown[]) : [];
+      const citesPlan = cited
+        .map((path) => String(path).replace(/\\/g, "/"))
+        .some((path) => path === planPath || path.startsWith(`${planPath}:`));
+      return citesPlan ? [at] : [];
+    });
   }
 
   private async phaseFix(): Promise<void> {

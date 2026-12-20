@@ -87,6 +87,7 @@ import {
   interventionsClosing,
   mechanicHandsBack,
   setMechanicLauncher,
+  setAuxiliaryDispatch,
   unchangedStepFiles,
   checkFailedRefusal,
   keepCheckOutput,
@@ -124,7 +125,10 @@ import {
 import { type SuiteSpec, type TestRunRecord, treeDigest } from "../src/testEvidence.ts";
 import { beginJobRecord, jobRecord, jobStatusPath, setJobStarter } from "../src/jobs.ts";
 import { EXIT_BLOCKING, EXIT_FUNDS } from "../src/contracts/exitCodes.ts";
-import { appendException, appendJudgment, appendReopen, appendRound, readDisputes } from "../src/ledger.ts";
+import { appendDispute, appendException, appendJudgment, appendReopen, appendRound, readDisputes, readJudgments, readRounds } from "../src/ledger.ts";
+import type { AuxiliaryDispatch } from "../src/verify/disputes.ts";
+import { NoCandidateError, RouterError, type RouteResult } from "../src/route.ts";
+import { SANDBOX_SEED } from "./support/repo.ts";
 import { rewindPhaseFor } from "../src/gates.ts";
 import { judgeLandReadiness, type LandSuiteFact } from "../src/land.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
@@ -433,9 +437,13 @@ describe("a round past the cap that still blocks", () => {
 
 describe("an author's request to have a dispute judged before the cap", () => {
   /** Round 1 of 3 holds one blocking finding, and the stored answer rejects it asking for judgment. */
-  function requested(): { repo: string; sessionsDir: string } {
+  function requested(
+    findings: readonly Record<string, unknown>[] = [{ description: "the widget must return 2", severity: "major", blocking: true }],
+    plan: string | null = null,
+  ): { repo: string; sessionsDir: string } {
     const { repo, sessionsDir } = makeAnsweredSandbox();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    if (plan !== null) seed(repo, { "docs/sessions/session-plan.md": plan });
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5-5" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
       steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
@@ -449,15 +457,15 @@ describe("an author's request to have a dispute judged before the cap", () => {
     });
     appendRound(repo, 1, {
       round: 1, verdict: "ISSUES_FOUND", blocking: true,
-      findings: [{ description: "the widget must return 2", severity: "major", blocking: true }],
+      findings,
       reviewer_model: "o-gpt", reviewer_provider: "openai", orchestrator_provider: "anthropic",
-      completion_tree: "a".repeat(40), recorded_at: "2026-11-29T10:00:00.000000-05:00",
+      completion_tree: snapshotWorktreeTree(repo), recorded_at: "2026-11-29T10:00:00.000000-05:00",
     });
     writeDispositions(repo, 1, {
       schema_version: 1, session_number: 1, seq: 3, round: 1,
-      dispositions: [
-        { finding_index: 0, action: "reject", reason: "the plan asks for 1", evidence_paths: ["src/widget.py"], judge: true },
-      ],
+      dispositions: findings.map((_finding, index) => (
+        { finding_index: index, action: "reject", reason: "the plan asks for 1", evidence_paths: ["src/widget.py"], judge: true }
+      )),
       recorded_at: "2026-11-29T10:05:00-05:00",
     });
     return { repo, sessionsDir };
@@ -478,15 +486,148 @@ describe("an author's request to have a dispute judged before the cap", () => {
     }
   };
 
-  it("stops for a person, naming the finding, the reviewer's words and the author's grounds", async () => {
+  /** The Auxiliary Reviewer, answering every dispute with `verb`, and the prompts it was sent. */
+  const auxiliary = (verb: "UPHOLD" | "OVERRULE") => {
+    const asked: string[] = [];
+    const restore = setAuxiliaryDispatch((async (prompt: string) => {
+      asked.push(prompt);
+      return {
+        content: `Dispute 1: ${verb} — read the plan`,
+        model_name: "gemini-3.1-pro",
+        provider: "google",
+        transport: "api",
+        truncated: false,
+      } as unknown as RouteResult;
+    }) as unknown as AuxiliaryDispatch);
+    return { asked, restore };
+  };
+
+  it("has a dispute the author asked about judged at once, with no stop", async () => {
     const { repo, sessionsDir } = requested();
-    const said = await next(sessionsDir);
+    const judge = auxiliary("UPHOLD");
+    let said: string;
+    try {
+      said = await next(sessionsDir);
+    } finally {
+      judge.restore();
+    }
     const run = readRun(repo, 1)!;
-    assert.equal(run.stop?.code, "judgment-requested");
-    assert.equal(run.phase, "dispositions");
-    assert.match(said, /the widget must return 2/);
-    assert.match(said, /Disputed on: the plan asks for 1/);
-    assert.equal(readDisputes(repo, 1)[0]?.["judgment_requested"], true);
+    assert.equal(run.stop, null, said);
+    assert.equal(judge.asked.length, 1);
+    assert.deepEqual(
+      readJudgments(repo, 1).map((row) => [row["round"], row["finding_index"], row["outcome"], row["judged_by"], row["by"]]),
+      [[1, 0, "UPHELD", "auxiliary", "gemini-3.1-pro/google"]],
+    );
+    assert.match(said, /judgment-given round=1 by=gemini-3\.1-pro\/google/);
+    const instruction = JSON.parse(readFileSync(instructionPath(repo, 1), "utf8")) as { step_id: string };
+    assert.equal(instruction.step_id, "fix-round-1");
+  });
+
+  it("has a blocking finding the reviewer kept after the author's dispute judged at once, unasked", async () => {
+    const { repo, sessionsDir } = requested();
+    const round2 = {
+      round: 2, verdict: "ISSUES_FOUND", blocking: true,
+      findings: [{ description: "the widget must still return 2", severity: "major", blocking: true }],
+      reviewer_model: "o-gpt", reviewer_provider: "openai", orchestrator_provider: "anthropic",
+      completion_tree: snapshotWorktreeTree(repo), previous_tree: "a".repeat(40), recorded_at: "2026-11-29T10:20:00.000000-05:00",
+    };
+    appendDispute(repo, 1, {
+      round: 1, finding_index: 0, filed_after_round: 1, grounds: "the plan asks for 1",
+      evidence_paths: ["src/widget.py"], recorded_at: "2026-11-29T10:06:00.000000-05:00",
+    });
+    appendRound(repo, 1, round2);
+    writeDispositions(repo, 1, {
+      schema_version: 1, session_number: 1, seq: 3, round: 2,
+      dispositions: [{ finding_index: 0, action: "reject", reason: "the plan still asks for 1", evidence_paths: ["src/widget.py"] }],
+      recorded_at: "2026-11-29T10:25:00-05:00",
+    });
+    const judge = auxiliary("OVERRULE");
+    let said: string;
+    try {
+      said = await next(sessionsDir);
+    } finally {
+      judge.restore();
+    }
+    assert.equal(readRun(repo, 1)!.stop, null, said);
+    assert.equal(judge.asked.length, 1);
+    assert.equal(readDisputes(repo, 1).find((row) => row["round"] === 2)?.["judgment_requested"], true);
+    assert.deepEqual(
+      readJudgments(repo, 1).map((row) => [row["round"], row["finding_index"], row["outcome"]]),
+      [[2, 0, "OVERRULED"]],
+    );
+  });
+
+  it("stops for a person, saying why, where no third vendor is reachable or the call fails", async () => {
+    const cases = [
+      [new NoCandidateError("no eligible model"), /no third vendor/],
+      [new RouterError("fetch failed"), /the call to the Auxiliary Reviewer failed/],
+    ] as const;
+    for (const [error, why] of cases) {
+      const { repo, sessionsDir } = requested();
+      const restore = setAuxiliaryDispatch((async () => {
+        throw error;
+      }) as unknown as AuxiliaryDispatch);
+      let said: string;
+      try {
+        said = await next(sessionsDir);
+      } finally {
+        restore();
+      }
+      const run = readRun(repo, 1)!;
+      assert.equal(run.stop?.code, "judgment-requested");
+      assert.match(run.stop?.reason ?? "", why);
+      assert.match(said, /Disputed on: the plan asks for 1/);
+      assert.deepEqual(readJudgments(repo, 1), []);
+    }
+  });
+
+  it("stops for a person over a finding that reports a change to the plan, and judges the rest", async () => {
+    const changed = SANDBOX_SEED["docs/sessions/session-plan.md"]!.replace("Make it real.", "Make it real, or not.");
+    const { repo, sessionsDir } = requested(
+      [
+        { description: "the plan was weakened", severity: "major", blocking: true, evidencePaths: ["docs/sessions/session-plan.md:2"] },
+        { description: "the widget must return 2", severity: "major", blocking: true, evidencePaths: ["src/widget.py"] },
+      ],
+      changed,
+    );
+    const judge = auxiliary("OVERRULE");
+    let said: string;
+    try {
+      said = await next(sessionsDir);
+    } finally {
+      judge.restore();
+    }
+    const run = readRun(repo, 1)!;
+    assert.equal(run.stop?.code, "judgment-requested", said);
+    assert.match(run.stop?.reason ?? "", /plan section changed during the session/);
+    assert.match(said, /the plan was weakened/);
+    assert.equal(judge.asked.length, 1);
+    assert.deepEqual(
+      readJudgments(repo, 1).map((row) => [row["finding_index"], row["outcome"]]),
+      [[1, "OVERRULED"]],
+    );
+    // The plan finding still stands unjudged, so nothing is VERIFIED yet.
+    assert.deepEqual(readRounds(repo, 1).map((row) => row["type"] ?? null), [null]);
+  });
+
+  it("judges nothing at the author's first reject where it did not ask", async () => {
+    const { repo, sessionsDir } = requested();
+    writeDispositions(repo, 1, {
+      schema_version: 1, session_number: 1, seq: 3, round: 1,
+      dispositions: [{ finding_index: 0, action: "reject", reason: "the plan asks for 1", evidence_paths: ["src/widget.py"] }],
+      recorded_at: "2026-11-29T10:05:00-05:00",
+    });
+    const judge = auxiliary("OVERRULE");
+    try {
+      await next(sessionsDir);
+    } finally {
+      judge.restore();
+    }
+    const run = readRun(repo, 1)!;
+    assert.equal(run.stop, null);
+    assert.equal(run.phase, "verify");
+    assert.equal(judge.asked.length, 0);
+    assert.deepEqual(readJudgments(repo, 1), []);
   });
 
   it("carries on to the next round once the person declines, the dispute still in front of the reviewer", async () => {
@@ -613,7 +754,7 @@ describe("the Mechanic, called in without the person", () => {
     const disputed = { kind: "verification", reason: "disputed" };
     assert.match(
       String(mechanicHandsBack({ ...disputed, code: "judgment-requested" }, "unattended", false, [])),
-      /only a person may agree/,
+      /a person's: an edit gives neither/,
     );
     assert.match(String(mechanicHandsBack({ ...disputed, code: "cap-disputed" }, "unattended", false, [])), /round limit/);
     const blocked = { kind: "blocked", reason: "asked to cancel", step_id: "two" };

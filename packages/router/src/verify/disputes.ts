@@ -551,9 +551,16 @@ async function adjudicateBeforeCap(
   rounds: readonly Row[],
   latest: Row,
   cap: number,
-  options: { transport?: string | null; engine?: boolean; dispatch?: AuxiliaryDispatch | null },
+  options: {
+    transport?: string | null;
+    engine?: boolean;
+    dispatch?: AuxiliaryDispatch | null;
+    only?: readonly number[] | null;
+  },
 ): Promise<number> {
-  const requested = requestedUnjudged(latest, readDisputes(repoRoot, current), readJudgments(repoRoot, current));
+  const requested = requestedUnjudged(latest, readDisputes(repoRoot, current), readJudgments(repoRoot, current)).filter(
+    (dispute) => options.only == null || options.only.includes(Number(dispute["finding_index"])),
+  );
   if (requested.length === 0) {
     writeErr(
       "verify adjudicate: refused -- unmet precondition: the round " +
@@ -770,6 +777,8 @@ export async function runAdjudication(
     /** The caller is an engine: a judgment before the cap is refused it. */
     engine?: boolean;
     dispatch?: AuxiliaryDispatch | null;
+    /** Below the cap, judge only these findings of the latest round: the rest wait for a person. */
+    only?: readonly number[] | null;
   } = {},
 ): Promise<number> {
 

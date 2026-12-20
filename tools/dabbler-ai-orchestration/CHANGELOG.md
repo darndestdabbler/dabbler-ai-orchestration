@@ -12,6 +12,24 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **A dispute no longer waits for a person.** When the reviewer keeps a
+  blocking finding the author disputed, or the author asks with
+  `"judge": true`, the framework has the Auxiliary Reviewer judge it at
+  once and the session carries on. The terminal says what was asked, who
+  judged and what they decided. The session stops for you only where no
+  third vendor is reachable, the call fails or has no funds, or the
+  finding is about a change to the session's plan, which only you can
+  judge; the stop says which.
+- **A finding the reviewer keeps names the one it keeps**, beginning
+  `[KEPT round R, finding I]`, so the author's instruction and the
+  transcript show which disputed finding came back.
+- **Where the plan says nothing, the repository's conventions stand.** The
+  reviewer is told that a value kept at its default, or a thing kept as the
+  repository already keeps it, is not a finding, and that a finding resting
+  on the plan's words quotes them.
+
 ## [3.44.1] — 2026-12-16
 
 ### Changed

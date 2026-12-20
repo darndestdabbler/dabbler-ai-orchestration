@@ -94,6 +94,8 @@ describe("the prior-findings block", () => {
     assert.ok(pending.includes("- [major] [DISPUTED] the widget is wrong"));
     assert.ok(pending.includes("Orchestrator's rebuttal (grounds): the widget is right") && pending.includes("the line"));
     assert.ok(pending.includes("engage the rebuttal"));
+    // A finding kept after the dispute names the one it keeps.
+    assert.ok(pending.includes("(if you uphold it, begin it [KEPT round 1, finding 0])"), pending);
     const settled = priorFindingsBlock([...rounds, { round: 2, verdict: "VERIFIED", findings: [] }], disputes, null);
     assert.ok(settled.includes("the rebuttal was presented in round 2") && !settled.includes("engage the rebuttal"));
   });

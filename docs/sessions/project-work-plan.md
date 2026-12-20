@@ -460,6 +460,9 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 420 | Release 3.44.1 (release: 3.44.1) | yes | 2026-12-16 |
 | 421 | The extension suite runs against the router in the tree | no | 2026-12-16 |
 | 422 | Release 3.44.1 (release: 3.44.1) | yes | 2026-12-16 |
+| 423 | A dispute the reviewer keeps is judged at once, with no person | no | 2026-12-20 |
+| 424 | A review call that failed is tried again, and a red control goes back to the author | — | not declared |
+| 425 | Release 3.45.0 (release: 3.45.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4572,3 +4575,15 @@ Make the extension suite's door, `node scripts/suite.mjs extension`, build the r
 **Releasable: yes.**
 
 Release 3.44.1: the framework packs and publishes what is on the trunk.
+
+### Session 423 — A dispute the reviewer keeps is judged at once, with no person
+
+**Releasable: no.**
+
+Stop a disputed finding from waiting for a person who has nothing to decide. After a round's dispositions are accepted, the driver itself makes the one call `dabbler verify adjudicate` makes (adjudicateBeforeCap, reached in-process rather than through the CLI's engine refusal) over the findings to be judged: every blocking finding rejected in a round that was shown the author's dispute from the round before, and every reject carrying "judge": true at any round. The dispute rows of the first kind are recorded as judgment-requested, so requestedUnjudged, the judgments ledger and everything that reads a judgment afterwards work unchanged: an overruled finding is settled, an upheld one comes back as a fix that may not be disputed again, and a finding is judged once. The loop log and the terminal say a judgment was asked for, of which findings, by whom it was given and what it was. The `judgment-requested` stop stays only where the call cannot be made -- no third vendor reachable, the call failed or there are no funds -- or where a finding reports that the session's plan section changed during the session, which is a person's to judge; the stop says which of these is why, and driver.ts's ways on and mechanicHandsBack's reason say the same. The reviewer is told to cite the finding it keeps after a dispute as `round R, finding I`; verification.md gains one sentence that the plan's silence leaves the repository's conventions and defaults standing and that a blocking finding from the plan's words quotes them, worded from the ten overruled findings in the configurator, trainer and blog run records; and driving-a-session.md, the author's disposition instruction and the changelog say that a dispute no longer waits for a person. No setting, no new identifier, no change at the round cap or to the verbs a person runs.
+
+**Amended after acceptance:**
+
+- 2026-12-20 — step 'auto-judgment': its files: the driver's judgment reads the fix delta with git diff --no-color, which the answered test sandbox does not answer; one row there (nothing changed since the round) lets drive.test.ts exercise the real adjudication path (claude-code (anthropic, claude-opus-5-5))
+- 2026-12-20 — step 'stop-where-no-call': its files: telling a plan-change finding apart reads the session plan as committed at the start (git show <commit>:<path>), which the answered test sandbox does not answer; one row there (a file as seeded) lets drive.test.ts exercise it (claude-code (anthropic, claude-opus-5-5))
+- 2026-12-20 — step 'documents': its files: the reviewer's prompt tells it an OVERRULED finding was judged 'with a person's agreement', which the automatic judgment makes false; one phrase in prompts.ts is the documents step's own subject (claude-code (anthropic, claude-opus-5-5))

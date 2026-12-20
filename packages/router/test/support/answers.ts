@@ -471,6 +471,23 @@ export function makeAnsweredRepo(
       },
     ],
     [["diff", "--cached", "--quiet"], { code: 1 }],
+    // A file as committed: as it was seeded, whatever the test wrote since.
+    [
+      (args) => args[0] === "show" && /^[^:]+:./.test(String(args[1] ?? "")),
+      (args) => {
+        const path = String(args[1]).slice(String(args[1]).indexOf(":") + 1);
+        const text = files[path];
+        return text === undefined ? { code: 128 } : { stdout: text };
+      },
+    ],
+    // The fix delta since a round: nothing, when the round reviewed this tree.
+    [
+      ["diff", "--no-color"],
+      (args) => {
+        if (args[2] === args[3]) return { stdout: "" };
+        throw new Error(`no recorded git answer for a diff between two trees: git ${args.join(" ")}`);
+      },
+    ],
     // Two trees differ by nothing when they are the same tree; a diff
     // between two different ones is a fact the test has to state.
     [

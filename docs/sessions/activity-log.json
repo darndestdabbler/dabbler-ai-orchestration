@@ -14435,6 +14435,37 @@
       "dateTime": "2026-12-16T12:55:31.364000-05:00",
       "task": "Release 3.44.1: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 423,
+      "dateTime": "2026-12-20T12:18:45.459000-05:00",
+      "task": "Stop a disputed finding from waiting for a person who has nothing to decide. After a round's dispositions are accepted, the driver itself makes the one call `dabbler verify adjudicate` makes (adjudicateBeforeCap, reached in-process rather than through the CLI's engine refusal) over the findings to be judged: every blocking finding rejected in a round that was shown the author's dispute from the round before, and every reject carrying \"judge\": true at any round. The dispute rows of the first kind are recorded as judgment-requested, so requestedUnjudged, the judgments ledger and everything that reads a judgment afterwards work unchanged: an overruled finding is settled, an upheld one comes back as a fix that may not be disputed again, and a finding is judged once. The loop log and the terminal say a judgment was asked for, of which findings, by whom it was given and what it was. The `judgment-requested` stop stays only where the call cannot be made -- no third vendor reachable, the call failed or there are no funds -- or where a finding reports that the session's plan section changed during the session, which is a person's to judge; the stop says which of these is why, and driver.ts's ways on and mechanicHandsBack's reason say the same. The reviewer is told to cite the finding it keeps after a dispute as `round R, finding I`; verification.md gains one sentence that the plan's silence leaves the repository's conventions and defaults standing and that a blocking finding from the plan's words quotes them, worded from the ten overruled findings in the configurator, trainer and blog run records; and driving-a-session.md, the author's disposition instruction and the changelog say that a dispute no longer waits for a person. No setting, no new identifier, no change at the round cap or to the verbs a person runs.",
+      "releasable": false
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 423,
+      "dateTime": "2026-12-20T12:27:53.658000-05:00",
+      "what": "step 'auto-judgment': its files",
+      "reason": "the driver's judgment reads the fix delta with git diff --no-color, which the answered test sandbox does not answer; one row there (nothing changed since the round) lets drive.test.ts exercise the real adjudication path",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 423,
+      "dateTime": "2026-12-20T12:38:56.609000-05:00",
+      "what": "step 'stop-where-no-call': its files",
+      "reason": "telling a plan-change finding apart reads the session plan as committed at the start (git show <commit>:<path>), which the answered test sandbox does not answer; one row there (a file as seeded) lets drive.test.ts exercise it",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 423,
+      "dateTime": "2026-12-20T12:53:31.590000-05:00",
+      "what": "step 'documents': its files",
+      "reason": "the reviewer's prompt tells it an OVERRULED finding was judged 'with a person's agreement', which the automatic judgment makes false; one phrase in prompts.ts is the documents step's own subject",
+      "by": "claude-code (anthropic, claude-opus-5-5)"
     }
   ]
 }

@@ -1523,23 +1523,50 @@ contract control.
 
 When the author disputes a finding and the Primary Reviewer upholds it, the
 same finding comes back round after round, and only the cap used to end
-that. The author does not have to wait for the cap. When it answers a
-round's findings it may add `"judge": true` to a `reject`, asking for that
-dispute to be judged now.
+that. Now the framework has the dispute judged before the cap, by the
+Auxiliary Reviewer, and nobody waits for a person to say yes.
 
-- **When it may ask.** At any round, the first included, and only of a
-  **blocking** finding. A minor finding never holds a session back, so
-  there is nothing to judge: an answer that asks for one is refused.
+- **Which disputes are judged.** Two answers send a dispute to judgment,
+  and only of a **blocking** finding. A minor finding never holds a session
+  back, so there is nothing to judge: an answer that asks for one is
+  refused.
+  - A `reject` of a blocking finding in a round that was shown the
+    author's dispute from the round before. The reviewer has had its second
+    look and kept the finding. It is told to begin a finding it keeps with
+    `[KEPT round R, finding I]`, naming the one it keeps, so the author's
+    instruction, a stop and the transcript show which it is. That mark is
+    the reviewer's label: what sends the dispute to judgment is the record,
+    not the mark.
+  - A `reject` that carries `"judge": true`, at any round, the first
+    included. The author asks for the dispute to be judged now.
+
+  A dispute the author makes at a first `reject` without asking is not
+  judged: the reviewer's second look settles most of them.
 - **What happens next.** The dispute is recorded as it always is, and the
-  session stops for you (stop code `judgment-requested`). The stop names
-  each finding the author wants judged, in the reviewer's words, beside the
-  author's grounds and what they cite.
-- **The three ways on.** Running one of them is your permission. The
-  author runs none of them, and each is refused to an engine.
-  1. **The Auxiliary Reviewer judges them**: `dabbler verify adjudicate`.
-     One call to a provider that has neither written nor reviewed the
-     session. It judges only the findings the author asked about, and
-     raises none of its own.
+  framework makes the one call `dabbler verify adjudicate` makes, over
+  those findings only: a provider that has neither written nor reviewed
+  the session judges them, and raises none of its own. The session carries
+  on. The terminal and the loop log say that a judgment was asked for
+  (`judgment-asked`), of which findings, and who gave it and what it was
+  (`judgment-given`).
+- **When it stops for you instead.** The session stops (stop code
+  `judgment-requested`) only where the call cannot be made or should not
+  be, and the stop says which:
+  - no third vendor is reachable on this machine;
+  - the call failed, or the account that pays for it has no funds;
+  - the finding reports that this session's plan section changed during
+    the session — the section differs from the one committed at the start,
+    and the finding cites the session plan. Only you know whether you
+    approved the change, so only that finding waits for you, and the
+    others of the round are judged.
+
+  The stop names each finding to be judged, in the reviewer's words,
+  beside the author's grounds and what they cite, and gives three ways on.
+  Running one of them is your decision. The author runs none of them, and
+  each is refused to an engine.
+  1. **The Auxiliary Reviewer judges them**: `dabbler verify adjudicate`,
+     the same call the framework could not make, once what stopped it is
+     put right.
   2. **You judge them**: `dabbler verify judge --uphold <F> --reason
      "<why>"`, or `--overrule <F>`, once for each finding. No model is
      called, and the record carries your name and your reason.
@@ -1567,12 +1594,10 @@ dispute to be judged now.
     Otherwise the rounds carry on, and the next round reads whatever
     changed.
   - A judgment is not a round and does not count toward the cap. A finding
-    is judged once, and a session may hold more than one judgment, each
-    agreed to by a person.
+    is judged once, and a session may hold more than one judgment.
 
-The framework never sends a dispute to be judged before the cap by itself,
-and no setting gives that permission in advance. At the cap nothing changes:
-a request made in the cap's own round is answered by the cap's stop, below.
+At the cap nothing changes: a dispute in the cap's own round is answered by
+the cap's stop, below.
 
 ### At the cap: the last fix is reviewed, once
 

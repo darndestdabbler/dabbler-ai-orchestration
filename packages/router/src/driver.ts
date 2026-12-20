@@ -2101,9 +2101,11 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
   },
   "judgment-requested": {
     what:
-      "The author disputes a blocking finding and asks for it to be judged now, before the " +
-      "round cap. Whether anyone judges it is a person's to decide; running one of these is " +
-      "your permission, and the author runs none of them.",
+      "A disputed blocking finding is to be judged before the round cap, and the framework could " +
+      "not have the Auxiliary Reviewer judge it: no third vendor is reachable, the call failed or " +
+      "the account has no funds, or the finding is about a change to this session's plan, which only " +
+      "a person can judge -- the reason above says which. Running one of these is your decision, and " +
+      "the author runs none of them.",
     actor: "operator",
     moves: (parts) => [
       {

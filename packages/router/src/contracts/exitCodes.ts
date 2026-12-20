@@ -30,3 +30,9 @@ export const EXIT_UNAVAILABLE = 7;
  * a wait for a person and never a failed round.
  */
 export const EXIT_FUNDS = 8;
+/**
+ * A required deterministic control is not green, so no reviewer was asked.
+ * The red controls are on the facts record the round just wrote; they are
+ * the author's to put right, and the same round is asked again after.
+ */
+export const EXIT_RED_CONTROLS = 9;

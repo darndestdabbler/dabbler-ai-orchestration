@@ -54,7 +54,7 @@ import {
   type RoleResolution,
 } from "./selection.ts";
 import { isOk, type APIResult } from "./transports/base.ts";
-import { DirectApiTransport, FundsError } from "./transports/api.ts";
+import { DirectApiTransport, FundsError, ProviderUnreachableError } from "./transports/api.ts";
 import {
   PROVIDER as OFFLINE_PROVIDER,
   OfflineTransport,
@@ -109,16 +109,13 @@ export class NoCandidateError extends RouterError {
 export class ExcludedProviderError extends RouterError {}
 
 /**
- * The transport reported a classified failure. Carries the failing provider
- * so a caller can retry excluding it.
+ * The transport reported a classified failure, or the call never got an
+ * answer. Carries the failing provider and model.
  *
- * **Only the Copilot path raises this**, and its Python twin's docstring
- * claiming "exhausted retries on the API path" overstates what either
- * router does: the API transport throws its own plain error out of
- * `callModel` after the last retry, and neither `route` wraps it. A caller
- * that needs the provider and model of a failed API call therefore has to
- * carry them itself. Stated rather than changed, because changing it would
- * make the two routers disagree about which class a failed API call raises.
+ * The API path raises it only where every retry ended with no answer
+ * (`ProviderUnreachableError`); a vendor that answered with an error status
+ * leaves `callModel` as its own plain error, because asking again is not the
+ * way past a refusal.
  */
 export class DispatchError extends RouterError {
   readonly provider: string | null;
@@ -1324,13 +1321,20 @@ function buildPath(
         candidate.provider,
         record(providers[candidate.provider]),
       );
-      return api.dispatch({
-        model_id: candidate.model_id,
-        system_prompt: systemPrompt,
-        user_message: userMessage,
-        max_tokens: Number(defaults["max_output_tokens"]),
-        generation_params: genParams,
-      });
+      return api
+        .dispatch({
+          model_id: candidate.model_id,
+          system_prompt: systemPrompt,
+          user_message: userMessage,
+          max_tokens: Number(defaults["max_output_tokens"]),
+          generation_params: genParams,
+        })
+        .catch((error: unknown) => {
+          if (error instanceof ProviderUnreachableError) {
+            throw new DispatchError(error.message, candidate.provider, candidate.model_id);
+          }
+          throw error;
+        });
     },
     modelConfig: (candidate) => providerDefaults(config, candidate.provider),
     generationParams: (candidate) =>

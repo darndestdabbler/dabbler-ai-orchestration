@@ -8,11 +8,9 @@
 //     Gemini 3.x: {"thinking_level": "MINIMAL|LOW|MEDIUM|HIGH"}
 //     OpenAI:     {"reasoning_effort": "none|minimal|low|medium|high|xhigh"}
 //
-// `fetch` replaces `httpx`, which makes every caller async where Python's is
-// synchronous. That is the one shape difference: there is no blocking HTTP
-// under Node, and a transport that pretended otherwise would stall the only
-// thread the process has. The retry ladder, what is retried and what is not,
-// and every field read off a response body are the same.
+// Every caller is async: there is no blocking HTTP under Node, and a
+// transport that pretended otherwise would stall the only thread the process
+// has.
 
 import { writeErr } from "../output.ts";
 import { providerKeyStop, providerSecret } from "../credentials.ts";
@@ -42,10 +40,9 @@ function servedModelId(data: Json, key: string): string | null {
 /**
  * A vendor answered with an error status.
  *
- * `httpx.HTTPStatusError` and `httpx.TimeoutException` are the two classes
- * Python retries; every other failure -- DNS, connection refused, a body
- * that is not JSON -- propagates on the first attempt. These two carry that
- * distinction so the ladder retries the same things and no others.
+ * The ladder retries three things: an error status, a timeout, and a request
+ * that never reached the vendor at all. A body that is not JSON propagates on
+ * the first attempt, because asking again gets the same body.
  */
 export class HttpStatusError extends Error {
   /** The HTTP status the vendor answered with. */
@@ -60,6 +57,20 @@ export class HttpStatusError extends Error {
   }
 }
 export class HttpTimeoutError extends Error {}
+/** The request never reached the vendor: `fetch failed`, DNS, a refused or reset connection. */
+export class HttpNetworkError extends Error {}
+
+/**
+ * Every attempt the provider's `retry` block allows ended with no answer --
+ * a network failure or a timeout. The vendor said nothing, so nothing is
+ * wrong with what was asked: the call is the one to make again.
+ */
+export class ProviderUnreachableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ProviderUnreachableError";
+  }
+}
 
 /** Where each vendor's balance is topped up, and the seat's. */
 const TOP_UP: Record<string, string> = {
@@ -217,7 +228,12 @@ async function request(
     if (isTimeout(error)) {
       throw new HttpTimeoutError(`timed out after ${timeoutSeconds}s: ${url}`);
     }
-    throw error;
+    // undici's own words are only "fetch failed"; what failed is its cause.
+    const cause = error instanceof Error ? (error.cause as { message?: unknown } | undefined) : undefined;
+    const said = error instanceof Error ? error.message : String(error);
+    throw new HttpNetworkError(
+      `${said}${typeof cause?.message === "string" && cause.message !== "" ? ` (${cause.message})` : ""}: ${url}`,
+    );
   }
   return readJson(response, url);
 }
@@ -288,6 +304,7 @@ export async function callModel(
   const maxRetries = Number(retry["max_retries"]);
   const backoffBase = Number(retry["backoff_base_seconds"]);
   let lastError: unknown = null;
+  let answered = false;
   let params = generationParams ?? {};
   const dropped: Array<{ param: string; reason: string }> = [];
 
@@ -336,18 +353,27 @@ export async function callModel(
         const variable = config["api_key_env"];
         throw new FundsError(providerName, typeof variable === "string" ? variable : null, error.words);
       }
-      if (!(error instanceof HttpStatusError || error instanceof HttpTimeoutError)) {
+      if (
+        !(
+          error instanceof HttpStatusError ||
+          error instanceof HttpTimeoutError ||
+          error instanceof HttpNetworkError
+        )
+      ) {
         throw error;
       }
       lastError = error;
+      if (error instanceof HttpStatusError) answered = true;
       if (attempt < maxRetries) await sleep(backoffBase * 2 ** attempt);
     }
   }
 
-  throw new Error(
+  const message =
     `API call failed after ${maxRetries + 1} attempts: ` +
-      `${lastError instanceof Error ? lastError.message : String(lastError)}`,
-  );
+    `${lastError instanceof Error ? lastError.message : String(lastError)}`;
+  // An error status is the vendor answering; unreachable is no answer to any attempt.
+  if (answered) throw new Error(message);
+  throw new ProviderUnreachableError(message);
 }
 
 /**

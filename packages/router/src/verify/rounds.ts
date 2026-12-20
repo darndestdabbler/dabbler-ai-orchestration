@@ -120,7 +120,7 @@ import {
   EXIT_USAGE,
   VerifyError,
 } from "./errors.ts";
-import { EXIT_FUNDS } from "../contracts/exitCodes.ts";
+import { EXIT_FUNDS, EXIT_RED_CONTROLS } from "../contracts/exitCodes.ts";
 import { FundsError } from "../transports/api.ts";
 import { type FailedRunOfRecord, buildTaskBlock, planChangeBlock, sliceCodePoints } from "./prompts.ts";
 import { undisputedBlockingIndices } from "./disputes.ts";
@@ -920,7 +920,7 @@ export async function runRound(
   const refusal = redFactsRefusal(facts);
   if (refusal) {
     writeErr(`${refusal}\n`);
-    return EXIT_USAGE;
+    return EXIT_RED_CONTROLS;
   }
 
   const disputes = readDisputes(repoRoot, current);

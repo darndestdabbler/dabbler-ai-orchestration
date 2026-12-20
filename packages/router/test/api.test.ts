@@ -4,7 +4,13 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { callModel, FundsError, setHttpSource, type ProviderConfig } from "../src/transports/api.ts";
+import {
+  callModel,
+  FundsError,
+  ProviderUnreachableError,
+  setHttpSource,
+  type ProviderConfig,
+} from "../src/transports/api.ts";
 import { makeConfig, setProviderKeys } from "./support/answers.ts";
 
 const ANTHROPIC_OK = {
@@ -141,6 +147,53 @@ describe("callModel", () => {
       assert.equal(bodies.length, 1);
     });
   }
+
+  /** A request that never reaches the vendor `failures` times, and then an answer. */
+  function unreachableFor(failures: number): { calls: number } {
+    const seen = { calls: 0 };
+    restoreHttp = setHttpSource(() => {
+      seen.calls += 1;
+      if (seen.calls <= failures) {
+        return Promise.reject(new TypeError("fetch failed", { cause: new Error("read ECONNRESET") }));
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify(ANTHROPIC_OK), { status: 200, headers: { "content-type": "application/json" } }),
+      );
+    });
+    return seen;
+  }
+
+  it("retries a request that never reached the vendor, and then succeeds", async () => {
+    const seen = unreachableFor(1);
+    const result = await callModel("anthropic", "a-haiku", "s", "u", 100, anthropic());
+    assert.equal(result.content, "hello");
+    assert.equal(seen.calls, 2);
+  });
+
+  it("names a provider that never answered past every retry as unreachable", async () => {
+    const seen = unreachableFor(Infinity);
+    await assert.rejects(
+      () => callModel("anthropic", "a-haiku", "s", "u", 100, anthropic()),
+      (thrown: unknown) =>
+        thrown instanceof ProviderUnreachableError &&
+        /failed after 2 attempts: fetch failed \(read ECONNRESET\)/.test(thrown.message),
+    );
+    assert.equal(seen.calls, 2);
+  });
+
+  it("does not call a provider unreachable when an earlier attempt was answered", async () => {
+    let calls = 0;
+    restoreHttp = setHttpSource(() => {
+      calls += 1;
+      return calls === 1
+        ? Promise.resolve(new Response("{}", { status: 503, headers: { "content-type": "application/json" } }))
+        : Promise.reject(new TypeError("fetch failed"));
+    });
+    await assert.rejects(
+      () => callModel("anthropic", "a-haiku", "s", "u", 100, anthropic()),
+      (thrown: unknown) => !(thrown instanceof ProviderUnreachableError) && /failed after 2 attempts/.test(String(thrown)),
+    );
+  });
 
   it("still retries a Google rate limit, which shares the funds refusal's status", async () => {
     const bodies = answerWith(

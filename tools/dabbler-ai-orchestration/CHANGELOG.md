@@ -14,6 +14,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **A review call that got no answer is tried again.** A request the
+  reviewer never answered — `fetch failed`, a dropped connection — is
+  retried as often as the provider's settings allow. One that still gets
+  no answer stops as `provider-unreachable`, which says to try again,
+  instead of as a round with no verdict.
+- **A failing control goes back to the author.** When a required
+  deterministic control is red, `verify` stops before paying for a review
+  and the author gets a `fix-controls` step with the control's command and
+  output; the round is asked again after the fix. The session stops for
+  you only if the same control is still red after that fix.
+
 - **A dispute no longer waits for a person.** When the reviewer keeps a
   blocking finding the author disputed, or the author asks with
   `"judge": true`, the framework has the Auxiliary Reviewer judge it at

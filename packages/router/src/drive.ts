@@ -110,7 +110,14 @@ import { SETTING_AUTHORING_MODEL, SETTING_MECHANIC_MODEL, SETTING_TRANSCRIPT } f
 import { namedReviewers, readRawSessionState } from "./sessionState.ts";
 import { repoRootFromSessionsDir } from "./evidence.ts";
 import { approvedContractChange, sessionStartCommit, startPlanText } from "./approvedPlan.ts";
-import { STATUS_NOT_APPLICABLE, STATUS_PASS, contractFact } from "./facts.ts";
+import {
+  STATUS_FAIL,
+  STATUS_NOT_APPLICABLE,
+  STATUS_PASS,
+  STATUS_UNKNOWN,
+  contractFact,
+  factsPath,
+} from "./facts.ts";
 import { type LandFacts, type LandSuiteFact, judgeLandReadiness } from "./land.ts";
 import { detectEcosystems, existingBuildFiles } from "./bootstrap/detect.ts";
 import { type ScaffoldResult, ensureRootFiles, ignoreBuildOutput } from "./ecosystem.ts";
@@ -166,6 +173,7 @@ import {
   latestRound,
   readDisputes,
   readJudgments,
+  readJsonl,
   readPackaging,
   readRounds,
   waiverOf,
@@ -229,7 +237,7 @@ import {
   EXIT_UNRESOLVED,
 } from "./verify/errors.ts";
 import { FundsError } from "./transports/api.ts";
-import { EXIT_FUNDS } from "./contracts/exitCodes.ts";
+import { EXIT_FUNDS, EXIT_RED_CONTROLS } from "./contracts/exitCodes.ts";
 import {
   NO_ROUND_CAP_CLEAN,
   NO_ROUND_CAP_DISPUTED,
@@ -391,6 +399,50 @@ export function stepChangedPaths(diff: readonly string[], sessionsRel: string): 
 
 /** The step a red run of record asks for. */
 const RUN_OF_RECORD_FIX = "fix-run-of-record";
+
+/** The step a red required control asks for, before any reviewer is paid. */
+export const CONTROLS_FIX = "fix-controls";
+
+/**
+ * What a verification refused over red required controls asks of the
+ * author, from the facts rows `verify` writes: each red control in the
+ * session's latest collection, with its kept output, and the key of each
+ * (`kind command`), which the step's log row records. The ask is null
+ * where the author has already had a fix at one of them: it was red in the
+ * session's collection before this one, and `fixAsked` -- the keys the last
+ * `fix-controls` step named -- includes it. The same control red again
+ * after that fix is a person's.
+ */
+export function redControlsFix(
+  rows: readonly Row[],
+  sessionNumber: number,
+  fixAsked: readonly string[],
+): { readonly ask: string | null; readonly keys: string[] } {
+  const own = rows.filter((row) => row["sessionNumber"] === sessionNumber);
+  const red = (row: Row | undefined): Row[] =>
+    ((row?.["controls"] as Row[] | undefined) ?? []).filter(
+      (control) => control["required"] === true && (control["status"] === STATUS_FAIL || control["status"] === STATUS_UNKNOWN),
+    );
+  const key = (control: Row): string => `${String(control["kind"])} ${String(control["command"] ?? "")}`;
+  const now = red(own.at(-1));
+  const keys = now.map(key);
+  const before = new Set(red(own.at(-2)).map(key));
+  if (now.length === 0 || keys.some((each) => before.has(each) && fixAsked.includes(each))) return { ask: null, keys };
+  const listed = now.map((control) => {
+    const output = String(control["detail"] ?? "").trim();
+    return (
+      `- ${String(control["kind"])}: \`${String(control["command"] ?? "")}\` is ${String(control["status"]).toUpperCase()}` +
+      (output === "" ? "" : `\n\n${output.split("\n").map((line) => `    ${line}`).join("\n")}`)
+    );
+  });
+  const ask =
+    "A required deterministic control is not green, so no reviewer was asked:\n\n" +
+    `${listed.join("\n\n")}\n\n` +
+    "Put it right. An UNKNOWN control is one that did not run, and making it run is the fix. " +
+    "The framework will run every step's checks and ask the verification round again; " +
+    "the same control red after this fix stops the session for a person.";
+  return { ask, keys };
+}
 
 /**
  * Where a run resumed over a waived stop goes on from, or null where the
@@ -4758,6 +4810,27 @@ class Driver {
     // this phase and makes the same call once the account is funded.
     if (code === EXIT_FUNDS) {
       throw new Stop("funds", reason || "waiting for funds: the reviewer's account has no balance left");
+    }
+
+    // A red required control is the author's, as a red run of record is: no
+    // reviewer was asked, and the round is asked again after the fix.
+    if (code === EXIT_RED_CONTROLS) {
+      const lastFix = readDriverEvents(this.repoRoot, this.sessionNumber)
+        .filter((event) => event.event === "controls-red")
+        .at(-1);
+      const fixAsked = Array.isArray(lastFix?.fields?.["controls"])
+        ? (lastFix.fields["controls"] as unknown[]).map(String)
+        : [];
+      const { ask, keys } = redControlsFix(
+        readJsonl(factsPath(this.repoRoot), (row) => row),
+        this.sessionNumber,
+        fixAsked,
+      );
+      if (ask !== null) {
+        this.log("controls-red", { controls: keys });
+        await this.runSynthesisedStep(CONTROLS_FIX, ask, "preverify");
+        return;
+      }
     }
 
     // A reviewer that cannot be reached is said in the start's own sentence,

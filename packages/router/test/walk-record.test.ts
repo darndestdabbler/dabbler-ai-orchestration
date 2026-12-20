@@ -308,6 +308,8 @@ describe("the session's new files during a run of record", () => {
       "scripts/build/main.js": "main\n",
       "out/built.js": "built\n",
       ".dabbler/runs/x.json": "{}\n",
+      // Held now and released at any moment: never named to the add.
+      "docs/sessions/.lifecycle.lock": "held\n",
     });
     const before = [gitOut(repo, "ls-files", "-s"), gitOut(repo, "status", "--porcelain")];
 

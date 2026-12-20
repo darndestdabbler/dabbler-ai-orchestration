@@ -21,6 +21,7 @@ import {
   CAUSE_NO_KEY,
   CAUSE_NOT_LISTED,
   CAUSE_VENDOR_CONFLICT,
+  DispatchError,
   ExcludedProviderError,
   NoCandidateError,
   PromptTooLargeError,
@@ -755,6 +756,21 @@ describe("dispatching over the direct-API transport", () => {
     const [row] = metricRows();
     assert.equal(row?.["escalated"], true);
     assert.equal(row?.["model"], "g-pro");
+  });
+
+  it("fails a call that never got an answer as a dispatch failure, naming the provider and model", async () => {
+    // What `verify` reads as the call failing -- try again -- and not as a
+    // round that could not be put right.
+    configOnDisk();
+    restoreHttp = setHttpSource(() => Promise.reject(new TypeError("fetch failed")));
+    await assert.rejects(
+      () => route("say hi", { role: "generator", taskType: "formatting" }),
+      (thrown: unknown) =>
+        thrown instanceof DispatchError &&
+        thrown.provider === "google" &&
+        thrown.model === "g-flash" &&
+        /fetch failed/.test(thrown.message),
+    );
   });
 
   it("stops at max_escalations even with candidates left", async () => {

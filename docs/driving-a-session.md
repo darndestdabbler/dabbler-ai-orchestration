@@ -1036,6 +1036,25 @@ Note what the second line says: the verification round the stop
 interrupted kept running, and the resuming call collected its result. A
 stop halts the framework's *loop*, not work already in flight.
 
+Two things that look like a failed review are not stops:
+
+- **A review call that got no answer is tried again.** A request that got
+  no answer from the reviewer's provider — `fetch failed`, a reset
+  connection, a timeout — is retried on the provider's own `retry` block,
+  and the round makes one further attempt after that. Only a call that
+  still gets no answer stops, as `verification` with the code
+  `provider-unreachable`: no verdict came back and no round was written,
+  and the way on is to call `dabbler session next` again once the service
+  answers. A call the provider answered with an error, on any attempt,
+  stops as before.
+- **A required control that is not green goes back to the author.** `verify`
+  runs the declared deterministic controls before it pays for a review,
+  and a red one ends the round there. The author gets a step named
+  `fix-controls` carrying each red control's command and kept output; the
+  fix is judged and checked like any step, and the round is asked again.
+  Only the same control red again after that fix stops the session for
+  you, as `verification` with the code `no-verdict`.
+
 The stop kinds mean what they say: `rejected-thrice`, `blocked` (a step
 was reported as impossible, with its notes), `tests`, `verification`,
 `land` (the commit or push), `close` (a gate refused; its rows are in the

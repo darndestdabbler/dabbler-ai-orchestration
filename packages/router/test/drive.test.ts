@@ -26,6 +26,7 @@ import {
   appendSupervision,
   writeInstruction,
   readDriverEvents,
+  appendDriverEvent,
   waiterSeenSince,
   watcherReading,
   writeRun,
@@ -124,7 +125,7 @@ import {
 } from "../src/drive.ts";
 import { type SuiteSpec, type TestRunRecord, treeDigest } from "../src/testEvidence.ts";
 import { beginJobRecord, jobRecord, jobStatusPath, setJobStarter } from "../src/jobs.ts";
-import { EXIT_BLOCKING, EXIT_FUNDS } from "../src/contracts/exitCodes.ts";
+import { EXIT_BLOCKING, EXIT_FUNDS, EXIT_RED_CONTROLS } from "../src/contracts/exitCodes.ts";
 import { appendDispute, appendException, appendJudgment, appendReopen, appendRound, readDisputes, readJudgments, readRounds } from "../src/ledger.ts";
 import type { AuxiliaryDispatch } from "../src/verify/disputes.ts";
 import { NoCandidateError, RouterError, type RouteResult } from "../src/route.ts";
@@ -358,6 +359,71 @@ describe("a verification call refused for funds", () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe("a verification refused over a red required control", () => {
+  const lint = (status: string) => ({ kind: "lint", status, required: true, command: "npm run lint", detail: "exit 1: src/a.ts:3 unused import" });
+  const collection = (status: string) =>
+    JSON.stringify({ recordedAt: "2026-12-20T10:00:00-05:00", sessionNumber: 1, round: 1, controls: [lint(status)], changedLines: null }) + "\n";
+
+  /**
+   * A run at verify whose verification job writes `before` then a red
+   * collection to the facts record; `fixed` records a `fix-controls` step
+   * already asked for the control.
+   */
+  async function verifyWithFacts(before: string, fixed = false): Promise<{ run: ReturnType<typeof readRun>; stdout: string }> {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    if (fixed) appendDriverEvent(repo, 1, "controls-red", { controls: ["lint npm run lint"] });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
+      recorded_at: "2026-12-20T10:00:00-05:00",
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "verify", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
+      stop: null, lease_epoch: 1,
+      started_at: "2026-10-21T10:00:00-04:00", updated_at: "2026-10-21T10:00:00-04:00",
+    });
+    const restore = setJobStarter((root, session, options) => {
+      const { log, status } = beginJobRecord(root, session, options.name);
+      mkdirSync(join(root, ".dabbler", "runs"), { recursive: true });
+      writeFileSync(join(root, ".dabbler", "runs", "deterministic-facts.jsonl"), before + collection("fail"));
+      writeFileSync(log, "verify: refused -- 1 required deterministic control(s) are not green:\n");
+      writeFileSync(status, JSON.stringify({ exit: EXIT_RED_CONTROLS, ended_at: new Date().toISOString() }));
+      return jobRecord(root, session, options, process.pid);
+    });
+    try {
+      const { stdout } = await capture(() => sessionNext(sessionsDir, {}));
+      return { run: readRun(repo, 1), stdout };
+    } finally {
+      restore();
+    }
+  }
+
+  it("goes back to the author as a step carrying the control's output, and stops no one", async () => {
+    const { run, stdout } = await verifyWithFacts(collection("pass"));
+    assert.equal(run?.stop ?? null, null);
+    assert.equal(run?.pending_step?.id, "fix-controls");
+    const issued = JSON.parse(stdout) as DriverInstruction;
+    assert.equal(issued.kind, "step");
+    assert.match(String((issued as { ask?: string }).ask), /`npm run lint` is FAIL[\s\S]*src\/a\.ts:3 unused import/);
+  });
+
+  it("still asks the author when the control was red before but no fix was asked for it", async () => {
+    // A session stopped on a red control before the step existed, resumed.
+    const { run } = await verifyWithFacts(collection("fail"));
+    assert.equal(run?.stop ?? null, null);
+    assert.equal(run?.pending_step?.id, "fix-controls");
+  });
+
+  it("stops for a person when the same control is red again after the author's fix", async () => {
+    const { run } = await verifyWithFacts(collection("fail"), true);
+    assert.equal(run?.stop?.kind, "verification");
+    assert.equal(run?.stop?.code, "no-verdict");
+    assert.equal(run?.pending_step ?? null, null);
   });
 });
 

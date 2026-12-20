@@ -671,7 +671,11 @@ export function enumerateSurface(
  */
 export function untrackedPaths(repoRoot: string): string[] | null {
   const listed = gitZ(repoRoot, ["ls-files", "--others", "--exclude-standard", "-z", "--"]);
-  return listed === null ? null : listed.filter((rel) => !isSessionRecordPath(rel));
+  // Never the lifecycle lock: it is the framework's, nothing commits it, and
+  // it can be released between this listing and the add that names it.
+  return listed === null
+    ? null
+    : listed.filter((rel) => !isSessionRecordPath(rel) && !rel.endsWith("/.lifecycle.lock") && rel !== ".lifecycle.lock");
 }
 
 /** What `intendToAdd` changed, for `withdrawIntent` to put back. */

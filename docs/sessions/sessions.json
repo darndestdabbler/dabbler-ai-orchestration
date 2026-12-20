@@ -8422,9 +8422,9 @@
     {
       "number": 424,
       "title": "A review call that failed is tried again, and a red control goes back to the author",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-20T13:46:16.857000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-20T15:12:19.507000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

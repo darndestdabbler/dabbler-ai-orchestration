@@ -14473,6 +14473,13 @@
       "dateTime": "2026-12-20T13:56:19.170000-05:00",
       "task": "Stop two `no-verdict` stops from asking a person for what the framework or the author can do. First, `fetch failed`: the direct-API transport's `request` rethrows the network error that `fetch` raises (a TypeError, neither an error status nor a timeout), so `callModel` lets it out on the first attempt without spending the provider's declared retries, and because it is a plain Error rather than a RouterError, `runRound` rethrows it and the CLI's top-level handler exits 1 -- which the driver reads as `no-verdict`. The session makes a network failure retryable on the provider's existing `retry` block, and makes a call whose retries were all spent on network failures or timeouts (no answer ever came back) throw an exported `ProviderUnreachableError` with today's message; the API path in route.ts turns that into the DispatchError every other failed call already is, so dispatchVerification makes its one further attempt and `verify` exits with EXIT_CALL_FAILED, which the driver already stops as `provider-unreachable`. An error STATUS the vendor answered with is left as it is today. Second, a red required control: `verify` refuses before any reviewer is paid, today with EXIT_USAGE, which it shares with unrelated refusals. It gets its own exit code, EXIT_RED_CONTROLS, in the exit-code contract, and the driver answers it the way it answers a red run of record: a synthesised `fix-controls` step whose ask carries each red control's kind, command and kept output from the facts record verify just wrote, judged like any step, after which the round is asked again from preverify. Where the same control (kind and command) was also red in the session's previous facts collection -- the one the author's fix followed -- the driver stops for a person as today. `driving-a-session.md` says both under When the framework stops, and the changelog has an entry. No new setting, no fallback reviewer, no change to what a control checks; cli/verify.ts needs no change, because the error leaves through runRound and is mapped there.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 425,
+      "dateTime": "2026-12-20T20:33:43.297000-05:00",
+      "task": "Release 3.45.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

@@ -1698,6 +1698,79 @@ describe("a check that fails", () => {
     assert.match(answered.stdout, /"step_id": "two"/);
   });
 
+  /** A run past every plan step with a fix outstanding, its two steps' checks as given. */
+  function fixAfterAcceptedSteps(one: string, two: string) {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [
+        { id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: [process.execPath, "-e", one] }] },
+        { id: "two", ask: "Tidy up.", files: ["src/widget.py"], checks: [{ argv: [process.execPath, "-e", two] }] },
+      ],
+      recorded_at: "2026-12-22T10:00:00-05:00",
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "preverify", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one", "two"], baseline_tree: null,
+      stop: null, lease_epoch: 1,
+      pending_step: { id: "fix-configuration", ask: "Fix it.", then: "preverify" },
+      started_at: "2026-12-22T10:00:00-05:00", updated_at: "2026-12-22T10:00:00-05:00",
+    });
+    return { repo, sessionsDir };
+  }
+  /** Answers the outstanding fix, and lets whatever follows end where it ends: the record is what is read. */
+  async function answerFix(repo: string, sessionsDir: string, filesChanged: string[]): Promise<void> {
+    const seq = owedInstruction(repo, 1)?.seq ?? 0;
+    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq, step_id: "fix-configuration", files_changed: filesChanged })));
+    const restore = setJobStarter((root, session, options) => {
+      const { status } = beginJobRecord(root, session, options.name);
+      writeFileSync(status, JSON.stringify({ exit: 1, ended_at: new Date().toISOString() }));
+      return jobRecord(root, session, options, process.pid);
+    });
+    try {
+      await capture(() => sessionNext(sessionsDir, {}));
+    } catch {
+      // Past the fix, which is what is under test.
+    } finally {
+      restore();
+    }
+  }
+
+  it("sets aside, once, a check a later accepted step broke, and accepts the fix without it", async () => {
+    // Issue 78: one step checked a working file exists, a later one that it is gone.
+    const { repo, sessionsDir } = fixAfterAcceptedSteps(
+      "process.exit(require('fs').existsSync('work/a.txt')?0:1)",
+      "process.exit(require('fs').existsSync('work/a.txt')?1:0)",
+    );
+    const asked = await capture(() => sessionNext(sessionsDir, {}));
+    assert.match(asked.stdout, /"step_id": "fix-configuration"/);
+    const aside = readDriverEvents(repo, 1).find((event) => event.event === "check-set-aside");
+    assert.equal(aside?.fields["step"], "one");
+    assert.match(String(aside?.fields["command"]), /work\/a\.txt/);
+    assert.match(String(aside?.fields["why"]), /failing on the accepted work before any fix/);
+    assert.deepEqual(readRun(repo, 1)?.set_aside_checks?.map((entry) => entry.owner), ["one"]);
+    await answerFix(repo, sessionsDir, []);
+    const events = readDriverEvents(repo, 1);
+    assert.ok(events.some((event) => event.event === "report-accepted" && event.fields["step"] === "fix-configuration"), JSON.stringify(events));
+    assert.equal(events.filter((event) => event.event === "check-set-aside").length, 1);
+    assert.ok(events.some((event) => event.event === "check-ended" && event.fields["owner"] === "two" && event.fields["outcome"] === "passed"));
+  });
+
+  it("still refuses a fix that breaks a check which passed before it", async () => {
+    const { repo, sessionsDir } = fixAfterAcceptedSteps(
+      "process.exit(require('fs').readFileSync('src/widget.py','utf8').includes('return 1')?0:1)",
+      "0",
+    );
+    await capture(() => sessionNext(sessionsDir, {}));
+    assert.deepEqual(readRun(repo, 1)?.set_aside_checks, []);
+    // This sandbox's git is answered, not real: the diff is not what is under test.
+    writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n");
+    await answerFix(repo, sessionsDir, []);
+    const rejected = readDriverEvents(repo, 1).find((event) => event.event === "report-rejected");
+    assert.match(JSON.stringify(rejected?.fields["reasons"]), /check failed: .*return 1.*declared by step 'one'/);
+  });
+
   it("is judged on what it changed: a read-only check after a writer passes, and the writer's refusal names its path", async () => {
     // Session 80 of a field report: the sixth of twelve checks wrote a file,
     // and the six read-only checks after it were all refused for it.
@@ -1870,6 +1943,9 @@ describe("a red run of record and what the close demands of the suite", () => {
     assert.doesNotMatch(stdout, /fix-run-of-record/);
     assert.equal(readRun(repo, 1)?.pending_step ?? null, null);
     assert.equal(readRun(repo, 1)?.phase, "land");
+    // No fix, so no reading of the plan's checks either.
+    assert.equal(readRun(repo, 1)?.set_aside_checks ?? null, null);
+    assert.ok(!events.includes("check-started"), events.join(", "));
   });
 
   it("still asks for a fix when the red suite is one the close demands", async () => {

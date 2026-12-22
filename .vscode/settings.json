@@ -6,6 +6,6 @@
   "dabbler.transport": "copilot-cli",
   "dabbler.authoringModel": "claude-opus-5-5",
   "dabbler.reviewerTransport": "api",
-  "dabbler.reviewerModel": "gpt-6.1-terra",
-  "dabbler.auxiliaryModel": "gemini-4-argon"
+  "dabbler.reviewerModel": "gemini-4-argon",
+  "dabbler.auxiliaryModel": "gpt-6.1-terra"
 }

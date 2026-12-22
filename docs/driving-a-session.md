@@ -238,6 +238,21 @@ answer now asks, and that a `wait` never reaches the engine.
   amended by nobody: they were measured once, and nothing measures them
   again.
 
+  **A check the accepted work already broke is set aside.** Each step's
+  checks pass when that step is reported, but a later step can undo what
+  an earlier one checked: one step checks that a working file exists, a
+  later one deletes it and checks that it is gone. No tree passes both.
+  So before the first fix of a session is asked, once every plan step is
+  accepted, the framework runs every plan step's checks once on the work
+  as it stands. A check that fails there was broken by an accepted step,
+  not by a fix, and tells you nothing about the fix. It is left out of
+  every later fix in the session. The loop log and the terminal name it
+  once, as `check-set-aside`, with the step that declared it and its
+  command. Every check that passed is still run against every fix. A
+  session that needs no fix never takes this reading. A person who
+  amends the declaring step's checks puts the new ones in front of the
+  next fix; nothing else brings a set-aside check back.
+
 - **Steps not yet done that are the wrong steps are replaced, by a
   person, at a stop.** When it is clear partway through that the rest of
   the work plan is wrong, there is a way on other than letting it run out
@@ -737,7 +752,8 @@ Mechanic's fix resumes it the same way.
 The same shape carries the Primary Reviewer's findings. When a round is blocking
 you are asked for a **disposition** per finding — `fix`, or `reject` with
 a reason and evidence paths — as JSON. A `fix` becomes a step named
-`fix-round-<N>`, checked by every plan step's checks; a `reject` becomes a
+`fix-round-<N>`, checked by every plan step's checks except those set
+aside because the accepted work had already broken them (see above); a `reject` becomes a
 dispute the next round must engage. A `reject` of a blocking finding may
 also carry `"judge": true`, which asks for the dispute to be judged now
 rather than at the cap — see

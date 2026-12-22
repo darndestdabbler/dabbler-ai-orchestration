@@ -48,6 +48,17 @@ export type DriverRun = {
     then: DriverRunPhase;
   } | null;
   /**
+   * The plan checks that already failed on the tree every plan step had been accepted on, read once before the first fix step was issued. An accepted step broke each of them, not a fix, so no fix is measured against one. Null or absent until that reading is taken; an empty array is a reading in which every check passed.
+   */
+  set_aside_checks?: {
+    owner: string;
+    argv: string[];
+    /**
+     * Every check of the owner step, as they stood when the reading was taken. The entry holds only while the step still declares exactly these: a person's amendment of it puts its new checks in front of the next fix.
+     */
+    step_checks: string[][];
+  }[] | null;
+  /**
    * The seq of the instruction last issued, so the next one is monotonic across re-runs.
    */
   seq: number;

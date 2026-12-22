@@ -23,6 +23,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   a second attempt, and it closes when the session ends. To talk to a
   Mechanic, set it to `attended` and open one.
 
+### Fixed
+
+- **A fix is no longer held to a check the accepted work already broke.**
+  When one step checked that a working file exists and a later step
+  deleted it, no fix could pass both checks. You had to amend the checks
+  by hand before the session could go on. Now, before the first fix, the
+  framework runs every step's checks once on the accepted work. Any that
+  already fail are set aside for the rest of the session, and the log
+  and terminal name each one (`check-set-aside`). Checks that passed
+  still apply to every fix. Amending the step that declared a set-aside
+  check puts its new checks back in front of the next fix.
+
 ## [3.45.0] — 2026-12-20
 
 ### Changed

@@ -1881,6 +1881,11 @@ export function checkFailedRefusal(
   );
 }
 
+/** The argv of every check the plan's step `id` declares, or none where it declares no such step. */
+function stepCheckArgvs(plan: DriverWorkPlan, id: string): string[][] {
+  return (plan.steps.find((step) => step.id === id)?.checks ?? []).map((check) => [...check.argv]);
+}
+
 /**
  * The whole output of a failed check, kept under the session's driver
  * folder. A refusal carries only the end of it, and for a build tool the end
@@ -4172,8 +4177,55 @@ class Driver {
     // for every stop raised inside a step -- which is every stop that most
     // wants a step's name on it.
     this.currentStep = spec.id;
+    if (!spec.fromPlan) await this.readPlanChecksOnce();
     await this.askForStep(spec);
     this.currentStep = null;
+  }
+
+  /**
+   * Every plan step's checks, run once on the tree all of them were accepted
+   * on, before the first fix is asked; each that fails is set aside. A later
+   * accepted step broke it -- three steps checking a working file exists and
+   * a fourth checking it is gone, in the field -- so it says nothing about a
+   * fix, and holding the fix to it was a refusal no tree could answer. Taken
+   * only once every plan step is accepted: a fix asked mid-plan would read a
+   * step not yet done as broken. Nothing writes the tree between the last
+   * accepted step and a fix -- a round and its dispositions change no file,
+   * the run of record writes only what is ignored -- so this tree is the
+   * accepted one. A session with no fix never takes it.
+   */
+  private async readPlanChecksOnce(): Promise<void> {
+    if (Array.isArray(this.run.set_aside_checks)) return;
+    const plan = readWorkPlan(this.repoRoot, this.sessionNumber) ?? this.plan;
+    if (plan === null || !plan.steps.every((step) => this.run.accepted_steps.includes(step.id))) return;
+    let config: RouterConfig;
+    try {
+      config = this.config();
+    } catch (error) {
+      // A malformed configuration is the fix in hand; the reading waits for the next.
+      if (!(error instanceof ConfigError)) throw error;
+      return;
+    }
+    const tree = snapshotWorktreeTree(this.repoRoot);
+    if (tree === null) throw new Stop("engine", "could not snapshot the working tree");
+    this.plan = plan;
+    const checks = this.allPlanChecks();
+    const results = await runStepChecks(this.repoRoot, "reading", checks, tree, config, this.checkObserver("reading"));
+    const failing = results.filter(({ run }) => !checkRunGreen(run)).map(({ check }) => check);
+    const setAside = failing.map((check) => ({
+      owner: String(check.owner),
+      argv: [...check.argv],
+      step_checks: stepCheckArgvs(plan, String(check.owner)),
+    }));
+    this.run = { ...this.run, set_aside_checks: setAside };
+    this.save();
+    for (const entry of setAside) {
+      this.log("check-set-aside", {
+        step: entry.owner,
+        command: entry.argv.join(" "),
+        why: "it was failing on the accepted work before any fix, so no fix is measured against it",
+      });
+    }
   }
 
   /**
@@ -4417,9 +4469,17 @@ class Driver {
     return loaded.suites.filter((suite) => suite.expensive);
   }
 
+  /** Every plan step's checks, less those the reading set aside while their step still declares them. */
   private allPlanChecks(): StepSpec["checks"] {
-    return this.requirePlan().steps.flatMap((step) =>
-      step.checks.map((check) => ({ ...check, owner: step.id })),
+    const plan = this.requirePlan();
+    const setAside = this.run.set_aside_checks ?? [];
+    const same = (a: readonly unknown[], b: readonly unknown[]) => JSON.stringify(a) === JSON.stringify(b);
+    return plan.steps.flatMap((step) =>
+      step.checks
+        .filter((check) => !setAside.some((entry) =>
+          entry.owner === step.id && same(entry.argv, check.argv) && same(entry.step_checks, stepCheckArgvs(plan, step.id)),
+        ))
+        .map((check) => ({ ...check, owner: step.id })),
     );
   }
 

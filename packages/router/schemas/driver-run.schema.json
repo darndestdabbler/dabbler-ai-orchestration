@@ -47,6 +47,24 @@
       },
       "description": "The step the driver made up rather than read from the plan -- the fix after a red run of record -- while its answer is outstanding, and the phase its acceptance sets. Written when the step is issued and cleared when its report is accepted, so the call that resumes the run judges the outstanding answer before any phase's own work. Without it the run-of-record phase re-entered from its head on the resuming call, ran the suite again and landed: the fix was never judged, its checks never ran and the repaired tree was never verified. Null or absent when there is none; a plan step needs no such entry because the plan itself is walked on a resume."
     },
+    "set_aside_checks": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["owner", "argv", "step_checks"],
+        "properties": {
+          "owner": { "type": "string", "minLength": 1 },
+          "argv": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "step_checks": {
+            "type": "array",
+            "items": { "type": "array", "items": { "type": "string" } },
+            "description": "Every check of the owner step, as they stood when the reading was taken. The entry holds only while the step still declares exactly these: a person's amendment of it puts its new checks in front of the next fix."
+          }
+        }
+      },
+      "description": "The plan checks that already failed on the tree every plan step had been accepted on, read once before the first fix step was issued. An accepted step broke each of them, not a fix, so no fix is measured against one. Null or absent until that reading is taken; an empty array is a reading in which every check passed."
+    },
     "seq": {
       "type": "integer",
       "minimum": 0,

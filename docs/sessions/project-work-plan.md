@@ -465,7 +465,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 425 | Release 3.45.0 (release: 3.45.0) | yes | 2026-12-20 |
 | 426 | A Mechanic the framework calls in can be watched | no | 2026-12-22 |
 | 427 | A fix is not held to a check an accepted step already broke | no | 2026-12-22 |
-| 428 | Release 3.46.0 (release: 3.46.0) | — | not declared |
+| 428 | Release 3.46.0 (release: 3.46.0) | yes | 2026-12-22 |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4614,3 +4614,9 @@ Make a Mechanic the framework calls in by itself watchable. The router keeps eac
 **Releasable: no.**
 
 Issue 78: a fix step is no longer held to a plan check that an accepted step had already broken. The first time the framework issues a step that is not a plan step (fix-round-N, fix-run-of-record, fix-configuration: every caller of allPlanChecks), it runs every plan step's checks once on the tree the accepted work left, before the fix is asked. Nothing between the last accepted plan step and that point is allowed to write the tree (verification and dispositions change no file, the run of record writes only ignored output), so this reading is the accepted tree; the reading is taken lazily, so a session that needs no fix pays nothing. Each check that fails in the reading is recorded on the run record (driver/run.json, new optional member `set_aside_checks`, with the declaring step's checks as they stood) and logged once, which also prints it in the terminal: the declaring step, its command, and that it was failing before any fix. allPlanChecks then leaves those checks out for every later fix in the session; every check that passed is still run against every fix. A person's `session plan amend` of the declaring step replaces its checks, and because a set-aside entry holds only while that step's checks are unchanged, the amended checks are measured against the next fix; nothing else brings one back. docs/driving-a-session.md and the changelog say so.
+
+### Session 428 — Release 3.46.0 (release: 3.46.0)
+
+**Releasable: yes.**
+
+Release 3.46.0: the framework packs and publishes what is on the trunk.

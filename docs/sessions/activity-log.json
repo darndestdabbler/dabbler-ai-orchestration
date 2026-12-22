@@ -14494,6 +14494,13 @@
       "dateTime": "2026-12-22T13:30:24.830000-05:00",
       "task": "Issue 78: a fix step is no longer held to a plan check that an accepted step had already broken. The first time the framework issues a step that is not a plan step (fix-round-N, fix-run-of-record, fix-configuration: every caller of allPlanChecks), it runs every plan step's checks once on the tree the accepted work left, before the fix is asked. Nothing between the last accepted plan step and that point is allowed to write the tree (verification and dispositions change no file, the run of record writes only ignored output), so this reading is the accepted tree; the reading is taken lazily, so a session that needs no fix pays nothing. Each check that fails in the reading is recorded on the run record (driver/run.json, new optional member `set_aside_checks`, with the declaring step's checks as they stood) and logged once, which also prints it in the terminal: the declaring step, its command, and that it was failing before any fix. allPlanChecks then leaves those checks out for every later fix in the session; every check that passed is still run against every fix. A person's `session plan amend` of the declaring step replaces its checks, and because a set-aside entry holds only while that step's checks are unchanged, the amended checks are measured against the next fix; nothing else brings one back. docs/driving-a-session.md and the changelog say so.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 428,
+      "dateTime": "2026-12-22T16:09:43.441000-05:00",
+      "task": "Release 3.46.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

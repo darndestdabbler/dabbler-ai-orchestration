@@ -4,7 +4,7 @@
   // run a session or a review. A checkout that holds provider keys reaches
   // the direct API deliberately, with `--transport api`.
   "dabbler.transport": "copilot-cli",
-  "dabbler.authoringModel": "claude-opus-5-5",
+  "dabbler.authoringModel": "claude-opus-5-6",
   "dabbler.reviewerTransport": "api",
   "dabbler.reviewerModel": "gemini-4-neon",
   "dabbler.auxiliaryModel": "gpt-6.2-sol"

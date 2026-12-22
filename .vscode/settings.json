@@ -7,5 +7,6 @@
   "dabbler.authoringModel": "claude-opus-5-6",
   "dabbler.reviewerTransport": "api",
   "dabbler.reviewerModel": "gemini-4-neon",
-  "dabbler.auxiliaryModel": "gpt-6.2-sol"
+  "dabbler.auxiliaryModel": "gpt-6.2-sol",
+  "dabbler.mechanicModel": "claude-fable-5-2"
 }

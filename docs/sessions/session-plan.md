@@ -24705,3 +24705,178 @@ same control red after the fix stops. No live network.
 The framework publishes sessions 423 and 424 as 3.45.0, both
 extensions, and nothing else: a minor, because a session a person
 already runs now carries on by itself where it used to stop for them.
+
+## Why sessions 426–428 exist: a Mechanic nobody can watch, and a fix measured against a check an accepted step already broke
+
+Two things, from two places.
+
+**A staff member asked to see what a Mechanic is doing** (2026-12-21,
+through the operator). A Mechanic a person opens already has a terminal
+of its own. A Mechanic the framework calls in by itself has none: the
+session says it is waiting on the Mechanic, for up to twenty minutes,
+and the person sees nothing until the memo or the fix. What the Mechanic
+prints is kept in `.dabbler/runs/s<N>/driver/mechanic-<n>.log`, as the
+engine's raw output, which for Claude Code is JSON and is not readable
+as it stands. The engine adapter already produces a readable form of
+each line (`render`, the `display` argument of `emit`), and the
+Mechanic's call drops it. Session 426 shows it.
+
+The Mechanic is not opened as a chat a person can type into. An
+interactive CLI does not exit by itself, so the framework could not tell
+when the Mechanic had finished or hold it to its twenty minutes, and a
+permission prompt in it would stop the session until somebody noticed.
+A person who wants to talk to a Mechanic sets it to `attended` and opens
+one, as today.
+
+**Issue 78** (2026-12-21, the only open issue), read against this tree.
+The report holds here. A fix step runs every plan step's checks
+(`allPlanChecks`, used by `fix-round-N`, `fix-run-of-record` and the
+other steps the framework writes). An accepted step's checks can be
+amended only by a person (`amendPlanStep`). In the reporter's session 37,
+three steps each checked that a working file existed, and the last step
+checked that the working folder was gone. Each passed when its own step
+was reported. At the first fix, no tree could pass all four, the fix was
+refused three times over, the author reported it blocked, and a person
+ran `plan amend` four times with the checks the author had already
+written out.
+
+It is planned because it stops a session and a person has nothing to
+decide: the checks were already failing before the fix began, so they
+say nothing about the fix. A session that passes its first round never
+runs them again at all. Session 427 stops holding a fix to them.
+
+The report's other requests are not planned. A narrower amend verb for
+the engine is a new verb, and 427 removes the stop it was for. Different
+wording on the refusal is not needed once the refusal is not made. The
+Mechanic that did not start on `haiku` is issue 31, as the report says.
+
+**Issue 78 closes with 3.46.0**, at session 428, as completed.
+
+### Session 426 of 428: A Mechanic the framework calls in can be watched
+
+Scope: `packages/router/src/drive.ts` (`callInTheMechanic`),
+`packages/router/src/views/terminalLines.ts`,
+`tools/dabbler-ai-orchestration/src/router/` (a
+terminal for the Mechanic), `tools/dabbler-ai-orchestration/src/extension.ts`,
+`docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
+after the source files changed
+
+**Why.** See the introduction above.
+
+**Step 1 -- the readable line is kept.** Where the framework calls a
+Mechanic in, each line the engine prints is kept in its readable form as
+well as its raw one. The raw log stays as it is. The readable form is
+the engine adapter's own, and nothing else words it. The session first
+reads what `render` gives for Claude Code, Copilot and Codex on a real
+Mechanic log, and where one of them gives nothing a person could follow,
+says so in its report and shows the raw line for that engine.
+
+**Step 2 -- VS Code shows it in a terminal of its own.** When a Mechanic
+is called in, the extension opens a terminal named `Mechanic — session
+<N> — <repository>` and shows it with the focus left where it was. It
+prints the Mechanic's readable lines as they are written. It takes no
+typing. It is not the Dabbler terminal, which carries no engine chat.
+The reading of the record is the router's, as the Dabbler terminal's is,
+so the extension decides only where the terminal opens.
+
+**Step 3 -- it says how the attempt ended, and it goes with the
+session.** When the attempt ends, the terminal's last line says which
+way: the fix was taken, the attempt was undone and why, or the stop went
+back to the person. The words are the ones the loop log already has. The
+terminal stays open after that so it can be read, a second attempt in
+the same session uses the same terminal, and it is closed when the
+session ends, as the engine's terminal is. One opened after the Mechanic
+began shows the lines from the start, read from the file.
+
+**Step 4 -- the page says so.** *When the framework calls the Mechanic
+by itself* in `docs/driving-a-session.md` says the terminal opens, that
+it is read-only, and that `attended` is how a person talks to one. The
+changelog has an entry.
+
+**Non-goals.**
+
+- An interactive Mechanic the framework waits on. See the introduction.
+- A setting that turns the terminal off, or chooses where it opens. It
+  opens where the Dabbler terminal's setting already puts terminals.
+- The Visual Studio extension, and a verb that prints the lines at a
+  bare prompt. Each waits for somebody to ask.
+- The Mechanic's lines in the committed transcript page. The page keeps
+  what it carries today.
+- Any change to when a Mechanic is called, to its twenty minutes, or to
+  what it may change.
+- Any change to the terminal a person's own Mechanic opens in.
+
+**Tests.** In the files named after the source: a called Mechanic's
+readable lines are kept beside the raw log; the terminal's reader gives
+those lines in order and then the line that says how the attempt ended;
+a second attempt is read after the first. In the extension's suite: a
+Mechanic being called opens the terminal once and does not take the
+focus. A stand-in is used for the Mechanic's engine; no engine is
+launched.
+
+**Releasable.** Yes, as 3.46.0 in session 428.
+
+### Session 427 of 428: A fix is not held to a check an accepted step already broke
+
+Scope: `packages/router/src/drive.ts` (`allPlanChecks`, `runStep` as a
+fix step uses it, `checkFailedRefusal`),
+`packages/router/src/driver.ts` (the run record, if the session keeps
+the list there), `docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
+after the source files changed
+
+**Why.** Issue 78. See the introduction above.
+
+**Step 1 -- the checks are read once before the first fix.** Before the
+framework issues the first step that is not a plan step
+(`fix-round-N`, `fix-run-of-record`, and the others that take
+`allPlanChecks`), it runs every plan step's checks on the tree as the
+accepted work left it. This happens once in a session, and a session
+that needs no fix does not pay for it. The session first confirms that
+nothing moves the tree between the last accepted plan step and that
+point, and where something does, takes the reading at the last accepted
+plan step.
+
+**Step 2 -- a check that was already failing is set aside.** A check
+that fails in that reading was broken by a later accepted step and not
+by a fix. It is left out of the checks every later fix in the session is
+measured against. The loop log and the terminal name each one once: the
+step that declared it, its command, and that it was failing before any
+fix. Every check that passed in the reading is run against every fix, as
+today.
+
+**Step 3 -- a person can still put one back.** `session plan amend` on
+the declaring step, by a person, replaces its checks as today, and the
+amended checks are measured against the next fix. Nothing else brings a
+set-aside check back.
+
+**Step 4 -- the page says so.** `docs/driving-a-session.md`, where it
+says a fix runs every step's checks, says which are left out and why.
+The changelog has an entry.
+
+**Non-goals.**
+
+- An amend verb the engine may run on an accepted step.
+- Judging whether the later step broke the check on purpose. The
+  reviewer reads the diff and the suites run, as they do for a session
+  with no fix.
+- Running earlier steps' checks when a later plan step is reported.
+- Skipping checks a fix did not touch, or reusing a result (issue 46).
+- Any change to the files rule that leads a plan to keep working files
+  in a tracked folder (issue 20).
+
+**Tests.** In the files named after the source: with one step's check
+requiring a file and a later step's check requiring it gone, a fix
+report is accepted and the first check is named in the log as set
+aside; a check that passed before the fix and fails after it still
+refuses the fix; a session with no fix step runs no extra checks.
+
+**Releasable.** Yes, as 3.46.0 in session 428.
+
+### Session 428 of 428: Release 3.46.0 (release: 3.46.0)
+
+The framework publishes sessions 426 and 427 as 3.46.0, both
+extensions, and nothing else: a minor, because a Mechanic's work is now
+shown where there was nothing to see. Issue 78 is commented on with the
+version and closed as completed when this session ends.

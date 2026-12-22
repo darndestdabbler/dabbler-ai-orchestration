@@ -72,7 +72,8 @@ export function closeFinishedTerminals(): void {
   });
 }
 
-function isOver(repoRoot: string, session: number): boolean {
+/** Whether the ledger shows `session` of `repoRoot` complete or cancelled. */
+export function isOver(repoRoot: string, session: number): boolean {
   try {
     const raw = JSON.parse(fs.readFileSync(path.join(repoRoot, SESSIONS_REL, "sessions.json"), "utf8")) as {
       sessions?: ReadonlyArray<{ number?: unknown; status?: unknown }>;

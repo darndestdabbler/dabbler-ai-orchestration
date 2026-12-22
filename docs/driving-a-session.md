@@ -1506,6 +1506,22 @@ change before the work is declared, and the session's land commits it.
 Where an attempt is undone, the transcript names the files it touched,
 with the lines added and removed in each; the diff itself stays in the
 session's log on this machine.
+
+While it works, VS Code opens a terminal named `Mechanic — session <N> —
+<repository>`, in the place the Dabbler terminal's setting puts terminals.
+It doesn't take the focus. It shows what the Mechanic does, as the engine
+puts it in readable form, and the loop log's line when each attempt is
+called. The terminal is read-only, and you can't type to the Mechanic
+there. Its last line says how the attempt ended: the fix was taken
+(`mechanic-fixed`), the attempt was undone and why (`mechanic-undone`),
+or the stop came back to you (`mechanic-handed-back`,
+`mechanic-not-started`). It stays open so you can read it, and a second
+attempt in the same session uses the same terminal. If you opened it
+after the Mechanic began, it shows everything from the start. It closes
+when the session ends. To talk to a Mechanic yourself, set it to
+`attended` (`dabbler configure --mechanic attended`) and open one from
+the stop.
+
 Attended or not, a Mechanic changes nothing outside the working tree: no
 user or machine environment variable, no global git configuration, no
 install. A change it thinks the machine needs is written for you to make.

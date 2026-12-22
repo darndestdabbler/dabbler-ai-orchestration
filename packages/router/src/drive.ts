@@ -2646,8 +2646,17 @@ class Driver {
       waiting: this.waiting("job", "the Mechanic", new Date(Date.now() + MECHANIC_DEADLINE_MS).toISOString()),
     };
     this.save();
-    this.log("mechanic-called", { stop: stop.kind, model: model ?? "the engine's default" });
     const transcript = join(driverDir(this.repoRoot, this.sessionNumber), `mechanic-${attempts.length + 1}.log`);
+    // The adapter's readable form of each line, for a person watching. An
+    // attempt that ended at once leaves its number free, so the next one
+    // appends to the same files: the event names the file, and a reader
+    // follows the event rather than the number.
+    const readable = transcript.replace(/\.log$/, ".txt");
+    this.log("mechanic-called", {
+      stop: stop.kind,
+      model: model ?? "the engine's default",
+      lines: repoRelativePath(this.repoRoot, readable),
+    });
     const controller = new AbortController();
     const deadline = setTimeout(() => controller.abort("the Mechanic's twenty minutes ran out"), MECHANIC_DEADLINE_MS);
     let outcome: EngineOutcome;
@@ -2667,7 +2676,11 @@ class Driver {
           `You are the Mechanic, called in by the framework on a stopped session. Run ${brief} ` +
           "and do what the brief it prints says; when the memo it asks for is written, exit.",
         signal: controller.signal,
-        emit: (line: string) => appendFileSync(transcript, `${line}\n`, "utf8"),
+        emit: (line: string, display?: string | null) => {
+          appendFileSync(transcript, `${line}\n`, "utf8");
+          const shown = display === undefined ? line : display;
+          if (shown !== null) appendFileSync(readable, `${shown}\n`, "utf8");
+        },
       });
     } finally {
       clearTimeout(deadline);

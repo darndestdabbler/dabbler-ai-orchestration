@@ -13,6 +13,7 @@ import { GATE_NOT_APPLICABLE } from "../src/gates.ts";
 import { TONES, fieldTone, lineTone, type ThemeKind, type Tone } from "../src/transcript.ts";
 import {
   HANGING_INDENT,
+  MechanicLines,
   RULE_CHAR,
   TerminalLines,
   forTerminal,
@@ -1683,5 +1684,68 @@ describe("the marks in a job's bytes", () => {
     assert.strictEqual(forTerminal(chunk, "dark", false), chunk);
     const two = `tail of a line\n\u2714 a pass`;
     assert.ok(forTerminal(two, "dark", false).includes(ESC), "the second line is still painted");
+  });
+});
+
+describe("a Mechanic the framework called in, read for a terminal", () => {
+  const driver = (root: string): string => path.join(root, ".dabbler", "runs", "s7", "driver");
+  const event = (root: string, name: string, fields: Record<string, unknown>): void => {
+    fs.mkdirSync(driver(root), { recursive: true });
+    const row = { schema_version: 1, sequence: 1, event: name, at: "2026-12-22T12:00:00Z", session_number: 7, fields };
+    fs.appendFileSync(path.join(driver(root), "events.jsonl"), `${JSON.stringify(row)}\n`);
+  };
+  const lines = (root: string, n: number, text: string): void => {
+    fs.mkdirSync(driver(root), { recursive: true });
+    fs.appendFileSync(path.join(driver(root), `mechanic-${n}.txt`), text);
+  };
+  const reader = (root: string): { poll: () => void; said: () => string[] } => {
+    let out = "";
+    const mechanic = new MechanicLines({ repoRoot: root, session: 7, write: (text) => (out += text) });
+    return {
+      poll: () => mechanic.poll(),
+      said: () => out.split("\r\n").filter((line) => line !== "").map((line) => line.replace(/^\d\d:\d\d:\d\d /, "")),
+    };
+  };
+
+  it("gives an attempt's readable lines in order and then how it ended", () => {
+    const root = tempDir("mechanic-lines-");
+    event(root, "answer-taken", { seq: 2 });
+    event(root, "mechanic-called", { stop: "blocked", model: "sonnet", lines: ".dabbler/runs/s7/driver/mechanic-1.txt" });
+    lines(root, 1, "engine: reading the stop\ntool Bash  dabbler status\n");
+    const terminal = reader(root);
+    terminal.poll();
+    assert.deepStrictEqual(terminal.said(), [
+      "mechanic-called stop=blocked model=sonnet",
+      "engine: reading the stop",
+      "tool Bash  dabbler status",
+    ]);
+    // A line still being written waits for its end.
+    lines(root, 1, "engine: done\nhalf");
+    event(root, "mechanic-undone", { why: "its twenty minutes ran out", files: ["a.ts"] });
+    terminal.poll();
+    assert.deepStrictEqual(terminal.said().slice(3), [
+      "engine: done",
+      'mechanic-undone why=its twenty minutes ran out files=["a.ts"]',
+    ]);
+  });
+
+  it("reads a second attempt after the first, replaying both on a first look", () => {
+    const root = tempDir("mechanic-lines-");
+    event(root, "mechanic-called", { stop: "blocked", lines: ".dabbler/runs/s7/driver/mechanic-1.txt" });
+    lines(root, 1, "first attempt\n");
+    event(root, "mechanic-fixed", { stop: "blocked", files: ["a.ts"] });
+    event(root, "mechanic-called", { stop: "tree", lines: ".dabbler/runs/s7/driver/mechanic-2.txt" });
+    lines(root, 2, "second attempt\n");
+    event(root, "mechanic-handed-back", { stop: "tree" });
+    const terminal = reader(root);
+    terminal.poll();
+    assert.deepStrictEqual(terminal.said(), [
+      "mechanic-called stop=blocked",
+      "first attempt",
+      'mechanic-fixed stop=blocked files=["a.ts"]',
+      "mechanic-called stop=tree",
+      "second attempt",
+      "mechanic-handed-back stop=tree",
+    ]);
   });
 });

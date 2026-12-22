@@ -877,6 +877,52 @@ describe("the Mechanic, called in without the person", () => {
       unset();
     }
   });
+
+  it("keeps the readable form of each line beside the raw log", async () => {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5-5" });
+    writeSettings(repo, { [SETTING_MECHANIC]: "unattended" });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: [process.execPath, "-e", "0"] }] }],
+      recorded_at: "2026-12-10T10:00:00-05:00",
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: [], baseline_tree: null,
+      stop: null, lease_epoch: 1,
+      started_at: "2026-12-10T10:00:00-05:00", updated_at: "2026-12-10T10:00:00-05:00",
+    });
+    const step = JSON.parse((await capture(() => sessionNext(sessionsDir, {}))).stdout) as DriverInstruction;
+    await capture(() =>
+      Promise.resolve(
+        reportStep(sessionsDir, { seq: step.seq, stepId: "one", status: "blocked", files: [], testsRun: null, notes: "cannot" }),
+      ),
+    );
+    const unset = setMechanicLauncher(() => ({
+      name: "stand-in-mechanic",
+      invoke: (invocation) => {
+        invocation.emit('{"type":"assistant"}', "engine: reading the stop");
+        invocation.emit('{"type":"thinking"}', null);
+        invocation.emit("plain words");
+        return Promise.resolve({ exitCode: 0 });
+      },
+    }));
+    try {
+      await capture(() => sessionNext(sessionsDir, {}));
+      const called = readDriverEvents(repo, 1).find((event) => event["event"] === "mechanic-called");
+      const fields = called?.["fields"] as Record<string, unknown> | undefined;
+      assert.equal(fields?.["lines"], ".dabbler/runs/s1/driver/mechanic-1.txt");
+      const driver = join(repo, ".dabbler", "runs", "s1", "driver");
+      assert.equal(
+        readFileSync(join(driver, "mechanic-1.log"), "utf8"),
+        '{"type":"assistant"}\n{"type":"thinking"}\nplain words\n',
+      );
+      assert.equal(readFileSync(join(driver, "mechanic-1.txt"), "utf8"), "engine: reading the stop\nplain words\n");
+    } finally {
+      unset();
+    }
+  });
 });
 
 describe("when an outstanding instruction is recorded as overdue", () => {

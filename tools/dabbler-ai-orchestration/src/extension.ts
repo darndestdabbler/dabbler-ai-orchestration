@@ -18,6 +18,12 @@ import {
   watchClosedTerminals,
 } from "./router/dabblerTerminal";
 import {
+  closeFinishedMechanicTerminals,
+  disposeMechanicTerminals,
+  revealMechanicTerminal,
+  watchClosedMechanicTerminals,
+} from "./router/mechanicTerminal";
+import {
   asRepositoryNode,
   registerWorkExplorerTreeCommands,
 } from "./commands/workExplorerTreeCommands";
@@ -114,6 +120,8 @@ export function activate(context: vscode.ExtensionContext): void {
     // that knows; the transition rule is the terminal's.
     for (const repository of repositories) {
       revealOnSessionStart(repository.root, repository.currentSession);
+      // A Mechanic the framework called in is shown as it works, read-only.
+      revealMechanicTerminal(repository.root, repository.currentSession);
     }
   });
 
@@ -180,7 +188,10 @@ export function activate(context: vscode.ExtensionContext): void {
       const onEvent = (uri: vscode.Uri) => {
         treeProvider.refresh();
         // A session closing is when its engine terminal may be past the limit.
-        if (path.basename(uri.fsPath) === "sessions.json") closeFinishedTerminals();
+        if (path.basename(uri.fsPath) === "sessions.json") {
+          closeFinishedTerminals();
+          closeFinishedMechanicTerminals();
+        }
       };
       for (const pattern of patterns) {
         const watcher = vscode.workspace.createFileSystemWatcher(pattern);
@@ -201,7 +212,12 @@ export function activate(context: vscode.ExtensionContext): void {
   // Start opens (and shows) one for the repository it was pressed on, so a
   // repository bootstrapped after activation, a second folder or a worktree
   // is not left without one.
-  context.subscriptions.push(disposeDabblerTerminals(), watchClosedTerminals());
+  context.subscriptions.push(
+    disposeDabblerTerminals(),
+    watchClosedTerminals(),
+    disposeMechanicTerminals(),
+    watchClosedMechanicTerminals(),
+  );
   void initialRoots.then((roots) => {
     for (const root of roots) {
       if (hasSessionsRoot(root)) openDabblerTerminal(root);

@@ -12,6 +12,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **You can watch a Mechanic the framework calls in.** While it works on
+  a stop, VS Code opens a read-only terminal named `Mechanic — session
+  <N> — <repository>`. It doesn't take the focus. It shows what the
+  Mechanic does, in the engine's readable form, and ends each attempt
+  with a line saying how it went: the fix was taken, the attempt was
+  undone and why, or the stop came back to you. The same terminal shows
+  a second attempt, and it closes when the session ends. To talk to a
+  Mechanic, set it to `attended` and open one.
+
 ## [3.45.0] — 2026-12-20
 
 ### Changed

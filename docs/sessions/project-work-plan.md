@@ -463,6 +463,9 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 423 | A dispute the reviewer keeps is judged at once, with no person | no | 2026-12-20 |
 | 424 | A review call that failed is tried again, and a red control goes back to the author | no | 2026-12-20 |
 | 425 | Release 3.45.0 (release: 3.45.0) | yes | 2026-12-20 |
+| 426 | A Mechanic the framework calls in can be watched | no | 2026-12-22 |
+| 427 | A fix is not held to a check an accepted step already broke | — | not declared |
+| 428 | Release 3.46.0 (release: 3.46.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4599,3 +4602,9 @@ Stop two `no-verdict` stops from asking a person for what the framework or the a
 **Releasable: yes.**
 
 Release 3.45.0: the framework packs and publishes what is on the trunk.
+
+### Session 426 — A Mechanic the framework calls in can be watched
+
+**Releasable: no.**
+
+Make a Mechanic the framework calls in by itself watchable. The router keeps each line the Mechanic's engine prints in the engine adapter's own readable form (the `display` argument of `emit`) in `mechanic-<n>.txt` beside the raw `mechanic-<n>.log`, which stays as it is, and the `mechanic-called` loop-log event names that file. Read against real logs on this machine: Claude Code's renderer gives readable lines (tool calls, results, the engine's words); Copilot's adapter passes the raw line, which is already the plain text `copilot -p` prints; no Codex Mechanic or engine log exists here, so Codex is held to its renderer's own tests. The router gains the reader for it in `terminalLines.ts`: `mechanicCalledNow` (the live run record shows an open Mechanic attempt for the session) and `MechanicLines`, which replays every attempt of a session from the files and then follows them, writing each attempt's readable lines in order and then one line saying how it ended, in the loop log's own words (`mechanic-fixed`, `mechanic-undone` with its why, `mechanic-handed-back`, `mechanic-not-started`). The VS Code extension adds `src/router/mechanicTerminal.ts`: when a Work Explorer scan finds a Mechanic called, it opens one read-only terminal named `Mechanic — session <N> — <repository>`, where the Dabbler terminal's location setting puts terminals, shown with the focus preserved, once per session and repository (a second attempt reuses it), and closes it when the ledger shows the session complete or cancelled, reusing the engine terminals' own reading of that. `docs/driving-a-session.md` and the changelog say so.

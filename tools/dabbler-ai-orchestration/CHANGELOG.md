@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.46.0] — 2026-12-22
+
 ### Added
 
 - **You can watch a Mechanic the framework calls in.** While it works on

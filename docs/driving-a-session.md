@@ -1138,6 +1138,16 @@ the suites run on the tree that is published. Started again, it finds the
 version already set and stamps nothing. A heading whose version is not
 newer than `version.json` is refused: change the version in the heading.
 
+**A release runs a suite again only where its last whole run no longer
+proves the tree.** That run is bound to the whole tree, not only to what
+the suite `covers`: change any file after it and the release runs the
+suite whole. The framework's own record of its sessions is left out, and
+the choices `dabbler configure` writes — the engine, the models, the
+vehicles, the Mechanic and the credential names —
+in `.vscode/settings.json` do not count either. Choosing a model just
+before a release runs nothing again. Any other setting in that file does
+count, and a file that does not parse counts whole.
+
 **A release that cannot or should not happen is held, by a person:**
 
     dabbler session hold-release --reason "<why>"

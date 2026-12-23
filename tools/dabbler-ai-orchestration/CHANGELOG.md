@@ -12,6 +12,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Choosing a model no longer makes a release run its suites again.**
+  `dabbler configure` and the Configuration view commit your choice to
+  `.vscode/settings.json`, and that counted as a change to the tree the
+  last whole test run had proved. A release then ran every suite again,
+  although nothing they test had changed. The settings `configure`
+  writes no longer count. Other settings in that file, and every other
+  file, still do. In a repository that has a `.vscode/settings.json`,
+  the first release after this upgrade runs its suites once more, unless
+  a session has run them whole since.
+
 ## [3.46.0] — 2026-12-22
 
 ### Added

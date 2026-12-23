@@ -3,7 +3,7 @@
 // The enumeration of a surface (git) and the record's digest against a
 // real tree are walked in walk-record.test.ts.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 
@@ -13,6 +13,7 @@ import {
   closedSessionSeconds,
   digestOfEntries,
   dropSessionRecords,
+  evaluateFreshness,
   freshnessVerdict,
   inFlightSession,
   loadSuitesChecked,
@@ -20,6 +21,7 @@ import {
   recordRun,
   releaseTestsHold,
   runsWholeAtClose,
+  treeDigest,
   wholeRunStandsForRelease,
   type SuiteSpec,
   type TestRunRecord,
@@ -28,7 +30,8 @@ import { TEST_OUTPUT_REL, spawnSuite } from "../src/cli/testEvidence.ts";
 import { setVsToolsAsk } from "../src/checks.ts";
 import { judgeFreshness } from "../src/gates.ts";
 import { capture } from "../src/output.ts";
-import { gitAnswers, tempDir } from "./support/answers.ts";
+import { writeConfigurationChoice } from "../src/config.ts";
+import { gitAnswers, seed, tempDir } from "./support/answers.ts";
 
 const UNIT: SuiteSpec = { name: "unit", command: "npm test", covers: ["src/"], expensive: true, runsWhole: false };
 
@@ -307,6 +310,86 @@ describe("the whole run before a release", () => {
     assert.equal(releaseTestsHold([...targeted, record({ sessionNumber: 9 })], 9), null);
     // Another session's records hold nothing here.
     assert.equal(releaseTestsHold(red, 10), null);
+  });
+});
+
+describe("the framework's own choices in the settings file", () => {
+  const SETTINGS = ".vscode/settings.json";
+
+  /** Runs `body` where git lists every file on disk but the run ledger. */
+  function listed(files: Record<string, string>, body: (root: string) => void): void {
+    const root = tempDir("choices-");
+    seed(root, { "src/a.ts": "a\n", "docs/sessions/sessions.json": '{"sessions": []}', ...files });
+    const restore = gitAnswers([
+      [["-c", "core.quotepath=false", "ls-files", "--others"], { stdout: "" }],
+      [
+        ["-c", "core.quotepath=false", "ls-files"],
+        () => ({
+          stdout: readdirSync(root, { recursive: true, withFileTypes: true })
+            .filter((entry) => entry.isFile())
+            .map((entry) => join(entry.parentPath, entry.name).slice(root.length + 1).split("\\").join("/"))
+            .filter((path) => !path.startsWith(".dabbler/"))
+            .join("\0"),
+        }),
+      ],
+    ]);
+    try {
+      body(root);
+    } finally {
+      restore();
+    }
+  }
+
+  const digested = (files: Record<string, string>): string => {
+    let digest: string | null = null;
+    listed(files, (root) => { digest = treeDigest(root); });
+    return String(digest);
+  };
+
+  /** A whole run of record, then `change`, then what the release makes of the run. */
+  function afterWholeRun(files: Record<string, string>, change: (root: string) => void): { passed: boolean; reason: string } {
+    let verdict = { passed: false, reason: "" };
+    listed(files, (root) => {
+      const sessionsDir = join(root, "docs", "sessions");
+      recordRun(sessionsDir, UNIT, "passed", { stage: "final-full", durationSeconds: 1, sessionNumber: 7, repoRoot: root });
+      change(root);
+      verdict = evaluateFreshness(sessionsDir, null, [UNIT], { repoRoot: root, driven: true, beforeRelease: true })[0];
+    });
+    return verdict;
+  }
+
+  // A release ran eight suites again, 28 minutes of tests, because four
+  // models had been chosen since the session before it.
+  it("leave a whole run standing for the release, whether they change a file or make the first one", () => {
+    const choose = (root: string): void => {
+      writeConfigurationChoice(root, { authoringModel: "claude-opus-5", mechanicModel: "claude-opus-5" });
+    };
+    const had = afterWholeRun({ [SETTINGS]: '{\n  "dabbler.authoringModel": "m",\n  "test.flag": 1\n}\n' }, choose);
+    assert.match(had.reason, /^proved by the whole run recorded .* by session 7$/);
+    assert.equal(afterWholeRun({ [SETTINGS]: '{\n  "test.flag": 1\n}\n' }, choose).passed, true);
+    assert.equal(afterWholeRun({}, choose).passed, true);
+  });
+
+  it("are all that is left out: another key, or a file no suite covers, still refuses the run", () => {
+    const settings = { [SETTINGS]: '{"dabbler.authoringModel": "m", "test.flag": 1}' };
+    const moves: Record<string, string>[] = [{ [SETTINGS]: '{"dabbler.authoringModel": "m", "test.flag": 2}' }, { "README.md": "new\n" }];
+    for (const moved of moves) {
+      const verdict = afterWholeRun(settings, (root) => seed(root, moved));
+      assert.equal(verdict.passed, false);
+      assert.match(verdict.reason, /the tree moved under it/);
+    }
+  });
+
+  it("count where the file does not parse, or is another folder's", () => {
+    assert.notEqual(digested({ [SETTINGS]: '{"dabbler.engine": "a",, ' }), digested({ [SETTINGS]: '{"dabbler.engine": "b",, ' }));
+    assert.notEqual(
+      digested({ [`fixtures/${SETTINGS}`]: '{"dabbler.engine": "a"}' }),
+      digested({ [`fixtures/${SETTINGS}`]: '{"dabbler.engine": "b"}' }),
+    );
+  });
+
+  it("digest a file that holds nothing else as no file at all", () => {
+    assert.equal(digested({ [SETTINGS]: '{\n  // the seat\n  "dabbler.transport": "copilot-cli",\n}\n' }), digested({}));
   });
 });
 

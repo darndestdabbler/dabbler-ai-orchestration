@@ -50,6 +50,7 @@ import { PythonFloat, dumps, pythonFloatRepr, pythonRepr } from "./pythonJson.ts
 
 export { matchingPrefixes } from "./checks.ts";
 import { refuseIfResolvingFromSource } from "./resolution.ts";
+import { SETTINGS_RELPATH, settingsWithoutChoices } from "./settings.ts";
 import { readRawSessionState } from "./sessionState.ts";
 
 
@@ -628,6 +629,9 @@ export type SurfaceEntry = readonly [path: string, bytes: Buffer];
  * which no file's content changed, and making the freshness gate demand a
  * second full run to prove nothing happened. Omitting it moves the digest
  * once, when the file actually goes.
+ *
+ * The checkout's settings file is read without the keys `configure` writes:
+ * a model chosen after a run of record says nothing about what that run proved.
  */
 export function enumerateSurface(
   repoRoot: string,
@@ -655,11 +659,14 @@ export function enumerateSurface(
       // describe, which is the whole of why neither counts.
       continue;
     }
+    let bytes: Buffer | null;
     try {
-      entries.push([rel, readFileSync(join(repoRoot, ...rel.split("/")))]);
+      bytes = readFileSync(join(repoRoot, ...rel.split("/")));
     } catch {
       continue;
     }
+    if (rel === normaliseRel(SETTINGS_RELPATH)) bytes = settingsWithoutChoices(bytes);
+    if (bytes !== null) entries.push([rel, bytes]);
   }
   return entries;
 }

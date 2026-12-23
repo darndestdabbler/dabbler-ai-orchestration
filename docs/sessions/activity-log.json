@@ -14501,6 +14501,13 @@
       "dateTime": "2026-12-22T16:09:43.441000-05:00",
       "task": "Release 3.46.0: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 429,
+      "dateTime": "2026-12-22T22:26:17.421000-05:00",
+      "task": "Stop a model choice from making a release run its suites again. Where a tree or a surface is digested, the checkout's .vscode/settings.json is read with the keys `dabbler configure` writes taken out, so a whole run of record still stands for the release after a configure commit; every other key still counts, a file that does not parse is hashed whole, and a file holding only those keys digests as an absent one. The list of keys is stated once in settings.ts, where the settings path and table already live, and the configuration writer in config.ts is typed to it. The reported case is reproduced first, project-work-plan.md is read for whether it counts, and rows recorded before the change are worked out. The driving page and the changelog say so.",
+      "releasable": false
     }
   ]
 }

@@ -66,6 +66,7 @@ import {
   SETTING_REVIEWER_TRANSPORT,
   SETTING_TRANSCRIPT,
   SETTING_TRANSPORT,
+  type ConfigureKey,
   type SettingKey,
   readSettings,
   writeSettings,
@@ -1678,7 +1679,7 @@ export function writeConfigurationChoice(
   root: string,
   choice: ConfigurationChoice,
 ): ConfigurationWrite {
-  const values: Partial<Record<SettingKey, string>> = {};
+  const values: Partial<Record<ConfigureKey, string>> = {};
   if (choice.transport !== undefined) {
     values[SETTING_TRANSPORT] = normalizedTransport(choice.transport);
   }
@@ -1706,7 +1707,7 @@ export function writeConfigurationChoice(
   // whether a credential exists here is a question about this machine, and
   // a committed setting is a statement about the solution.
   if (choice.credentialProvider !== undefined && choice.credential !== undefined) {
-    const key = (CREDENTIAL_SETTING_BY_PROVIDER as Record<string, SettingKey | undefined>)[
+    const key = (CREDENTIAL_SETTING_BY_PROVIDER as Record<string, ConfigureKey | undefined>)[
       choice.credentialProvider
     ];
     if (key === undefined) {

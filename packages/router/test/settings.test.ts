@@ -20,6 +20,7 @@ import {
   SettingsError,
   readSettings,
   settingValue,
+  settingsWithoutChoices,
   writeSettings,
 } from "../src/settings.ts";
 import { tempDir } from "./support/answers.ts";
@@ -112,6 +113,22 @@ describe("what a checkout says it is run with", () => {
     assert.deepEqual(readSettings(root).values, {});
     writeSettings(root, { [SETTING_TRANSPORT]: "api" });
     assert.equal(readSettings(root).values[SETTING_TRANSPORT], "api");
+  });
+});
+
+describe("what a settings file says without configure's choices", () => {
+  const without = (text: string): string | null => settingsWithoutChoices(Buffer.from(text, "utf8"))?.toString("utf8") ?? null;
+
+  it("keeps every other key, the transcript's included, and nothing where there is none", () => {
+    assert.equal(without('{ "dabbler.engine": "copilot", "a": 1 }'), without('{\n  // mine\n  "a": 1,\n}'));
+    assert.notEqual(without('{ "a": 1 }'), without('{ "a": 2 }'));
+    assert.notEqual(without('{ "dabbler.transcript": "full" }'), without('{ "dabbler.transcript": "off" }'));
+    assert.equal(without('{ "dabbler.engine": "copilot" }'), null);
+    assert.equal(without("{}"), null);
+  });
+
+  it("gives back whole a file it cannot read as settings", () => {
+    for (const text of ['{ "dabbler.engine": "a",, ', "", "[1]"]) assert.equal(without(text), text);
   });
 });
 

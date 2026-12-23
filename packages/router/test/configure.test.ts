@@ -24,6 +24,7 @@ import { readPreferences, writePreferences } from "../src/preferences.ts";
 import { configurationNode } from "../src/projection.ts";
 import { ROLE_AUXILIARY_REVIEWER, ROLE_PRIMARY_REVIEWER } from "../src/selection.ts";
 import {
+  CONFIGURE_KEYS,
   SETTING_AUXILIARY_MODEL,
   SETTING_AUTHORING_MODEL,
   SETTING_ENGINE,
@@ -32,6 +33,7 @@ import {
   SETTING_REVIEWER_MODEL,
   SETTING_REVIEWER_TRANSPORT,
   SETTING_TRANSPORT,
+  readSettings,
   settingValue,
   writeSettings,
 } from "../src/settings.ts";
@@ -278,6 +280,24 @@ describe("where a choice made with configure is kept", () => {
       assert.match(String(primary.refusal), /Primary Reviewer/);
       assert.equal(settingValue(root, SETTING_MECHANIC_MODEL), "claude-opus-5");
       assert.match(String(configure({ repoRoot: root, mechanic: "sometimes" }).refusal), /unattended, attended, off/);
+    } finally {
+      writePreferences({ mechanic: "", mechanicModel: "" });
+      restore();
+    }
+  });
+
+  it("writes exactly the keys a digest of the tree leaves out", () => {
+    const restore = machine();
+    try {
+      const root = tempDir("configure-every-key-");
+      const choices = [
+        { transport: TRANSPORT_API, reviewerTransport: TRANSPORT_API, engine: "claude-code" },
+        { authoringModel: "claude-opus-5", reviewerModel: "gpt-5.6-sol", auxiliaryModel: "gemini-3.1-pro" },
+        { mechanic: "attended", mechanicModel: "claude-opus-5" },
+        ...["anthropic", "openai", "google"].map((provider) => ({ credential: `${provider}=client-a` })),
+      ];
+      for (const choice of choices) assert.equal(configure({ repoRoot: root, ...choice }).refusal, null);
+      assert.deepEqual(Object.keys(readSettings(root).values).sort(), [...CONFIGURE_KEYS].sort());
     } finally {
       writePreferences({ mechanic: "", mechanicModel: "" });
       restore();

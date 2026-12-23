@@ -95,7 +95,12 @@ export const CREDENTIAL_SETTING_BY_PROVIDER = {
   google: SETTING_CREDENTIAL_GOOGLE,
 } as const;
 
-export const SETTING_KEYS = [
+/**
+ * The keys `dabbler configure` writes: who authors, who reviews, and how
+ * each is reached. The writer is typed to this list, and a digest of the
+ * tree leaves the same list out, because no suite's result depends on them.
+ */
+export const CONFIGURE_KEYS = [
   SETTING_TRANSPORT,
   SETTING_REVIEWER_TRANSPORT,
   SETTING_ENGINE,
@@ -104,11 +109,14 @@ export const SETTING_KEYS = [
   SETTING_AUXILIARY_MODEL,
   SETTING_MECHANIC,
   SETTING_MECHANIC_MODEL,
-  SETTING_TRANSCRIPT,
   SETTING_CREDENTIAL_ANTHROPIC,
   SETTING_CREDENTIAL_OPENAI,
   SETTING_CREDENTIAL_GOOGLE,
 ] as const;
+
+export type ConfigureKey = (typeof CONFIGURE_KEYS)[number];
+
+export const SETTING_KEYS = [...CONFIGURE_KEYS, SETTING_TRANSCRIPT] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -181,6 +189,21 @@ export function readSettings(root: string): SettingsReading {
 /** One setting's value in this checkout, or null where the file is silent. */
 export function settingValue(root: string, key: SettingKey): string | null {
   return readSettings(root).values[key] ?? null;
+}
+
+/**
+ * What a settings file says once the keys `configure` writes are taken out,
+ * as bytes to digest: null where it says nothing else, so a file holding only
+ * those keys is the same as no file. The values are what is kept, so comments
+ * and layout do not count: writing a key can move both. A file that does not
+ * parse, or is not an object, comes back whole.
+ */
+export function settingsWithoutChoices(bytes: Buffer): Buffer | null {
+  const errors: ParseError[] = [];
+  const parsed: unknown = parse(bytes.toString("utf8"), errors, { allowTrailingComma: true });
+  if (errors.length > 0 || typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return bytes;
+  const kept = Object.entries(parsed).filter(([key]) => !(CONFIGURE_KEYS as readonly string[]).includes(key));
+  return kept.length === 0 ? null : Buffer.from(JSON.stringify(kept), "utf8");
 }
 
 /** What a write changed, in the words a person reads. */

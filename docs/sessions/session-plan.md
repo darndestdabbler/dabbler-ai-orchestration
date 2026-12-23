@@ -25187,9 +25187,14 @@ today's stops, and remove the stops only once the list works. Sessions
   waited at stops, and how many rounds a session needs. The sections
   from 437 on may be amended from what is found. No staff machine can be
   measured (the operator, 2026-12-23), so every number these sessions
-  rest on is from one machine: Claude Code, an Opus author. What a
-  Copilot seat with a smaller author on .NET does is still not known,
-  and a section that depends on it says so.
+  rest on is from one machine. This machine does have a Copilot seat,
+  with a limited balance of AI credits. So at least one of those
+  sessions, and two or three where the credits allow, is run with a
+  Copilot seat author, on a .NET project where there is one. `dabbler
+  seat-cost` is read after each, and the operator stops when one costs
+  more than he expected. That is the nearest this machine comes to the
+  staff's set-up: it is one person's seat and not theirs, and a section
+  that depends on what theirs does says so.
 - **After 441.** One recorded case of reviewed, tested and committed
   files differing is enough to undo.
 - **After 446.** One recorded case of work pushed with a decision owed,
@@ -25394,11 +25399,22 @@ say, beside a higher effort and the larger window, that turns take
 longer and cost more. The session's opening line names the model, the
 effort and the context size in use.
 
+**Step 6 -- the seat's launch is proved on the seat, once.** This
+machine has a Copilot seat with a limited balance of AI credits. The
+session makes one launch of the Copilot CLI for each of the two
+choices, each with the shortest prompt that shows the engine took the
+choice, and no more. It reads `dabbler seat-cost` before and after and
+gives in its report what the launches spent. A launch refused for lack
+of credits is reported as that and is not retried. The higher effort
+levels and the larger window are each tried once at most.
+
 **Non-goals.**
 
 - Either choice for the Primary Reviewer or the Auxiliary Reviewer. See
   the introduction.
 - Either choice for the Mechanic.
+- A whole session authored on the seat. The operator runs those after
+  the release, as the introduction says.
 - Raising effort automatically, on a retry or anywhere else.
 - A new refusal of any kind.
 - Reading or showing what a session's tokens cost.
@@ -25421,8 +25437,9 @@ context size are new choices, long jobs say how they are going, and the
 Mechanic is off unless somebody turns it on.
 
 After this release nothing from session 437 on is started until the
-operator has run it in at least three of his other projects and read
-the numbers. See the introduction.
+operator has run it in at least three of his other projects, at least
+one session of them with a Copilot seat author, and read the numbers.
+See the introduction.
 
 ### Session 437 of 449: Every review round is of the whole change
 

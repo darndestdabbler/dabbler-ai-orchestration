@@ -67,6 +67,80 @@ What these ten deliberately do not say:
   time".** Every review is of the whole change. That one cut removes the
   bug that produced session 431 and about nine rules with it.
 
+### Changes after round 37
+
+You proposed three things after reading the list above, and Astra and
+Carbon were asked about them (`consults/round37-synthesis.md`). Rules 1,
+2, 6, 8 and 10 stand. These five change:
+
+| # | Rule, as it now reads | What changed |
+|---|---|---|
+| 3 | **Reviewed whole.** Nothing is pushed until the reviewer has explicitly passed the whole change, including whether the work serves the plan. | The reviewer now judges relevance. Work beyond the plan is no longer always a minor note. |
+| 4 | **Findings answered.** Every serious finding is fixed, or rejected with evidence. A third company's model settles what the plan requires. It cannot change the plan. | Changing the plan is a person's, and goes on the list. |
+| 5 | **Bounded.** After three rounds, whatever is still open goes on an approval list and the session finishes without stopping. | Three in place of seven. No stop in the middle. One ending. |
+| 7 | **The framework commits.** It commits what was reviewed and tested, and pushes only when nothing is waiting for a person's approval. | Work with an open item stays on this machine. |
+| 9 | **A person's powers stay a person's.** A person approves an item on the list, or leaves it and a session is inserted next to deal with it. Only a person starts that session. | The approval list is how sign-off and plan changes are exercised. |
+
+**The approval list.** At the end of a session the person sees one card
+for each item still open. Most sessions have none.
+
+- **What goes on it:** work beyond the plan that the author wants to
+  keep, a question of whether the plan should change, and anything
+  still unresolved after three rounds.
+- **What never goes on it:** a finding the author fixed, or a dispute
+  already settled. A defect is fixed during the session. It reaches the
+  list only as what is left at the cap.
+- **What a card says:** the question in one sentence, the plan sentence
+  it turns on, the reviewer's concern, the author's reason, and a link
+  to the changed lines. The Primary Reviewer writes the question. No
+  extra call is made to summarise.
+- **Approve** an item and it is settled. When every item is approved the
+  framework pushes.
+- **Leave** an item and a session is inserted next in the plan to deal
+  with it. Nothing runs until a person starts that session, so there is
+  time to open a consult first. Sessions run in order, so no later
+  session can start past it. Cancelling the inserted session sets the
+  item aside.
+
+**Traceability.** A plan section may carry a `Refs:` line naming the
+requirements or issues it serves. The framework copies it into the
+session record and the commit message, and does nothing else with it.
+The tracker reads those and owns "every requirement is handled". A
+project that keeps no requirements leaves the line out. This is not one
+of the ten and needs no setting.
+
+**Steps.** The framework still hands the author one step at a time and
+updates the Work Explorer. The author writes the list and may change
+what remains, with a one-line reason. A step report says done or
+blocked, with a note. Nothing is refused. The Work Explorer also shows
+when the current step was handed over, when the author was last seen
+doing anything, and who owes the next move.
+
+Where I differ from the advisors:
+
+- **The inserted session.** Both advisors said an unticked box must not
+  schedule work. I think your version already satisfies that: an
+  inserted session is a section in the plan that waits for a person to
+  start it. It is also what stops later sessions running past an
+  undecided item, which was Carbon's own remedy.
+- **Stepping.** Carbon would delete the hand-off. I would keep it, as
+  Astra would. Carbon is right that it does not keep an author on the
+  plan. The reviewer does that, under the changed rule 3.
+- **A silent author.** Carbon would stop the command and retry. I would
+  only show the silence until one of the long stalls has been explained,
+  because stopping a build that is working is worse than waiting.
+
+Where I changed my own mind:
+
+- **Disputed work is not pushed.** I had asked you whether it should
+  be. Both advisors said no, and Carbon's form is the simple one: commit
+  on this machine, hold the push.
+- **No file-list warning.** I had suggested comparing the plan's
+  `Scope:` line with the files changed. A list of files does not say
+  whether work serves the plan. The reviewer's judgment does.
+- **The Primary Reviewer writes the card,** not the Auxiliary Reviewer
+  as I first said. It already holds the question.
+
 ### How the ten cover the value you listed
 
 | Value you named | Held by |

@@ -14522,6 +14522,13 @@
       "dateTime": "2026-12-23T06:56:11.440000-05:00",
       "task": "A reviewer's reply that says nothing stops being recorded as a review. The one dispatch both reviewing roles go through treats an empty reply as a failed call: it is made once more to the same reviewer, and empty twice is a stop that names the model asked for and the model that answered, with no round written, none spent and no finding for the author to answer. The Auxiliary Reviewer's empty reply, recorded today as every finding UPHELD, is refused by the same code. A session that already carries such a round gets a whole review next: the row is not a baseline, its placeholder finding is not owed by the author or shown to the reviewer, and the next round shows the whole diff and says `full`. The recorded row is left as it is. The page on driving a session and the changelog say so. No verb, setting or record is added.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 432,
+      "dateTime": "2026-12-23T07:20:03.627000-05:00",
+      "task": "Release 3.46.2: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

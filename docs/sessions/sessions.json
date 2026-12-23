@@ -8516,9 +8516,9 @@
     {
       "number": 429,
       "title": "Choosing a model does not make a release run its suites again",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-22T22:24:58.935000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-22T22:34:22.717000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

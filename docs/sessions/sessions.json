@@ -8610,9 +8610,9 @@
     {
       "number": 434,
       "title": "A long job, and an unanswered instruction, say how they are going",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-23T11:21:40.253000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-23T11:37:26.864000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

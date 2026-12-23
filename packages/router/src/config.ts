@@ -1100,7 +1100,7 @@ export const MECHANIC_MODEL_SOURCE_SESSION = "the model this session was started
  */
 export const MECHANIC_MODES = ["unattended", "attended", "off"] as const;
 export type MechanicMode = (typeof MECHANIC_MODES)[number];
-export const MECHANIC_DEFAULT: MechanicMode = "unattended";
+export const MECHANIC_DEFAULT: MechanicMode = "off";
 
 /** The Mechanic's delegation in force, and every layer that named one. A value it does not know is refused. */
 export function explainMechanic(root?: string | null): TransportReading {

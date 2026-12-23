@@ -105,6 +105,10 @@ describe("planning under maintenance", () => {
 });
 
 describe("SHARED_BODY", () => {
+  it("does not mention the Mechanic, which is off unless somebody turns it on", () => {
+    assert.doesNotMatch(SHARED_BODY, /--mechanic|\bMechanic\b/);
+  });
+
   it("carries the maintenance rule in every posture", () => {
     assert.match(SHARED_BODY, /target framework or JDK, its project\s+format, its build tool and its test framework, exactly as found/);
     assert.match(SHARED_BODY, /non-SDK `\.csproj` is\s+listed in it as a `Compile` or `Content` item/);

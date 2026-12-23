@@ -74,7 +74,9 @@ describe("consultBrief", () => {
     writeRun(repo, 1, { ...RUN, stop });
     const before = consultBrief(sessionsDir, 1);
     assert.match(before, /An exception to this stop: not requested, not checked, not authorised\./);
-    assert.ok(before.includes("`docs/sessions/mechanic-log.md`") && before.includes("`.dabbler/runs/s1/exceptions.jsonl`"));
+    assert.ok(before.includes("`.dabbler/runs/s1/exceptions.jsonl`"));
+    // With no request standing, no brief names the Mechanic or its log.
+    assert.doesNotMatch(before, /mechanic/i);
     assert.match(before, /`dabbler session waive` with no reason prints the card/);
     // A request of an earlier stop is not one of this stop.
     writeFileSync(join(sessionsDir, "mechanic-log.md"), "# Mechanic log\n\n## Session 1 -- tests\n\n- **Stop at:** `2026-08-31T09:00:00-04:00`\n- **Rule in the way:** the suite failed\n");
@@ -85,6 +87,7 @@ describe("consultBrief", () => {
       adviser: null, simulated: false, answer: null, unreachable: "nobody", recorded_at: "2026-08-31T12:40:00-04:00",
     };
     appendAdvice(repo, 1, row);
+    assert.ok(consultBrief(sessionsDir, 1).includes("The request is in `docs/sessions/mechanic-log.md`."));
     assert.match(
       consultBrief(sessionsDir, 1),
       /An exception to this stop: requested \(an entry with a Rule in the way line, of this stop\), a check was asked for and the adviser could not be reached, not authorised\./,

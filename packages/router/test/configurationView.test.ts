@@ -26,6 +26,7 @@ import { resetProjectRootCache } from "../src/config.ts";
 import { configurationNode, tryWriteProjection } from "../src/projection.ts";
 import {
   configurationChildren,
+  configurationContext,
   configurationDescriptor,
   configurationView,
   engineNotListing,
@@ -182,6 +183,22 @@ suite("configuration view: what a session is run with", () => {
     assert.strictEqual(mechanic.description, "claude-fable-5-1 · machine default — not listed by copilot ⚠");
     assert.ok(mechanic.tooltip?.includes("A Mechanic will not open on it"), mechanic.tooltip);
     assert.strictEqual(mechanic.command, "dabblerSolution.setMechanicModel");
+  });
+
+  test("draws no Mechanic row and offers no Mechanic action where it is off, and `options` still lists both", () => {
+    const ids = (mechanic: string | null, everyRow?: boolean) => {
+      const seen: string[] = [];
+      const walk = (row: ConfigurationViewRow): void => {
+        seen.push(row.id, ...row.actions.map((offered) => offered.id));
+        row.children.forEach(walk);
+      };
+      walk(configurationView("R", configured(), { mechanic, everyRow }).configuration);
+      return seen.filter((id) => /mechanic/i.test(id));
+    };
+    assert.deepStrictEqual(ids("off"), []);
+    // On, or a value nobody could read, it is there to be changed.
+    for (const mode of ["unattended", "attended", null]) assert.ok(ids(mode).includes("config:mechanic"), String(mode));
+    assert.ok(ids("off", true).includes("config:mechanic") && ids("off", true).includes("config:role:mechanic"));
   });
 
   test("the Mechanic row says the delegation and what it means", () => {
@@ -622,7 +639,8 @@ suite("configuration view: what a configuration reading costs", () => {
     // would refuse to read is a pick that does nothing. Held for this
     // repository and for the machine alone, where every write is `--mine`.
     for (const scope of [root, null]) {
-      const view = configurationView(scope, readConfiguration(scope));
+      const config = readConfiguration(scope);
+      const view = configurationView(scope, config);
       const actions: ConfigurationViewAction[] = [];
       const walk = (row: ConfigurationViewRow): void => {
         actions.push(...row.actions);
@@ -654,11 +672,15 @@ suite("configuration view: what a configuration reading costs", () => {
         assert.ok(Object.values(parsed).includes(value), argv.join(" "));
       }
 
-      // And `configuration options --json` prints those lists, as the view carries them.
+      // And `configuration options --json` prints those lists, as the view
+      // carries them, with the rows an interface leaves out.
       if (scope === null) continue;
       const { code, out } = await printed(["options", "--json", "--repo-root", scope], configurationVerb);
       assert.strictEqual(code, 0);
-      assert.deepStrictEqual(JSON.parse(out), { schemaVersion: 1, rows: settableRows(view) });
+      assert.deepStrictEqual(JSON.parse(out), {
+        schemaVersion: 1,
+        rows: settableRows(configurationView(scope, config, { ...configurationContext(scope, config), everyRow: true })),
+      });
     }
   });
 

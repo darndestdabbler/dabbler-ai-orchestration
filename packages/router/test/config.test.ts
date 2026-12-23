@@ -851,18 +851,20 @@ describe("the engine and a reviewer's model, read through the layers", () => {
 });
 
 describe("the Mechanic and its model, read through the layers", () => {
-  it("are this checkout's, then this machine's, then unattended and the Authoring Model", () => {
+  it("are this checkout's, then this machine's, then off and the Authoring Model", () => {
     const mine = tempDir("mechanic-mine-");
     const other = tempDir("mechanic-other-");
     try {
-      // Nobody chose: the framework may call it in, on the author's own model.
+      // Nobody chose: no Mechanic is called in or named.
       writeSettings(other, { [SETTING_AUTHORING_MODEL]: "claude-sonnet-5-5" });
-      assert.equal(explainMechanic(other).transport, "unattended");
+      assert.equal(explainMechanic(other).transport, "off");
       assert.equal(explainMechanic(other).decidedBy, null);
       assert.equal(explainMechanicModel(other).transport, "claude-sonnet-5-5");
 
       writePreferences({ mechanic: "attended", mechanicModel: "claude-opus-5-5" });
       assert.equal(explainMechanic(other).transport, "attended");
+      writeSettings(other, { [SETTING_MECHANIC]: "unattended" });
+      assert.equal(explainMechanic(other).transport, "unattended");
       assert.equal(explainMechanicModel(other).transport, "claude-opus-5-5");
       assert.equal(keptIn(explainMechanicModel(other)), "machine");
 
@@ -875,7 +877,7 @@ describe("the Mechanic and its model, read through the layers", () => {
       writeSettings(mine, { [SETTING_MECHANIC]: "sometimes" });
       assert.throws(() => explainMechanic(mine), /dabbler.mechanic.*must be one of/);
       // A surface that only words a stop reads a value it cannot use as the default.
-      assert.equal(mechanicModeOrDefault(mine), "unattended");
+      assert.equal(mechanicModeOrDefault(mine), "off");
     } finally {
       writePreferences({ mechanic: "", mechanicModel: "" });
     }

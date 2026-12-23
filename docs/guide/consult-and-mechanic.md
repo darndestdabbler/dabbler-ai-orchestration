@@ -1,11 +1,13 @@
 # Consult with AI, and the Mechanic
 
-What happens when it gets stuck? Two things a person can reach for, and
-neither one is the AI that was doing the work. **Consult with AI** opens an
-AI to talk to about the plan, a question or a decision, and it drives
-nothing. **The Mechanic** is a fresh AI brought in to get a stuck session
-moving again, with the person or without them, inside limits it is told
-before it starts.
+What happens when it gets stuck? The session stops and comes to a person.
+The message says what happened, who acts next and the ways on, each with
+what it costs and its command. **Consult with AI** opens an AI to talk to
+about the plan, a question or that decision, and it drives nothing.
+
+**The Mechanic**, a fresh AI that used to be brought in at a stop first, is
+retired. It is off unless a repository or a machine turns it on, and a later
+release removes it.
 
 This page says what each one may do. The full account of stops and the
 exceptions to them is in [Driving a session](../driving-a-session.md),
@@ -68,7 +70,13 @@ complete.](media/consult-result.png)
 `dabbler consult --sessions-dir docs/sessions` prints the same brief in any
 terminal, and changes nothing.
 
-## The Mechanic
+## The Mechanic (retired)
+
+This section is for a repository that keeps the Mechanic on. In the run
+records of this framework's own author it never cleared a stop, so it is off
+by default: no stop names it, neither extension shows it, and every stop
+comes straight to the person. A choice of `unattended` or `attended` made
+before still holds, and `dabbler configure --mechanic off` ends it.
 
 When a session stops and the AI working it cannot get past, a developer
 would ask someone else to take a look. The Mechanic is that: **a fresh
@@ -78,20 +86,20 @@ not a reviewer, and it drives nothing.
 
 It is reached two ways.
 
-- **Attended.** **Open a Mechanic** is on the menu of the session in
+- **Attended.** With it on, **Open a Mechanic** is on the menu of the session in
   flight, and every stop's ways on name it, ahead of ending the session.
   It opens the session's engine on the Mechanic Model (any of that
   engine's models may be picked instead) and has it read `dabbler consult
   --mechanic`. It diagnoses, recommends, and acts only when the person
   agrees.
 - **Unattended.** With the Mechanic's delegation at `unattended`, the
-  default, the framework calls it in on a stop by itself before handing the
+  framework calls it in on a stop by itself before handing the
   stop to the person: one attempt per stop, two per session, twenty minutes
   each, and never a Mechanic calling a Mechanic. A wait for funds, a stop
   the person asked for, an unreachable provider and a release session's
   stops go straight to the person. The delegation is set in
   [the Configuration](configuration.md); `attended` keeps it to the menu,
-  and `off` names it nowhere.
+  and `off`, the default, names it nowhere.
 
 **What it reads.** The brief quotes the stop as the framework recorded it:
 its kind, code and time, the rule that refused in its own words, the ways
@@ -151,7 +159,7 @@ follow it. The answer is kept as advice and decides nothing. See
 
 **Review exception** shows the card a person reads before going past a
 stop: the rule and what was unmet, from the record; the Mechanic's request
-in its words; the advice in the adviser's words; and what the record will
+in its words, where one was made; the advice in the adviser's words; and what the record will
 say afterwards. Closing it changes nothing. Typing a reason runs `dabbler
 session waive --reason "<why>"`, which takes the session past that one stop
 on the person's authority; what was unmet stays written as unmet, and no
@@ -163,8 +171,9 @@ verdict is changed. See *Going past a stop with `session waive`* in
 **Report this stop to Dabbler** (`dabbler session defect-report`) is for a
 stop where the framework itself is what is wrong. It writes a short report
 under `.dabbler/reports/`: the versions, engine, vehicles and the stop's
-rule; the Mechanic's two lines for the maintainers, with anything of the
-repository replaced by placeholders and checked by the Primary Reviewer;
+rule; the Mechanic's two lines for the maintainers where it wrote any, with
+anything of the repository replaced by placeholders and checked by the
+Primary Reviewer, and otherwise two sections left for the person;
 and an example section left for the person. Nothing is sent: the person
 reads it, and sends it if they choose. See *When the framework itself is the
 wall* in [Driving a session](../driving-a-session.md).

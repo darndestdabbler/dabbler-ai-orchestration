@@ -77,6 +77,7 @@ import {
   renderStop,
   waiterSeenSince,
 } from "../driver.ts";
+import { mechanicModeOrDefault } from "../config.ts";
 import { SESSIONS_DIRNAME, STATE_FILENAME } from "../evidence.ts";
 import { readUncollectedJob } from "../jobs.ts";
 import { RUNS_DIRNAME } from "../journal.ts";
@@ -1541,7 +1542,12 @@ export class TerminalLines {
             reason: stop.reason ?? "",
             step_id: stop.step_id ?? null,
           },
-          { session_number: run.session_number ?? 0, phase, engine: run.engine },
+          {
+            session_number: run.session_number ?? 0,
+            phase,
+            engine: run.engine,
+            mechanic: mechanicModeOrDefault(this.repoRoot),
+          },
         );
         // Four separable facts, as four fields: `who` is off the record, and
         // `ways` is every way on with its cost and its command, as the

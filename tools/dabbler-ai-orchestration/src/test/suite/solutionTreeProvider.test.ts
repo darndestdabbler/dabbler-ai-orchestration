@@ -446,6 +446,7 @@ const FIXTURES: Array<{
   return [
     { from: "a solution of two projects", projection: multi, context: {} },
     { from: "a repository with no build files", projection: single, context: {} },
+    { from: "a repository with the Mechanic off", projection: single, context: { mechanic: "off" } },
   ];
 })();
 
@@ -478,7 +479,7 @@ suite("the Solution Explorer: every row that acts has a menu", () => {
     for (const { from, projection, context } of FIXTURES) {
       const walk = (node: SolutionNode): void => {
         out.push({ node, row: descriptorFor(node, projection, context), projection, context, from });
-        for (const child of childrenOf(node, projection)) walk(child);
+        for (const child of childrenOf(node, projection, context)) walk(child);
       };
       for (const root of rootNodes()) walk(root);
     }
@@ -511,12 +512,12 @@ suite("the Solution Explorer: every row that acts has a menu", () => {
         .filter((entry) => whenHolds(entry.when ?? "", VIEW, contextValue))
         .map((entry) => entry.command ?? "")
         .sort();
-    for (const participant of ["authoring", "reviewing"]) {
+    for (const participant of ["authoring", "authoring;mechanic", "reviewing"]) {
       const parent = rows.find(
         (row) => row.row.contextValue === `dabblerConfigParticipant;${participant}`,
       );
       assert.ok(parent, `no ${participant} participant row was drawn`);
-      const children = childrenOf(parent.node, parent.projection)
+      const children = childrenOf(parent.node, parent.projection, parent.context)
         .map((node) => descriptorFor(node, parent.projection, parent.context))
         .map((row) => row.command)
         .filter((command): command is string => typeof command === "string");
@@ -529,6 +530,16 @@ suite("the Solution Explorer: every row that acts has a menu", () => {
             `and the leaves beneath it carry ${command}`,
         );
       }
+    }
+  });
+
+  test("no row and no menu names the Mechanic where it is off", () => {
+    const rows = everyRow().filter((row) => row.context.mechanic === "off");
+    assert.ok(rows.some((row) => row.row.contextValue === "dabblerConfigParticipant;authoring"));
+    for (const { row } of rows) {
+      assert.doesNotMatch(`${row.id} ${row.label}`, /mechanic/i);
+      const menu = entries.filter((entry) => whenHolds(entry.when ?? "", VIEW, row.contextValue ?? ""));
+      assert.ok(!menu.some((entry) => /mechanic/i.test(entry.command ?? "")), `${row.label} offers a Mechanic action`);
     }
   });
 

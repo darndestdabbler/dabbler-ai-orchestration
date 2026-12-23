@@ -14529,6 +14529,13 @@
       "dateTime": "2026-12-23T07:20:03.627000-05:00",
       "task": "Release 3.46.2: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 433,
+      "dateTime": "2026-12-23T10:56:34.364000-05:00",
+      "task": "Make the Mechanic off unless a repository or a machine names `unattended` or `attended`. Where it is off, a stop goes straight to the person, its ways on do not name the Mechanic, the Configuration and the Work Explorer show no Mechanic row or action, and the managed guidance and the consult brief do not mention it. Where it is named it works as today, and `configuration explain` and `configuration options` keep every row. The pages say it is retired and what a stop now does, and the kinds of stop the Mechanic was called at are walked to their ways on with it off. The rescues are read from the run records first and listed in the first step's report. Nothing of the Mechanic's code, tests, settings or log is deleted.",
+      "releasable": false
     }
   ]
 }

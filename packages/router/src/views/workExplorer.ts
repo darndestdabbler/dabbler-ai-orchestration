@@ -9,6 +9,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { mechanicModeOrDefault } from "../config.ts";
 import { mechanicMemoPath } from "../drive.ts";
 import {
   ACTIVITY_LOG_FILENAME,
@@ -567,8 +568,10 @@ export const SESSION_ACTIONS: SessionAction[] = [
     id: "dabbler.openMechanic",
     label: "Open a Mechanic",
     group: 906,
-    // The session a Mechanic would diagnose: the one in flight, stopped or not.
+    // The session a Mechanic would diagnose: the one in flight, stopped or
+    // not, and only where the Mechanic is on.
     when: (repository, session) =>
+      repository.mechanicOn === true &&
       repository.currentSession === session.number && session.status === "in-progress",
     does: (repository) => runs([...dabbler(repository, "consult"), "--mechanic"]),
   },
@@ -2021,6 +2024,8 @@ export interface SessionsRepository {
    * left none. Optional for the reason `activity` is.
    */
   mechanicMemo?: string | null;
+  /** Whether this repository or this machine turned the Mechanic on: `unattended` or `attended`. */
+  mechanicOn?: boolean;
   orchestrator: OrchestratorInfo | null;
   /**
    * The progress reading's sessions, with tasks populated on the in-flight
@@ -2093,6 +2098,7 @@ export function workExplorerRepository(
     activity: currentActivity(root),
     uncollected: uncollectedWords(root),
     mechanicMemo: p?.repository.currentSession != null ? readMechanicMemo(root, p.repository.currentSession) : null,
+    mechanicOn: mechanicModeOrDefault(root) !== "off",
     forceClosed: p ? p.repository.forceClosed : false,
     schemaVersionOnDisk: p ? p.repository.schemaVersionOnDisk : null,
     // "ledger" is what a row with no reading claims, so the never-run copy

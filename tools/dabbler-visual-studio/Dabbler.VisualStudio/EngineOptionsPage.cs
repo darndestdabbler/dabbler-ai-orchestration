@@ -14,7 +14,7 @@ namespace Dabbler.VisualStudio
     {
         [Category("Engine")]
         [DisplayName("Open engines in")]
-        [Description("Where Start Session, Continue Session, a consult and a Mechanic open the engine: a tab of Visual Studio, or a tab of Windows Terminal.")]
+        [Description("Where Start Session, Continue Session and a consult open the engine: a tab of Visual Studio, or a tab of Windows Terminal.")]
         [DefaultValue(EnginePlace.VisualStudio)]
         [TypeConverter(typeof(PlaceConverter))]
         public EnginePlace OpensIn { get; set; } = EnginePlace.VisualStudio;

@@ -200,7 +200,7 @@ describe("what may be chosen, and what decided what is", () => {
       writeSettings(root, { [SETTING_AUTHORING_MODEL]: "claude-opus-5" });
       const unset = await capture(() => configurationVerb(["explain", "--repo-root", root]));
       assert.equal(unset.value, 0, unset.stderr);
-      assert.match(unset.stdout, /^Mechanic: unattended \(decided by the built-in default\)/m);
+      assert.match(unset.stdout, /^Mechanic: off \(decided by the built-in default\)/m);
       assert.match(unset.stdout, /^Mechanic Model: claude-opus-5 \(decided by .*dabbler\.authoringModel/m);
 
       writeSettings(root, { [SETTING_MECHANIC]: "attended", [SETTING_MECHANIC_MODEL]: "claude-fable-5-1" });

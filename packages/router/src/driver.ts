@@ -1417,7 +1417,7 @@ export interface StopContext {
   readonly phase: string;
   /** The adapter the run names. `cli` is the pull: the framework invokes no engine. */
   readonly engine?: string;
-  /** The Mechanic's delegation in force: `off` names no Mechanic among the ways on. */
+  /** The Mechanic's delegation in force: only `unattended` and `attended` name a Mechanic among the ways on. */
   readonly mechanic?: string;
   /** The run's stops so far: one that recurs on its step leads its ways on with the check. */
   readonly stop_history?: readonly {
@@ -2299,14 +2299,15 @@ export function renderStop(stop: StopRecord, run: StopContext): StopRendering {
     step: stop.step_id ? ` '${stop.step_id}'` : "",
     session: run.session_number,
   });
-  // Every stop's ways on name the Mechanic, ahead of ending the session
-  // where ending it is one: stated here once rather than in every situation.
+  // Where the Mechanic is on, every stop's ways on name it, ahead of ending
+  // the session where ending it is one: stated here once rather than in every
+  // situation.
   // The wait for funds is not a stop and keeps its one way: nothing in the
-  // tree can pay for a round. A Mechanic set `off` is named nowhere.
+  // tree can pay for a round. Off, or with no mode told, it is named nowhere.
   const ending = new Set([cancelChoice().command, rollbackChoice().command]);
   const endAt = moves.findIndex((choice) => ending.has(choice.command));
   const offered =
-    stop.kind === "funds" || run.mechanic === "off"
+    stop.kind === "funds" || (run.mechanic ?? "off") === "off"
       ? moves
       : endAt === -1
         ? [...moves, MECHANIC_CHOICE]

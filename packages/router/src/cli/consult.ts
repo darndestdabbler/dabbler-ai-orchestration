@@ -108,8 +108,9 @@ function exceptionLines(sessionsDir: string, repoRoot: string, root: string, num
     waivers.length > 0 ? "authorised by a person" : "not authorised",
   ].join(", ");
   return [
-    `- An exception to this stop: ${state}. The request is in \`${root}/mechanic-log.md\`; the advice and any ` +
-      `waiver are in \`.dabbler/runs/s${number}/exceptions.jsonl\`. \`dabbler session waive\` with no reason ` +
+    `- An exception to this stop: ${state}. ` +
+      (requested ? `The request is in \`${root}/mechanic-log.md\`. ` : "") +
+      `The advice and any waiver are in \`.dabbler/runs/s${number}/exceptions.jsonl\`. \`dabbler session waive\` with no reason ` +
       "prints the card the person reads, and changes nothing.",
   ];
 }

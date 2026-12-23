@@ -162,9 +162,9 @@ setSeatSource(() =>
   }),
 );
 
-// And no worker launches a real Mechanic. A stop under `unattended` -- the
-// default -- calls one in on the authoring engine's CLI, so a test that met
-// a stop under claude-code would spawn the operator's own `claude`. A test
+// And no worker launches a real Mechanic. A stop under `unattended` calls
+// one in on the authoring engine's CLI, so a test that met a stop under
+// claude-code would spawn the operator's own `claude`. A test
 // about the Mechanic stands one in with `setMechanicLauncher`.
 setMechanicLauncher(() => "this suite launches no Mechanic unless a test stands one in");
 

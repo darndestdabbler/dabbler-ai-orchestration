@@ -29,6 +29,9 @@ its Vehicle (api, this repository), Primary Model (openai) and Auxiliary
 Model (google). API Keys: 3 of 3 available, one row per
 provider.](media/configuration.png)
 
+The picture is of a repository with the Mechanic on. Off, which is the
+default, the two Mechanic rows are not there.
+
 ## The rows
 
 The Configuration row itself sums up the engine and the reviewing vehicle.
@@ -44,13 +47,18 @@ an edit button that sets it for this repository.
 - **Authoring Model** is the model that engine is launched on. The list is
   the engine's own models. Once a session is in flight the row reports
   that session's model and refuses a change.
+
+Two more rows show only where the [Mechanic](consult-and-mechanic.md#the-mechanic-retired)
+is on. It is retired, and off by default:
+
 - **Mechanic Model** is the model a [Mechanic](consult-and-mechanic.md)
   is opened on, on the same engine. Unset, it is the Authoring Model. It
   is never the Primary Reviewer's model.
-- **Mechanic** is the delegation: `unattended` (the default) lets the
-  framework call the Mechanic in on a stop without you; `attended` only
-  names it among a stop's ways on, for you to open; `off` names it
-  nowhere.
+- **Mechanic** is the delegation: `unattended` lets the framework call the
+  Mechanic in on a stop without you; `attended` only names it among a
+  stop's ways on, for you to open; `off` (the default) names it nowhere.
+  From a terminal it is `dabbler configure --mechanic <mode>`, and `dabbler
+  configuration explain` says what it is and which layer decided it.
 
 **Reviewing AI** is the pair of models that judge the work.
 

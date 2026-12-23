@@ -22,7 +22,7 @@ import { resolve } from "node:path";
 import { ConfigError, explainMechanic, explainMechanicModel, type TransportReading } from "../config.ts";
 import { repoRootFor } from "../journal.ts";
 import { configurationNode } from "../projection.ts";
-import { configurationView, settableRows, type ProjectionConfiguration } from "../views/configuration.ts";
+import { configurationContext, configurationView, settableRows, type ProjectionConfiguration } from "../views/configuration.ts";
 import { workingDirectory } from "../workdir.ts";
 import { writeErr, writeOut } from "./output.ts";
 
@@ -348,7 +348,9 @@ export async function configurationVerb(argv: string[]): Promise<number> {
   const reading = configurationNode(repoRoot);
   if (json) {
     // Absolute, because every command a choice names carries it.
-    const view = configurationView(resolve(repoRoot), reading as ProjectionConfiguration);
+    const at = resolve(repoRoot);
+    const config = reading as ProjectionConfiguration;
+    const view = configurationView(at, config, { ...configurationContext(at, config), everyRow: true });
     writeOut(`${JSON.stringify({ schemaVersion: 1, rows: settableRows(view) }, null, 2)}\n`);
     return EXIT_OK;
   }

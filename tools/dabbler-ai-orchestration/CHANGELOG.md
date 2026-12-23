@@ -12,6 +12,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The Mechanic is retired, and off unless you turn it on.** The framework
+  used to call a second AI in at a stop before the stop came to you. On the
+  author's own machine it was called 40 times, in 8 repositories, and never
+  cleared a stop, so you waited for it and then had the stop anyway. A stop now comes
+  straight to you with its ways on. No stop, menu or Configuration row names
+  the Mechanic, and neither do the instructions your AI reads. If your
+  repository or your machine already names `unattended` or `attended`,
+  nothing changes for you; `dabbler configure --mechanic off` turns it off.
+  `dabbler configuration explain` and `options` still list it. A later
+  release removes it.
+
 ## [3.46.2] — 2026-12-23
 
 ### Fixed

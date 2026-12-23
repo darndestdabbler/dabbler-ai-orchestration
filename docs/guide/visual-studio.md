@@ -147,7 +147,7 @@ you choose.
 
 ## The engine's tab
 
-Each engine Dabbler starts -- a session's, a consult's or a Mechanic's --
+Each engine Dabbler starts -- a session's or a consult's --
 has a tab of its own in the editor area, titled with the engine. A
 session never has two. Choosing Start Session or Continue Session while
 its engine runs brings its tab forward and starts nothing, whether you
@@ -264,8 +264,8 @@ Right-click the session's row:
   work is kept on a safety branch, and the session goes back to Not
   Started with its plan kept, so you can amend the plan and start it
   again.
-- **Consult with AI**, **Open a Mechanic**, **Stop Session** and **Cancel
-  Session** are there too, as in VS Code. See
+- **Consult with AI**, **Stop Session** and **Cancel Session** are there
+  too, as in VS Code. See
   [Consult with AI, and the Mechanic](consult-and-mechanic.md).
 
 **After you stop a session yourself**, with **Stop Session**, the bar

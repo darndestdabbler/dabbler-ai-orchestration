@@ -16,6 +16,7 @@ import {
   PROJECTION_RELPATH as PROJECTION_GLOB,
   PROJECTION_SOURCE_GLOBS,
   Projection,
+  SolutionContext,
   SolutionNode,
   childrenOf,
   descriptorFor,
@@ -299,22 +300,27 @@ export class SolutionTreeProvider
     return this.projection() ?? null;
   }
 
+  /**
+   * What the Configuration rows need beside the reading -- the Mechanic's two
+   * choices, and whether a folder is open -- read by the router at paint time
+   * rather than cached: a setting changed in the settings editor must not need
+   * a window reload to reach the row that reports it.
+   */
+  private context(p: Projection): SolutionContext {
+    return configurationContext(this.workspaceRoot ?? null, p.configuration);
+  }
+
   public getChildren(element?: SolutionNode): SolutionNode[] {
     const p = this.projection();
     if (!p) return [];
-    return element ? childrenOf(element, p) : rootNodes(this.hasSolution());
+    return element ? childrenOf(element, p, this.context(p)) : rootNodes(this.hasSolution());
   }
 
   public getTreeItem(element: SolutionNode): vscode.TreeItem {
     const p = this.projection();
     if (!p) return new vscode.TreeItem("");
     if (element.kind === "configuration") this.onConfigurationPainted?.(p);
-    // The Configuration rows are the router's, with what they need beside
-    // the reading -- the Mechanic's two choices, and whether a folder is
-    // open -- read by the router at paint time rather than cached: a setting
-    // changed in the settings editor must not need a window reload to reach
-    // the row that reports it.
-    const d = descriptorFor(element, p, configurationContext(this.workspaceRoot ?? null, p.configuration));
+    const d = descriptorFor(element, p, this.context(p));
 
     const item = new vscode.TreeItem(
       d.label,

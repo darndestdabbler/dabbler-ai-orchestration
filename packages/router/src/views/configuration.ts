@@ -337,6 +337,13 @@ export interface ConfigurationContext {
   readonly mechanicNotListedBy?: string | null;
   /** No folder is open, so the Configuration is this machine's defaults and nothing else. */
   readonly machineOnly?: boolean;
+  /** Draw the rows an interface leaves out too: `dabbler configuration options` lists every choice there is. */
+  readonly everyRow?: boolean;
+}
+
+/** Whether the Mechanic's rows and actions are drawn: not where it is off. A mode nobody could read is drawn, to be put right. */
+function showsMechanic(context: ConfigurationContext): boolean {
+  return context.everyRow === true || context.mechanic !== "off";
 }
 
 /**
@@ -591,6 +598,7 @@ function vehicleText(vehicle: ConfigurationVehicle | null | undefined): string {
 export function configurationChildren(
   node: ConfigurationNode,
   config: ProjectionConfiguration,
+  context: ConfigurationContext = {},
 ): ConfigurationNode[] {
   switch (node.kind) {
     case "configuration": {
@@ -617,7 +625,7 @@ export function configurationChildren(
         if (config.authoring) {
           own.push({ kind: "configRole", role: "authoring" });
           // The Mechanic is launched on the authoring engine, so it sits here.
-          own.push({ kind: "configRole", role: "mechanic" }, { kind: "configMechanic" });
+          if (showsMechanic(context)) own.push({ kind: "configRole", role: "mechanic" }, { kind: "configMechanic" });
         }
         return own;
       }
@@ -685,7 +693,7 @@ export function configurationDescriptor(
           id: "settings-gear",
           ...(config.unavailable || stale > 0 ? { tone: "attention" as const } : {}),
         },
-        expandable: configurationChildren(node, config).length > 0,
+        expandable: configurationChildren(node, config, context).length > 0,
         contextValue: "dabblerConfiguration",
       };
     }
@@ -706,8 +714,8 @@ export function configurationDescriptor(
           ? "The AI that writes the work: it runs inside an engine CLI, and the model it authors with is declared when the session is registered."
           : `The AI that reviews the work, and is never its author. ${REVIEWER_HELP}`,
         icon: { id: authoring ? "edit" : "verified" },
-        expandable: configurationChildren(node, config).length > 0,
-        contextValue: `dabblerConfigParticipant;${node.who}`,
+        expandable: configurationChildren(node, config, context).length > 0,
+        contextValue: `dabblerConfigParticipant;${node.who}${authoring && showsMechanic(context) ? ";mechanic" : ""}`,
       };
     }
     case "configVehicle": {
@@ -1395,8 +1403,7 @@ function actionsOf(
         ? [
             set("dabblerSolution.setEngine"),
             set(ROLE_COMMANDS.authoring),
-            set(ROLE_COMMANDS.mechanic),
-            set("dabblerSolution.setMechanic"),
+            ...(showsMechanic(context) ? [set(ROLE_COMMANDS.mechanic), set("dabblerSolution.setMechanic")] : []),
           ]
         : [
             set("dabblerSolution.setReviewerTransport"),
@@ -1477,7 +1484,7 @@ function viewRowOf(
     ...valueOf(node, config, context),
     click: actions.find((offered) => offered.id === descriptor.command) ?? null,
     actions,
-    children: configurationChildren(node, config).map((child) => viewRowOf(child, config, context, root)),
+    children: configurationChildren(node, config, context).map((child) => viewRowOf(child, config, context, root)),
   };
 }
 

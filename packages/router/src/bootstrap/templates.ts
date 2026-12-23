@@ -52,7 +52,7 @@ export const SHARED_BODY =
   "You are the **orchestrator** for `{repo_name}`: you do the mechanics — file\n" +
   "edits, shell, git — and the framework owns the lifecycle, one move at a time.\n" +
   "**Opened to consult, you are not the orchestrator**: read `dabbler consult --sessions-dir docs/sessions` first, ask\n" +
-  "for no instruction, and commit what you change -- but with `--mechanic`, commit nothing: the framework lands your fix.\n" +
+  "for no instruction, and commit what you change.\n" +
   "\n" +
   "## How to run a session\n" +
   "\n" +

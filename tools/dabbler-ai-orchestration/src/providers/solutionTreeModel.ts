@@ -301,7 +301,7 @@ function locationNote(e: ProjectionExternal, at: ExternalLocation): string {
     : "nobody has said where this lives";
 }
 
-export function childrenOf(node: SolutionNode, p: Projection): SolutionNode[] {
+export function childrenOf(node: SolutionNode, p: Projection, context: SolutionContext = {}): SolutionNode[] {
   switch (node.kind) {
     case "solution": {
       // The router's order is dependency order: a project after everything
@@ -326,7 +326,7 @@ export function childrenOf(node: SolutionNode, p: Projection): SolutionNode[] {
     case "configRole":
     case "configMechanic":
     case "configCredential":
-      return configurationChildren(node, p.configuration ?? {});
+      return configurationChildren(node, p.configuration ?? {}, context);
     case "externalGroup":
       return externals(p).map((e) => ({ kind: "external" as const, id: e.id }));
     case "memberGroup":

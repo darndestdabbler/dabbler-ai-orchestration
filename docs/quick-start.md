@@ -188,7 +188,10 @@ is the machinery's conversation with the engine, not yours; you never type it.
 In VS Code the Dabbler terminal sits beside your AI's and only watches: the
 phase, who owes what and for how long, and each job's output. Closing it
 changes nothing about the session, and reopening it shows where the session
-is. An interruption reaches the AI with its next instruction; one sent with
+is. When a session stops, the message says what happened and lists your ways
+on, each with its command; nothing else is called in first. (The Mechanic,
+a second AI that used to be, is retired and off unless you turn it on.)
+An interruption reaches the AI with its next instruction; one sent with
 `--stop` (Stop Session) ends the framework's work where it is, and asking
 the AI to run `dabbler session next` carries on. The AI may cancel the
 session it is working — `dabbler session cancel <its number> --reason

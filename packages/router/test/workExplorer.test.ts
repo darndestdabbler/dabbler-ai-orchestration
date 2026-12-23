@@ -60,6 +60,8 @@ import {
   workExplorerRepository,
   type SessionsRepository,
 } from "../src/views/workExplorer.ts";
+import { SETTING_MECHANIC, writeSettings } from "../src/settings.ts";
+import { tempDir } from "./support/answers.ts";
 
 // ---------------------------------------------------------------------------
 // Builders: records shaped exactly as the progress reading and the
@@ -1345,16 +1347,21 @@ suite("workExplorer: session actions", () => {
     assert.ok(!applicableSessionActions(makeRepository({ currentSession: 2, sessions: [done] }), done).map((a) => a.id).includes(id));
   });
 
-  test("Open a Mechanic is offered on the session in flight, and on no other row", () => {
+  test("Open a Mechanic is offered on the session in flight where the Mechanic is on, and on no other row", () => {
     const sessions = [
       makeSession({ number: 1, status: "complete" }),
       makeSession({ number: 2, status: "in-progress" }),
     ];
-    const running = makeRepository({ currentSession: 2, sessions });
-    const offered = (session: ReturnType<typeof makeSession>) =>
-      applicableSessionActions(running, session).map((a) => a.id);
-    assert.ok(offered(sessions[1]).includes("dabbler.openMechanic"));
-    assert.ok(!offered(sessions[0]).includes("dabbler.openMechanic"));
+    const offered = (session: ReturnType<typeof makeSession>, mechanicOn: boolean) =>
+      applicableSessionActions(makeRepository({ currentSession: 2, sessions, mechanicOn }), session).map((a) => a.id);
+    assert.ok(offered(sessions[1], true).includes("dabbler.openMechanic"));
+    assert.ok(!offered(sessions[0], true).includes("dabbler.openMechanic"));
+    assert.ok(!offered(sessions[1], false).includes("dabbler.openMechanic"));
+    // Off is what a repository that names no choice is read as.
+    const root = tempDir("mechanic-off-");
+    assert.strictEqual(workExplorerRepository(root, null).mechanicOn, false);
+    writeSettings(root, { [SETTING_MECHANIC]: "attended" });
+    assert.strictEqual(workExplorerRepository(root, null).mechanicOn, true);
   });
 
   test("Check this stop, Review exception and Report this stop are offered on the session in flight while a stop stands, and nowhere else", () => {
@@ -1610,7 +1617,7 @@ suite("workExplorer: an action is the verb a person would type", () => {
     const past = makeSession({ number: 3, status: "complete", exceptions: [{ at: "close" }] as SessionRecord["exceptions"] });
     const cancelled = makeSession({ number: 4, status: "cancelled" });
     const planned = makeSession({ number: 8, status: "not-started" });
-    const live = makeRepository({ currentSession: 7, sessions: [past, cancelled, stopped] });
+    const live = makeRepository({ currentSession: 7, mechanicOn: true, sessions: [past, cancelled, stopped] });
     const idle = makeRepository({ currentSession: null, nextSession: 8, sessions: [past, planned] });
     const offered = [
       ...offeredRepositoryActions(live),

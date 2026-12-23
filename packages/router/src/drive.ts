@@ -6478,7 +6478,12 @@ export function noLoopMessage(
   if (stop === null) {
     return `${opening}Tell the operator; in a terminal of its own: ${restart}\n`;
   }
-  const words = renderStop(stop, { session_number: sessionNumber, phase: run!.phase, engine: run!.engine });
+  const words = renderStop(stop, {
+    session_number: sessionNumber,
+    phase: run!.phase,
+    engine: run!.engine,
+    mechanic: mechanicModeOrDefault(repoRootFromSessionsDir(sessionsDir)),
+  });
   return (
     `${opening}${words.headline}. ${words.happened}\n` +
     "Tell the operator. The ways on:\n" +

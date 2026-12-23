@@ -470,6 +470,23 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 430 | Release 3.46.1 (release: 3.46.1) | yes | 2026-12-22 |
 | 431 | A reviewer that answered nothing has not reviewed | no | 2026-12-23 |
 | 432 | Release 3.46.2 (release: 3.46.2) | yes | 2026-12-23 |
+| 433 | The Mechanic is not called unless somebody turns it on | no | 2026-12-23 |
+| 434 | A long job, and an unanswered instruction, say how they are going | — | not declared |
+| 435 | The author's effort and context size are chosen, and are what the engine is given | — | not declared |
+| 436 | Release 3.47.0 (release: 3.47.0) | — | not declared |
+| 437 | Every review round is of the whole change | — | not declared |
+| 438 | The reviewer says whether the work serves the plan, and a plan's references travel | — | not declared |
+| 439 | A step is reported done or blocked, and nothing is run or refused at it | — | not declared |
+| 440 | The build, the lint and the tests run once, after the review passes | — | not declared |
+| 441 | Release 3.48.0 (release: 3.48.0) | — | not declared |
+| 442 | What a person owes is one list, shown in one place | — | not declared |
+| 443 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
+| 444 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
+| 445 | A plan changed while a session runs is a card a person approves | — | not declared |
+| 446 | Release 4.0.0 (release: 4.0.0) | — | not declared |
+| 447 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
+| 448 | The ten rules are one file, and every refusal names its rule | — | not declared |
+| 449 | Release 4.1.0 (release: 4.1.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4648,3 +4665,9 @@ A reviewer's reply that says nothing stops being recorded as a review. The one d
 **Releasable: yes.**
 
 Release 3.46.2: the framework packs and publishes what is on the trunk.
+
+### Session 433 — The Mechanic is not called unless somebody turns it on
+
+**Releasable: no.**
+
+Make the Mechanic off unless a repository or a machine names `unattended` or `attended`. Where it is off, a stop goes straight to the person, its ways on do not name the Mechanic, the Configuration and the Work Explorer show no Mechanic row or action, and the managed guidance and the consult brief do not mention it. Where it is named it works as today, and `configuration explain` and `configuration options` keep every row. The pages say it is retired and what a stop now does, and the kinds of stop the Mechanic was called at are walked to their ways on with it off. The rescues are read from the run records first and listed in the first step's report. Nothing of the Mechanic's code, tests, settings or log is deleted.

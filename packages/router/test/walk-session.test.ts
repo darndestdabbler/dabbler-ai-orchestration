@@ -14,7 +14,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { after, afterEach, describe, it } from "node:test";
+import { after, afterEach, beforeEach, describe, it } from "node:test";
 
 import { CONFIG_ENV_VAR } from "../src/config.ts";
 import { driveSession, mechanicMemoPath, reportAndNext, sessionNext, setMechanicLauncher, type Engine } from "../src/drive.ts";
@@ -679,7 +679,7 @@ describe("a release session", () => {
     resetRouter();
     resetRuntimeMode();
     // The release names no engine, so the Mechanic is the configured author.
-    const settings = { [SETTING_ENGINE]: "claude-code", [SETTING_AUTHORING_MODEL]: "claude-sonnet-5-5" };
+    const settings = { [SETTING_MECHANIC]: "unattended", [SETTING_ENGINE]: "claude-code", [SETTING_AUTHORING_MODEL]: "claude-sonnet-5-5" };
     const repo = makeRepo({ ...RELEASE_SEED, ".vscode/settings.json": JSON.stringify(settings) }, { origin: true });
     const sessionsDir = join(repo, "docs", "sessions");
     // A pack that works at the start, and that the feed refuses at the
@@ -2520,7 +2520,7 @@ describe("a session rolled back to where it started", () => {
 });
 
 describe("the Mechanic, called in without the person, on a real checkout", () => {
-  /** A real checkout stopped in verify, whose next round fails until `fixed()` says otherwise. */
+  /** A real checkout stopped in verify, whose next round fails until its `FIXED` file is there; `unattended` unless `settings` says otherwise. */
   function stoppedInVerify(settings: Record<string, string>): {
     repo: string;
     sessionsDir: string;
@@ -2532,7 +2532,7 @@ describe("the Mechanic, called in without the person, on a real checkout", () =>
   } {
     const { repo, sessionsDir } = makeSandbox();
     registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic" });
-    writeSettings(repo, settings);
+    writeSettings(repo, { [SETTING_MECHANIC]: "unattended", ...settings });
     writeRun(repo, 1, {
       schema_version: 1, session_number: 1, engine: "cli", phase: "verify", seq: 2,
       invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
@@ -2574,6 +2574,28 @@ describe("the Mechanic, called in without the person, on a real checkout", () =>
       restore: () => { unsetJob(); unsetMechanic(); },
     };
   }
+
+  it("is never called where nobody turned it on: the stop is the person's, and asking again carries on", async () => {
+    setProviderKeys();
+    configure([VERIFIED]);
+    const s = stoppedInVerify({ [SETTING_MECHANIC]: "", [SETTING_AUTHORING_MODEL]: "claude-sonnet-5-5" });
+    try {
+      const stopped = await next(s.sessionsDir);
+      assert.equal(readRun(s.repo, 1)?.stop?.kind, "verification");
+      assert.match(stopped.err, /dabbler session next/);
+      assert.doesNotMatch(stopped.err, /mechanic/i);
+      // The person puts right what stopped the round, and asks again.
+      writeFileSync(join(s.repo, "FIXED"), "the provider is routed elsewhere\n");
+      await next(s.sessionsDir);
+      await settleJobs();
+      await next(s.sessionsDir);
+      assert.equal(readRun(s.repo, 1)?.phase, "run-of-record");
+      assert.deepEqual(s.launched, []);
+      await settleJobs();
+    } finally {
+      s.restore();
+    }
+  });
 
   it("engages on an unattended stop, on the Mechanic Model, and the session carries on past it", async () => {
     setProviderKeys();
@@ -2685,7 +2707,7 @@ describe("the Mechanic, called in without the person, on a real checkout", () =>
     setProviderKeys();
     resetRouter();
     resetRuntimeMode();
-    const repo = makeRepo(SEED, { origin: true });
+    const repo = makeRepo({ ...SEED, ".vscode/settings.json": JSON.stringify({ [SETTING_MECHANIC]: "unattended" }) }, { origin: true });
     const sessionsDir = join(repo, "docs", "sessions");
     configure([VERIFIED]);
     const unsetMechanic = setMechanicLauncher(() => ({
@@ -2730,6 +2752,95 @@ describe("the Mechanic, called in without the person, on a real checkout", () =>
 
 });
 
+describe("a stop with no Mechanic turned on, from its message to its way on", () => {
+  let launched = 0;
+  let unset = (): void => {};
+  beforeEach(() => {
+    launched = 0;
+    unset = setMechanicLauncher(() => {
+      launched += 1;
+      return "a Mechanic was called with none turned on";
+    });
+    setProviderKeys();
+    resetRouter();
+    resetRuntimeMode();
+  });
+  afterEach(() => unset());
+
+  it("carries on from files that stopped the declaration once they are out of the way", async () => {
+    const repo = makeRepo(SEED, { origin: true });
+    const sessionsDir = join(repo, "docs", "sessions");
+    configure([VERIFIED]);
+    await capture(() => Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })));
+    const plan = await next(sessionsDir);
+    writeFileSync(join(repo, "stray.txt"), "left here\n");
+    assert.equal(await answerPlan(sessionsDir, plan.instruction!.seq, PLAN), EXIT_OK);
+    const stopped = await next(sessionsDir);
+    assert.equal(readRun(repo, 1)?.stop?.kind, "tree");
+    assert.match(stopped.err, /haven't been committed: stray\.txt/);
+    assert.doesNotMatch(stopped.err, /mechanic/i);
+    rmSync(join(repo, "stray.txt"));
+    const resumed = await next(sessionsDir);
+    assert.equal(resumed.instruction?.step_id, "widget", resumed.err);
+    assert.equal(launched, 0);
+  });
+
+  it("carries on from an engine that could not be run once it can be", async () => {
+    const { repo, sessionsDir } = makeSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic" });
+    configure([VERIFIED]);
+    const drive = (invoke: Engine["invoke"]) =>
+      capture(() =>
+        driveSession(sessionsDir, {
+          engine: "claude-code", provider: "anthropic", maxInvocations: 4,
+          adapter: { name: "stand-in-engine", invoke },
+        }),
+      );
+    const stopped = await drive(() => Promise.resolve({ exitCode: null, error: "spawn claude ENOENT" }));
+    assert.equal(readRun(repo, 1)?.stop?.kind, "engine");
+    assert.match(stopped.stderr, /spawn claude ENOENT/);
+    assert.match(stopped.stderr, /dabbler session drive/);
+    assert.doesNotMatch(stopped.stderr, /mechanic/i);
+    // Installed, the same command asks it again; it answers the plan, then goes away.
+    let asked = 0;
+    const answerFile = join(tempDir("answer-"), "answer.json");
+    writeFileSync(answerFile, JSON.stringify(PLAN), "utf8");
+    await drive((invocation) => {
+      asked += 1;
+      if (asked > 1) return Promise.resolve({ exitCode: null, error: "gone again" });
+      report(sessionsDir, { seq: invocation.instruction.seq, answerFile });
+      return Promise.resolve({ exitCode: 0 });
+    });
+    assert.equal(readRun(repo, 1)?.phase, "work");
+    assert.equal(launched, 0);
+  });
+
+  it("resumes a refused publish at publish once the feed takes it", async () => {
+    const repo = makeRepo(RELEASE_SEED, { origin: true });
+    const sessionsDir = join(repo, "docs", "sessions");
+    configure([], TESTING, PACK);
+    await startRelease(sessionsDir);
+    configure([], TESTING, {
+      packaging: { pack: { argv: [NODE, "-e", "console.error('feed: 401 Unauthorized'); process.exit(1)", "{output}", "{version}"] } },
+    });
+    let stopped = await next(sessionsDir);
+    for (let call = 0; call < 6 && readRun(repo, 1)?.stop == null; call += 1) {
+      await settleJobs();
+      stopped = await next(sessionsDir);
+    }
+    assert.equal(readRun(repo, 1)?.stop?.kind, "publish", stopped.err);
+    assert.match(stopped.err, /fix it, then ask for the next instruction: the release resumes at publish/);
+    assert.doesNotMatch(stopped.err, /mechanic/i);
+    configure([], TESTING, PACK);
+    await next(sessionsDir);
+    await settleJobs();
+    const resumed = await next(sessionsDir);
+    assert.equal(readPackaging(repo, 1).at(-1)?.["outcome"], "published", resumed.err);
+    assert.equal(launched, 0);
+    await settleJobs();
+  });
+});
+
 describe("a step reported blocked, resumed past", () => {
   /** A session in its work phase whose one step was answered `blocked`; the next `next` stops on it. */
   async function answeredBlocked(settings: Record<string, string>): Promise<{ repo: string; sessionsDir: string; seq: number }> {
@@ -2760,9 +2871,13 @@ describe("a step reported blocked, resumed past", () => {
   }
 
   it("is asked afresh under the pull, and does not stop again on the same report", async () => {
-    const { repo, sessionsDir, seq } = await answeredBlocked({ [SETTING_MECHANIC]: "attended" });
-    assert.equal((await next(sessionsDir)).instruction, null);
+    // No choice named, so the stop is the person's and names no Mechanic.
+    const { repo, sessionsDir, seq } = await answeredBlocked({});
+    const stopped = await next(sessionsDir);
+    assert.equal(stopped.instruction, null);
     assert.equal(readRun(repo, 1)?.stop?.kind, "blocked");
+    assert.doesNotMatch(stopped.err, /mechanic/i);
+    assert.equal(readRun(repo, 1)?.mechanic_attempts?.length ?? 0, 0);
 
     // The person cleared what it was blocked on, and asks again.
     const resumed = await next(sessionsDir);
@@ -2813,7 +2928,6 @@ describe("a stop a person waived, gone past", () => {
     configure([VERIFIED]);
     const { repo, sessionsDir } = makeSandbox();
     registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic" });
-    writeSettings(repo, { [SETTING_MECHANIC]: "attended" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
       steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: [NODE, "-e", "process.exit(1)"] }] }],

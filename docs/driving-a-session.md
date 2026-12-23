@@ -1322,7 +1322,9 @@ trying to cheat, and what must not happen is a person handed something that
 makes no sense. So what you read before typing a reason is assembled by the
 framework from parts it does not paraphrase:
 
-- **The Mechanic requests.** Where the wall is a rule and no fix within the
+- **The Mechanic requests, where one is turned on.** It is retired and off
+  by default; with none, no request is written, and the card says so and is
+  otherwise the same. Where the wall is a rule and no fix within the
   rules clears it, the Mechanic does not work around it: it asks, with its
   `mechanic-log.md` entry carrying more lines -- **Stop at** (the stop's own
   timestamp, so the request is of that stop and no later one),
@@ -1521,11 +1523,20 @@ not asked for again.
 and advises. It never runs `session next`, and where you want another AI
 to finish the work, the consult tells you to hand the session over.
 
-**Hand over, or call the Mechanic?** Hand over when the *author* is the
-problem: the work is plain and this AI cannot get it right. Call the
-Mechanic when the *framework* is in the way: a stop no author could
-answer, a rule that misfires, a wall. The Mechanic fixes the wall and
-hands the session back to the same author.
+**What a stop does.** It comes to you. The message says what happened, who
+acts next and the ways on, each with what it costs and its command. No
+other AI is called first. Hand over when the *author* is the problem: the
+work is plain and this AI cannot get it right. Where the *framework* is in
+the way, such as a rule that misfires, **Consult with AI** helps you decide,
+and `session waive` goes past a stop that has a rule to go past.
+
+**The Mechanic is retired.** It was a fresh AI the framework called in at a
+stop before the stop became yours. In the run records of this framework's
+own author it never cleared one, so it is off unless a repository or a
+machine turns it on, and a later release removes it. Off, no stop names it
+and neither extension shows it. A choice of `unattended` or `attended` made
+before still holds; `dabbler configure --mechanic off` ends it. The rest of
+this section is about a repository that keeps it on.
 
 **When the framework calls the Mechanic by itself.** With the Mechanic
 set to `unattended` (`dabbler configure --mechanic unattended`), the

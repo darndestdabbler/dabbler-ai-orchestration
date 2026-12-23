@@ -121,6 +121,28 @@ const FAILURE_SCENARIO = /Failure[\s*_-]*scenario[\s*:.\-_]*([^\n]+)/i;
 const ACCEPTANCE_CRITERION = /Acceptance[\s*_-]*criterion[\s*:.\-_]*([^\n]+)/i;
 const EVIDENCE_PATHS = /Evidence[\s*_-]*paths?[\s*:.\-_]*([^\n]+)/i;
 
+/** What stands for a reply that said nothing: the parser's word, never a reviewer's. */
+export const UNPARSEABLE_REPLY = "(unparseable verifier response)";
+
+/**
+ * Whether `findings` are the parser's placeholder alone: the reply held no
+ * verdict and no text beyond, at most, a bare ISSUES FOUND. It reads a parsed
+ * reply and a recorded round alike, because a row keeps these fields.
+ */
+export function isPlaceholderAlone(findings: readonly Record<string, unknown>[]): boolean {
+  const [only] = findings;
+  return (
+    findings.length === 1 &&
+    only?.["description"] === UNPARSEABLE_REPLY &&
+    only["category"] === "unknown"
+  );
+}
+
+/** Whether a reviewer's reply says nothing at all, so that nothing was reviewed. */
+export function saysNothing(response: string | null | undefined): boolean {
+  return isPlaceholderAlone(parseVerificationResponse(response)[1]);
+}
+
 /**
  * `[verdict, issues]`: the verdict is exactly VERIFIED or ISSUES_FOUND.
  *
@@ -144,7 +166,7 @@ export function parseVerificationResponse(
     const stripped = body.trim();
     issues = [
       {
-        description: stripped || "(unparseable verifier response)",
+        description: stripped || UNPARSEABLE_REPLY,
         category: "unknown",
         severity: "unknown",
       },

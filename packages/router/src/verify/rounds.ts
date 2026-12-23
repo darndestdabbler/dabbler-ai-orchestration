@@ -100,12 +100,14 @@ import {
   type Row,
 } from "../ledger.ts";
 import { readSessionState } from "../progress.ts";
-import { NoCandidateError, RouterError, type RouteResult } from "../route.ts";
+import { DispatchError, NoCandidateError, RouterError, type RouteResult } from "../route.ts";
 import {
   classifyBlocking,
   normalizeSeverity,
+  isPlaceholderAlone,
   type Finding,
   parseVerificationResponse,
+  saysNothing,
   sessionVerdict,
 } from "../verdict.ts";
 import { buildVerificationPrompt } from "../verifyjob.ts";
@@ -124,6 +126,24 @@ import { EXIT_FUNDS, EXIT_RED_CONTROLS } from "../contracts/exitCodes.ts";
 import { FundsError } from "../transports/api.ts";
 import { type FailedRunOfRecord, buildTaskBlock, planChangeBlock, sliceCodePoints } from "./prompts.ts";
 import { undisputedBlockingIndices } from "./disputes.ts";
+
+/**
+ * The reviewer answered, and said nothing. It is a failed call and never a
+ * round: a row for it would be the baseline of the next one, which would then
+ * be shown only what changed since a review nobody made.
+ */
+export class EmptyReplyError extends DispatchError {
+  constructor(result: RouteResult) {
+    super(
+      `the reviewer answered nothing: '${result.model_id}' was asked for and ` +
+        (result.served_model_id
+          ? `'${result.served_model_id}' answered`
+          : "the provider did not say which model answered"),
+      result.provider,
+      result.model_id,
+    );
+  }
+}
 
 /**
  * Two attempts at the reviewer the operator CHOSE, under the caller's own
@@ -170,7 +190,7 @@ export async function dispatchVerification(
     followUp?: ((answer: string) => string | null) | null;
   },
 ): Promise<RouteResult> {
-  const { DispatchError, route } = await import("../route.ts");
+  const { route } = await import("../route.ts");
   const { ROLE_PRIMARY_REVIEWER } = await import("../selection.ts");
   const role = options.role ?? ROLE_PRIMARY_REVIEWER;
 
@@ -178,7 +198,7 @@ export async function dispatchVerification(
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      return await route(prompt, {
+      const result = await route(prompt, {
         taskType: "session-verification",
         role,
         sessionNumber: options.sessionNumber,
@@ -188,6 +208,9 @@ export async function dispatchVerification(
         repoRoot: options.repoRoot ?? null,
         followUp: options.followUp ?? null,
       });
+      // A truncated reply is its caller's to refuse, empty or not.
+      if (!result.truncated && saysNothing(result.content)) throw new EmptyReplyError(result);
+      return result;
     } catch (error) {
       if (!(error instanceof DispatchError)) throw error;
       lastError = error;
@@ -346,6 +369,33 @@ export function blockingFindings(row: Row): Row[] {
   return findings.filter((finding) => finding["blocking"] !== false);
 }
 
+/**
+ * Whether a recorded round's reviewer answered nothing, so the row reviewed
+ * nothing: its one finding is the parser's placeholder. A build that wrote
+ * a round for an empty reply left such rows, and they stay as written.
+ */
+export function answeredNothing(row: Row): boolean {
+  return isPlaceholderAlone(Array.isArray(row["findings"]) ? (row["findings"] as Row[]) : []);
+}
+
+/**
+ * Whether the next round must show the session's whole diff: a round nobody
+ * reviewed stands, and no whole review has followed it. A fix-delta round
+ * after it saw only what changed since, so it does not settle this.
+ */
+export function owesWholeReview(rounds: readonly Row[]): boolean {
+  return (
+    rounds.findLastIndex(answeredNothing) >
+    rounds.findLastIndex((row) => row["phase"] === "full" && !answeredNothing(row))
+  );
+}
+
+/** Overrides the prior findings' limit on new ones, which a whole review does not have. */
+const WHOLE_REVIEW_NOTE =
+  "This round shows everything the session changed, not a fix delta: an earlier round's reviewer " +
+  "answered nothing, so the work has had no whole review since. A new finding may concern any of it, " +
+  "whatever is said above about the fix delta.";
+
 // --- May another round open? -------------------------------------------------
 //
 // Asked twice: by `runRound`, which refuses when the answer is no, and by
@@ -441,6 +491,8 @@ export function noRoundReason(
   const grant = standingReopen(repoRoot, current);
   if (standingTerminal(priorRounds, grant) !== undefined) return NO_ROUND_TERMINAL;
   if (priorRounds.length === 0) return null;
+  // The cap counts reviews, and the one this session is owed was never made.
+  if (owesWholeReview(priorRounds)) return null;
   const latest = priorRounds[priorRounds.length - 1] as Row;
   // A round past the cap that still blocks holds whatever cap a caller
   // passes: only a person's grant made after it buys another round.
@@ -863,7 +915,8 @@ export async function runRound(
   }
   // Past the cap one round still opens, over the author's answer to the
   // last round's findings, and it sends nothing back.
-  const pastCap = roundNumber > cap;
+  const whole = roundNumber === 1 || owesWholeReview(priorRounds);
+  const pastCap = roundNumber > cap && !whole;
   if (pastCap) {
     const refused = capRefusal(repoRoot, sessionsDir, current, priorRounds, cap);
     if (refused !== null) return refused;
@@ -871,7 +924,7 @@ export async function runRound(
 
   let evidence: string;
   try {
-    if (roundNumber === 1) {
+    if (whole) {
       evidence = assembleEvidence(repoRoot, sessionsDir, current);
     } else {
       const baseline = String(
@@ -929,7 +982,7 @@ export async function runRound(
   const changed =
     workingTreeChanges(
       repoRoot,
-      roundNumber === 1
+      whole
         ? null
         : String(effectiveBaseline(repoRoot, current, priorRounds[priorRounds.length - 1] as Row)),
     ) ?? [];
@@ -988,13 +1041,14 @@ export async function runRound(
     return outcome.files.length === 0 ? null : deliveredFilesMessage(outcome.files);
   };
 
+  const reviewed = priorRounds.filter((row) => !answeredNothing(row));
   const promptBody = buildVerificationPrompt(
     String(config["_verification_template"] ?? ""),
     buildTaskBlock(
       sessionsDir,
       current,
       roundNumber,
-      priorRounds,
+      reviewed,
       disputes,
       repoRoot,
       grant,
@@ -1003,7 +1057,11 @@ export async function runRound(
       postureOf(config) === "maintenance"
         ? (facts.controls.find((fact) => fact.kind === KIND_CONTRACT) ?? null)
         : null,
-      pastCap ? planChangeBlock(sessionsDir, current, repoRoot, priorRounds[priorRounds.length - 1] as Row, changed) : "",
+      pastCap
+        ? planChangeBlock(sessionsDir, current, repoRoot, priorRounds[priorRounds.length - 1] as Row, changed)
+        : whole && reviewed.length > 0
+          ? WHOLE_REVIEW_NOTE
+          : "",
       readJudgments(repoRoot, current),
     ),
     "session-verification",
@@ -1045,6 +1103,14 @@ export async function runRound(
       return EXIT_FUNDS;
     }
     if (error instanceof RouterError) {
+      if (error instanceof EmptyReplyError) {
+        writeErr(
+          `verify: no review was made: twice, ${error.message}. Nothing was written, no round ` +
+            "was spent and there is no finding to answer. Run verification again, or choose " +
+            "another reviewer with `dabbler configure --reviewer-model <id>` and then run it.\n",
+        );
+        return EXIT_CALL_FAILED;
+      }
       // Twice, to the reviewer the operator chose. What is said is what
       // failed: nothing here suggests the choice is wrong, because a
       // service that did not answer says nothing about the choice.
@@ -1099,7 +1165,7 @@ export async function runRound(
 
   const row: Row = {
     round: roundNumber,
-    phase: pastCap ? PHASE_CAP_REVIEW : roundNumber === 1 ? "full" : "fix-delta",
+    phase: pastCap ? PHASE_CAP_REVIEW : whole ? "full" : "fix-delta",
     verdict,
     blocking: classification.blocking,
     reviewer_model: result.model_name,
@@ -1147,7 +1213,7 @@ export async function runRound(
     const previous = priorRounds[priorRounds.length - 1] as Row;
     row["previous_tree"] = previous["completion_tree"];
     const recovered = effectiveBaseline(repoRoot, current, previous);
-    if (recovered !== previous["completion_tree"]) {
+    if (!whole && recovered !== previous["completion_tree"]) {
       row["baseline_reanchor"] = {
         recorded_tree: previous["completion_tree"],
         anchor_tree: recovered,

@@ -12,6 +12,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A reviewer that answers nothing no longer counts as a review.** An
+  empty reply was recorded as a round with one finding, "(unparseable
+  verifier response)". The next round then showed the reviewer only what
+  had changed since, so a session could be recorded as verified although
+  no reviewer had read its work. An empty reply is now asked for once
+  more. If the second is empty too, the session stops, names the model
+  you asked for and the model that answered, and records no round. An
+  empty reply from the Auxiliary Reviewer, which used to uphold every
+  disputed finding, is refused the same way. If a session already has
+  such a round, run `dabbler session next`: you owe no answer to that
+  finding, and the next round reviews everything the session changed.
+
 ## [3.46.1] — 2026-12-22
 
 ### Fixed

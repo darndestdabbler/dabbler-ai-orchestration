@@ -1940,7 +1940,7 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
   "provider-unreachable": {
     what:
       "The verification call could not be completed: the provider was not " +
-      "reached, so no round was asked for and none was written.",
+      "reached, or it answered with nothing, so no round was written.",
     actor: "either",
     moves: (parts) => [
       carryOn(

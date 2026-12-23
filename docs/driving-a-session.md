@@ -1052,7 +1052,7 @@ Note what the second line says: the verification round the stop
 interrupted kept running, and the resuming call collected its result. A
 stop halts the framework's *loop*, not work already in flight.
 
-Two things that look like a failed review are not stops:
+Three things that look like a failed review spend no round:
 
 - **A review call that got no answer is tried again.** A request that got
   no answer from the reviewer's provider — `fetch failed`, a reset
@@ -1063,6 +1063,19 @@ Two things that look like a failed review are not stops:
   and the way on is to call `dabbler session next` again once the service
   answers. A call the provider answered with an error, on any attempt,
   stops as before.
+- **A reviewer that answers nothing has not reviewed.** A reply with no
+  text, or a bare `ISSUES FOUND` with nothing under it, is asked for once
+  more from the same reviewer. Empty twice is the same
+  `provider-unreachable` stop: it names the model you asked for and the
+  model that answered, and no round and no finding is written. Call
+  `dabbler session next` again, or choose another reviewer first with
+  `dabbler configure --reviewer-model <id>`. An empty reply from the
+  Auxiliary Reviewer is refused the same way and judges nothing.
+  Before 3.46.2 an empty reply was recorded as a round, with the finding
+  "(unparseable verifier response)". A session that carries one owes no
+  answer to it: call `dabbler session next`, and the next round reviews
+  everything the session changed, even at the round cap. The recorded
+  round stays as it was written.
 - **A required control that is not green goes back to the author.** `verify`
   runs the declared deterministic controls before it pays for a review,
   and a red one ends the round there. The author gets a step named

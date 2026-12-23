@@ -12,6 +12,7 @@ import {
   normalizeSeverity,
   parseAdjudicationResponse,
   parseVerificationResponse,
+  saysNothing,
   sessionVerdict,
   validateSessionVerdict,
   verdictIsAccepted,
@@ -69,6 +70,13 @@ describe("verdict parsing", () => {
     const [, synthesized] = parseVerificationResponse("ISSUES FOUND\nSomething is off but I won't structure it.");
     assert.equal(synthesized.length, 1);
     assert.match(synthesized[0].description, /Something is off/);
+  });
+
+  it("saysNothing: true of an empty reply and a bare ISSUES FOUND, false of any reply with text of its own", () => {
+    for (const empty of ["", "  \n", null, "ISSUES FOUND", "**ISSUES FOUND**\n"]) assert.equal(saysNothing(empty), true, String(empty));
+    for (const said of ["VERIFIED", "Looks fine to me!", "ISSUES FOUND\nSomething is off.", "Dispute 1: UPHOLD — it stands"]) {
+      assert.equal(saysNothing(said), false, said);
+    }
   });
 
   it("records a NITS finding as minor and tags its section, whether a block, prose bullets, or unstructured text", () => {

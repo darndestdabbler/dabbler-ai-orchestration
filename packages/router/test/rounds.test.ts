@@ -6,16 +6,19 @@ import { describe, it } from "node:test";
 import { appendDispute, appendRound, readRounds } from "../src/ledger.ts";
 import {
   DRIVER_RUNS_THE_REST,
+  EmptyReplyError,
   NO_ROUND_CAP_CLEAN,
   NO_ROUND_CAP_DISPUTED,
   NO_ROUND_CAP_REVIEWED,
   NO_ROUND_TERMINAL,
   PHASE_CAP_REVIEW,
+  answeredNothing,
   blockingFindings,
   dispatchVerification,
   droppedParams,
   findingRows,
   noRoundReason,
+  owesWholeReview,
   reportedInputTokens,
   runOfRecordLines,
   substitutionNote,
@@ -304,6 +307,80 @@ describe("the reviewer a call that failed is retried against", () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe("a recorded round whose reviewer answered nothing", () => {
+  const placeholder = { description: "(unparseable verifier response)", severity: "major", category: "unknown", blocking: true, section: "body" };
+  const empty = (round: number, phase = "full") => ({ round, phase, blocking: true, findings: [placeholder] });
+  const real = (round: number, phase: string, blocking = true) => ({ round, phase, blocking, findings: blocking ? [finding(true)] : [] });
+
+  it("is known by the parser's placeholder standing alone, and no review with a finding of its own is", () => {
+    assert.equal(answeredNothing(empty(1)), true);
+    assert.equal(answeredNothing(real(1, "full")), false);
+    assert.equal(answeredNothing(real(1, "full", false)), false);
+    assert.equal(answeredNothing({ round: 1, findings: [placeholder, finding(true)] }), false);
+  });
+
+  it("owes a whole review until a full round that did review follows it", () => {
+    assert.equal(owesWholeReview([]), false);
+    assert.equal(owesWholeReview([real(1, "full")]), false);
+    assert.equal(owesWholeReview([empty(1)]), true);
+    assert.equal(owesWholeReview([real(1, "full"), empty(2, "fix-delta")]), true);
+    // It saw only what changed since a review nobody made.
+    assert.equal(owesWholeReview([empty(1), real(2, "fix-delta")]), true);
+    assert.equal(owesWholeReview([empty(1), real(2, "full")]), false);
+  });
+
+  it("never holds the session at the cap, and the review that follows it is held to the cap as ever", () => {
+    assert.equal(noRoundReason(tempDir(), 1, [empty(1)], 1), null);
+    assert.equal(noRoundReason(tempDir(), 1, [real(1, "full"), empty(2, PHASE_CAP_REVIEW)], 1), null);
+    assert.equal(noRoundReason(tempDir(), 1, [empty(1), real(2, "full", false)], 1), NO_ROUND_CAP_CLEAN);
+  });
+});
+
+describe("a reviewer that answers nothing", () => {
+  const reply = (content: string, extra: Partial<RouteResult> = {}): RouteResult => ({
+    content, model_name: "argon", model_id: "gemini-4-argon", provider: "google",
+    input_tokens: 30228, output_tokens: 0, escalated: false, escalation_history: [], elapsed_seconds: 0.1,
+    transport: "api", truncated: false, transport_session_id: null, served_model_id: "gemini-4-carbon", metadata: {},
+    ...extra,
+  });
+  async function dispatched(...replies: RouteResult[]) {
+    const exclusions: string[][] = [];
+    const said: string[] = [];
+    const restore = setRouteSource((_content, options) => {
+      exclusions.push([...(options.excludeProviders ?? [])]);
+      return Promise.resolve(replies[exclusions.length - 1] as RouteResult);
+    });
+    try {
+      const outcome = await dispatchVerification("prompt", {
+        excludeProviders: ["anthropic"], sessionNumber: 1, onFailed: (message) => said.push(message),
+      }).catch((error: unknown) => error);
+      return { outcome, exclusions, said };
+    } finally {
+      restore();
+    }
+  }
+
+  it("is asked once more, the same reviewer, and the second answer is the review", async () => {
+    const { outcome, exclusions, said } = await dispatched(reply(""), reply("VERIFIED"));
+    assert.equal((outcome as RouteResult).content, "VERIFIED");
+    assert.deepEqual(exclusions, [["anthropic"], ["anthropic"]]);
+    assert.equal(said.length, 1);
+  });
+
+  it("twice is a failure naming the model asked for and the one that answered", async () => {
+    const { outcome, exclusions } = await dispatched(reply(""), reply(" \n"));
+    assert.ok(outcome instanceof EmptyReplyError);
+    assert.match(outcome.message, /'gemini-4-argon' was asked for and 'gemini-4-carbon' answered/);
+    assert.equal(exclusions.length, 2);
+  });
+
+  it("leaves a truncated reply to its caller, empty or not", async () => {
+    const { outcome, exclusions } = await dispatched(reply("", { truncated: true }));
+    assert.equal((outcome as RouteResult).truncated, true);
+    assert.equal(exclusions.length, 1);
   });
 });
 

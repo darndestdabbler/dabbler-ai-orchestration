@@ -468,6 +468,8 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 428 | Release 3.46.0 (release: 3.46.0) | yes | 2026-12-22 |
 | 429 | Choosing a model does not make a release run its suites again | no | 2026-12-22 |
 | 430 | Release 3.46.1 (release: 3.46.1) | yes | 2026-12-22 |
+| 431 | A reviewer that answered nothing has not reviewed | no | 2026-12-23 |
+| 432 | Release 3.46.2 (release: 3.46.2) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4634,3 +4636,9 @@ Stop a model choice from making a release run its suites again. Where a tree or 
 **Releasable: yes.**
 
 Release 3.46.1: the framework packs and publishes what is on the trunk.
+
+### Session 431 — A reviewer that answered nothing has not reviewed
+
+**Releasable: no.**
+
+A reviewer's reply that says nothing stops being recorded as a review. The one dispatch both reviewing roles go through treats an empty reply as a failed call: it is made once more to the same reviewer, and empty twice is a stop that names the model asked for and the model that answered, with no round written, none spent and no finding for the author to answer. The Auxiliary Reviewer's empty reply, recorded today as every finding UPHELD, is refused by the same code. A session that already carries such a round gets a whole review next: the row is not a baseline, its placeholder finding is not owed by the author or shown to the reviewer, and the next round shows the whole diff and says `full`. The recorded row is left as it is. The page on driving a session and the changelog say so. No verb, setting or record is added.

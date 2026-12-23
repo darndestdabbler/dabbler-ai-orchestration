@@ -3008,6 +3008,45 @@ describe("`session next` asked again before the answer", () => {
   });
 });
 
+describe("a session owing a disposition of a reply that was empty", () => {
+  it("goes to the next round on `session next`, asking the author for nothing", async () => {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "dispositions", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
+      stop: null, lease_epoch: 1,
+      started_at: "2026-12-23T01:00:00-05:00", updated_at: "2026-12-23T01:00:00-05:00",
+    });
+    const owed = { round: 1, phase: "full", verdict: "ISSUES_FOUND", blocking: true,
+      reviewer_model: "gemini-4-argon", reviewer_provider: "google", orchestrator_provider: "anthropic",
+      completion_tree: "a".repeat(40), recorded_at: "2026-12-23T01:00:00.000000-05:00",
+      findings: [{ description: "(unparseable verifier response)", severity: "major", category: "unknown", blocking: true, section: "body" }] };
+    appendRound(repo, 1, owed);
+    // The instruction already handed out, as the older router left it.
+    writeInstruction(repo, 1, {
+      schema_version: 1, seq: 2, session_number: 1, issued_at: "2026-12-23T01:00:00-05:00", kind: "rejection",
+      round: 1, ask: "Dispose of each.", reasons: ["(unparseable verifier response)"],
+      answer_schema: "driver-disposition.schema.json", answer_command: "dabbler session report --seq 2",
+    } as DriverInstruction);
+    const started: string[] = [];
+    const restore = setJobStarter((root, session, options) => {
+      started.push(options.name);
+      const { log, status } = beginJobRecord(root, session, options.name);
+      writeFileSync(log, "verify: stopped here by the test\n");
+      writeFileSync(status, JSON.stringify({ exit: 3, ended_at: new Date().toISOString() }));
+      return jobRecord(root, session, options, process.pid);
+    });
+    try {
+      await capture(() => sessionNext(sessionsDir, {}));
+    } finally {
+      restore();
+    }
+    assert.deepEqual(started, ["verification"]);
+    assert.equal(readRun(repo, 1)!.phase, "verify");
+  });
+});
+
 describe("a second answer command for one session", () => {
   const DRIVE = new URL("../src/drive.ts", import.meta.url).href;
   /** Takes a turn in a process of its own, says what it got, and keeps it until killed. */

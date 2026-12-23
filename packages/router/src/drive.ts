@@ -244,6 +244,7 @@ import {
   NO_ROUND_CAP_REVIEWED,
   NO_ROUND_TERMINAL,
   PHASE_CAP_REVIEW,
+  answeredNothing,
   blockingFindings,
   capDisputedRefusal,
   effectiveCap,
@@ -4802,6 +4803,7 @@ class Driver {
       noRound === null &&
       latest?.["phase"] === PHASE_CAP_REVIEW &&
       latest["blocking"] === true &&
+      !answeredNothing(latest) &&
       readDispositions(this.repoRoot, this.sessionNumber)?.round !== Number(latest["round"])
     ) {
       this.setPhase("dispositions");
@@ -4977,7 +4979,9 @@ class Driver {
 
   private async phaseDispositions(): Promise<void> {
     const round = latestRound(this.repoRoot, this.sessionNumber);
-    if (round === null || round["blocking"] !== true) {
+    // A round whose reviewer answered nothing holds no finding to dispose of:
+    // the next round is the whole review it never was.
+    if (round === null || round["blocking"] !== true || answeredNothing(round)) {
       this.setPhase("verify");
       return;
     }

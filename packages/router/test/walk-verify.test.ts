@@ -16,10 +16,10 @@ import { stringify as stringifyYaml } from "yaml";
 
 import { approvePlan, compareToEnvelope, needsAmendment, newPlan, writePlan } from "../src/approvedPlan.ts";
 import { CONFIG_ENV_VAR } from "../src/config.ts";
-import { EXIT_BLOCKING } from "../src/contracts/exitCodes.ts";
+import { EXIT_BLOCKING, EXIT_CALL_FAILED } from "../src/contracts/exitCodes.ts";
 import { checkVerificationClean } from "../src/gates.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
-import { TERMINAL_ROW_TYPES, readDisputes, readRounds, standingReopen } from "../src/ledger.ts";
+import { TERMINAL_ROW_TYPES, appendRound, readDisputes, readRounds, standingReopen } from "../src/ledger.ts";
 import { readSessionState } from "../src/progress.ts";
 import { resetForTests } from "../src/route.ts";
 import { resetForTests as resetRuntimeMode } from "../src/runtimeMode.ts";
@@ -32,7 +32,7 @@ import { runReopen } from "../src/verify/reopen.ts";
 import { NO_ROUND_CAP_REVIEWED, PHASE_CAP_REVIEW, noRoundReason, runRound } from "../src/verify/rounds.ts";
 import { setHttpSource } from "../src/transports/api.ts";
 import { flipStateToClosed, registerSessionStart } from "../src/writers.ts";
-import { makeConfig, routeAnswers, seedApiCatalog, setProviderKeys, tempDir } from "./support/answers.ts";
+import { makeConfig, routeAnswers, seedApiCatalog, setProviderKeys, tempDir, type RoutedCall } from "./support/answers.ts";
 import { git, gitOut, makeRepo, writeFiles } from "./support/repo.ts";
 
 let broken: string | null = null;
@@ -535,6 +535,66 @@ describe("a repository walked through the verification loop", () => {
     assert.equal(disputed.code, EXIT_USAGE);
     assert.match(disputed.err, /dabbler verify adjudicate/);
     assert.equal(readRounds(repo, 8).length, 2, "no round was appended");
+  });
+
+  milestone("session 9: an empty reply is asked for again, and twice is a stop with no round and no finding; the next answer is round 1, over the whole diff", async () => {
+    flipStateToClosed(sessionsDir, { verdict: "VERIFIED" });
+    registerSessionStart(sessionsDir, 9, { engine: "claude-code", provider: "anthropic" });
+    reconfigure({});
+    widget(41);
+    const calls: RoutedCall[] = [];
+    const restore = routeAnswers([["google", ""], ["google", ""], ["google", ""], ["google", "VERIFIED"]], { calls });
+    try {
+      const nothing = await captured(() => runRound(sessionsDir));
+      assert.equal(nothing.code, EXIT_CALL_FAILED);
+      assert.match(nothing.err, /the reviewer answered nothing: 'x' was asked for/);
+      assert.match(nothing.err, /dabbler configure --reviewer-model/);
+      assert.equal(calls.length, 2);
+      assert.deepEqual(readRounds(repo, 9), []);
+
+      const reviewed = await captured(() => runRound(sessionsDir));
+      assert.equal(reviewed.code, EXIT_OK, reviewed.err);
+    } finally {
+      restore();
+    }
+    const rows = readRounds(repo, 9);
+    assert.deepEqual(rows.map((row) => [row["round"], row["phase"], row["verdict"]]), [[1, "full", "VERIFIED"]]);
+    assert.equal(calls.length, 4);
+    assert.match(calls[3]!.content, /return 41/);
+  });
+
+  milestone("session 10: a recorded round whose reply was empty is no baseline: the next round is whole, at the cap too, and the row stays as written", async () => {
+    flipStateToClosed(sessionsDir, { verdict: "VERIFIED" });
+    registerSessionStart(sessionsDir, 10, { engine: "claude-code", provider: "anthropic" });
+    reconfigure({});
+    widget(51);
+    // The row as a build that recorded an empty reply wrote it.
+    appendRound(repo, 10, {
+      round: 1, phase: "full", verdict: "ISSUES_FOUND", blocking: true,
+      findings: [{ description: "(unparseable verifier response)", severity: "major", category: "unknown", blocking: true, section: "body" }],
+      reviewer_model: "gemini-4-argon", reviewer_provider: "google", orchestrator_provider: "anthropic",
+      completion_tree: snapshotWorktreeTree(repo), recorded_at: "2026-12-23T01:00:00.000000-05:00", output_tokens: 0,
+    });
+    const [recorded] = readRounds(repo, 10);
+    writeFiles(repo, { "setting.txt": "the one line that changed since\n" });
+    const calls: RoutedCall[] = [];
+    const restore = routeAnswers([["google", ISSUE], ["google", "VERIFIED"]], { calls });
+    try {
+      assert.equal((await captured(() => runRound(sessionsDir, { maxRounds: 1 }))).code, EXIT_BLOCKING);
+      // A round that did review is a baseline: the next one is shown the fix.
+      widget(52);
+      const fixed = await captured(() => runRound(sessionsDir));
+      assert.equal(fixed.code, EXIT_OK, fixed.err);
+    } finally {
+      restore();
+    }
+    assert.match(calls[0]!.content, /return 51/);
+    assert.match(calls[0]!.content, /the one line that changed since/);
+    assert.doesNotMatch(calls[0]!.content, /unparseable verifier response/);
+    assert.doesNotMatch(calls[1]!.content, /unparseable verifier response|the one line that changed since/);
+    const rows = readRounds(repo, 10);
+    assert.deepEqual(rows.map((row) => row["phase"]), ["full", "full", "fix-delta"]);
+    assert.deepEqual(rows[0], recorded);
   });
 
   milestone("the legal anchor is placed by topology and stops at the first post-round commit, so a backdated one can never win", () => {

@@ -18,7 +18,7 @@ import {
 import { appendDispute, appendRound, readJudgments, readRounds } from "../src/ledger.ts";
 import { capture } from "../src/output.ts";
 import { verifyVerb } from "../src/cli/verify.ts";
-import { EXIT_USAGE } from "../src/verify/errors.ts";
+import { EXIT_CALL_FAILED, EXIT_USAGE } from "../src/verify/errors.ts";
 import { asAPersonsClick } from "../src/session.ts";
 import type { RouteResult } from "../src/route.ts";
 import type { AnswerRow } from "./support/answers.ts";
@@ -26,7 +26,7 @@ import { DISPUTE_EVIDENCE_INLINE_CAP } from "../src/verify/prompts.ts";
 import { writePreferences } from "../src/preferences.ts";
 import { seatLadder } from "../src/route.ts";
 import { ROLE_AUXILIARY_REVIEWER } from "../src/selection.ts";
-import { gitAnswers, seed, tempDir } from "./support/answers.ts";
+import { gitAnswers, routeAnswers, seed, tempDir, type RoutedCall } from "./support/answers.ts";
 import { loadConfig, resetProjectRootCache } from "../src/config.ts";
 import type { CatalogModel } from "../src/catalog.ts";
 
@@ -257,6 +257,24 @@ describe("a judgment before the cap", () => {
     // A finding is judged once.
     const again = await capture(() => runAdjudication(sessions(repo), { engine: false, dispatch }));
     assert.notEqual(again.value, 0);
+  });
+
+  it("takes an empty reply from the Auxiliary Reviewer as a failed call, before the cap and at it, and never as UPHELD", async () => {
+    for (const maxRounds of [null, 1]) {
+      const repo = repository();
+      const calls: RoutedCall[] = [];
+      const restoreRoute = routeAnswers([["google", ""], ["google", ""]], { calls });
+      try {
+        const run = await capture(() => runAdjudication(sessions(repo), { engine: false, maxRounds }));
+        assert.equal(run.value, EXIT_CALL_FAILED, run.stderr);
+        assert.match(run.stderr, /the reviewer answered nothing/);
+      } finally {
+        restoreRoute();
+      }
+      assert.deepEqual(calls.map((call) => call.role), [ROLE_AUXILIARY_REVIEWER, ROLE_AUXILIARY_REVIEWER]);
+      assert.deepEqual(readJudgments(repo, 2), []);
+      assert.equal(readRounds(repo, 2).length, 1);
+    }
   });
 
   it("records a person's judgment with who and why, refuses an engine, and is VERIFIED when every finding is overruled", async () => {

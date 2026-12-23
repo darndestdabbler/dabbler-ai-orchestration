@@ -116,6 +116,48 @@ blocked, with a note. Nothing is refused. The Work Explorer also shows
 when the current step was handed over, when the author was last seen
 doing anything, and who owes the next move.
 
+**Changing the plan while a session is running.** This was added after
+round 37 and the advisors were not asked about it.
+
+- **Anyone may edit the plan section.** A person types it, or asks the
+  author to type it.
+- **The edit counts for nothing until a person approves it.** The
+  framework keeps the plan as it stood at the start. At the end it puts
+  one card on the approval list, "the plan changed during this session",
+  with the two versions side by side. Nothing is pushed until that card
+  is approved.
+- **The card can be approved at once.** A person who has just made the
+  change approves it then, and the session ends with nothing waiting.
+- **The author is told through a message for its next instruction,**
+  and revises its remaining steps with a one-line reason.
+- **The reviewer reviews against the new plan and is shown both
+  versions,** as it is today.
+- **Left unapproved, it is an item like any other:** a session is
+  inserted next.
+
+Why an author cannot cheat this way: it has happened once, when an
+author rewrote the plan to call a blocking requirement "undeliverable"
+and then cited its own edit. Here such an edit shows up as a difference
+on a card, and the work stays on the machine until a person agrees.
+
+Two things this does not do:
+
+- **It does not limit changes to work not yet done.** The plan is prose
+  and the steps are the author's own list, so the framework cannot tell
+  which sentences belong to finished work. It does not need to. If a
+  change touches finished work, the reviewer finds the mismatch against
+  the new plan and the author fixes it in the ordinary rounds.
+- **It does not prove who approved.** Every power that belongs to a
+  person rests on telling a person from an AI. Today that is done by
+  looking for an AI tool's marker in the shell, which an author running
+  in a terminal could get round. Approval is safest in the extension's
+  panel, which a terminal author cannot reach.
+
+This replaces three of today's rules: the plan cannot be rewritten while
+a session is in progress, only a person may replace the remaining steps
+and only while stopped, and a disputed finding about a plan change stops
+the session for a person.
+
 Where I differ from the advisors:
 
 - **The inserted session.** Both advisors said an unticked box must not

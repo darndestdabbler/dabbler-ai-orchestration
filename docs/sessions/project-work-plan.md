@@ -467,7 +467,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 427 | A fix is not held to a check an accepted step already broke | no | 2026-12-22 |
 | 428 | Release 3.46.0 (release: 3.46.0) | yes | 2026-12-22 |
 | 429 | Choosing a model does not make a release run its suites again | no | 2026-12-22 |
-| 430 | Release 3.46.1 (release: 3.46.1) | — | not declared |
+| 430 | Release 3.46.1 (release: 3.46.1) | yes | 2026-12-22 |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4628,3 +4628,9 @@ Release 3.46.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Stop a model choice from making a release run its suites again. Where a tree or a surface is digested, the checkout's .vscode/settings.json is read with the keys `dabbler configure` writes taken out, so a whole run of record still stands for the release after a configure commit; every other key still counts, a file that does not parse is hashed whole, and a file holding only those keys digests as an absent one. The list of keys is stated once in settings.ts, where the settings path and table already live, and the configuration writer in config.ts is typed to it. The reported case is reproduced first, project-work-plan.md is read for whether it counts, and rows recorded before the change are worked out. The driving page and the changelog say so.
+
+### Session 430 — Release 3.46.1 (release: 3.46.1)
+
+**Releasable: yes.**
+
+Release 3.46.1: the framework packs and publishes what is on the trunk.

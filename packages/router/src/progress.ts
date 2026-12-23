@@ -38,6 +38,7 @@ import {
   renderUncollected,
   uncollectedJob,
   WAIVABLE_STOP_KINDS,
+  treeTouchedAt,
   waiterSeenSince,
   type StopActor,
 } from "./driver.ts";
@@ -1051,8 +1052,69 @@ export function clockSpan(milliseconds: number): string {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
 }
 
+/**
+ * How long a job or an author may give no sign before a surface says so. It
+ * is a statement and never a failure: nothing is stopped or retried by it.
+ */
+export const QUIET_AFTER_SECONDS = 180;
+
 /** The waiting record as `run.json` carries it. */
 type WaitingRecord = NonNullable<ReturnType<typeof readRun>>["waiting"];
+
+/** A wait as it is rendered: the record, and when the author was last seen since it began. */
+export type ReadWaiting = NonNullable<WaitingRecord> & { readonly last_seen?: string | null };
+
+/**
+ * When the author was last seen to do anything since `since`, or null.
+ *
+ * A changed file in the working tree is the only sign of an author the
+ * framework has: it does not see the chat, and reading or thinking leaves
+ * nothing behind. So null is never "idle" -- it is "not seen". Each call
+ * costs a `git status`.
+ */
+export function authorSeenSince(repoRoot: string, since: string): string | null {
+  const touched = treeTouchedAt(repoRoot);
+  return touched !== null && Date.parse(touched) > Date.parse(since) ? touched : null;
+}
+
+/** How long, in milliseconds, since an author's wait began or the author was last seen. */
+export function authorQuietMs(waiting: ReadWaiting, now: number): number {
+  return now - Date.parse(waiting.last_seen ?? waiting.since);
+}
+
+/** Whether the author has given no sign for long enough that the framework cannot say it is working. */
+function cannotTell(waiting: ReadWaiting, now: number): boolean {
+  return authorQuietMs(waiting, now) >= QUIET_AFTER_SECONDS * 1000;
+}
+
+/** A moment as a local clock reads it, with its date where that is not today. */
+function clockTime(at: string, now: number): string {
+  const when = new Date(at);
+  const two = (part: number): string => String(part).padStart(2, "0");
+  const clock = `${two(when.getHours())}:${two(when.getMinutes())}`;
+  return when.toDateString() === new Date(now).toDateString()
+    ? clock
+    : `${when.getFullYear()}-${two(when.getMonth() + 1)}-${two(when.getDate())} ${clock}`;
+}
+
+/** Who owes the next move: a review is the reviewer's, and every other job the framework's own. */
+function whoOwes(waiting: ReadWaiting): "Author" | "Reviewer" | "Framework" | "You" {
+  if (waiting.owner === "person") return "You";
+  if (waiting.owner === "author") return "Author";
+  return waiting.for === "verification" ? "Reviewer" : "Framework";
+}
+
+/**
+ * The short form of the same reading, for the row of the step in hand: who
+ * owes the next move and since when. Clock times and not a running count,
+ * because a row is drawn once and then stands.
+ */
+export function waitingBrief(waiting: ReadWaiting, now: number = Date.now()): string {
+  const who = `${whoOwes(waiting)} since ${clockTime(waiting.since, now)}`;
+  if (waiting.owner !== "author") return who;
+  const seen = waiting.last_seen ? `, last seen ${clockTime(waiting.last_seen, now)}` : "";
+  return `${who}${seen}${cannotTell(waiting, now) ? ", cannot tell if working" : ""}`;
+}
 
 /**
  * The one sentence every surface says a wait in.
@@ -1062,7 +1124,7 @@ type WaitingRecord = NonNullable<ReturnType<typeof readRun>>["waiting"];
  * the same record, and three renderings of one fact are three chances for
  * them to disagree about who a session is waiting on.
  */
-export function renderWaiting(waiting: NonNullable<WaitingRecord>, now: number = Date.now()): string {
+export function renderWaiting(waiting: ReadWaiting, now: number = Date.now()): string {
   const since = Date.parse(waiting.since);
   const elapsed = Number.isFinite(since) ? clockSpan(now - since) : null;
   if (waiting.owner === "person") return `You: ${waiting.for}`;
@@ -1070,18 +1132,18 @@ export function renderWaiting(waiting: NonNullable<WaitingRecord>, now: number =
     const by = waiting.by === null ? Number.NaN : Date.parse(waiting.by);
     const budget = Number.isFinite(by) && Number.isFinite(since) ? clockSpan(by - since) : null;
     const ran = elapsed === null ? "" : ` — ${elapsed}${budget === null ? "" : ` of ${budget}`}`;
-    return `${sentenceCase(waiting.for)}${ran}`;
+    return `${whoOwes(waiting)}: ${waiting.for}${ran}`;
   }
   // Whether the AI ever picked it up is the difference between an answer
   // being worked on and an instruction nothing has read, which is what the
   // second beta test could not say after six hours.
   const unheard = waiting.waiter === false ? ", nothing has read it" : "";
-  return `Author owes ${waiting.for}${elapsed === null ? "" : ` — ${elapsed}`}${unheard}`;
-}
-
-/** First letter up, and nothing else touched: a job's name is its own. */
-function sentenceCase(text: string): string {
-  return text.length === 0 ? text : `${text[0]?.toUpperCase() ?? ""}${text.slice(1)}`;
+  if (elapsed === null) return `Author owes ${waiting.for}${unheard}`;
+  const seen = waiting.last_seen ? `, last seen ${clockTime(waiting.last_seen, now)}` : "";
+  const unsure = cannotTell(waiting, now)
+    ? `${seen === "" ? ", not seen since" : ""}; the framework cannot tell whether it is working`
+    : "";
+  return `Author owes ${waiting.for} — ${elapsed}, handed over ${clockTime(waiting.since, now)}${unheard}${seen}${unsure}`;
 }
 
 /**
@@ -1116,6 +1178,11 @@ export function waitingView(
     waiting.owner === "author"
       ? { waiter: waiterSeenSince(repoRoot, sessionNumber, waiting.since) }
       : {};
+  const reading: ReadWaiting = {
+    ...waiting,
+    ...read,
+    last_seen: waiting.owner === "author" ? authorSeenSince(repoRoot, waiting.since) : null,
+  };
   return {
     owner: waiting.owner,
     for: waiting.for,
@@ -1123,7 +1190,8 @@ export function waitingView(
     by: waiting.by,
     lastProgress: waiting.last_progress,
     ...read,
-    says: renderWaiting({ ...waiting, ...read }, now),
+    says: renderWaiting(reading, now),
+    brief: waitingBrief(reading, now),
   };
 }
 

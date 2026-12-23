@@ -179,7 +179,7 @@ import {
   waiverOf,
 } from "./ledger.ts";
 import { SERVED_WAIT_SECONDS } from "./packaging.ts";
-import { readSessionState, sessionDisplayNumber, stalledAfterSeconds } from "./progress.ts";
+import { clockSpan, readSessionState, sessionDisplayNumber, stalledAfterSeconds } from "./progress.ts";
 import {
   EXIT_BOUNDARY,
   EXIT_GATE_FAILED,
@@ -212,6 +212,7 @@ import {
   suiteRequiredForClose,
   surfaceDigest,
   treeDigest,
+  usualSuiteSeconds,
   type SuiteSpec,
   type TestRunRecord,
 } from "./testEvidence.ts";
@@ -4551,7 +4552,18 @@ class Driver {
     readonly argv: readonly string[];
     readonly retryAfterSeconds: number;
     readonly stopKind: StopKind;
+    /** How long this work usually takes here, where the record can say. */
+    readonly usualSeconds?: number | null;
   }): Promise<number> {
+    const usual = options.usualSeconds ?? null;
+    const begin = (): Job => ({
+      ...startJob(this.repoRoot, this.sessionNumber, {
+        name: options.name,
+        argv: options.argv,
+        retryAfterSeconds: options.retryAfterSeconds,
+      }),
+      ...(usual === null ? {} : { usual_seconds: usual }),
+    });
     // A job outstanding under ANOTHER name is one of two very different
     // things, and sessions 78 and 81 paid for conflating them. Still
     // RUNNING: this call site is behind the walk that started it -- a
@@ -4578,15 +4590,16 @@ class Driver {
     }
     let job: Job | null = this.run.job ?? null;
     if (job === null) {
-      job = startJob(this.repoRoot, this.sessionNumber, {
-        name: options.name,
-        argv: options.argv,
-        retryAfterSeconds: options.retryAfterSeconds,
-      });
+      job = begin();
       this.run = { ...this.run, job };
       this.markProgress();
       this.save();
-      this.log("job-started", { name: job.name, pid: job.pid, log: job.log });
+      this.log("job-started", {
+        name: job.name,
+        pid: job.pid,
+        log: job.log,
+        ...(usual === null ? {} : { usual: clockSpan(usual * 1000) }),
+      });
     }
     // What this job is given before it is overdue, and when that falls.
     // Read once per entry into this site rather than once per poll: the
@@ -4651,11 +4664,7 @@ class Driver {
           );
         }
         this.log("job-overdue", { name: job.name, ran: `${ran}s`, deadline: `${deadlineSeconds}s`, retry: "once" });
-        job = startJob(this.repoRoot, this.sessionNumber, {
-          name: options.name,
-          argv: options.argv,
-          retryAfterSeconds: options.retryAfterSeconds,
-        });
+        job = begin();
         this.run = { ...this.run, job };
         this.save();
         appendSupervision(this.repoRoot, this.sessionNumber, {
@@ -5318,6 +5327,7 @@ class Driver {
         ],
         retryAfterSeconds: suiteRetrySeconds(readRecords(this.repoRoot), suite.name),
         stopKind: "tests",
+        usualSeconds: usualSuiteSeconds(records, suite.name, stage),
       });
       // A suite that wrote into the tree is said here, at the suite, before
       // the next one runs or a round is spent: otherwise the land finds the
@@ -5772,11 +5782,13 @@ class Driver {
   /** One suite, whole, recorded as the release session's run; a red run (exit 1) is on the record for the caller to read. */
   private async wholeRunBeforeRelease(name: string, command: string): Promise<void> {
     this.log("whole-run-before-release", { suite: name, command });
+    const records = readRecords(this.repoRoot);
     const code = await this.longWork({
       name: `whole run before release: ${name}`,
       argv: [...selfArgv(), "test-evidence", "run", "--sessions-dir", this.sessionsDir, "--suite", name, "--stage", STAGE_FINAL_FULL],
-      retryAfterSeconds: suiteRetrySeconds(readRecords(this.repoRoot), name),
+      retryAfterSeconds: suiteRetrySeconds(records, name),
       stopKind: "tests",
+      usualSeconds: usualSuiteSeconds(records, name, STAGE_FINAL_FULL),
     });
     if (code !== EXIT_OK && code !== 1) {
       throw new Stop("tests", `the whole run of ${name} before the release could not be recorded (exit ${code})`);

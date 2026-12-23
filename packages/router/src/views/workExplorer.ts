@@ -11,6 +11,7 @@ import * as path from "node:path";
 
 import { mechanicModeOrDefault } from "../config.ts";
 import { mechanicMemoPath } from "../drive.ts";
+import { STEP_STATE_BLOCKED } from "../progress.ts";
 import {
   ACTIVITY_LOG_FILENAME,
   SESSION_PLAN_FILENAME,
@@ -1656,7 +1657,13 @@ export function taskDescriptor(node: TaskNode): RowDescriptor {
   const intent = row.intent.trim();
   if (intent) tooltipLines.push("", intent);
 
-  const started = stepStartLabel(row.startedAt);
+  // The step in hand says who owes the next move, in the router's words. A
+  // row with steps under it leaves that to the one of them in hand.
+  const steps = workStepNodes(node).length > 0;
+  const waiting = node.session.waiting;
+  const inHand = !steps && waiting !== undefined && (row.isOpen || row.state === STEP_STATE_BLOCKED);
+  if (inHand) tooltipLines.push("", waiting.says);
+  const description = inHand ? waiting.brief : stepStartLabel(row.startedAt);
   return {
     // Keyed on the step id, which is the row's stable identity — the same
     // one the plan, the execution record and the CLI address it by. It was
@@ -1668,7 +1675,7 @@ export function taskDescriptor(node: TaskNode): RowDescriptor {
     // carries no step id, which is the only case where it is the identity.
     id: `task:${node.repository.root}/${node.session.number}/${row.stepId ?? `#${row.position}`}`,
     label: taskRowLabel(row),
-    ...(started ? { description: started } : {}),
+    ...(description ? { description } : {}),
     tooltip: tooltipLines.join("\n"),
     icon: { kind: "file", slug: ICON_FILES[row.iconKey] },
     contextValue: tokenString([
@@ -1679,7 +1686,7 @@ export function taskDescriptor(node: TaskNode): RowDescriptor {
     // Collapsed, never expanded, and only when there is something under it:
     // an expander on a Work row with no accepted plan is an invitation to
     // open a row that will say nothing.
-    collapsible: workStepNodes(node).length > 0 ? "collapsed" : "none",
+    collapsible: steps ? "collapsed" : "none",
   };
 }
 

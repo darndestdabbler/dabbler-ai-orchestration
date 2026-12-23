@@ -1525,9 +1525,53 @@ describe("the watcher", () => {
       },
     });
     terminal.poll();
-    assert.ok(written.some((t) => plain(t).includes("Verification — 2:1")), written.join("|"));
+    assert.ok(written.some((t) => plain(t).includes("Reviewer: verification — 2:1")), written.join("|"));
     assert.ok(written.some((t) => plain(t).includes("of 10:00")), written.join("|"));
 
+    terminal.dispose();
+    rmrf(root);
+  });
+
+  it("says an owed author again after three minutes unseen and as that silence doubles, and starts over when it is seen", () => {
+    let clock = new Date(2026, 7, 31, 14, 0, 0);
+    const since = clock.toISOString();
+    const { root, terminal, written } = drivenRepo(
+      {
+        session_number: 62,
+        phase: "work",
+        job: null,
+        stop: null,
+        waiting: { owner: "author", for: "step 4", since, by: null, last_progress: since },
+      },
+      [],
+      { now: () => clock },
+    );
+    const minutesSaid = (from: number, to: number): number[] => {
+      const said: number[] = [];
+      for (let minute = from; minute <= to; minute += 1) {
+        clock = new Date(Date.parse(since) + minute * 60_000);
+        written.length = 0;
+        terminal.poll();
+        if (written.some((t) => plain(t).includes("waiting-on"))) said.push(minute);
+      }
+      return said;
+    };
+    assert.deepStrictEqual(minutesSaid(0, 30), [0, 3, 6, 12, 24]);
+    clock = new Date(Date.parse(since) + 48 * 60_000);
+    written.length = 0;
+    terminal.poll();
+    const said = written.map(plain).join("").replace(/\s+/g, " ");
+    assert.match(said, /handed over 14:00.*not seen since; the framework cannot tell whether it is working/);
+
+    // The author changes a file at minute 50: the silence is counted from there.
+    fs.writeFileSync(path.join(root, "widget.ts"), "", "utf8");
+    fs.utimesSync(path.join(root, "widget.ts"), new Date(Date.parse(since) + 50 * 60_000), new Date(Date.parse(since) + 50 * 60_000));
+    const restore = gitAnswers([[["status", "--porcelain"], { stdout: "?? widget.ts\n" }]]);
+    try {
+      assert.deepStrictEqual(minutesSaid(51, 60), [53, 56]);
+    } finally {
+      restore();
+    }
     terminal.dispose();
     rmrf(root);
   });
@@ -1637,6 +1681,76 @@ describe("the watcher's second rule", () => {
 
     terminal.dispose();
     rmrf(root);
+  });
+});
+
+describe("a job that prints nothing", () => {
+  const STARTED = new Date(2026, 7, 31, 14, 0, 0);
+  const LOG = ".dabbler/runs/s62/driver/jobs/run-of-record-unit.log";
+
+  /** A running suite, a clock the test moves, and what the last look said of it. */
+  function suiteJob(usual: Record<string, number>) {
+    let clock = STARTED;
+    const at = (seconds: number): Date => new Date(STARTED.getTime() + seconds * 1000);
+    const run = {
+      session_number: 62,
+      phase: "run-of-record",
+      stop: null,
+      job: { name: "run of record: unit", log: LOG, started_at: STARTED.toISOString(), ...usual },
+    };
+    const { root, written, terminal } = drivenRepo(run, [], { now: () => clock });
+    const log = path.join(root, ...LOG.split("/"));
+    fs.writeFileSync(log, "", "utf8");
+    const look = (seconds: number): string[] => {
+      clock = at(seconds);
+      written.length = 0;
+      terminal.poll();
+      return written.map(plain).filter((text) => text.includes("still-running"));
+    };
+    const print = (seconds: number): void => {
+      fs.appendFileSync(log, "a test passed\n", "utf8");
+      fs.utimesSync(log, at(seconds), at(seconds));
+    };
+    return { written, look, print, end: () => (terminal.dispose(), rmrf(root)) };
+  }
+
+  it("announces a suite with its usual time, and one with no history without", () => {
+    const known = suiteJob({ usual_seconds: 115 });
+    known.look(0);
+    assert.match(known.written.map(plain).join(""), /job-started .*usual=1:55/);
+    assert.match(known.look(30).join(""), /name=run of record: unit ran=0:30 usual=1:55/);
+    known.end();
+
+    const fresh = suiteJob({});
+    fresh.look(0);
+    assert.doesNotMatch(fresh.written.map(plain).join(""), /usual=/);
+    const said = fresh.look(30).join("");
+    assert.match(said, /ran=0:30/);
+    assert.doesNotMatch(said, /usual=/);
+    fresh.end();
+  });
+
+  it("says nothing while the job is printing, and at most one line in thirty seconds when it is not", () => {
+    const job = suiteJob({});
+    assert.deepStrictEqual(job.look(29), []);
+    job.print(25);
+    assert.deepStrictEqual(job.look(35), []);
+    job.print(50);
+    assert.deepStrictEqual(job.look(60), []);
+    assert.strictEqual(job.look(80).length, 1);
+    assert.deepStrictEqual(job.look(109), []);
+    assert.strictEqual(job.look(110).length, 1);
+    job.end();
+  });
+
+  it("says how long the job has been quiet after three minutes of nothing, and not before", () => {
+    const job = suiteJob({});
+    job.print(20);
+    assert.doesNotMatch(job.look(199).join(""), /quiet=/);
+    assert.match(job.look(230).join(""), /ran=3:50 quiet=3:30/);
+    job.print(240);
+    assert.doesNotMatch(job.look(300).join(""), /quiet=/);
+    job.end();
   });
 });
 

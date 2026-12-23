@@ -1,6 +1,7 @@
 import * as assert from "assert";
 import * as fs from "fs";
 import * as path from "path";
+import * as vscode from "vscode";
 import {
   ICON_FILES,
   REPOSITORY_ACTIONS,
@@ -11,7 +12,7 @@ import {
   tokenMatcher,
 } from "dabbler-ai-router";
 import { REFRESH_WINDOW_MS, WorkExplorerTreeProvider } from "../../providers/WorkExplorerTreeProvider";
-import { makeRepository, makeSession } from "./helpers";
+import { makeRepository, makeSession, makeTask } from "./helpers";
 
 suite("WorkExplorerTreeProvider: refresh", () => {
   let provider: WorkExplorerTreeProvider;
@@ -41,6 +42,28 @@ suite("WorkExplorerTreeProvider: refresh", () => {
     // The pending repaint it overtook does not fire a second change.
     await wait(REFRESH_WINDOW_MS + 100);
     assert.strictEqual(changes, 1);
+  });
+});
+
+suite("WorkExplorerTreeProvider: the step in hand", () => {
+  test("its row says who owes the next move and since when", () => {
+    const provider = new WorkExplorerTreeProvider(vscode.Uri.file("/ext"));
+    const at = "2026-12-23T11:21:00Z";
+    const row = makeTask({ stepId: "work:widget", isOpen: true, state: "in flight", iconKey: "in-progress" });
+    const session = makeSession({
+      number: 2,
+      status: "in-progress",
+      tasks: [row],
+      waiting: {
+        owner: "author", for: "step widget", since: at, by: null, lastProgress: at,
+        says: "Author owes step widget — 9:00, handed over 11:21",
+        brief: "Author since 11:21, cannot tell if working",
+      },
+    });
+    const repository = makeRepository({ currentSession: 2, sessions: [session] });
+    const item = provider.getTreeItem({ kind: "task", repository, session, row });
+    assert.strictEqual(item.description, "Author since 11:21, cannot tell if working");
+    provider.dispose();
   });
 });
 

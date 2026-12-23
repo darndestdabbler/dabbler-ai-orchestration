@@ -1,5 +1,5 @@
 import * as assert from "assert";
-import { ProjectionCache, projectionCacheKey } from "../../utils/projection";
+import { AUTHOR_WAIT_FRESH_MS, ProjectionCache, projectionCacheKey } from "../../utils/projection";
 import type { ProjectionResult } from "../../utils/projection";
 
 const slash = (f: string): string => f.replace(/\\/g, "/");
@@ -27,6 +27,31 @@ suite("projection: projectionCacheKey", () => {
 });
 
 suite("projection: ProjectionCache", () => {
+  test("an author's wait is read again after a minute, and a job's stands until a record moves", async () => {
+    const reads = async (owner: "author" | "job"): Promise<number[]> => {
+      let clock = 0;
+      let calls = 0;
+      const payload = { sessions: [{ waiting: { owner } }] } as never;
+      const cache = new ProjectionCache(
+        async () => {
+          calls += 1;
+          return { payload, error: null };
+        },
+        undefined,
+        () => clock,
+      );
+      const seen: number[] = [];
+      for (const at of [0, AUTHOR_WAIT_FRESH_MS - 1, AUTHOR_WAIT_FRESH_MS, AUTHOR_WAIT_FRESH_MS + 1]) {
+        clock = at;
+        await cache.get("/nowhere/docs/sessions", "/nowhere");
+        seen.push(calls);
+      }
+      return seen;
+    };
+    assert.deepStrictEqual(await reads("author"), [1, 1, 2, 2]);
+    assert.deepStrictEqual(await reads("job"), [1, 1, 1, 1]);
+  });
+
   test("a failed projection then a good one under an unchanged key renders the good one", async () => {
     // Nothing on disk moves between the two calls (the key is built from
     // files that do not exist, so it is the same string both times); only

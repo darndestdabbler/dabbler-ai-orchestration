@@ -137,14 +137,28 @@ export type ProjectRepositoryFn = (
   repoRoot: string,
 ) => Promise<ProjectionResult>;
 
+/**
+ * How long a projection stands while the author owes an answer. No record
+ * moves then, and what the rows say does: how long the wait has been, and
+ * when the author was last seen. A minute, because reading that again costs
+ * the router a `git status`.
+ */
+export const AUTHOR_WAIT_FRESH_MS = 60_000;
+
+function authorOwes(result: ProjectionResult): boolean {
+  return (result.payload?.sessions ?? []).some((session) => session.waiting?.owner === "author");
+}
+
 interface CacheEntry {
   key: string;
+  at: number;
   result: ProjectionResult;
 }
 
 /**
  * Mtime-keyed projection cache. `get` re-projects only when one of the
- * repository's derivation inputs changed since the cached run.
+ * repository's derivation inputs changed since the cached run, or when the
+ * author owes an answer and the cached run is a minute old.
  */
 export class ProjectionCache {
   private readonly entries = new Map<string, CacheEntry>();
@@ -155,7 +169,11 @@ export class ProjectionCache {
    * spawn seam's injected dependencies and nothing per-call, so a fresh
    * one every 30 seconds would buy nothing.
    */
-  constructor(runner?: ProjectRepositoryFn, router: Router = productionRouter()) {
+  constructor(
+    runner?: ProjectRepositoryFn,
+    router: Router = productionRouter(),
+    private readonly now: () => number = Date.now,
+  ) {
     this.runner =
       runner ?? ((sessionsDir, repoRoot) => projectRepository(router, sessionsDir, repoRoot));
   }
@@ -164,14 +182,16 @@ export class ProjectionCache {
     const cached = this.entries.get(sessionsDir);
     const current = cached?.result.payload?.repository?.currentSession ?? null;
     const key = projectionCacheKey(repoRoot, current);
-    if (cached && cached.key === key) return cached.result;
+    const at = this.now();
+    const aged = cached !== undefined && authorOwes(cached.result) && at - cached.at >= AUTHOR_WAIT_FRESH_MS;
+    if (cached && cached.key === key && !aged) return cached.result;
     const result = await this.runner(sessionsDir, repoRoot);
     // Only an answer is kept. A failure used to be cached as well, so that
     // an uninstallable router was not spawned afresh on every 30 s poll;
     // the router is in-process now and a failed derivation costs a read,
     // while a failure served back under an unchanged key would hold the
     // degraded row until something else moved the files.
-    if (result.payload !== null) this.entries.set(sessionsDir, { key, result });
+    if (result.payload !== null) this.entries.set(sessionsDir, { key, at, result });
     return result;
   }
 

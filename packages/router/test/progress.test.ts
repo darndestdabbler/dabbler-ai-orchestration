@@ -31,6 +31,7 @@ import {
   possiblyStalled,
   readRawLegacyState,
   renderWaiting,
+  waitingBrief,
   sessionsFromPlan,
   synthesizeV3FromV2,
   verificationCap,
@@ -290,7 +291,7 @@ describe("the source of a projection's sessions", () => {
       waiter: true,
     });
     assert.equal(author?.["owner"], "author");
-    assert.match(String(author?.["says"]), /^Author owes step 4 — 2:1\d, nothing has read it$/);
+    assert.match(String(author?.["says"]), /^Author owes step 4 — 2:1\d, handed over [-\d: ]+, nothing has read it$/);
     assert.equal(author?.["waiter"], false);
 
     // The waiter stamps its beacon as it hands the instruction over, and
@@ -298,7 +299,7 @@ describe("the source of a projection's sessions", () => {
     beatWaiter(repo, 1);
     const delivered = waiting({ owner: "author", for: "step 4", since, by: null, last_progress: since });
     assert.equal(delivered?.["waiter"], true);
-    assert.match(String(delivered?.["says"]), /^Author owes step 4 — 2:1\d$/);
+    assert.match(String(delivered?.["says"]), /^Author owes step 4 — 2:1\d, handed over [-\d: ]+$/);
     // The clock the surface shows is elapsed, and the last REAL progress
     // travels with it rather than being re-derived from a heartbeat.
     assert.equal(author?.["lastProgress"], since);
@@ -310,7 +311,7 @@ describe("the source of a projection's sessions", () => {
       by: new Date(Date.now() + 378_000).toISOString(),
       last_progress: since,
     });
-    assert.match(String(job?.["says"]), /^Verification — 3:4\d of 10:00$/);
+    assert.match(String(job?.["says"]), /^Reviewer: verification — 3:4\d of 10:00$/);
     assert.equal("waiter" in (job ?? {}), false);
 
     const person = waiting({
@@ -880,6 +881,46 @@ describe("renderWaiting", () => {
       },
       Date.parse("2026-11-16T12:03:05Z"),
     );
-    assert.equal(said, "Check npm test of step one — 3:05 of 10:00");
+    assert.equal(said, "Framework: check npm test of step one — 3:05 of 10:00");
+  });
+
+  // Local clock parts, so the words are the same in every timezone.
+  const at = (hours: number, minutes: number, day = 23): Date => new Date(2026, 11, day, hours, minutes);
+  const owed = (lastSeen: Date | null, day = 23) => ({
+    owner: "author" as const,
+    for: "step one",
+    since: at(11, 21, day).toISOString(),
+    by: null,
+    last_progress: at(11, 21, day).toISOString(),
+    last_seen: lastSeen?.toISOString() ?? null,
+  });
+
+  it("says when the author was last seen, and after three minutes of nothing that it cannot tell", () => {
+    const said = (seen: Date | null, now: Date): string[] => [
+      renderWaiting(owed(seen), now.getTime()),
+      waitingBrief(owed(seen), now.getTime()),
+    ];
+    assert.deepEqual(said(null, at(11, 23)), ["Author owes step one — 2:00, handed over 11:21", "Author since 11:21"]);
+    assert.deepEqual(said(null, at(11, 24)), [
+      "Author owes step one — 3:00, handed over 11:21, not seen since; the framework cannot tell whether it is working",
+      "Author since 11:21, cannot tell if working",
+    ]);
+    assert.deepEqual(said(at(11, 30), at(11, 32)), [
+      "Author owes step one — 11:00, handed over 11:21, last seen 11:30",
+      "Author since 11:21, last seen 11:30",
+    ]);
+    assert.deepEqual(said(at(11, 30), at(11, 40)), [
+      "Author owes step one — 19:00, handed over 11:21, last seen 11:30; the framework cannot tell whether it is working",
+      "Author since 11:21, last seen 11:30, cannot tell if working",
+    ]);
+  });
+
+  it("names the reviewer, the framework or you as the one who owes, and the day where it is not today", () => {
+    const brief = (owner: "job" | "person", what: string): string =>
+      waitingBrief({ ...owed(null), owner, for: what }, at(12, 0).getTime());
+    assert.equal(brief("job", "verification"), "Reviewer since 11:21");
+    assert.equal(brief("job", "run of record: unit"), "Framework since 11:21");
+    assert.equal(brief("person", "the reviewer is unreachable."), "You since 11:21");
+    assert.match(waitingBrief(owed(null, 22), at(12, 0).getTime()), /^Author since 2026-12-22 11:21/);
   });
 });

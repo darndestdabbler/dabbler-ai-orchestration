@@ -413,6 +413,22 @@ paths:
   after what the step changed.
 - `test_roots` and `test_glob` belong to a **suite**, not the
   repository: one that is Java and .NET at once has two of each.
+- **A runner that prints nothing until it ends** looks the same as one
+  that hangs. `dotnet test` is the usual example: by default it prints a
+  line when a test project starts and one when it ends. Add
+  `--logger "console;verbosity=normal"` to the suite's `command` and it
+  prints each test as it finishes. For `dotnet test` and Maven the framework
+  keeps the runner's own output in `.dabbler/test-output/`, one file per
+  suite, and that is the file to watch: the Dabbler terminal shows the
+  results by project, and with this option it shows the whole output when the
+  suite ends instead. Its `still-running` line goes by what reaches the
+  terminal, so it can say `quiet` while that file is growing. Any other
+  runner prints straight to the terminal.
+- **A long suite can be reported in parts** by declaring several suites,
+  for example one whose `command` is `dotnet test tests/Unit` and one whose
+  `command` is `dotnet test tests/Integration`, each with its own `name` and
+  `covers`. They run one after another, and each has its own start line,
+  usual time and result. The framework never splits a suite itself.
 - `packaging` says *how* a release publishes: a `pack` with a `push`, a
   `pack` alone whose artifacts are handed over from the run's package
   folder with a release tag, or `release: tag`. It is written by a

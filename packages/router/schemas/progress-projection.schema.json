@@ -389,7 +389,7 @@
         "waiting": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["owner", "for", "since", "by", "lastProgress", "says"],
+          "required": ["owner", "for", "since", "by", "lastProgress", "says", "brief"],
           "description": "Who this session is waiting on, read from the loop's own `waiting` record on run.json and rendered here so every surface says it the same way. Present only while a session is in flight and something is waiting; absent means the loop is working, or the record could not be read. Nothing derives this a second time: the sentence in `says` is the router's, shared by `dabbler status`, the Work Explorer's session row and the Dabbler terminal.",
           "properties": {
             "owner": {
@@ -412,7 +412,11 @@
             },
             "says": {
               "type": "string",
-              "description": "The one sentence a surface shows: 'Author owes step 4 — 2:13', 'Verification — 3:42 of 10:00', 'You: the reviewer is unreachable'."
+              "description": "The one sentence a surface shows: 'Author owes step 4 — 2:13, handed over 14:27', 'Reviewer: verification — 3:42 of 10:00', 'You: the reviewer is unreachable'."
+            },
+            "brief": {
+              "type": "string",
+              "description": "The same reading, short, for the row of the step in hand: who owes the next move, since when, and for an author when it was last seen to change a file and whether the framework can tell it is working. 'Author since 11:21, last seen 11:24'."
             }
           }
         },

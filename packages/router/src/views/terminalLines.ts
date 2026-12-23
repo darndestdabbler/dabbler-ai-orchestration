@@ -83,7 +83,15 @@ import { readUncollectedJob } from "../jobs.ts";
 import { RUNS_DIRNAME } from "../journal.ts";
 import { ROW_PERSON_REVIEW, ROW_REMEDIATED_AT_CAP } from "../ledger.ts";
 import { TERMINAL_HEADLINES, VERDICT_REMEDIATED_AT_CAP, VERDICT_REVIEWED_BY_PERSON } from "../verdict.ts";
-import { renderWaiting, stalledAfterSeconds } from "../progress.ts";
+import {
+  QUIET_AFTER_SECONDS,
+  authorQuietMs,
+  authorSeenSince,
+  clockSpan,
+  renderWaiting,
+  stalledAfterSeconds,
+  type ReadWaiting,
+} from "../progress.ts";
 import {
   TESTS_FAILED,
   TESTS_NONE,
@@ -233,6 +241,8 @@ export interface TerminalRunRecord {
     name?: string;
     log?: string;
     started_at?: string;
+    /** How long a suite usually takes here, where the record can say. */
+    usual_seconds?: number;
   } | null;
   /**
    * Who the session is waiting on, as the loop wrote it, rendered here in
@@ -902,6 +912,12 @@ export function watcherLookMs(thresholdSeconds: number): number {
   return Math.min(60, Math.max(5, Math.trunc(thresholdSeconds / 2))) * 1000;
 }
 
+/** The least time a job is silent before a line says it is still running, and between two such lines. */
+const STILL_RUNNING_MS = 30_000;
+
+/** How often an owed author is looked for: each look costs a `git status`. */
+const AUTHOR_LOOK_MS = 60_000;
+
 function readRun(runPath: string): TerminalRunRecord | null {
   try {
     const parsed: unknown = JSON.parse(fs.readFileSync(runPath, "utf8"));
@@ -1043,6 +1059,8 @@ export class TerminalLines {
    * ticking is not.
    */
   private waitingSaid: string | null = null;
+  /** When the owed author was last looked for, and the silence its next line waits for. */
+  private authorLook = { at: 0, quietMs: QUIET_AFTER_SECONDS * 1000 };
   private activity: Activity = "waiting";
   private spoken: Activity | null = null;
   private frame = 0;
@@ -1089,6 +1107,9 @@ export class TerminalLines {
 
   /** Log paths the record already announced, so nothing is announced twice. */
   private readonly announced = new Set<string>();
+
+  /** The running job the last `still-running` line was about, and when it was said. */
+  private stillRunning: { job: string; at: number } | null = null;
 
   /** When the watcher was last consulted, so its tree probe is not run per tick. */
   private lastLook = 0;
@@ -1489,7 +1510,11 @@ export class TerminalLines {
     if (job && job.name !== this.jobName) {
       this.jobName = job.name ?? "job";
       if (job.log) this.announced.add(path.join(this.repoRoot, ...job.log.split("/")));
-      this.line("job-started", { name: this.jobName, log: job.log ?? "?" });
+      this.line("job-started", {
+        name: this.jobName,
+        log: job.log ?? "?",
+        ...(job.usual_seconds === undefined ? {} : { usual: clockSpan(job.usual_seconds * 1000) }),
+      });
     }
 
     // Said BEFORE the job's log is drained: `working` is the framework's
@@ -1587,6 +1612,7 @@ export class TerminalLines {
     }
 
     this.sayActivity(run);
+    this.sayStillRunning(run);
     // The indicator follows the activity immediately rather than at the
     // next animation tick.
     if (this.activity === "working") this.draw();
@@ -1611,6 +1637,40 @@ export class TerminalLines {
     if (this.activity === this.spoken) return;
     this.spoken = this.activity;
     this.line(this.activity, finished === null ? {} : { name: job?.name ?? "job", reason: finished });
+  }
+
+  /**
+   * A job that is printing nothing, said to be running: how long it has run
+   * against how long it usually takes, and once it has been quiet long
+   * enough, for how long. A job that prints speaks for itself, so its own
+   * output puts the line off exactly as an earlier line does.
+   */
+  private sayStillRunning(run: TerminalRunRecord): void {
+    const job = run.job;
+    if (this.activity !== "working" || !job?.log) return;
+    const started = Date.parse(job.started_at ?? "");
+    if (!Number.isFinite(started)) return;
+    // The log's own clock, so a terminal opened part-way knows how long the
+    // job had already been quiet. It is created empty as the job starts.
+    let printed = started;
+    try {
+      const log = fs.statSync(path.join(this.repoRoot, ...job.log.split("/")));
+      if (log.size > 0) printed = Math.max(started, log.mtimeMs);
+    } catch {
+      // No log yet is a job that has printed nothing.
+    }
+    const identity = `${job.name ?? ""}\0${job.started_at ?? ""}`;
+    const said = this.stillRunning?.job === identity ? this.stillRunning.at : started;
+    const now = this.now().getTime();
+    if (now - Math.max(printed, said) < STILL_RUNNING_MS) return;
+    this.stillRunning = { job: identity, at: now };
+    const quiet = now - printed;
+    this.line("still-running", {
+      name: job.name ?? "job",
+      ran: clockSpan(now - started),
+      ...(job.usual_seconds === undefined ? {} : { usual: clockSpan(job.usual_seconds * 1000) }),
+      ...(quiet < QUIET_AFTER_SECONDS * 1000 ? {} : { quiet: clockSpan(quiet) }),
+    });
   }
 
   /**
@@ -1680,6 +1740,10 @@ export class TerminalLines {
    * Who the session is waiting on, in the router's one sentence, shared
    * with `dabbler status` and the Work Explorer's row. Whether a waiter has
    * read the instruction is taken live here as it is everywhere else.
+   *
+   * An author not seen since is said again after three minutes and each
+   * time that silence doubles, so a night of it is a handful of lines. An
+   * author seen again starts the count over.
    */
   private sayWaiting(run: TerminalRunRecord): void {
     const waiting = run.waiting ?? null;
@@ -1693,21 +1757,28 @@ export class TerminalLines {
         ? { waiter: waiterSeenSince(this.repoRoot, session, waiting.since) }
         : {};
     const identity = `${waiting.owner}\0${waiting.for}\0${waiting.since}\0${String(read.waiter ?? "")}`;
-    if (this.waitingSaid === identity) return;
+    const now = this.now().getTime();
+    const news = this.waitingSaid !== identity;
+    if (!news && (waiting.owner !== "author" || now - this.authorLook.at < AUTHOR_LOOK_MS)) return;
+    const reading: ReadWaiting = {
+      owner: waiting.owner,
+      for: waiting.for,
+      since: waiting.since,
+      by: waiting.by ?? null,
+      last_progress: waiting.last_progress ?? waiting.since,
+      ...read,
+      last_seen: waiting.owner === "author" ? authorSeenSince(this.repoRoot, waiting.since) : null,
+    };
+    const quietMs = authorQuietMs(reading, now);
+    const first = QUIET_AFTER_SECONDS * 1000;
+    const due = quietMs >= this.authorLook.quietMs;
+    this.authorLook = {
+      at: now,
+      quietMs: quietMs < first ? first : news || due ? quietMs * 2 : this.authorLook.quietMs,
+    };
+    if (!news && !due) return;
     this.waitingSaid = identity;
-    this.line("waiting-on", {
-      says: renderWaiting(
-        {
-          owner: waiting.owner,
-          for: waiting.for,
-          since: waiting.since,
-          by: waiting.by ?? null,
-          last_progress: waiting.last_progress ?? waiting.since,
-          ...read,
-        },
-        this.now().getTime(),
-      ),
-    });
+    this.line("waiting-on", { says: renderWaiting(reading, now) });
   }
 
   /**

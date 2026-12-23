@@ -944,12 +944,27 @@ Dabbler terminal all read that one record and derive none of it a second
 time:
 
 ```
-Author owes step 4 — 2:13, no waiter has read it
-Verification — 3:42 of 10:00
+Author owes step 4 — 2:13, handed over 14:27, nothing has read it
+Author owes step 4 — 19:00, handed over 14:27, last seen 14:36; the framework cannot tell whether it is working
+Reviewer: verification — 3:42 of 10:00
+Framework: run of record: unit — 0:41 of 5:45
 You: the reviewer is unreachable.
 ```
 
-**"No waiter has read it" is its own sentence.** `dabbler session wait`
+The first word is who owes the next move. In the Work Explorer the row of
+the step in hand says the same in short: `Author since 14:27, last seen
+14:36`.
+
+**The only sign of an author the framework has is a changed file.** It does
+not see the chat, and an author that is reading or thinking leaves nothing
+behind. So "last seen" is when a file in the working tree last changed, and
+after three minutes with no change the line says the framework cannot tell
+whether the author is working. It never says the author is idle. The
+terminal says the line again after three minutes and each time the silence
+doubles; look at the author's own chat to know. Nothing is stopped or sent
+because of it.
+
+**"Nothing has read it" is its own sentence.** `dabbler session wait`
 stamps a beacon beside the loop's heartbeat while it waits and again as it
 hands an instruction over, so an instruction nothing ever picked up reads
 differently from one an AI is working on. Delivery, not presence: a waiter
@@ -2124,6 +2139,24 @@ writes after that pass through.
 `working` and `waiting` are the indicator: it says `working` while a
 background job is running and `waiting` when there is none and the session
 is between your calls. It says each of them once, when the state changes.
+
+A job that prints nothing is said to be running. A suite's `job-started`
+line gives its usual time, the median of its last five passing runs here.
+Then, whenever the job has printed nothing for 30 seconds, one line says how
+long it has run, and after three minutes of nothing how long it has been
+quiet:
+
+```
+14:21:30 job-started name=run of record: unit log=.dabbler/runs/s1/driver/jobs/run-of-record-unit.log usual=5:10
+14:22:00 still-running name=run of record: unit ran=0:30 usual=5:10
+14:24:30 still-running name=run of record: unit ran=3:00 usual=5:10 quiet=3:00
+```
+
+A suite that has never passed here, and a job that is not a suite, such as a
+review or a publish, gives the time it has run alone. A quiet job is not a
+failed one, and nothing is ended because of the line. A review usually
+prints nothing until its verdict. [Quick start](quick-start.md#this-repositorys-config-dabbleryaml)
+says how to make a quiet test runner speak.
 
 The two surfaces name the same events differently, and it is worth knowing
 which you are reading. The Dabbler terminal says `job-started` and

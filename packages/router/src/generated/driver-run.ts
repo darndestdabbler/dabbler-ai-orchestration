@@ -320,6 +320,10 @@ export type DriverRun = {
     status: string;
     started_at: string;
     retry_after_seconds: number;
+    /**
+     * How long this job usually takes in this repository: the median of the suite's last passing runs at this stage. Absent where the job is no suite or none has passed here.
+     */
+    usual_seconds?: number;
   } | null;
   /**
    * Who this session is waiting on, since when, under what bound, and when it last actually moved. Written by the loop wherever it begins to wait and replaced at each transition, so it is never stale and never says two things at once; read by `dabbler status`, the Work Explorer's session row and the Dabbler terminal, which derive none of it a second time. Null or absent means nothing is waiting -- the loop is working, or the session is over.

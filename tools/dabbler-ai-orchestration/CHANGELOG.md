@@ -12,6 +12,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A long job says how it is going.** When a test suite starts, the
+  Dabbler terminal gives its usual time, the median of its last five passing
+  runs in your repository. While a job prints nothing, a `still-running`
+  line says how long it has run, at most every 30 seconds, and after three
+  minutes how long it has been quiet. Nothing is stopped because it is
+  quiet.
+- **An unanswered instruction says so.** The terminal, `dabbler status` and
+  the Work Explorer say who owes the next move (the author, the reviewer,
+  the framework or you), when the step was handed over, and when the author
+  last changed a file. After three minutes with no change they say that the
+  framework cannot tell whether the author is working. The row of the step
+  in hand shows this in short.
+
 ### Changed
 
 - **The Mechanic is retired, and off unless you turn it on.** The framework

@@ -106,6 +106,35 @@ export const WHOLE_RUN_SHARE = 0.05;
 /** How many of the last closed sessions the median is taken over. */
 const WHOLE_RUN_SESSIONS = 5;
 
+/** The middle of `values`, or null where there are none. */
+function median(values: readonly number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? (sorted[middle] as number)
+    : ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2;
+}
+
+/** How many of a suite's last passing runs its usual time is taken over. */
+const USUAL_RUNS = 5;
+
+/**
+ * How long `suite` usually takes at `stage`, in seconds: the median of its
+ * last passing runs here, or null where none is on record. The stage counts
+ * because a selected run and a whole one are different lengths of work.
+ */
+export function usualSuiteSeconds(
+  records: readonly TestRunRecord[],
+  suite: string,
+  stage: string,
+): number | null {
+  const took = records
+    .filter((row) => row.suite === suite && row.stage === stage && row.outcome === OUTCOME_PASSED)
+    .flatMap((row) => (row.durationSeconds === null ? [] : [row.durationSeconds]));
+  return median(took.slice(-USUAL_RUNS));
+}
+
 /**
  * Whether `suite` runs whole at the end of session `sessionNumber`, and why.
  *
@@ -139,15 +168,8 @@ export function runsWholeAtClose(
   if (last === undefined) {
     return { whole: true, reason: `no earlier whole run of ${suite.name} is on record` };
   }
-  const recent = [...sessionSeconds.slice(-WHOLE_RUN_SESSIONS)].sort((a, b) => a - b);
-  const middle = Math.floor(recent.length / 2);
-  const median =
-    recent.length === 0
-      ? 0
-      : recent.length % 2 === 1
-        ? (recent[middle] as number)
-        : ((recent[middle - 1] as number) + (recent[middle] as number)) / 2;
-  const limit = Math.max(WHOLE_RUN_FLOOR_SECONDS, WHOLE_RUN_SHARE * median);
+  const typical = median(sessionSeconds.slice(-WHOLE_RUN_SESSIONS)) ?? 0;
+  const limit = Math.max(WHOLE_RUN_FLOOR_SECONDS, WHOLE_RUN_SHARE * typical);
   const took = last.durationSeconds as number;
   return took <= limit
     ? { whole: true, reason: `the last whole run of ${suite.name} took ${took}s, within ${Math.round(limit)}s` }

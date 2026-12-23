@@ -22,6 +22,7 @@ import {
   releaseTestsHold,
   runsWholeAtClose,
   treeDigest,
+  usualSuiteSeconds,
   wholeRunStandsForRelease,
   type SuiteSpec,
   type TestRunRecord,
@@ -252,6 +253,17 @@ describe("whether a suite runs whole at the end of a session", () => {
     assert.equal(runsWholeAtClose(SELECTING, [], HOUR, 8).whole, true);
     assert.equal(runsWholeAtClose(UNIT, [whole(200)], HOUR, 8).whole, true);
     assert.deepEqual(runsWholeAtClose({ ...SELECTING, wholeAtClose: true }, [whole(200)], HOUR, 8), { whole: true, reason: "unit declares whole_at_close" });
+  });
+
+  it("says a suite's usual time as the median of its last five passing runs at that stage, and nothing without one", () => {
+    const run = (durationSeconds: number | null, extra: Partial<TestRunRecord> = {}): TestRunRecord =>
+      record({ stage: "final-full", outcome: "passed", durationSeconds, ...extra });
+    const rows = [900, 10, 20, 30, 40, 50].map((seconds) => run(seconds));
+    assert.equal(usualSuiteSeconds(rows, "unit", "final-full"), 30);
+    assert.equal(usualSuiteSeconds([run(10), run(20)], "unit", "final-full"), 15);
+    const others = [run(1, { outcome: "failed" }), run(2, { stage: "final-targeted" }), run(3, { suite: "other" }), run(null)];
+    assert.equal(usualSuiteSeconds([run(60), ...others], "unit", "final-full"), 60);
+    assert.equal(usualSuiteSeconds(others, "unit", "final-full"), null);
   });
 
   it("reads the session in flight off the raw ledger rows, so the gate and the phase exclude the same session's own runs", () => {

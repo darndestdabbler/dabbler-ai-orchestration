@@ -273,9 +273,13 @@ export type ProgressProjectionSession = {
      */
     waiter?: boolean;
     /**
-     * The one sentence a surface shows: 'Author owes step 4 — 2:13', 'Verification — 3:42 of 10:00', 'You: the reviewer is unreachable'.
+     * The one sentence a surface shows: 'Author owes step 4 — 2:13, handed over 14:27', 'Reviewer: verification — 3:42 of 10:00', 'You: the reviewer is unreachable'.
      */
     says: string;
+    /**
+     * The same reading, short, for the row of the step in hand: who owes the next move, since when, and for an author when it was last seen to change a file and whether the framework can tell it is working. 'Author since 11:21, last seen 11:24'.
+     */
+    brief: string;
   };
   /**
    * The stops a person authorised this session to go past, oldest first, from .dabbler/runs/s<N>/exceptions.jsonl. Present only on a session that has one. A waiver says a person let the session go on, never that what it went past was met: `unmet` is the stop's own words.

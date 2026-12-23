@@ -471,7 +471,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 431 | A reviewer that answered nothing has not reviewed | no | 2026-12-23 |
 | 432 | Release 3.46.2 (release: 3.46.2) | yes | 2026-12-23 |
 | 433 | The Mechanic is not called unless somebody turns it on | no | 2026-12-23 |
-| 434 | A long job, and an unanswered instruction, say how they are going | — | not declared |
+| 434 | A long job, and an unanswered instruction, say how they are going | no | 2026-12-23 |
 | 435 | The author's effort and context size are chosen, and are what the engine is given | — | not declared |
 | 436 | Release 3.47.0 (release: 3.47.0) | — | not declared |
 | 437 | Every review round is of the whole change | — | not declared |
@@ -4671,3 +4671,9 @@ Release 3.46.2: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Make the Mechanic off unless a repository or a machine names `unattended` or `attended`. Where it is off, a stop goes straight to the person, its ways on do not name the Mechanic, the Configuration and the Work Explorer show no Mechanic row or action, and the managed guidance and the consult brief do not mention it. Where it is named it works as today, and `configuration explain` and `configuration options` keep every row. The pages say it is retired and what a stop now does, and the kinds of stop the Mechanic was called at are walked to their ways on with it off. The rescues are read from the run records first and listed in the first step's report. Nothing of the Mechanic's code, tests, settings or log is deleted.
+
+### Session 434 — A long job, and an unanswered instruction, say how they are going
+
+**Releasable: no.**
+
+Make a long job and an unanswered instruction say how they are going. A suite's job records the median time of its recent passing runs, and the Dabbler terminal gives it when the suite starts. While a job prints nothing the terminal says, at most every 30 seconds, how long it has run against that time, and after three minutes of nothing how long it has been quiet. The terminal, `dabbler status` and the Work Explorer's row for the step in hand say who owes the next move, since when, when the author was last seen to change a file, and that the framework cannot tell whether the author is working where it cannot. The pages say how to make a quiet test runner speak. Nothing is stopped, retried or restarted by any of it.

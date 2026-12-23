@@ -372,7 +372,12 @@
           "description": "The file the runner writes the exit code into when the job ends, repository-relative. Its presence is what tells a finished job from a running one; a pid alone cannot, because pids are reused."
         },
         "started_at": { "type": "string", "minLength": 1 },
-        "retry_after_seconds": { "type": "integer", "minimum": 1 }
+        "retry_after_seconds": { "type": "integer", "minimum": 1 },
+        "usual_seconds": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How long this job usually takes in this repository: the median of the suite's last passing runs at this stage. Absent where the job is no suite or none has passed here."
+        }
       },
       "description": "The one long-running thing the framework has started and has not yet collected, or null. Long work is never awaited inside a call: a verification round, the complete suite and the close each outlast an engine's tool timeout, so they are started detached and the following call reports progress or the result."
     },

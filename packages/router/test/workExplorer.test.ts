@@ -681,6 +681,7 @@ suite("workExplorer: session descriptor", () => {
             by: null,
             lastProgress: "2026-09-20T12:00:00Z",
             says,
+            brief: says,
           },
         }),
       }).description;
@@ -741,6 +742,7 @@ suite("workExplorer: session descriptor", () => {
       by: null,
       lastProgress: "2026-10-21T10:00:00Z",
       says: "waiting on you",
+      brief: "You since 12:00",
     });
     const funds = sessionDescriptor({
       kind: "session",
@@ -940,6 +942,26 @@ suite("workExplorer: task rows", () => {
     assert.ok(d.tooltip!.includes("in flight"));
     assert.ok(hasToken(d.contextValue, "task-open"));
     assert.deepStrictEqual(d.icon, { kind: "file", slug: "in-progress.svg" });
+  });
+
+  test("the row of the step in hand says who owes the next move and since when, and no other row does", () => {
+    const brief = "Author since 11:21, cannot tell if working";
+    const says = "Author owes step widget — 9:00, handed over 11:21";
+    const waiting = {
+      owner: "author" as const, for: "step widget", since: "2026-12-23T11:21:00Z", by: null,
+      lastProgress: "2026-12-23T11:21:00Z", says, brief,
+    };
+    const work = makeTask({ position: 0, stepId: "work", isOpen: true, state: "in flight", startedAt: "2026-12-23T11:00:00Z" });
+    const step = makeTask({ position: 1, stepId: "work:widget", isOpen: true, state: "in flight" });
+    const next = makeTask({ position: 2, stepId: "work:other" });
+    const session = makeSession({ status: "in-progress", waiting, tasks: [work, step, next] });
+    const row = (task: typeof work) => taskDescriptor({ kind: "task", repository, session, row: task });
+    assert.strictEqual(row(step).description, brief);
+    assert.ok(row(step).tooltip!.includes(says));
+    assert.strictEqual(row(next).description, undefined);
+    assert.match(row(work).description ?? "", /^\d{2}:\d{2}-$/);
+    // A stop is a person's: the blocked row is the one in hand.
+    assert.strictEqual(row({ ...step, isOpen: false, state: "blocked" }).description, brief);
   });
 
   test("task ids disambiguate by step id, which is what a row is addressed by", () => {
@@ -1331,7 +1353,7 @@ suite("workExplorer: session actions", () => {
         status: "in-progress",
         stopActor: stopKind === "interrupted" ? "either" : "operator",
         stopKind,
-        waiting: { owner: "person", for: forWhat, since: "", by: null, lastProgress: "", says: "" },
+        waiting: { owner: "person", for: forWhat, since: "", by: null, lastProgress: "", says: "", brief: "" },
       });
     const offered = (session: ReturnType<typeof makeSession>) =>
       applicableSessionActions(makeRepository({ currentSession: 2, sessions: [session] }), session).map((a) => a.id);
@@ -1612,6 +1634,7 @@ suite("workExplorer: an action is the verb a person would type", () => {
         by: null,
         lastProgress: "2026-11-17T10:00:00-05:00",
         says: "waiting for funds",
+        brief: "You since 12:00",
       },
     });
     const past = makeSession({ number: 3, status: "complete", exceptions: [{ at: "close" }] as SessionRecord["exceptions"] });

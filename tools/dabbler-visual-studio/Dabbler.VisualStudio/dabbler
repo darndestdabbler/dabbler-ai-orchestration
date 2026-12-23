@@ -1,0 +1,4 @@
+#!/bin/sh
+# `dabbler` for the POSIX shell git runs a hook in, which does not read
+# PATHEXT and so never finds dabbler.cmd: it runs the bundle beside it.
+exec node "$(dirname "$0")/dabbler.cjs" "$@"

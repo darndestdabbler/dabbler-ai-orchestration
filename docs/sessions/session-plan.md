@@ -25005,3 +25005,133 @@ shared list is the one it writes from.
 The framework publishes session 429 as 3.46.1, both extensions, and
 nothing else: a patch, because a release that was already proved is no
 longer made to prove itself again and nothing else changes.
+
+## Why sessions 431–432 exist: a reviewer that answered nothing is recorded as a review
+
+**A session could be recorded as verified with none of its work
+reviewed** (2026-12-23, `dabbler-tracker`, session 10, on 3.46.0,
+reported by that session's author and read here against this tree).
+
+Round 1 asked for `gemini-4-argon`, a retired model, and
+`gemini-4-carbon` answered with nothing: 30,228 tokens in, 0 out, and a
+`round-1-verifier-output.md` of 0 bytes. The framework wrote a round for
+it all the same. `parseVerificationResponse` in `verdict.ts` turns a
+reply with no verdict line and no finding into `ISSUES_FOUND` with one
+finding, "(unparseable verifier response)", and `runRound` in
+`verify/rounds.ts` appends the row. That function refuses a truncated
+reply and a failed call, writes nothing for either and spends no round.
+It has no such refusal for an empty reply.
+
+The row is then the baseline. Every round after the first is a
+`fix-delta` round: the reviewer is shown what changed since the previous
+round's `completion_tree`. In session 10 that is one line, the
+reviewer's model name in `.vscode/settings.json`. A reviewer shown that
+line may pass it, and the session closes as verified, committed and
+pushed, with seven steps of project and member code that no reviewer
+ever read. The record would say the work was reviewed, and it was not.
+
+The author is also handed a finding nobody made. The instruction owed in
+session 10 is a disposition of "(unparseable verifier response)", which
+can be neither fixed nor disputed with evidence.
+
+Session 431 makes an empty reply what a truncated one already is: no
+round. It also gives a session that already carries such a row a whole
+review at its next round, because session 10 is waiting on exactly that
+and other sessions on 3.46.0 may be.
+
+The retired model is not the fault and is not planned. The checkout
+named it, a person has since changed it, and what a vendor serves for a
+retired id is the vendor's.
+
+### Session 431 of 432: A reviewer that answered nothing has not reviewed
+
+Scope: `packages/router/src/verify/rounds.ts` (`runRound`, and where a
+round's baseline is chosen), `packages/router/src/verdict.ts` (only if
+the placeholder finding goes), `packages/router/src/drive.ts` (only what
+the owed instruction needs in step 3),
+`packages/router/src/verify/disputes.ts` (where the Auxiliary
+Reviewer's reply is read, step 4), `docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named after
+the source files changed
+
+**Why.** See the introduction above.
+
+**Step 1 -- the reported case is read first.** The session reproduces
+the case in a fixture: a reviewer whose reply is empty, then a second
+round. It confirms that today a round 1 row is written with the
+placeholder finding and that round 2's prompt carries only what changed
+since round 1. It also reads what the dispatch already does with an
+empty reply: `router-config.yaml` has an `empty_response` trigger, and
+session 10's row shows no escalation. The report says why it did not
+apply, so that step 2 does not build a second answer to one question.
+
+**Step 2 -- an empty reply writes no round.** A reply with no text is
+refused where a truncated one is: nothing is appended to `rounds.jsonl`,
+no round is spent, and the next attempt carries the same round number
+and the same baseline as this one. The call is made once more to the
+same reviewer first, as a failed call is. An empty reply twice is a stop
+that says the reviewer answered nothing, names the model asked for and
+the model that answered, and gives its ways on. It is not a finding and
+no instruction asks the author to dispose of it.
+
+A reply that has text and cannot be parsed is not this case. The session
+says in its report what such a reply does today and leaves it, unless
+step 1 shows it reaches the same wrong record, in which case it is
+treated the same way.
+
+**Step 3 -- a session that already carries such a row gets a whole
+review.** A round already on record whose reply was empty reviewed
+nothing, and it is not a baseline. The next round of such a session
+shows the reviewer the session's whole diff, as a first round does, and
+its row says `full`. The recorded row is not rewritten or removed. Which
+rows these are is read from what the row already carries; the session
+says in its report which fields it reads and why no real review matches
+them.
+
+The session then walks session 10's position: the author owes a
+disposition of the placeholder finding. From there, on the fixed router,
+there is a way to the whole review that asks the author for nothing it
+cannot give, and the walk names it. No new verb is planned for it. If
+the walk shows none can be had without one, the session stops and says
+so before building it.
+
+**Step 4 -- the Auxiliary Reviewer's reply is read the same way.** The
+session reads what an empty reply from the Auxiliary Reviewer does to a
+judgment today. If it is recorded as a judgment either way, it is
+refused as in step 2. If it is already refused, the report says so and
+nothing changes.
+
+**Step 5 -- the page says so.** `docs/driving-a-session.md`, where it
+says what spends a round and what does not, names the empty reply. The
+changelog has an entry.
+
+**Non-goals.**
+
+- Any change to what a `fix-delta` round shows after a round that did
+  review.
+- Refusing or warning about a retired model, or about a served model
+  that differs from the one asked for. Both ids are already on the row.
+- Choosing a different reviewer when one answers nothing. The person's
+  choice is used and never substituted.
+- A new verb, setting or record. See step 3 for the one case that would
+  need a person's word first.
+- Rewriting, removing or exempting any recorded row.
+- Judging the quality of a reply that has text.
+
+**Tests.** In the files named after the source: an empty reply, then a
+good one, leaves one row, numbered 1 and `full`, whose prompt carried
+the whole diff; an empty reply twice is a stop, with no row and no
+instruction to dispose of a finding; a session whose only row is an
+empty-reply round gets a `full` round next, with the whole diff, and the
+old row is unchanged; a session whose previous round did review still
+gets a `fix-delta` round; a truncated reply and a failed call behave as
+today. One walk carries session 10's position to a whole review. Step
+4's test exists only if step 4 changes something.
+
+**Releasable.** Yes, as 3.46.2 in session 432.
+
+### Session 432 of 432: Release 3.46.2 (release: 3.46.2)
+
+The framework publishes session 431 as 3.46.2, both extensions, and
+nothing else: a patch, because a reply that was never a review is no
+longer recorded as one and nothing else changes.

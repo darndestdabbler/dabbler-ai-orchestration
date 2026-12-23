@@ -8552,9 +8552,9 @@
     {
       "number": 431,
       "title": "A reviewer that answered nothing has not reviewed",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-23T06:53:55.429000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-23T07:11:09.620000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

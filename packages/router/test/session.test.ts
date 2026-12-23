@@ -57,6 +57,10 @@ import {
   carryForward,
   close,
   configuredModelRefusal,
+  authorDials,
+  authorInFlight,
+  dialsInUse,
+  launchDials,
   identityClash,
   judgeCancellation,
   judgeRestoration,
@@ -238,6 +242,15 @@ describe("the identity a session in flight was registered under", () => {
       identityClash(recorded({ engine: "copilot", model: "gpt-5-6-luna" }), asking({ engine: "copilot" })),
       null,
     );
+  });
+
+  it("authorDials takes a flag over the checkout, and leaves out what the engine has no way to take", () => {
+    const root = tempDir("session-dials-");
+    writeSettings(root, { "dabbler.authoringEffort": "low", "dabbler.authoringContextSize": "long_context" });
+    const chosen = authorDials(root, "claude-code", "claude-opus-5-6");
+    assert.equal(chosen.effort.used, "low");
+    assert.deepEqual([chosen.contextSize.asked, chosen.contextSize.used], ["long_context", null]);
+    assert.equal(authorDials(root, "claude-code", null, { effort: "max" }).effort.used, "max");
   });
 
   it("ignores effort, which is a dial on the same worker", () => {
@@ -1059,6 +1072,35 @@ describe("registering a session", () => {
     }
   });
 
+  it("records the effort and context size asked for and used, says once what is left out, and never refuses", async () => {
+    const state = stateDir();
+    try {
+      const args = { engine: "claude-code", provider: "anthropic", model: "claude-opus-5-6" };
+      const started = await run(() =>
+        start(state.sessionsDir, { ...args, effort: "high", contextSize: "long_context" }),
+      );
+      assert.equal(started.code, EXIT_OK);
+      assert.match(started.out, /claude-code on claude-opus-5-6, effort high, context size engine default\./);
+      assert.equal(started.out.match(/is left out/g)?.length, 1);
+      const recorded = sessionOf(state.sessionsDir)["orchestrator"] as Record<string, unknown>;
+      assert.deepEqual(
+        [recorded["effort"], recorded["effortUsed"], recorded["contextSize"], recorded["contextSizeUsed"]],
+        ["high", "high", "long_context", "engine default"],
+      );
+      assert.equal(authorInFlight(state.sessionsDir)?.["effortUsed"], "high");
+      // A session in flight is launched as its start recorded it, whatever is chosen since.
+      writeSettings(state.repo, { "dabbler.authoringEffort": "low" });
+      assert.deepEqual(dialsInUse(launchDials(state.sessionsDir, "claude-code", "claude-opus-5-6")), {
+        effort: "high",
+        contextSize: null,
+      });
+      assert.equal((await run(() => start(state.sessionsDir, args))).code, EXIT_OK);
+      assert.deepEqual(sessionOf(state.sessionsDir)["orchestrator"], recorded);
+    } finally {
+      state.restore();
+    }
+  });
+
   it("records an undocumented engine exactly as it was given", async () => {
     // Session 137 took `codex` out of every engine list a reader picks from
     // and left the name working: the documents say untested, not
@@ -1075,6 +1117,8 @@ describe("registering a session", () => {
       assert.deepEqual(sessionOf(state.sessionsDir)["orchestrator"], {
         engine: "codex",
         provider: "openai",
+        effortUsed: "engine default",
+        contextSizeUsed: "engine default",
         identityProvenance: "direct",
       });
     } finally {

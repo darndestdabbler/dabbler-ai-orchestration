@@ -58,6 +58,7 @@ import {
   refreshRecord,
   storeCredential,
   setAsMyDefault,
+  setAuthorDial,
   setMechanic,
   setEngine,
   setRoleModel,
@@ -353,6 +354,16 @@ export function activate(context: vscode.ExtensionContext): void {
         productionRouter(),
         { node, projection: solutionProvider.freshProjection() },
         () => solutionProvider.refresh(),
+      ),
+    ),
+    vscode.commands.registerCommand("dabblerSolution.setAuthoringEffort", () =>
+      setAuthorDial(productionRouter(), { projection: solutionProvider.freshProjection() }, "effort", () =>
+        solutionProvider.refresh(),
+      ),
+    ),
+    vscode.commands.registerCommand("dabblerSolution.setAuthoringContextSize", () =>
+      setAuthorDial(productionRouter(), { projection: solutionProvider.freshProjection() }, "contextSize", () =>
+        solutionProvider.refresh(),
       ),
     ),
     vscode.commands.registerCommand("dabblerSolution.setMechanic", () =>

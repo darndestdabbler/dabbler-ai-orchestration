@@ -30,6 +30,8 @@ import {
   TRANSCRIPTS_DIRNAME,
   checkStopConfirmation,
   handoverReason,
+  dialsInUse,
+  launchDials,
   launchLine,
   type LaunchPurpose,
   mechanicChoicesOf,
@@ -512,13 +514,17 @@ function terminalFor(
   purpose: LaunchPurpose,
   session?: number,
 ): EngineTerminal | string {
+  const sessionsDir = path.join(repository.root, SESSIONS_REL);
   const line = launchLine({
     purpose,
     engine: choice.engine,
     model,
+    ...(purpose === "session"
+      ? { dials: dialsInUse(launchDials(sessionsDir, choice.engine, model.trim() || null)) }
+      : {}),
     ...(session === undefined ? {} : { session }),
     repoRoot: repository.root,
-    sessionsDir: path.join(repository.root, SESSIONS_REL),
+    sessionsDir,
     repositoryLabel: repository.label,
   });
   if (typeof line === "string") return line;
@@ -528,6 +534,21 @@ function terminalFor(
 /** The terminal Start opens for a choice, or the refusal when a seat has no model. */
 export function engineTerminalFor(repository: SessionsRepository, choice: EngineChoice, model: string): EngineTerminal | string {
   return terminalFor(repository, choice, model, "session");
+}
+
+/**
+ * The author's terminal once its session is registered: a start pulls and
+ * reads the seat's list, so the effort and context size it recorded are the
+ * ones the CLI is opened with, whatever was on disk before it.
+ */
+function asRegistered(
+  repository: SessionsRepository,
+  choice: EngineChoice,
+  model: string,
+  before: EngineTerminal,
+): EngineTerminal {
+  const after = engineTerminalFor(repository, choice, model);
+  return typeof after === "string" ? before : after;
 }
 
 /** How the engine and model boxes are titled for a consult. */
@@ -1065,7 +1086,7 @@ export async function runStartSession(
   closeFinishedTerminals();
   // No framework process is started here: the AI's one request, and then each
   // of its answers, is what moves the session on.
-  const opened = ui.openTerminal(terminal);
+  const opened = ui.openTerminal(asRegistered(repository, picked, model, terminal));
   rememberEngineTerminal(opened, repository.root, repository.nextSession);
   // The framework's own terminal, beside the CLI. Both, or the person is
   // watching their engine work with no sight of what the framework is
@@ -1224,7 +1245,7 @@ export async function runHandOverSession(
     return false;
   }
   closeFinishedTerminals();
-  const opened = ui.openTerminal(terminal);
+  const opened = ui.openTerminal(asRegistered(repository, picked, model, terminal));
   rememberEngineTerminal(opened, repository.root, session);
   ui.showFrameworkTerminal(repository.root, opened);
   return true;

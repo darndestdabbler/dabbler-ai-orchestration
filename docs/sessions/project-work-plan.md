@@ -472,7 +472,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 432 | Release 3.46.2 (release: 3.46.2) | yes | 2026-12-23 |
 | 433 | The Mechanic is not called unless somebody turns it on | no | 2026-12-23 |
 | 434 | A long job, and an unanswered instruction, say how they are going | no | 2026-12-23 |
-| 435 | The author's effort and context size are chosen, and are what the engine is given | — | not declared |
+| 435 | The author's effort and context size are chosen, and are what the engine is given | no | 2026-12-23 |
 | 436 | Release 3.47.0 (release: 3.47.0) | — | not declared |
 | 437 | Every review round is of the whole change | — | not declared |
 | 438 | The reviewer says whether the work serves the plan, and a plan's references travel | — | not declared |
@@ -4677,3 +4677,13 @@ Make the Mechanic off unless a repository or a machine names `unattended` or `at
 **Releasable: no.**
 
 Make a long job and an unanswered instruction say how they are going. A suite's job records the median time of its recent passing runs, and the Dabbler terminal gives it when the suite starts. While a job prints nothing the terminal says, at most every 30 seconds, how long it has run against that time, and after three minutes of nothing how long it has been quiet. The terminal, `dabbler status` and the Work Explorer's row for the step in hand say who owes the next move, since when, when the author was last seen to change a file, and that the framework cannot tell whether the author is working where it cannot. The pages say how to make a quiet test runner speak. Nothing is stopped, retried or restarted by any of it.
+
+### Session 435 — The author's effort and context size are chosen, and are what the engine is given
+
+**Releasable: no.**
+
+The author's effort and context size become two choices a person makes where they choose the authoring model, and what is chosen is what the engine is launched with. Each engine's launch is measured first: Claude Code takes --effort and has no context option, the Copilot CLI takes --reasoning-effort and --context and its seat says, free, which values each model takes, and Codex is not installed here and is recorded as not measured. Each choice is read as the authoring model is (a flag on the call, this checkout's settings, the machine's preferences), written by dabbler configure, explained by dabbler configuration explain, and shown in the Configuration pane with what a higher value costs. A value the engine or the model does not take is left out of the launch, said in one line before work begins, and recorded as asked for and not used; no start is refused over either choice. The seat's launch is proved with one short call for each choice.
+
+**Amended after acceptance:**
+
+- 2026-12-23 — step 'extension-pane': its files: The pane imports the two rows' commands and the choice's type from the router, so its index exports them; solutionTreeModel.test.ts needed no change (claude-code (anthropic, claude-opus-5-6))

@@ -27,11 +27,13 @@
 import * as os from "os";
 import * as vscode from "vscode";
 import {
+  DIAL_ROWS,
   MACHINE_DEFAULT_MEANS,
   ROLE_COMMANDS,
   configurationSetAction,
   keepAsMachineDefaultAction,
   parseConfigureArgs,
+  type AuthorDial,
   type Router,
 } from "dabbler-ai-router";
 
@@ -427,6 +429,17 @@ export async function setRoleModel(
   ui: ConfigurationUi = defaultConfigurationUi(),
 ): Promise<void> {
   await choose(router, target, ROLE_COMMANDS[which], refreshed, ui);
+}
+
+/** The author's effort or context size, from the values the router says its engine takes on its model. */
+export async function setAuthorDial(
+  router: Pick<Router, "configure">,
+  target: ConfigurationTarget,
+  dial: AuthorDial,
+  refreshed: () => void,
+  ui: ConfigurationUi = defaultConfigurationUi(),
+): Promise<void> {
+  await choose(router, target, DIAL_ROWS[dial].command, refreshed, ui);
 }
 
 /** Whether the framework may call in the Mechanic: `dabbler.mechanic`, this checkout's. */

@@ -332,6 +332,9 @@ function whenHolds(when: string, view: string, viewItem: string): boolean {
  * producible here -- projects of more than one kind, and a producer in each of its
  * three locations.
  */
+/** One of the author's launch choices, as an engine that takes it reads. */
+const DIAL = { chosen: "high", decidedLayer: null, leftOut: null, values: ["low", "high"] };
+
 const FIXTURES: Array<{
   from: string;
   projection: Projection;
@@ -447,6 +450,10 @@ const FIXTURES: Array<{
     { from: "a solution of two projects", projection: multi, context: {} },
     { from: "a repository with no build files", projection: single, context: {} },
     { from: "a repository with the Mechanic off", projection: single, context: { mechanic: "off" } },
+    ...[{ effort: DIAL }, { effort: DIAL, contextSize: DIAL }].flatMap((dials) => [
+      { from: "an engine that takes an effort", projection: single, context: { dials } },
+      { from: "an engine that takes an effort, the Mechanic off", projection: single, context: { dials, mechanic: "off" } },
+    ]),
   ];
 })();
 
@@ -512,7 +519,13 @@ suite("the Solution Explorer: every row that acts has a menu", () => {
         .filter((entry) => whenHolds(entry.when ?? "", VIEW, contextValue))
         .map((entry) => entry.command ?? "")
         .sort();
-    for (const participant of ["authoring", "authoring;mechanic", "reviewing"]) {
+    for (const participant of [
+      "authoring",
+      "authoring;mechanic",
+      "authoring;effort",
+      "authoring;effort;contextSize;mechanic",
+      "reviewing",
+    ]) {
       const parent = rows.find(
         (row) => row.row.contextValue === `dabblerConfigParticipant;${participant}`,
       );

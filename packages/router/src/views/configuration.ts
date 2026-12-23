@@ -11,8 +11,16 @@
 // catalog is a dated record, and a pane that enumerated a vendor when it
 // opened would charge a window for being open.
 
-import { explainMechanic, explainMechanicModel, keptIn } from "../config.ts";
-import { engineListsModel } from "../engines.ts";
+import { explainAuthorDial, explainMechanic, explainMechanicModel, keptIn } from "../config.ts";
+import {
+  AUTHOR_DIALS,
+  ENGINE_DEFAULT,
+  dialCost,
+  dialValues,
+  engineListsModel,
+  engineTakes,
+  type AuthorDial,
+} from "../engines.ts";
 import type {
   ConfigurationView,
   ConfigurationViewAction,
@@ -21,6 +29,7 @@ import type {
   ConfigurationViewIcon,
   ConfigurationViewRow,
 } from "../generated/configuration-view.ts";
+import { authorDials, listedDials } from "../session.ts";
 import { ENUMERATION_CLI_ALIASES, configurationNode, type ConfigurationReadingOptions } from "../projection.ts";
 
 /** Which transport is effective, and which layer decided it. */
@@ -288,6 +297,8 @@ export type ConfigurationNode =
   | { kind: "configRole"; role: ConfigRoleName }
   // Whether the framework may call in the Mechanic on a stop: dabbler.mechanic.
   | { kind: "configMechanic" }
+  // How hard the author thinks, and how large its window is.
+  | { kind: "configDial"; dial: AuthorDial }
   // Beside the participants rather than under one of them: a credential
   // belongs to a PROVIDER, and whichever participant happens to be on that
   // vendor uses it, so hanging it off a role would draw one fact twice.
@@ -317,13 +328,25 @@ export interface ConfigurationRowDescriptor {
   command?: string;
 }
 
-/** What the rows need beside the reading: the Mechanic's two choices, and whose machine this is. */
+/** One of the author's two launch choices: what was chosen, where it is kept, and what the engine takes. */
+export interface AuthorDialChoice {
+  readonly chosen: string | null;
+  readonly decidedLayer: DecidedLayer | null;
+  /** Why the choice is left out of the launch, or null. */
+  readonly leftOut: string | null;
+  /** The values the engine takes on the author's model, or why none can be named. */
+  readonly values: readonly string[] | string;
+}
+
+/** What the rows need beside the reading: the author's and the Mechanic's choices, and whose machine this is. */
 export interface ConfigurationContext {
   /**
    * The engine chosen for the next session. Null when nobody has chosen and
    * the machine's own reading stands.
    */
   readonly chosenEngine?: string | null;
+  /** The author's effort and context size, each only where its engine's launch has a way to take one. */
+  readonly dials?: Readonly<Partial<Record<AuthorDial, AuthorDialChoice>>>;
   /** `dabbler.mechanic` as the router reads it, or null where it could not. */
   readonly mechanic?: string | null;
   /** The Mechanic Model someone chose, or null where it is the Authoring Model's. */
@@ -387,6 +410,31 @@ export function mechanicChoicesOf(root: string | null): {
 }
 
 /**
+ * The author's effort and context size for one engine and model, through the
+ * router's own reading. A choice its engine has no way to take is absent, and
+ * so is never offered.
+ */
+export function authorDialChoices(
+  root: string | null,
+  engine: string | null,
+  model: string | null,
+): Partial<Record<AuthorDial, AuthorDialChoice>> {
+  const launched = authorDials(root, engine, model);
+  const listed = listedDials(engine, model);
+  return Object.fromEntries(
+    AUTHOR_DIALS.filter((dial) => engineTakes(engine, dial)).map((dial) => [
+      dial,
+      {
+        chosen: launched[dial].asked,
+        decidedLayer: launched[dial].asked === null ? null : keptIn(explainAuthorDial(dial, null, root)),
+        leftOut: launched[dial].leftOut,
+        values: dialValues(engine, dial, listed),
+      },
+    ]),
+  );
+}
+
+/**
  * The engine whose list does not name `model`, or null -- by the authoring
  * row's list, since a Mechanic opens in the authoring engine's CLI. The
  * alias floor and an unread list cannot say what is missing from them.
@@ -409,6 +457,11 @@ export function configurationContext(
   const mechanic = mechanicChoicesOf(root);
   return {
     chosenEngine: chosenEngineOf(configuration),
+    dials: authorDialChoices(
+      root,
+      configuration?.authoring?.engine ?? chosenEngineOf(configuration),
+      configuration?.authoring?.chosen?.model ?? null,
+    ),
     ...mechanic,
     mechanicNotListedBy: engineNotListing(configuration?.authoring, mechanic.mechanicModel),
     machineOnly: root === null,
@@ -524,6 +577,20 @@ export const ROLE_HELP: Record<ConfigRoleName, string> = {
     "The third voice, reached only when the Primary Reviewer's findings are disputed. It is defined as not the author AND not a provider that has already reviewed this session, which is what makes an adjudication a third opinion rather than a repeat one.",
 };
 
+/** Each launch choice's row: its label, its command, and what it is. */
+export const DIAL_ROWS: Readonly<Record<AuthorDial, { label: string; command: string; help: string }>> = {
+  effort: {
+    label: "Authoring Effort",
+    command: "dabblerSolution.setAuthoringEffort",
+    help: "How hard the author thinks. From high up, turns take longer and cost more.",
+  },
+  contextSize: {
+    label: "Authoring Context Size",
+    command: "dabblerSolution.setAuthoringContextSize",
+    help: "How large the author's window is. With the larger window, turns take longer and cost more.",
+  },
+};
+
 const ROLE_ICONS: Record<ConfigRoleName, string> = {
   authoring: "edit",
   mechanic: "tools",
@@ -624,6 +691,7 @@ export function configurationChildren(
       if (node.who === "authoring") {
         if (config.authoring) {
           own.push({ kind: "configRole", role: "authoring" });
+          for (const dial of AUTHOR_DIALS) if (context.dials?.[dial]) own.push({ kind: "configDial", dial });
           // The Mechanic is launched on the authoring engine, so it sits here.
           if (showsMechanic(context)) own.push({ kind: "configRole", role: "mechanic" }, { kind: "configMechanic" });
         }
@@ -635,6 +703,7 @@ export function configurationChildren(
     }
     case "configVehicle":
     case "configRole":
+    case "configDial":
     case "configMechanic":
     case "configCredential":
       return [];
@@ -715,7 +784,12 @@ export function configurationDescriptor(
           : `The AI that reviews the work, and is never its author. ${REVIEWER_HELP}`,
         icon: { id: authoring ? "edit" : "verified" },
         expandable: configurationChildren(node, config, context).length > 0,
-        contextValue: `dabblerConfigParticipant;${node.who}${authoring && showsMechanic(context) ? ";mechanic" : ""}`,
+        contextValue: [
+          "dabblerConfigParticipant",
+          node.who,
+          ...(authoring ? AUTHOR_DIALS.filter((dial) => context.dials?.[dial]) : []),
+          ...(authoring && showsMechanic(context) ? ["mechanic"] : []),
+        ].join(";"),
       };
     }
     case "configVehicle": {
@@ -784,6 +858,36 @@ export function configurationDescriptor(
         expandable: false,
         contextValue: `dabblerConfigVehicle;${node.who}`,
         command: authoring ? "dabblerSolution.setEngine" : "dabblerSolution.setReviewerTransport",
+      };
+    }
+    case "configDial": {
+      const { label, command, help } = DIAL_ROWS[node.dial];
+      const choice = context.dials?.[node.dial];
+      const chosen = choice?.chosen ?? null;
+      const leftOut = choice?.leftOut ?? null;
+      const whose = whoseChoice(choice?.decidedLayer);
+      const cost = chosen === null ? null : dialCost(node.dial, chosen);
+      return {
+        id: `config:dial:${node.dial}`,
+        label,
+        description:
+          chosen === null
+            ? ENGINE_DEFAULT
+            : `${chosen}${whose === "" ? "" : ` · ${whose}`}${
+                leftOut !== null ? " — left out of the launch ⚠" : cost === null ? "" : ` · ${cost}`
+              }`,
+        tooltip: [
+          help,
+          leftOut === null ? "" : `'${chosen}' is left out of the launch: ${leftOut}. The session starts on the engine's default.`,
+          chosen === null ? "" : whoseSentence(choice?.decidedLayer),
+          NEXT_SESSION,
+        ]
+          .filter((line) => line !== "")
+          .join("\n\n"),
+        icon: { id: "dashboard", ...(leftOut === null ? {} : { tone: "attention" as const }) },
+        expandable: false,
+        contextValue: `dabblerConfigDial;${node.dial}`,
+        command,
       };
     }
     case "configMechanic": {
@@ -984,6 +1088,8 @@ export const CONFIGURATION_ACTION_TITLES: Record<string, string> = {
   "dabblerSolution.setEngine": "Set the Authoring Vehicle",
   "dabblerSolution.setReviewerTransport": "Set the Reviewing Vehicle",
   "dabblerSolution.setAuthoringModel": "Set the Authoring Model",
+  "dabblerSolution.setAuthoringEffort": "Set the Authoring Effort",
+  "dabblerSolution.setAuthoringContextSize": "Set the Authoring Context Size",
   "dabblerSolution.setPrimaryReviewerModel": "Set the Primary Reviewer's Model",
   "dabblerSolution.setAuxiliaryReviewerModel": "Set the Auxiliary Reviewer's Model",
   "dabblerSolution.setMechanicModel": "Set the Mechanic Model",
@@ -1138,6 +1244,8 @@ const CONFIGURE_FLAGS: Record<string, string> = {
   "dabblerSolution.setEngine": "--engine",
   "dabblerSolution.setReviewerTransport": "--reviewer-transport",
   "dabblerSolution.setAuthoringModel": "--authoring-model",
+  "dabblerSolution.setAuthoringEffort": "--authoring-effort",
+  "dabblerSolution.setAuthoringContextSize": "--authoring-context-size",
   "dabblerSolution.setPrimaryReviewerModel": "--reviewer-model",
   "dabblerSolution.setAuxiliaryReviewerModel": "--auxiliary-model",
   "dabblerSolution.setMechanicModel": "--mechanic-model",
@@ -1320,6 +1428,29 @@ function setAction(
         unavailable,
       });
     }
+    case "dabblerSolution.setAuthoringEffort":
+    case "dabblerSolution.setAuthoringContextSize": {
+      const dial: AuthorDial = id === "dabblerSolution.setAuthoringEffort" ? "effort" : "contextSize";
+      const offered = context.dials?.[dial];
+      const values = offered?.values ?? [];
+      const chosen = offered?.chosen ?? null;
+      const yours = (value: string | null): string | null => (value === chosen ? "what you chose" : null);
+      return action(id, {
+        pick: pick(
+          dial === "effort" ? "How hard does the author think?" : "How large is the author's window?",
+          typeof values === "string" ? `Only the engine's default is offered: ${values}. ${NEXT_SESSION}` : NEXT_SESSION,
+          [
+            choiceOf(root, flag, { label: ENGINE_DEFAULT, value: "", detail: yours(null) }),
+            ...(typeof values === "string" ? [] : values).map((value) =>
+              choiceOf(root, flag, { label: value, description: dialCost(dial, value), detail: yours(value) }),
+            ),
+          ],
+        ),
+        unavailable: offered
+          ? null
+          : `The engine that authors here has no way to take ${dial === "effort" ? "an effort" : "a context size"} at launch.`,
+      });
+    }
     case "dabblerSolution.setPrimaryReviewerModel":
     case "dabblerSolution.setAuxiliaryReviewerModel": {
       const primary = id === "dabblerSolution.setPrimaryReviewerModel";
@@ -1403,6 +1534,7 @@ function actionsOf(
         ? [
             set("dabblerSolution.setEngine"),
             set(ROLE_COMMANDS.authoring),
+            ...AUTHOR_DIALS.filter((dial) => context.dials?.[dial]).map((dial) => set(DIAL_ROWS[dial].command)),
             ...(showsMechanic(context) ? [set(ROLE_COMMANDS.mechanic), set("dabblerSolution.setMechanic")] : []),
           ]
         : [
@@ -1419,6 +1551,8 @@ function actionsOf(
       return node.role === "mechanic"
         ? [set(ROLE_COMMANDS.mechanic)]
         : [set(ROLE_COMMANDS[node.role]), keepAsMachineDefault(node, config, root)];
+    case "configDial":
+      return [set(DIAL_ROWS[node.dial].command)];
     case "configMechanic":
       return [set("dabblerSolution.setMechanic")];
     case "configKeys":
@@ -1452,6 +1586,10 @@ function valueOf(
         value: role?.selected ?? role?.chosen?.model ?? null,
         decidedLayer: role?.decidedLayer ?? null,
       };
+    }
+    case "configDial": {
+      const choice = context.dials?.[node.dial];
+      return { value: choice?.chosen ?? null, decidedLayer: choice?.decidedLayer ?? null };
     }
     case "configMechanic":
       return { value: context.mechanic ?? null, decidedLayer: null };

@@ -32,6 +32,7 @@ import {
   type StartRefusal,
   configuredStart,
   defaultSessionRunUi,
+  consultTerminalFor,
   engineTerminalFor,
   repositoryOf,
   runCheckStop,
@@ -52,6 +53,7 @@ import {
   storeCredential,
   KEEP_AS_MACHINE_DEFAULT,
   setAsMyDefault,
+  setAuthorDial,
   setMechanic,
   setReviewerTransport,
   setRoleModel,
@@ -877,6 +879,21 @@ suite("Start opens the person's own CLI", () => {
     const bare = engineTerminalFor(repository, ENGINES[0], "");
     assert.strictEqual((bare as EngineTerminal).args.length, 1);
     assert.match((bare as EngineTerminal).args[0], /dabbler session next/);
+  });
+
+  test("the author's effort reaches the CLI Start opens, and never a consult's", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "dials-"));
+    try {
+      fs.mkdirSync(path.join(root, ".vscode"));
+      fs.writeFileSync(path.join(root, ".vscode", "settings.json"), '{ "dabbler.authoringEffort": "high" }');
+      const repository = makeRepository({ root });
+      const author = engineTerminalFor(repository, ENGINES[0], "claude-opus-5") as EngineTerminal;
+      assert.deepStrictEqual(author.args.slice(0, 4), ["--model", "claude-opus-5", "--effort", "high"]);
+      const consult = consultTerminalFor(repository, ENGINES[0], "claude-opus-5") as EngineTerminal;
+      assert.ok(!consult.args.includes("--effort"));
+    } finally {
+      rmrf(root);
+    }
   });
 
   test("the terminal an AI's CLI runs in says it is one, and the loop's does not", () => {
@@ -2116,6 +2133,20 @@ suite("the Configuration section's model pick", () => {
     );
     // Taking the first clears the Mechanic's own choice.
     assert.deepStrictEqual(configureOptions, [{ repoRoot: "D:/ws", mechanicModel: "" }]);
+  });
+
+  test("sets the author's effort from the engine's levels, the higher ones with their cost", async () => {
+    const { ui, offered } = capturingUi(true);
+    const { router, configureOptions } = fakeRouter(0, "written");
+    const authoring = { role: "authoring", engine: "claude-code", chosen: null, candidates: [], excludes: [], fellThrough: false };
+    const projection = { configuration: { authoring } } as unknown as Projection;
+    await setAuthorDial(router, { projection }, "effort", () => undefined, ui);
+    assert.deepStrictEqual(
+      offered.map((item) => item.label),
+      ["engine default", "low", "medium", "high", "xhigh", "max"],
+    );
+    assert.match(offered.find((item) => item.label === "high")?.description ?? "", /longer and cost more/);
+    assert.deepStrictEqual(configureOptions, [{ repoRoot: "D:/ws", authoringEffort: "" }]);
   });
 
   test("sets the Mechanic delegation from its three modes", async () => {

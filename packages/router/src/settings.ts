@@ -56,6 +56,12 @@ export const SETTING_TRANSPORT = "dabbler.transport";
 export const SETTING_REVIEWER_TRANSPORT = "dabbler.reviewerTransport";
 export const SETTING_ENGINE = "dabbler.engine";
 export const SETTING_AUTHORING_MODEL = "dabbler.authoringModel";
+/** The two things a person chooses about the author beside its model. */
+export const AUTHOR_DIALS = ["effort", "contextSize"] as const;
+export type AuthorDial = (typeof AUTHOR_DIALS)[number];
+/** How hard the author thinks and how large its window is, where the engine's launch takes either. */
+export const SETTING_AUTHORING_EFFORT = "dabbler.authoringEffort";
+export const SETTING_AUTHORING_CONTEXT_SIZE = "dabbler.authoringContextSize";
 export const SETTING_REVIEWER_MODEL = "dabbler.reviewerModel";
 export const SETTING_AUXILIARY_MODEL = "dabbler.auxiliaryModel";
 /** Whether the framework may call in the Mechanic: `unattended`, `attended` or `off`. */
@@ -105,6 +111,8 @@ export const CONFIGURE_KEYS = [
   SETTING_REVIEWER_TRANSPORT,
   SETTING_ENGINE,
   SETTING_AUTHORING_MODEL,
+  SETTING_AUTHORING_EFFORT,
+  SETTING_AUTHORING_CONTEXT_SIZE,
   SETTING_REVIEWER_MODEL,
   SETTING_AUXILIARY_MODEL,
   SETTING_MECHANIC,

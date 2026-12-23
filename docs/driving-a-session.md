@@ -178,6 +178,38 @@ answer now asks, and that a `wait` never reaches the engine.
   and refuses nothing: the next Start meets the file as an uncommitted
   change and offers Commit and Push.
 
+- **The author's effort and context size are read the same way**, from
+  `--effort` and `--context-size` on the start, then the checkout's
+  settings file, then the machine's default. `dabbler configure
+  --authoring-effort <level>` and `--authoring-context-size <size>` write
+  them. They reach the author's CLI and no other: a reviewer, a consult and
+  a Mechanic run as they did. From `high` up, and with `long_context`,
+  turns take longer and cost more.
+
+  | Engine, as measured on 2026-12-23 | Effort | Context size |
+  | --- | --- | --- |
+  | Claude Code 2.1.357 | `--effort`: `low`, `medium`, `high`, `xhigh`, `max` | no option; the model decides the window |
+  | Copilot CLI 1.0.129 | `--reasoning-effort`: the levels the seat lists for the model | `--context`: `default` or `long_context`, where the seat lists them |
+
+  **Neither ever refuses a start.** A value the engine or the model does not
+  take is left out of the launch, and one line before the work begins says
+  which and why. The session's opening line names the model, the effort and
+  the context size, and its record keeps what was asked for (`effort`,
+  `contextSize`) beside what the launch passed (`effortUsed`,
+  `contextSizeUsed`), or `engine default` where it passed nothing. Two
+  things the record cannot see: `CLAUDE_CODE_EFFORT_LEVEL` in your
+  environment outranks the flag, and Claude Code runs a level a model lacks
+  as the nearest one below it. A CLI you open yourself takes them only if
+  you type them, and `session start` prints the flags to type.
+
+  Both were tried on a real seat on 2026-12-23, once each, with the prompt
+  "Hi" on `claude-haiku-5.5`. The CLI's own record gave `reasoningEffort:
+  high` for one and `contextTier: long_context` for the other, and 0.379
+  and 0.380 AI credits spent. So short a prompt shows that each choice is
+  taken, not what it costs in a session. `dabbler seat-cost` priced neither,
+  before or after: this CLI's usage store is at schema version 11, and the
+  reader has been verified against 6 and 7 only.
+
 - **The round cap is not typeable on a driving call.** It is
   `verification.settings.max_rounds` in the configuration, and `next` and
   `drive` refuse `--max-rounds` rather than accepting it. It moved in both

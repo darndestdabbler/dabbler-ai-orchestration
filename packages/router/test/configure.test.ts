@@ -113,7 +113,7 @@ function machine(): () => void {
   });
   return () => {
     clearSelections();
-    writePreferences({ engine: "", transport: "", reviewerTransport: "", authoringModel: "" });
+    writePreferences({ engine: "", transport: "", reviewerTransport: "", authoringModel: "", authoringEffort: "", authoringContextSize: "" });
     setSeatIdentity(null);
     ungit();
     resetProjectRootCache();
@@ -286,6 +286,31 @@ describe("where a choice made with configure is kept", () => {
     }
   });
 
+  it("writes the author's effort and context size with their cost, and warns without refusing what is not taken", () => {
+    const restore = machine();
+    try {
+      const root = tempDir("configure-dials-");
+      writeSettings(root, { [SETTING_TRANSPORT]: TRANSPORT_API, [SETTING_ENGINE]: "claude-code" });
+
+      const higher = configure({ repoRoot: root, authoringEffort: "High" });
+      assert.equal(higher.refusal, null);
+      assert.equal(settingValue(root, "dabbler.authoringEffort"), "high");
+      assert.ok(higher.changed.some((line) => /'high'.*cost more/.test(line)), higher.changed.join("\n"));
+      assert.deepEqual(higher.warnings, []);
+
+      const window = configure({ repoRoot: root, authoringContextSize: "long_context" });
+      assert.equal(window.refusal, null);
+      assert.equal(settingValue(root, "dabbler.authoringContextSize"), "long_context");
+      assert.match(window.warnings.join("\n"), /left out of the author's launch: Claude Code has no option/);
+
+      const cleared = configure({ repoRoot: root, authoringEffort: "" });
+      assert.equal(cleared.refusal, null);
+      assert.equal(settingValue(root, "dabbler.authoringEffort"), null);
+    } finally {
+      restore();
+    }
+  });
+
   it("writes exactly the keys a digest of the tree leaves out", () => {
     const restore = machine();
     try {
@@ -294,6 +319,7 @@ describe("where a choice made with configure is kept", () => {
         { transport: TRANSPORT_API, reviewerTransport: TRANSPORT_API, engine: "claude-code" },
         { authoringModel: "claude-opus-5", reviewerModel: "gpt-5.6-sol", auxiliaryModel: "gemini-3.1-pro" },
         { mechanic: "attended", mechanicModel: "claude-opus-5" },
+        { authoringEffort: "high", authoringContextSize: "long_context" },
         ...["anthropic", "openai", "google"].map((provider) => ({ credential: `${provider}=client-a` })),
       ];
       for (const choice of choices) assert.equal(configure({ repoRoot: root, ...choice }).refusal, null);

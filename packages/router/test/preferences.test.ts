@@ -96,6 +96,14 @@ describe("what this machine has chosen", () => {
     assert.equal(readPreferences().engine, "claude-code");
   });
 
+  it("holds the author's effort and context size, and clears one without the other", () => {
+    inTemp();
+    writePreferences({ authoringEffort: "high", authoringContextSize: "long_context" });
+    writePreferences({ authoringEffort: "" });
+    assert.equal(readPreferences().authoring_effort, undefined);
+    assert.equal(readPreferences().authoring_context_size, "long_context");
+  });
+
   it("survives a catalog refresh, which is the whole reason it is not in the catalog", () => {
     // A selection stored inside `ai-model-catalog.json` is a selection the
     // next free refresh wipes: that file is defined as rebuildable for

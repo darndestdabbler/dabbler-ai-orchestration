@@ -691,6 +691,11 @@ process.stdin.on("data", (chunk) => {
         ];
       }
       out({ jsonrpc: "2.0", id: m.id, result });
+    } else if (m.method === "session/set_config_option") {
+      const select = (id, values) => ({ type: "select", id, options: values.map((value) => ({ value })) });
+      out({ jsonrpc: "2.0", id: m.id, result: { configOptions: m.params.value === "gpt-5.6-sol"
+        ? [select("reasoning_effort", ["low", "high", "max"]), select("contextTier", ["default", "long_context"])]
+        : [] } });
     } else if (m.method === "session/prompt") {
       fs.writeFileSync(process.env.FAKE_PROMPTED, JSON.stringify(m.params));
       out({ jsonrpc: "2.0", id: m.id, result: { stopReason: "end_turn" } });
@@ -738,6 +743,13 @@ describe("the seat's own model list", () => {
     assert.equal(enumeration.current_model_id, "gpt-5.6-sol");
     assert.deepEqual(enumeration.modes, ["agent", "plan"]);
     assert.deepEqual(enumeration.reasoning_efforts, ["low", "high"]);
+    // Each model's own levels and sizes: none is an answer, and the router
+    // alias is never asked about.
+    assert.deepEqual(
+      enumeration.models.map((entry) => [entry.reasoning_efforts, entry.context_sizes]),
+      [[undefined, undefined], [["low", "high", "max"], ["default", "long_context"]], [[], []]],
+    );
+    assert.deepEqual(seatCatalogModel(enumeration.models[1]!, "2026-12-23T00:00:00Z").reasoning_efforts, ["low", "high", "max"]);
     // The assertion this session exists to keep: enumerating is free, and it
     // is free because no turn is ever taken.
     assert.equal(existsSync(seat.prompted), false);

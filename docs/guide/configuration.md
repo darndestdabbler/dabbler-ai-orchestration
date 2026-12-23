@@ -47,6 +47,15 @@ an edit button that sets it for this repository.
 - **Authoring Model** is the model that engine is launched on. The list is
   the engine's own models. Once a session is in flight the row reports
   that session's model and refuses a change.
+- **Authoring Effort** is how hard the author thinks. From `high` up,
+  turns take longer and cost more. Unset, the engine's default runs.
+- **Authoring Context Size** is how large the author's window is. With
+  `long_context`, turns take longer and cost more. The row shows only for
+  Copilot: Claude Code has no option for it.
+
+The levels a Copilot model takes are its seat's own list, read free by
+**Update the Catalog**. A choice the model does not take is marked on its
+row and left out of the launch; it never stops a start.
 
 Two more rows show only where the [Mechanic](consult-and-mechanic.md#the-mechanic-retired)
 is on. It is retired, and off by default:
@@ -100,6 +109,11 @@ is committed, a choice travels to everyone who clones the repository, and
 one window's choice does not change another repository's. Where the
 machine has no default yet, the first choice also becomes the machine's.
 `dabbler configure --mine` writes the machine's default and nothing else.
+
+The author's effort and context size are `dabbler configure
+--authoring-effort <level>` and `--authoring-context-size <size>`, with
+`--mine` for this machine's default. They are the one exception to what
+follows: one the engine or model does not take is left out, and said.
 
 A choice is used, or it is refused; it is never silently replaced. A model
 this machine's seat or keys cannot reach is a stop at `session start` that

@@ -26,6 +26,7 @@ import {
   resetProjectRootCache,
   resolveGenerationParams,
   explainEngine,
+  explainAuthorDial,
   explainMechanic,
   explainMechanicModel,
   mechanicModeOrDefault,
@@ -899,6 +900,27 @@ describe("the Mechanic and its model, read through the layers", () => {
     // A chosen Mechanic Model still outranks both.
     writeSettings(root, { [SETTING_AUTHORING_MODEL]: "claude-opus-5-5", [SETTING_MECHANIC_MODEL]: "claude-fable-5-1" });
     assert.equal(explainMechanicModel(root, null, "gpt-5.6-sol").transport, "claude-fable-5-1");
+  });
+});
+
+describe("the author's effort and context size, through the authoring model's layers", () => {
+  it("explainAuthorDial puts a flag over the checkout and the checkout over the machine", () => {
+    const root = tempDir("author-dials-");
+    try {
+      assert.equal(explainAuthorDial("effort", null, root).decidedBy, null);
+      writePreferences({ authoringEffort: "low", authoringContextSize: "long_context" });
+      assert.equal(explainAuthorDial("effort", null, root).transport, "low");
+      assert.equal(keptIn(explainAuthorDial("contextSize", null, root)), "machine");
+      writeSettings(root, { "dabbler.authoringEffort": "medium", "dabbler.authoringContextSize": "default" });
+      assert.equal(explainAuthorDial("effort", null, root).transport, "medium");
+      assert.equal(explainAuthorDial("contextSize", null, root).transport, "default");
+      const flagged = explainAuthorDial("effort", "max", root);
+      assert.equal(flagged.transport, "max");
+      assert.deepEqual(flagged.layers.map((layer) => layer.value), ["max", "medium", "low"]);
+      assert.equal(keptIn(flagged), "checkout");
+    } finally {
+      writePreferences({ authoringEffort: "", authoringContextSize: "" });
+    }
   });
 });
 

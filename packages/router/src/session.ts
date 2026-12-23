@@ -42,7 +42,19 @@ import {
   resolveModelProvider,
   resolveOrchestratorIdentity,
 } from "./identity.ts";
-import { GEMINI_RETIRED, engineAliases, installedEngines } from "./engines.ts";
+import {
+  AUTHOR_DIALS,
+  DIAL_WORDS,
+  ENGINE_DEFAULT,
+  GEMINI_RETIRED,
+  engineAliases,
+  installedEngines,
+  useDial,
+  type AuthorDial,
+  type DialUse,
+  type DialsInUse,
+  type ModelDials,
+} from "./engines.ts";
 import { currentCatalogPath } from "./catalog.ts";
 import { normalizeModelToken } from "./contracts/models.ts";
 import {
@@ -51,6 +63,7 @@ import {
   TRANSPORT_COPILOT_CLI,
   REVIEWING_TRANSPORT_KEY,
   TRANSPORT_SOURCE_CONFIG,
+  explainAuthorDial,
   explainAuthoringModel,
   explainEngine,
   explainReviewingTransport,
@@ -133,7 +146,7 @@ import {
   seatLadder,
 } from "./route.ts";
 import { ROLE_AUXILIARY_REVIEWER, ROLE_PRIMARY_REVIEWER } from "./selection.ts";
-import { seatModels } from "./transports/copilot.ts";
+import { seatBlock, seatModels } from "./transports/copilot.ts";
 import {
   ENUMERATION_CLI_ALIASES,
   RELEASE_ENGINE,
@@ -199,6 +212,7 @@ import {
   buildProjection,
   canonicalizeStatus,
   currentAuthor,
+  readSessionState,
   derivedView,
   isRecord,
   normalizeLegacyState,
@@ -743,6 +757,7 @@ export interface StartOptions {
   readonly provider?: string | null;
   readonly model?: string | null;
   readonly effort?: string | null;
+  readonly contextSize?: string | null;
   /**
    * The reviewers for THIS session, where the start names them. Recorded on
    * the session's row and written nowhere else: the repository's own choice
@@ -970,6 +985,87 @@ function remoteUnansweredLine(repoRoot: string): string | null {
     "the push at the end of this session fails the same way until it does: " +
     "git remote set-url origin <the repository's clone URL>"
   );
+}
+
+/**
+ * The effort and context size an author on this engine and model is launched
+ * with: what `asked` names on this call, else what this checkout or this
+ * machine chose, and what of it the launch can use. The one reading the
+ * start records, the launch passes and `configure` warns from.
+ */
+export function authorDials(
+  root: string | null,
+  engine: string | null,
+  model: string | null,
+  asked: Readonly<Partial<Record<AuthorDial, string | null>>> = {},
+): Readonly<Record<AuthorDial, DialUse>> {
+  const chosen = (dial: AuthorDial): string => explainAuthorDial(dial, asked[dial], root).transport;
+  return dialsOf(engine, model, { effort: chosen("effort"), contextSize: chosen("contextSize") });
+}
+
+/** What the seat's list says `model` takes, for an engine whose values are the model's own. */
+export function listedDials(engine: string | null, model: string | null): ModelDials | null {
+  return engine === "copilot" ? (seatBlock()?.models.find((entry) => entry.id === model) ?? null) : null;
+}
+
+function dialsOf(
+  engine: string | null,
+  model: string | null,
+  chosen: Readonly<Partial<Record<AuthorDial, string | null>>>,
+): Readonly<Record<AuthorDial, DialUse>> {
+  const listed = listedDials(engine, model);
+  const use = (dial: AuthorDial): DialUse => useDial(engine, dial, listed, chosen[dial] ?? null);
+  return { effort: use("effort"), contextSize: use("contextSize") };
+}
+
+/** Who carries the session in flight, as its record says; null with none in flight. */
+export function authorInFlight(sessionsDir: string): Record<string, unknown> | null {
+  const state = readSessionState(sessionsDir);
+  const current = state?.["currentSession"];
+  return state !== null && typeof current === "number" ? currentAuthor(sessionRecord(state, current)) : null;
+}
+
+/**
+ * `authorDials` for a session's launch: a session in flight keeps what its
+ * start recorded, whatever this checkout has chosen since for the next one.
+ */
+export function launchDials(
+  sessionsDir: string,
+  engine: string,
+  model: string | null,
+  asked: Readonly<Partial<Record<AuthorDial, string | null>>> = {},
+): Readonly<Record<AuthorDial, DialUse>> {
+  const author = authorInFlight(sessionsDir);
+  if (statedField(author, "engine") !== engine || statedField(author, "effortUsed") === "") {
+    return authorDials(repoRootFromSessionsDir(sessionsDir), engine, model, asked);
+  }
+  return dialsOf(engine, model, {
+    effort: asked.effort || statedField(author, "effort"),
+    contextSize: asked.contextSize || statedField(author, "contextSize"),
+  });
+}
+
+/** The values alone, as a launch takes them. */
+export function dialsInUse(dials: Readonly<Record<AuthorDial, DialUse>>): DialsInUse {
+  return { effort: dials.effort.used, contextSize: dials.contextSize.used };
+}
+
+/** Who authors and with what, as a session's opening line names it. */
+function authoredBy(engine: string, model: string | null, dials: Readonly<Record<AuthorDial, DialUse>>): string {
+  return [
+    `${engine} on ${model ?? "the engine's default model"}`,
+    ...AUTHOR_DIALS.map((dial) => `${DIAL_WORDS[dial]} ${dials[dial].used ?? ENGINE_DEFAULT}`),
+  ].join(", ");
+}
+
+/** One line for each choice the launch leaves out, said before work begins. */
+function leftOutLines(verb: string, dials: Readonly<Record<AuthorDial, DialUse>>): string {
+  return AUTHOR_DIALS.filter((dial) => dials[dial].leftOut !== null)
+    .map(
+      (dial) =>
+        `${verb}: ${DIAL_WORDS[dial]} '${dials[dial].asked}' is left out -- ${dials[dial].leftOut}; the engine's default is used.\n`,
+    )
+    .join("");
 }
 
 /** Who is working, as the four fields the orchestrator block carries. */
@@ -2027,11 +2123,23 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
         writeOut(`start: an earlier run's record for session ${sessionDisplayNumber(requested)} was moved to ${superseded}\n`);
       }
     }
+    const dials = launchDials(sessionsDir, identity.engine, identity.model, {
+      effort: identity.effort,
+      contextSize: options.contextSize ?? null,
+    });
+    // A session registered before either was recorded is continued as it is
+    // on the record, unless this call names one.
+    const unstated =
+      inFlight !== null &&
+      statedField(recordedIdentity(inFlight), "effortUsed") === "" &&
+      !options.effort &&
+      !options.contextSize;
     registerSessionStart(sessionsDir, requested, {
       engine: identity.engine,
       provider: authorProvider,
       model: identity.model,
       effort: identity.effort,
+      dials: unstated ? null : dials,
       totalSessions: options.totalSessions,
       ...reviewedBy,
       // After any commit this start made of changes it was asked to commit,
@@ -2043,7 +2151,8 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
     });
     if (options.answer) options.answer.session = requested;
     writeOut(
-      `start: session ${sessionDisplayNumber(requested)} of ${basename(sessionsDir)} registered (${options.engine}).\n`,
+      `start: session ${sessionDisplayNumber(requested)} of ${basename(sessionsDir)} registered: ${authoredBy(identity.engine, identity.model, dials)}.\n` +
+        leftOutLines("start", dials),
     );
     for (const line of discoveryWarnings()) writeOut(`${line}\n`);
     // The Stop hook the framework used to install for this engine is taken
@@ -4855,6 +4964,7 @@ export interface HandoverCliOptions {
   /** The vendor label, for a single-vendor engine whose model the catalog does not place. */
   readonly provider?: string | null;
   readonly effort?: string | null;
+  readonly contextSize?: string | null;
   /** The caller is an engine (`callerIsEngine`); a handover is a person's. */
   readonly byEngine?: boolean;
 }
@@ -5028,17 +5138,23 @@ export function handover(sessionsDir: string, options: HandoverCliOptions): numb
     }
     const plan = readWorkPlan(repoRoot, current);
     const fromStep = plan?.steps.find((step) => !run.accepted_steps.includes(step.id))?.id ?? run.phase;
+    const dials = authorDials(repoRoot, engine, model, {
+      effort: options.effort ?? null,
+      contextSize: options.contextSize ?? null,
+    });
     recordHandover(sessionsDir, current, {
       engine,
       provider,
       model,
       effort: options.effort ?? null,
+      dials,
       fromStep,
       reason,
     });
     const who = `${engine} (${[provider, model].filter(Boolean).join(", ")})`;
     writeOut(
-      `handover: session ${shown} is handed to ${who} from step '${fromStep}': ${reason}. The record keeps ` +
+      leftOutLines("handover", dials) +
+            `handover: session ${shown} is handed to ${who} from step '${fromStep}': ${reason}. The record keeps ` +
         "who began it. Open that AI and have it run `dabbler session next`; its first instruction says where " +
         "things stand.\n",
     );

@@ -25,6 +25,7 @@ import { loadSchemaFile, schemaFailure } from "../src/schema/validate.ts";
 import { resetProjectRootCache } from "../src/config.ts";
 import { configurationNode, tryWriteProjection } from "../src/projection.ts";
 import {
+  authorDialChoices,
   configurationChildren,
   configurationContext,
   configurationDescriptor,
@@ -199,6 +200,33 @@ suite("configuration view: what a session is run with", () => {
     // On, or a value nobody could read, it is there to be changed.
     for (const mode of ["unattended", "attended", null]) assert.ok(ids(mode).includes("config:mechanic"), String(mode));
     assert.ok(ids("off", true).includes("config:mechanic") && ids("off", true).includes("config:role:mechanic"));
+  });
+
+  test("the author's effort and context size are offered where the engine takes them, with their cost", () => {
+    const effort = { chosen: "high", decidedLayer: "checkout" as DecidedLayer, leftOut: null, values: ["low", "high"] };
+    const view = (dials: Parameters<typeof configurationDescriptor>[2]) => configurationView("R", configured(), dials);
+    const authoring = (shown: ConfigurationView) => shown.configuration.children[0]!;
+    assert.ok(!authoring(view({})).children.some((row) => row.kind === "configDial"));
+
+    const drawn = view({ dials: { effort } });
+    const row = authoring(drawn).children.find((child) => child.id === "config:dial:effort");
+    assert.strictEqual(row?.value, "high");
+    assert.ok(row.description?.includes("cost more"), row.description ?? "");
+    assert.deepStrictEqual(row.click?.pick?.choices.map((choice) => choice.value), ["", "low", "high"]);
+    assert.ok(row.click?.pick?.choices[2]?.description?.includes("cost more"));
+    assert.deepStrictEqual(row.click?.pick?.choices[1]?.argv.slice(-2), ["--authoring-effort", "low"]);
+    assert.strictEqual(schemaFailure(drawn, loadSchemaFile("configuration-view.schema.json"), "the view"), null);
+
+    const none = { chosen: "max", decidedLayer: null, leftOut: "the model takes none", values: "the model takes none" };
+    const left = authoring(view({ dials: { effort: none } })).children.find((child) => child.id === "config:dial:effort");
+    assert.ok(left?.tooltip?.includes("the model takes none"), left?.tooltip ?? "");
+    assert.strictEqual(left?.click?.unavailable, null, "it can still be cleared");
+  });
+
+  test("authorDialChoices leaves out what an engine has no way to take", () => {
+    assert.deepStrictEqual(Object.keys(authorDialChoices(null, "claude-code", null)), ["effort"]);
+    assert.deepStrictEqual(Object.keys(authorDialChoices(null, "copilot", "m")), ["effort", "contextSize"]);
+    assert.deepStrictEqual(authorDialChoices(null, "codex", null), {});
   });
 
   test("the Mechanic row says the delegation and what it means", () => {

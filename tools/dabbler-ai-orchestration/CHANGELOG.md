@@ -14,6 +14,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- **You choose the author's effort and context size.** The Configuration has
+  a row for each under Authoring AI, where your engine can take it, and
+  `dabbler configure --authoring-effort` and `--authoring-context-size` set
+  them from a terminal. Start Session opens your CLI with both. With a
+  higher effort or the larger window, turns take longer and cost more, and
+  the choice says so. A value your model does not take is left out and
+  said, and the session starts. Claude Code takes an effort only; Copilot
+  takes both.
 - **A long job says how it is going.** When a test suite starts, the
   Dabbler terminal gives its usual time, the median of its last five passing
   runs in your repository. While a job prints nothing, a `still-running`

@@ -39,7 +39,7 @@
         },
         "kind": {
           "type": "string",
-          "enum": ["configuration", "configParticipant", "configVehicle", "configRole", "configMechanic", "configKeys", "configCredential"]
+          "enum": ["configuration", "configParticipant", "configVehicle", "configRole", "configDial", "configMechanic", "configKeys", "configCredential"]
         },
         "label": { "type": "string" },
         "description": { "type": ["string", "null"] },

@@ -14,6 +14,7 @@
 // lets a model supply content while the framework keeps structure,
 // filename, ordering and identity out of its reach.
 
+import { ENGINE_DEFAULT, type AuthorDial, type DialUse } from "./engines.ts";
 import { readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
@@ -212,6 +213,21 @@ function sleepBriefly(): void {
 }
 
 /**
+ * The author's effort and context size as the record carries them: what was
+ * asked for, and what the framework's launch passes, or the words for a value
+ * it does not know.
+ */
+export function dialFields(dials: Readonly<Record<AuthorDial, DialUse>>): Record<string, string> {
+  const { effort, contextSize } = dials;
+  return {
+    ...(effort.asked === null ? {} : { effort: effort.asked }),
+    effortUsed: effort.used ?? ENGINE_DEFAULT,
+    ...(contextSize.asked === null ? {} : { contextSize: contextSize.asked }),
+    contextSizeUsed: contextSize.used ?? ENGINE_DEFAULT,
+  };
+}
+
+/**
  * Omit-null: missing keys are valid, null placeholders are not.
  * `identityProvenance` is derived from the engine, never a free choice.
  */
@@ -376,6 +392,8 @@ export interface RegisterOptions {
   readonly provider?: string | null;
   readonly model?: string | null;
   readonly effort?: string | null;
+  /** The effort and context size this author was started with; null where a continuation has none to state. */
+  readonly dials?: Readonly<Record<AuthorDial, DialUse>> | null;
   readonly totalSessions?: number | null;
   /**
    * The reviewers THIS session was started with, where its start named them.
@@ -433,6 +451,7 @@ export interface HandoverOptions {
   readonly provider: string;
   readonly model: string | null;
   readonly effort: string | null;
+  readonly dials?: Readonly<Record<AuthorDial, DialUse>>;
   /** The first step the new author owes: a work-plan step, or the run's phase. */
   readonly fromStep: string;
   readonly reason: string;
@@ -457,6 +476,7 @@ export function recordHandover(sessionsDir: string, sessionNumber: number, optio
   const handover: Record<string, unknown> = { engine: options.engine, provider: options.provider };
   if (options.model) handover["model"] = options.model;
   if (options.effort) handover["effort"] = options.effort;
+  if (options.dials) Object.assign(handover, dialFields(options.dials));
   handover["fromStep"] = requireText(options.fromStep, "fromStep");
   handover["reason"] = requireText(options.reason, "reason");
   handover["at"] = nowIsoFull();
@@ -530,12 +550,10 @@ export function stateAfterStart(
       (record["handovers"] as unknown[]).length > 0;
     if (!handedOver) {
       delete record["handovers"];
-      record["orchestrator"] = buildOrchestratorBlock(
-        options.engine,
-        options.provider,
-        options.model,
-        options.effort,
-      );
+      record["orchestrator"] = {
+        ...buildOrchestratorBlock(options.engine, options.provider, options.model, options.effort),
+        ...(options.dials ? dialFields(options.dials) : {}),
+      };
     }
     record["verificationVerdict"] = null;
     // What this start named and nothing a restarted row carried from the last

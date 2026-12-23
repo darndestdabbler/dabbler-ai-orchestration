@@ -230,7 +230,9 @@ describe("one session, walked from next to done", () => {
     // it is made, and one still uncommitted at Start is refused like any other.
     assert.equal(
       (await capture(() =>
-        Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })),
+        Promise.resolve(
+          start(sessionsDir, { engine: "claude-code", provider: "anthropic", effort: "high", contextSize: "long_context" }),
+        ),
       )).value,
       EXIT_OK,
     );
@@ -238,6 +240,11 @@ describe("one session, walked from next to done", () => {
     assert.equal(plan.code, EXIT_OK);
     assert.equal(plan.instruction?.kind, "step");
     assert.equal(plan.instruction?.step_id, "plan");
+    // The line the session opens on names what its author runs with, and what was left out.
+    const opened = readDriverEvents(repo, 1).find((event) => event.event === "run-started")?.fields;
+    assert.equal(opened?.["effort"], "high");
+    assert.equal(opened?.["context_size"], "engine default");
+    assert.match(String(opened?.["left_out"]), /long_context/);
     // The session's own text reaches the engine, so the plan is of THIS work.
     assert.match(String(plan.instruction?.ask), /Make `widget\(\)` return 2\./);
     // And the one way a step is changed after acceptance, so an engine that

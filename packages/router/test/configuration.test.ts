@@ -194,6 +194,26 @@ describe("what may be chosen, and what decided what is", () => {
     }
   });
 
+  it("names the author's effort and context size with the layer that decided each, and what is left out", async () => {
+    const { root, restore } = machine();
+    try {
+      writeSettings(root, {
+        "dabbler.engine": "claude-code",
+        "dabbler.authoringEffort": "xhigh",
+        "dabbler.authoringContextSize": "long_context",
+      });
+      const explained = await capture(() => configurationVerb(["explain", "--repo-root", root]));
+      assert.equal(explained.value, 0, explained.stderr);
+      assert.match(explained.stdout, /^Authoring AI effort: xhigh \(decided by .*dabbler\.authoringEffort/m);
+      assert.match(explained.stdout, /^Authoring AI context size: long_context [^]*?^ {2}left out of the launch: /m);
+      const options = await capture(() => configurationVerb(["options", "--repo-root", root]));
+      assert.match(options.stdout, /^ {2}\* xhigh — .*cost more/m);
+    } finally {
+      writeSettings(root, { "dabbler.engine": "", "dabbler.authoringEffort": "", "dabbler.authoringContextSize": "" });
+      restore();
+    }
+  });
+
   it("names the Mechanic and its model with the layer that decided each, the authoring model where none is named", async () => {
     const { root, restore } = machine();
     try {

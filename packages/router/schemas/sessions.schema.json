@@ -129,7 +129,10 @@
         "engine": { "type": "string", "minLength": 1 },
         "provider": { "type": "string", "minLength": 1 },
         "model": { "type": "string", "minLength": 1 },
-        "effort": { "type": "string", "minLength": 1 },
+        "effort": { "type": "string", "minLength": 1, "description": "The effort asked for, by a flag or by the checkout's or the machine's choice." },
+        "effortUsed": { "type": "string", "minLength": 1, "description": "The effort the framework's launch passes, or 'engine default' where it passes none and the value used is not known. Absent on a row written before it was recorded." },
+        "contextSize": { "type": "string", "minLength": 1, "description": "The context size asked for, as effort is." },
+        "contextSizeUsed": { "type": "string", "minLength": 1, "description": "The context size the framework's launch passes, as effortUsed is." },
         "fromStep": {
           "type": "string",
           "minLength": 1,
@@ -147,7 +150,10 @@
         "engine": { "type": "string", "minLength": 1 },
         "provider": { "type": "string", "minLength": 1 },
         "model": { "type": "string", "minLength": 1 },
-        "effort": { "type": "string", "minLength": 1 },
+        "effort": { "type": "string", "minLength": 1, "description": "The effort asked for, by a flag or by the checkout's or the machine's choice." },
+        "effortUsed": { "type": "string", "minLength": 1, "description": "The effort the framework's launch passes, or 'engine default' where it passes none and the value used is not known. Absent on a row written before it was recorded." },
+        "contextSize": { "type": "string", "minLength": 1, "description": "The context size asked for, as effort is." },
+        "contextSizeUsed": { "type": "string", "minLength": 1, "description": "The context size the framework's launch passes, as effortUsed is." },
         "identityProvenance": {
           "type": "string",
           "enum": ["direct", "asserted"],

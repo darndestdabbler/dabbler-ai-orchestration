@@ -90,6 +90,13 @@ export interface CatalogModel {
   readonly enabled: boolean;
   readonly price_category: string | null;
   readonly cost: CatalogCost | null;
+  /**
+   * The effort levels and context sizes this model takes, in the source's
+   * own words. An empty list is a model that takes none; an absent one is a
+   * source that did not say, which is a different fact.
+   */
+  readonly reasoning_efforts?: readonly string[];
+  readonly context_sizes?: readonly string[];
   readonly listed_at: string;
 }
 
@@ -261,11 +268,17 @@ function readCost(value: unknown): CatalogCost | null {
   return { usage_multiplier: multiplier, stated_as: stated, platform };
 }
 
+function readStrings(value: unknown): readonly string[] | undefined {
+  return Array.isArray(value) && value.every((item) => typeof item === "string") ? (value as string[]) : undefined;
+}
+
 function readModel(value: unknown): CatalogModel | null {
   if (!isRecord(value)) return null;
   const id = optionalString(value["id"]);
   const listedAt = optionalString(value["listed_at"]);
   if (id === null || listedAt === null) return null;
+  const efforts = readStrings(value["reasoning_efforts"]);
+  const contextSizes = readStrings(value["context_sizes"]);
   return {
     id,
     provider: optionalString(value["provider"]),
@@ -274,6 +287,8 @@ function readModel(value: unknown): CatalogModel | null {
     enabled: value["enabled"] !== false,
     price_category: optionalString(value["price_category"]),
     cost: readCost(value["cost"]),
+    ...(efforts === undefined ? {} : { reasoning_efforts: efforts }),
+    ...(contextSizes === undefined ? {} : { context_sizes: contextSizes }),
     listed_at: listedAt,
   };
 }

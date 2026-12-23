@@ -37,6 +37,7 @@ import {
   appendDecision,
   decisionEntries,
   buildOrchestratorBlock,
+  dialFields,
   commitBeforeDeclaring,
   declareSessionTask,
   planStepKey,
@@ -196,6 +197,17 @@ describe("the orchestrator block", () => {
   });
 });
 
+describe("the author's effort and context size on the record", () => {
+  it("dialFields says what was asked for and what was used, and 'engine default' where that is not known", () => {
+    const none = { asked: null, used: null, leftOut: null };
+    assert.deepEqual(dialFields({ effort: { asked: "max", used: null, leftOut: "it takes low" }, contextSize: none }), {
+      effort: "max",
+      effortUsed: "engine default",
+      contextSizeUsed: "engine default",
+    });
+  });
+});
+
 describe("the state a session start writes, from the state read and the plan's titles", () => {
   const titles = new Map([[1, "First"], [2, "Second"]]);
   const at = "2026-01-02T03:04:05-04:00";
@@ -261,7 +273,9 @@ describe("registering a session start", () => {
     const before = JSON.parse(readFileSync(join(sessionsDir, "sessions.json"), "utf8")).sessions[0];
     const handed = { engine: "copilot", provider: "openai", model: "gpt-5.6-sol", effort: null, reason: "it is stuck" };
     recordHandover(sessionsDir, 1, { ...handed, fromStep: "build" });
-    recordHandover(sessionsDir, 1, { ...handed, fromStep: "docs", reason: "again" });
+    const none = { asked: null, used: null, leftOut: null };
+    const dials = { effort: { asked: "high", used: "high", leftOut: null }, contextSize: none };
+    recordHandover(sessionsDir, 1, { ...handed, fromStep: "docs", reason: "again", dials });
     const row = JSON.parse(readFileSync(join(sessionsDir, "sessions.json"), "utf8")).sessions[0];
     const { handovers, ...rest } = row;
     assert.deepEqual(rest, before);
@@ -269,6 +283,7 @@ describe("registering a session start", () => {
       handovers.map((entry: Record<string, unknown>) => [entry["fromStep"], entry["reason"], entry["model"]]),
       [["build", "it is stuck", "gpt-5.6-sol"], ["docs", "again", "gpt-5.6-sol"]],
     );
+    assert.equal(handovers[1]["effortUsed"], "high");
     // Re-registered under the author it was handed to, naming no reviewer,
     // the session keeps both authors and the reviewers its start named.
     const continued = (registerSessionStart(sessionsDir, 1, { engine: "copilot", provider: "openai", model: "gpt-5.6-sol" })["sessions"] as Record<string, unknown>[])[0];

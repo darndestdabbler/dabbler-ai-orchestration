@@ -83,6 +83,9 @@ process.stdin.on("data", (chunk) => {
       update(sessionId, { sessionUpdate: "user_message_chunk", content: { type: "text", text: "earlier prompt" } });
       update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "earlier answer" } });
       out({ jsonrpc: "2.0", id: m.id, result: {} });
+    } else if (m.method === "session/set_config_option") {
+      note("configure", m.params);
+      out({ jsonrpc: "2.0", id: m.id, result: { configOptions: [{ id: "reasoning_effort" }] } });
     } else if (m.method === "session/prompt") {
       note("prompt", m.params);
       promptId = m.id;
@@ -341,6 +344,23 @@ describe("an ACP agent over its stdio", () => {
       assert.equal(late?.kind === "permission" && late.decision, "cancelled");
       assert.equal(outcome.cancelled, true);
       assert.equal(outcome.stopReason, "cancelled");
+    } finally {
+      await connection.close();
+    }
+  });
+
+  it("configure sets one option on the open conversation and answers with the options, taking no turn", async () => {
+    const fake = fakeAcp();
+    const connection = await acpAgent(COPILOT_ACP, { program: NODE, leadingArgs: [fake.script] }).open({
+      cwd: fake.cwd,
+      permissions: "deny",
+    });
+    try {
+      const reply = await connection.configure?.("model", "gpt-6-sol");
+      assert.deepEqual(reply?.["configOptions"], [{ id: "reasoning_effort" }]);
+      const seen = fake.seen();
+      assert.deepEqual(seen["configure"], { sessionId: "conv-fresh", configId: "model", value: "gpt-6-sol" });
+      assert.equal(seen["prompt"], undefined);
     } finally {
       await connection.close();
     }

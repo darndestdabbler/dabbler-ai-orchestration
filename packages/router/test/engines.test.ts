@@ -27,6 +27,11 @@ import {
   enginePrompt,
   engineShape,
   installedEngines,
+  dialArgs,
+  dialCost,
+  dialValues,
+  engineTakes,
+  useDial,
   launchLine,
   LAUNCH_PURPOSES,
   mailboxEngine,
@@ -379,6 +384,59 @@ describe("launchLine", () => {
     }
     assert.notEqual(typeof launchLine({ purpose: "mechanic", engine: "copilot", model: "claude-fable-5.1", listed, repoRoot }), "string");
     assert.notEqual(typeof launchLine({ purpose: "session", engine: "copilot", model: "claude-fable-5-1", listed: [], repoRoot }), "string");
+  });
+});
+
+describe("the author's effort and context size", () => {
+  const seat = { reasoning_efforts: ["low", "high"], context_sizes: ["default", "long_context"] };
+
+  it("dialArgs spells each measured engine's own flags, and nothing for an engine with none", () => {
+    const used = { effort: "high", contextSize: "long_context" };
+    assert.deepEqual(dialArgs("claude-code", used), ["--effort", "high"]);
+    assert.deepEqual(dialArgs("copilot", used), ["--reasoning-effort", "high", "--context", "long_context"]);
+    assert.deepEqual(dialArgs("codex", used), []);
+    assert.deepEqual(dialArgs("copilot", { effort: null }), []);
+  });
+
+  it("reaches the author's launch, by hand and unattended, and never a consult's or a Mechanic's", () => {
+    const dials = { effort: "high", contextSize: "long_context" };
+    const args = (purpose: (typeof LAUNCH_PURPOSES)[number], engine: string): string => {
+      const line = launchLine({ purpose, engine, model: "m", dials, repoRoot: tempDir("dial-launch-") });
+      if (typeof line === "string") throw new Error(line);
+      return line.args.join(" ");
+    };
+    assert.match(args("session", "claude-code"), /^--model m --effort high /);
+    assert.match(args("session", "copilot"), /^--model m --reasoning-effort high --context long_context /);
+    for (const purpose of ["consult", "mechanic"] as const) assert.doesNotMatch(args(purpose, "copilot"), /high|long_context/);
+    const shape = engineShape("claude-code", "m", dials);
+    if (typeof shape === "string") throw new Error(shape);
+    assert.match(shape.argv({ resumeId: null }, "p").join(" "), /--model m --effort high$/);
+  });
+
+  it("engineTakes says which engine is offered which choice", () => {
+    assert.deepEqual(
+      ["claude-code", "copilot", "codex", null].map((engine) => [engineTakes(engine, "effort"), engineTakes(engine, "contextSize")]),
+      [[true, false], [true, true], [false, false], [false, false]],
+    );
+  });
+
+  it("dialValues reads a seat's from the model, and says why where the list is silent", () => {
+    assert.deepEqual(dialValues("copilot", "effort", seat), ["low", "high"]);
+    assert.match(String(dialValues("copilot", "effort", null)), /discovery refresh/);
+    assert.match(String(dialValues("copilot", "effort", { reasoning_efforts: [] })), /takes none/);
+  });
+
+  it("useDial leaves out what is not taken and keeps what was asked for", () => {
+    assert.deepEqual(useDial("copilot", "effort", seat, "High"), { asked: "high", used: "high", leftOut: null });
+    assert.deepEqual(useDial("copilot", "effort", seat, "max"), { asked: "max", used: null, leftOut: "it takes low, high" });
+    assert.equal(useDial("claude-code", "contextSize", null, "long_context").used, null);
+    assert.deepEqual(useDial("codex", "effort", null, null), { asked: null, used: null, leftOut: null });
+  });
+
+  it("dialCost speaks only beside a higher effort and the larger window", () => {
+    assert.deepEqual(["low", "medium", "high"].map((level) => dialCost("effort", level) === null), [true, true, false]);
+    assert.equal(dialCost("contextSize", "default"), null);
+    assert.match(String(dialCost("contextSize", "long_context")), /cost more/);
   });
 });
 

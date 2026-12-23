@@ -230,6 +230,18 @@
         "icon": "$(edit)"
       },
       {
+        "command": "dabblerSolution.setAuthoringEffort",
+        "title": "Set the Authoring Effort",
+        "category": "Dabbler",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "dabblerSolution.setAuthoringContextSize",
+        "title": "Set the Authoring Context Size",
+        "category": "Dabbler",
+        "icon": "$(edit)"
+      },
+      {
         "command": "dabblerSolution.setPrimaryReviewerModel",
         "title": "Set the Primary Reviewer's Model",
         "category": "Dabbler",
@@ -368,6 +380,14 @@
           "when": "false"
         },
         {
+          "command": "dabblerSolution.setAuthoringEffort",
+          "when": "false"
+        },
+        {
+          "command": "dabblerSolution.setAuthoringContextSize",
+          "when": "false"
+        },
+        {
           "command": "dabblerSolution.setPrimaryReviewerModel",
           "when": "false"
         },
@@ -495,23 +515,33 @@
         },
         {
           "command": "dabblerSolution.setEngine",
-          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Vehicle|Participant);authoring(;mechanic)?$/",
+          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Vehicle|Participant);authoring(;effort)?(;contextSize)?(;mechanic)?$/",
           "group": "1_set@1"
         },
         {
           "command": "dabblerSolution.setAuthoringModel",
-          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Role|Participant);authoring(;mechanic)?$/",
+          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Role|Participant);authoring(;effort)?(;contextSize)?(;mechanic)?$/",
           "group": "1_set@2"
         },
         {
-          "command": "dabblerSolution.setMechanicModel",
-          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Role;mechanic|Participant;authoring;mechanic)$/",
+          "command": "dabblerSolution.setAuthoringEffort",
+          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Dial;effort|Participant;authoring;effort(;contextSize)?(;mechanic)?)$/",
           "group": "1_set@3"
         },
         {
-          "command": "dabblerSolution.setMechanic",
-          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Mechanic|Participant;authoring;mechanic)$/",
+          "command": "dabblerSolution.setAuthoringContextSize",
+          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Dial;contextSize|Participant;authoring(;effort)?;contextSize(;mechanic)?)$/",
           "group": "1_set@4"
+        },
+        {
+          "command": "dabblerSolution.setMechanicModel",
+          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Role;mechanic|Participant;authoring(;effort)?(;contextSize)?;mechanic)$/",
+          "group": "1_set@5"
+        },
+        {
+          "command": "dabblerSolution.setMechanic",
+          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Mechanic|Participant;authoring(;effort)?(;contextSize)?;mechanic)$/",
+          "group": "1_set@6"
         },
         {
           "command": "dabblerSolution.setReviewerTransport",

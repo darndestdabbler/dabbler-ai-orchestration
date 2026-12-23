@@ -324,6 +324,7 @@ export function childrenOf(node: SolutionNode, p: Projection, context: SolutionC
     case "configParticipant":
     case "configVehicle":
     case "configRole":
+    case "configDial":
     case "configMechanic":
     case "configCredential":
       return configurationChildren(node, p.configuration ?? {}, context);
@@ -594,6 +595,7 @@ export function descriptorFor(
     case "configuration":
     case "configParticipant":
     case "configVehicle":
+    case "configDial":
     case "configMechanic":
     case "configRole":
     case "configKeys":

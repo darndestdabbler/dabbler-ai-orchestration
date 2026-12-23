@@ -42,6 +42,9 @@ import { basename, delimiter, join, relative } from "node:path";
 import { isEditorLauncherFolder, spawnProgram, terminateTree } from "./checks.ts";
 import { normalizeModelToken } from "./contracts/models.ts";
 import type { DriverInstruction } from "./generated/index.ts";
+import { AUTHOR_DIALS, type AuthorDial } from "./settings.ts";
+
+export { AUTHOR_DIALS, type AuthorDial };
 
 // --- The interface -----------------------------------------------------------
 
@@ -308,6 +311,106 @@ export function engineListsModel(engine: string | null, listed: readonly string[
   return listed.some((id) => normalizeModelToken(id) === token);
 }
 
+// --- The author's effort and context size -----------------------------------
+
+/** What each is called in a sentence. */
+export const DIAL_WORDS: Readonly<Record<AuthorDial, string>> = { effort: "effort", contextSize: "context size" };
+
+/** Said in the record and on the opening line where nothing was passed, so the value used is not known. */
+export const ENGINE_DEFAULT = "engine default";
+
+/** What one model takes, as the seat's list says it; absent where no list has said. */
+export interface ModelDials {
+  readonly reasoning_efforts?: readonly string[];
+  readonly context_sizes?: readonly string[];
+}
+
+/**
+ * How each engine's launch takes each one, as measured on 2026-12-23.
+ *
+ * - Claude Code 2.1.357: `--effort` takes the five levels below. An unknown
+ *   one is a warning and the default effort; a level the model lacks runs as
+ *   the nearest it has below. It has no context option: its current models run
+ *   with the 1M window already, and Opus 4.6 and Sonnet 4.6 reach it by an id
+ *   ending `[1m]`, which is a choice of model.
+ * - Copilot CLI 1.0.129: `--reasoning-effort` and `--context`. Which values
+ *   a model takes is the model's own, and its seat lists them.
+ * - Codex was not installed where this was measured, so neither is known.
+ *
+ * `values` null means the model's own list decides.
+ */
+const ENGINE_DIALS: Readonly<
+  Record<string, Readonly<Record<AuthorDial, { readonly flag: string; readonly values: readonly string[] | null } | string>>>
+> = {
+  "claude-code": {
+    effort: { flag: "--effort", values: ["low", "medium", "high", "xhigh", "max"] },
+    contextSize: "Claude Code has no option for it: the model it runs on decides the window",
+  },
+  copilot: {
+    effort: { flag: "--reasoning-effort", values: null },
+    contextSize: { flag: "--context", values: null },
+  },
+  codex: {
+    effort: "how Codex takes one has not been measured",
+    contextSize: "how Codex takes one has not been measured",
+  },
+};
+
+/** Whether `engine`'s launch has a way to take `dial` at all. One that has none is not offered the choice. */
+export function engineTakes(engine: string | null, dial: AuthorDial): boolean {
+  return engine !== null && typeof (ENGINE_DIALS[engine]?.[dial] ?? "") !== "string";
+}
+
+/** The values `engine` takes on this model, or the reason none can be named. */
+export function dialValues(engine: string | null, dial: AuthorDial, model: ModelDials | null): readonly string[] | string {
+  const taken = engine === null ? undefined : ENGINE_DIALS[engine]?.[dial];
+  if (taken === undefined) return "how this engine takes one has not been measured";
+  if (typeof taken === "string") return taken;
+  if (taken.values !== null) return taken.values;
+  const listed = dial === "effort" ? model?.reasoning_efforts : model?.context_sizes;
+  if (listed === undefined) {
+    return "this machine's list does not say what the model takes (`dabbler discovery refresh` reads it, free)";
+  }
+  return listed.length === 0 ? "the model takes none" : listed;
+}
+
+/** What was asked for and what the launch uses. `used` null is the engine's own default. */
+export interface DialUse {
+  readonly asked: string | null;
+  readonly used: string | null;
+  /** Why what was asked for is not used, or null. */
+  readonly leftOut: string | null;
+}
+
+/** What a launch does with one choice. A value it cannot take is left out, and nothing is ever refused over one. */
+export function useDial(engine: string | null, dial: AuthorDial, model: ModelDials | null, asked: string | null): DialUse {
+  const wanted = (asked ?? "").trim().toLowerCase();
+  if (wanted === "") return { asked: null, used: null, leftOut: null };
+  const values = dialValues(engine, dial, model);
+  if (typeof values === "string") return { asked: wanted, used: null, leftOut: values };
+  return values.includes(wanted)
+    ? { asked: wanted, used: wanted, leftOut: null }
+    : { asked: wanted, used: null, leftOut: `it takes ${values.join(", ")}` };
+}
+
+/** The values a launch passes; null or absent is the engine's own default. */
+export type DialsInUse = Readonly<Partial<Record<AuthorDial, string | null>>>;
+
+/** The launch arguments for the values in use. */
+export function dialArgs(engine: string, used: DialsInUse): string[] {
+  return AUTHOR_DIALS.flatMap((dial) => {
+    const taken = ENGINE_DIALS[engine]?.[dial];
+    const value = used[dial];
+    return taken === undefined || typeof taken === "string" || !value ? [] : [taken.flag, value];
+  });
+}
+
+/** What a higher effort or the larger window costs, or null for a value that costs no more than the usual. */
+export function dialCost(dial: AuthorDial, value: string): string | null {
+  const more = dial === "effort" ? ["high", "xhigh", "max"].includes(value) : value === "long_context";
+  return more ? "turns take longer and cost more" : null;
+}
+
 /** What an engine's CLI is opened for: a session's author, a consult, or a Mechanic. */
 export const LAUNCH_PURPOSES = ["session", "consult", "mechanic"] as const;
 export type LaunchPurpose = (typeof LAUNCH_PURPOSES)[number];
@@ -324,6 +427,8 @@ export interface LaunchRequest {
   readonly listed?: readonly string[];
   /** The row `model` was chosen on, which a refusal names: the Mechanic Model's, or the Authoring Model's. */
   readonly modelRow?: "authoring" | "mechanic";
+  /** The effort and context size in use, for a session's author; a consult's or a Mechanic's launch carries neither. */
+  readonly dials?: DialsInUse;
   /** The session a consult is about, when it is about one. */
   readonly session?: number;
   readonly repoRoot: string;
@@ -429,7 +534,11 @@ export function launchLine(request: LaunchRequest): EngineLaunch | string {
   const modelArgs = cli.modelFlag !== null && wanted !== "" ? [cli.modelFlag, wanted] : [];
   return {
     program,
-    args: [...modelArgs, ...cli.toolArgs, ...(cli.promptArgs !== null ? cli.promptArgs(sentence) : [])],
+    args: [
+      ...modelArgs,
+      ...(request.purpose === "session" ? dialArgs(request.engine, request.dials ?? {}) : []),
+      ...cli.toolArgs,
+       ...(cli.promptArgs !== null ? cli.promptArgs(sentence) : [])],
     cwd: request.repoRoot,
     // Inherited by every command the AI spawns, so the router tells an
     // engine from a person whichever engine this is.
@@ -653,9 +762,10 @@ export interface ServedModel {
 /**
  * The built-in shape for an engine, or the sentence that says why there is
  * none. `model` is what `session start` registered; the Copilot seat needs
- * it on every invocation and the others take it when given.
+ * it on every invocation and the others take it when given. `dials` is the
+ * author's effort and context size in use.
  */
-export function engineShape(engine: string, model: string | null): EngineShape | string {
+export function engineShape(engine: string, model: string | null, dials: DialsInUse = {}): EngineShape | string {
   const modelArgs = (flag: string): string[] => (model ? [flag, model] : []);
   switch (engine) {
     case "claude-code":
@@ -682,6 +792,7 @@ export function engineShape(engine: string, model: string | null): EngineShape |
           "--verbose",
           "--dangerously-skip-permissions",
           ...modelArgs("--model"),
+          ...dialArgs(engine, dials),
           ...(resumeId ? ["--resume", resumeId] : []),
         ],
         render: renderClaudeCodeEvent,
@@ -712,6 +823,7 @@ export function engineShape(engine: string, model: string | null): EngineShape |
         argv: (_context, prompt) => [
           "-p", prompt,
           "--model", model,
+          ...dialArgs(engine, dials),
           "--allow-all-tools",
           "--allow-all-paths",
           "--no-ask-user",
@@ -1220,6 +1332,8 @@ function spawnOrFail(
 // --- The adapters ------------------------------------------------------------
 
 export interface BuiltInEngineOptions {
+  /** The author's effort and context size in use; absent for a Mechanic. */
+  readonly dials?: DialsInUse;
   /** Stands in for the CLI, for a test that speaks its protocol. */
   readonly program?: string;
   readonly leadingArgs?: readonly string[];
@@ -1234,7 +1348,7 @@ export function builtInEngine(
   model: string | null,
   options: BuiltInEngineOptions = {},
 ): Engine | string {
-  const shape = engineShape(engine, model);
+  const shape = engineShape(engine, model, options.dials);
   if (typeof shape === "string") return shape;
   const program = options.program ?? shape.program;
   const leading = options.leadingArgs ?? [];

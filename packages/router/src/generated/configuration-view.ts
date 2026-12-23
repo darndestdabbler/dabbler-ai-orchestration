@@ -10,7 +10,7 @@ export type ConfigurationViewRow = {
    * Stable across refreshes and unique across the section, so an interface keeps what was open and selected.
    */
   id: string;
-  kind: "configuration" | "configParticipant" | "configVehicle" | "configRole" | "configMechanic" | "configKeys" | "configCredential";
+  kind: "configuration" | "configParticipant" | "configVehicle" | "configRole" | "configDial" | "configMechanic" | "configKeys" | "configCredential";
   label: string;
   description: string | null;
   /**

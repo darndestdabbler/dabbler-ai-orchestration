@@ -126,6 +126,12 @@ export interface AgentConnection {
   /** End the turn in flight; its `prompt` still settles, marked cancelled. */
   cancel(): void;
   close(): Promise<void>;
+  /**
+   * Set one of the options the agent offered when the conversation opened,
+   * and answer with what it says its options are now. It takes no turn.
+   * Absent for a protocol that has no such call.
+   */
+  configure?(optionId: string, value: string): Promise<Record<string, unknown>>;
 }
 
 export interface AgentClient {
@@ -494,6 +500,8 @@ export function acpAgent(shape: AcpShape, standIn: StandIn = {}): AgentClient {
           cancelled = true;
           notify("session/cancel", { sessionId: opened });
         },
+        configure: (optionId, value) =>
+          request("session/set_config_option", { sessionId: opened, configId: optionId, value }),
         async close(): Promise<void> {
           if (exitCode === undefined) {
             await request("session/close", { sessionId: opened }).catch(() => undefined);

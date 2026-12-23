@@ -19,7 +19,9 @@
 
 import { resolve } from "node:path";
 
-import { ConfigError, explainMechanic, explainMechanicModel, type TransportReading } from "../config.ts";
+import { AUTHOR_DIALS, DIAL_WORDS, ENGINE_DEFAULT, dialCost, dialValues } from "../engines.ts";
+import { authorDials, listedDials } from "../session.ts";
+import { ConfigError, explainAuthorDial, explainMechanic, explainMechanicModel, type TransportReading } from "../config.ts";
 import { repoRootFor } from "../journal.ts";
 import { configurationNode } from "../projection.ts";
 import { configurationContext, configurationView, settableRows, type ProjectionConfiguration } from "../views/configuration.ts";
@@ -286,6 +288,41 @@ export function renderExplain(configuration: Node): string {
 }
 
 /**
+ * The author's effort and context size: under `options` what the engine
+ * takes, and under `explain` which layer decided each and what of it the
+ * launch leaves out.
+ */
+export function authorDialLines(command: "options" | "explain", repoRoot: string, configuration: Node): string[] {
+  const authoring = node(configuration["authoring"]);
+  const engine = text(authoring["engine"]) ?? text(node(configuration["engines"])["chosen"]);
+  const model = text(node(authoring["chosen"])["model"]);
+  return AUTHOR_DIALS.flatMap((dial) => {
+    const label = `Authoring AI ${DIAL_WORDS[dial]}`;
+    const { asked, leftOut } = authorDials(repoRoot, engine, model)[dial];
+    const note = leftOut === null ? [] : [`  left out of the launch: ${leftOut}; the engine's default is used`];
+    if (command === "explain") {
+      const reading = explainAuthorDial(dial, null, repoRoot);
+      return [
+        `${label}: ${asked ?? ENGINE_DEFAULT} (decided by ${reading.decidedBy ?? "nobody, so the engine's own default runs"})`,
+        ...reading.layers.map((layer, index) => `  ${index === 0 ? "decides" : "shadowed"}: ${layer.source} = ${layer.value}`),
+        ...note,
+      ];
+    }
+    const values = dialValues(engine, dial, listedDials(engine, model));
+    return [
+      `${label}: ${asked ?? ENGINE_DEFAULT}`,
+      ...(typeof values === "string"
+        ? [`  (none: ${values})`]
+        : values.map((value) => {
+            const cost = dialCost(dial, value);
+            return `  ${value === asked ? "*" : "-"} ${value}${cost === null ? "" : ` — ${cost}`}`;
+          })),
+      ...note,
+    ];
+  });
+}
+
+/**
  * The Mechanic's delegation and its model, each with the layer that decided
  * it. A model no layer names is the authoring model's reading, and said so.
  */
@@ -357,8 +394,8 @@ export async function configurationVerb(argv: string[]): Promise<number> {
   const configuration = node(reading);
   writeOut(
     command === "options"
-      ? renderOptions(configuration)
-      : `${renderExplain(configuration)}${mechanicExplainLines(repoRoot).join("\n")}\n`,
+      ? `${renderOptions(configuration)}${authorDialLines("options", repoRoot, configuration).join("\n")}\n`
+      : `${renderExplain(configuration)}${[...authorDialLines("explain", repoRoot, configuration), ...mechanicExplainLines(repoRoot)].join("\n")}\n`,
   );
   return EXIT_OK;
 }

@@ -103,6 +103,17 @@ describe("the catalog on this machine", () => {
     assert.match(readFileSync(windows, "utf8"), /"schema_version": 1/);
   });
 
+  it("keeps what a model takes, and tells a model that takes none from a source that did not say", () => {
+    const path = join(tempDir("catalog-"), CATALOG_FILENAME);
+    const models = [
+      model("takes", { reasoning_efforts: ["low", "max"], context_sizes: ["default", "long_context"] }),
+      model("takes-none", { reasoning_efforts: [], context_sizes: [] }),
+      model("unsaid"),
+    ];
+    writeBlock(TRANSPORT_SEAT, block({ models }), { path, at: "2026-12-23T00:00:00Z" });
+    assert.deepEqual(readCatalog(path)?.transports[TRANSPORT_SEAT]?.models, models);
+  });
+
   it("treats a block read for another machine as unread rather than believed", () => {
     const path = catalogPath({ LOCALAPPDATA: tempDir("catalog-") }, "win32", "/unused");
     writeBlock(TRANSPORT_SEAT, block(), { path });

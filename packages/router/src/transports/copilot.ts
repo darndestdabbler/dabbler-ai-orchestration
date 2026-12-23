@@ -1413,6 +1413,9 @@ export interface SeatModel {
   /** The seat's own word for whether this model is available to it. */
   readonly enablement: string | null;
   readonly price_category: string | null;
+  /** What the seat's own options offer with this model selected; absent where it did not say. */
+  readonly reasoning_efforts?: readonly string[];
+  readonly context_sizes?: readonly string[];
   /** The entry as it arrived, so a field this version does not model is kept. */
   readonly raw: Record<string, unknown>;
 }
@@ -1477,6 +1480,56 @@ export function seatModel(entry: Record<string, unknown>): SeatModel {
   };
 }
 
+/** How long the seat is given to say what every model takes. Measured: 30 models in two seconds. */
+const MODEL_OPTIONS_MS = 30_000;
+
+/** One of the seat's select options, as the values it offers; none where it does not offer the option. */
+function optionValues(options: unknown, id: string): string[] {
+  const option = (Array.isArray(options) ? options : []).filter(isRecord).find((entry) => entry["id"] === id);
+  return (Array.isArray(option?.["options"]) ? option["options"] : [])
+    .filter(isRecord)
+    .map((entry) => String(entry["value"] ?? ""))
+    .filter((value) => value !== "");
+}
+
+/**
+ * Each model with the effort levels and context sizes it takes.
+ *
+ * The seat states them only for the model selected, so each is selected in
+ * turn in this throwaway conversation. No prompt is sent, nothing is billed,
+ * and the person's own Copilot settings are not written (measured on 1.0.129,
+ * 2026-12-23). A model the seat does not answer for is left unsaid.
+ */
+async function withModelOptions(connection: AgentConnection, models: readonly SeatModel[]): Promise<SeatModel[]> {
+  const configure = connection.configure?.bind(connection);
+  if (configure === undefined) return [...models];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((settle) => {
+    timer = setTimeout(() => settle(null), MODEL_OPTIONS_MS);
+  });
+  const read: SeatModel[] = [];
+  let answering = true;
+  for (const model of models) {
+    const reply =
+      answering && !isSeatAlias(model)
+        ? await Promise.race([configure("model", model.id).catch(() => ({})), late])
+        : {};
+    if (reply === null) answering = false;
+    const options = (reply as Record<string, unknown> | null)?.["configOptions"];
+    read.push(
+      Array.isArray(options)
+        ? {
+            ...model,
+            reasoning_efforts: optionValues(options, "reasoning_effort"),
+            context_sizes: optionValues(options, "contextTier"),
+          }
+        : model,
+    );
+  }
+  clearTimeout(timer);
+  return read;
+}
+
 /**
  * The seat's model list, read from the protocol and never from a prompt.
  *
@@ -1530,25 +1583,15 @@ export async function enumerateSeatModels(
     const modes = isRecord(connection.session["modes"])
       ? connection.session["modes"]["availableModes"]
       : null;
-    const configOptions = Array.isArray(connection.session["configOptions"])
-      ? connection.session["configOptions"].map((option) =>
-          isRecord(option) ? option : {},
-        )
-      : [];
-    const effort = configOptions.find((option) => option["id"] === "reasoning_effort");
-    const efforts = Array.isArray(effort?.["options"]) ? effort["options"] : [];
     return {
       known: true,
-      models: available.filter(isRecord).map(seatModel),
+      models: await withModelOptions(connection, available.filter(isRecord).map(seatModel)),
       current_model_id:
         models !== null && typeof models["currentModelId"] === "string"
           ? models["currentModelId"]
           : null,
       modes: (Array.isArray(modes) ? modes : []).filter(isRecord).map((mode) => modeName(mode["id"])),
-      reasoning_efforts: efforts
-        .filter(isRecord)
-        .map((option) => String(option["value"] ?? ""))
-        .filter((value) => value !== ""),
+      reasoning_efforts: optionValues(connection.session["configOptions"], "reasoning_effort"),
       cli_version: cliVersion,
       read_at: catalogNow(),
       source: SEAT_ENUMERATION_SOURCE,
@@ -1782,6 +1825,8 @@ export function seatCatalogModel(model: SeatModel, at: string): CatalogModel {
             stated_as: model.usage.trim(),
             platform: PLATFORM_COPILOT_USAGE,
           },
+    ...(model.reasoning_efforts === undefined ? {} : { reasoning_efforts: model.reasoning_efforts }),
+    ...(model.context_sizes === undefined ? {} : { context_sizes: model.context_sizes }),
     listed_at: at,
   };
 }

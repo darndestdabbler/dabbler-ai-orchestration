@@ -56,7 +56,10 @@ import {
 import { readPreferences } from "./preferences.ts";
 import {
   CREDENTIAL_SETTING_BY_PROVIDER,
+  type AuthorDial,
   SETTINGS_RELPATH,
+  SETTING_AUTHORING_CONTEXT_SIZE,
+  SETTING_AUTHORING_EFFORT,
   SETTING_AUTHORING_MODEL,
   SETTING_AUXILIARY_MODEL,
   SETTING_ENGINE,
@@ -1086,6 +1089,42 @@ export function explainAuthoringModel(
   ]);
 }
 
+/** Where the author's effort and context size can be named, by the layer that names it. */
+export const AUTHOR_DIAL_SOURCES: Readonly<
+  Record<AuthorDial, { readonly flag: string; readonly settings: string; readonly preferences: string }>
+> = {
+  effort: {
+    flag: "--effort on this call",
+    settings: `${SETTINGS_RELPATH} (${SETTING_AUTHORING_EFFORT})`,
+    preferences: "preferences.json (authoring_effort)",
+  },
+  contextSize: {
+    flag: "--context-size on this call",
+    settings: `${SETTINGS_RELPATH} (${SETTING_AUTHORING_CONTEXT_SIZE})`,
+    preferences: "preferences.json (authoring_context_size)",
+  },
+};
+
+/**
+ * The author's effort or context size as chosen, and every layer that named
+ * one: the authoring model's layers, in its order. Any value is read as it
+ * stands -- whether the engine takes it is the launch's to say, and never a
+ * refusal. `decidedBy` null is nobody chose, and the engine's default runs.
+ */
+export function explainAuthorDial(dial: AuthorDial, cliFlag?: string | null, root?: string | null): TransportReading {
+  const checkout = root === undefined ? projectRoot() : root;
+  const setting = dial === "effort" ? SETTING_AUTHORING_EFFORT : SETTING_AUTHORING_CONTEXT_SIZE;
+  const source = AUTHOR_DIAL_SOURCES[dial];
+  return explainChoice([
+    [source.flag, cliFlag ?? null],
+    [source.settings, checkoutSettings(checkout)[setting] ?? null],
+    [
+      source.preferences,
+      personal(() => (dial === "effort" ? readPreferences().authoring_effort : readPreferences().authoring_context_size)),
+    ],
+  ]);
+}
+
 /** The layers that may name the Mechanic's delegation and its model: this checkout, then this machine. */
 export const MECHANIC_SOURCE_SETTINGS = `${SETTINGS_RELPATH} (${SETTING_MECHANIC})`;
 export const MECHANIC_SOURCE_PREFERENCES = "preferences.json (mechanic)";
@@ -1207,6 +1246,8 @@ export function layerOfSource(source: string): Exclude<ChoiceLayer, "default"> |
     source === TRANSPORT_SOURCE_FLAG ||
     source === AUTHORING_MODEL_SOURCE_FLAG ||
     source === ENGINE_SOURCE_FLAG ||
+    source === AUTHOR_DIAL_SOURCES.effort.flag ||
+    source === AUTHOR_DIAL_SOURCES.contextSize.flag ||
     source === REVIEWER_MODEL_SOURCE_SESSION ||
     source === AUXILIARY_MODEL_SOURCE_SESSION ||
     source === REVIEWING_SOURCE_SESSION
@@ -1220,6 +1261,8 @@ export function layerOfSource(source: string): Exclude<ChoiceLayer, "default"> |
     source === REVIEWER_MODEL_SOURCE_SETTINGS ||
     source === AUXILIARY_MODEL_SOURCE_SETTINGS ||
     source === ENGINE_SOURCE_SETTINGS ||
+    source === AUTHOR_DIAL_SOURCES.effort.settings ||
+    source === AUTHOR_DIAL_SOURCES.contextSize.settings ||
     source === MECHANIC_SOURCE_SETTINGS ||
     source === MECHANIC_MODEL_SOURCE_SETTINGS ||
     source === TRANSCRIPT_SOURCE_SETTINGS
@@ -1231,6 +1274,8 @@ export function layerOfSource(source: string): Exclude<ChoiceLayer, "default"> |
     source === REVIEWING_SOURCE_PREFERENCES ||
     source === AUTHORING_MODEL_SOURCE_PREFERENCES ||
     source === ENGINE_SOURCE_PREFERENCES ||
+    source === AUTHOR_DIAL_SOURCES.effort.preferences ||
+    source === AUTHOR_DIAL_SOURCES.contextSize.preferences ||
     source === MECHANIC_SOURCE_PREFERENCES ||
     source === MECHANIC_MODEL_SOURCE_PREFERENCES ||
     source === roleModelSourcePreferences("reviewer") ||
@@ -1639,6 +1684,9 @@ export interface ConfigurationChoice {
   readonly reviewerTransport?: string;
   /** The model the engine's own CLI is launched on; "" clears it. */
   readonly authoringModel?: string;
+  /** The effort and the context size the author is launched with; "" clears each. */
+  readonly authoringEffort?: string;
+  readonly authoringContextSize?: string;
   /** The engine a session here is authored by; "" clears it. */
   readonly engine?: string;
   /** The model each reviewing role is given here; "" clears it. */
@@ -1691,6 +1739,10 @@ export function writeConfigurationChoice(
   // would drop the date suffix that makes a pin a pin.
   if (choice.authoringModel !== undefined) {
     values[SETTING_AUTHORING_MODEL] = choice.authoringModel.trim();
+  }
+  if (choice.authoringEffort !== undefined) values[SETTING_AUTHORING_EFFORT] = choice.authoringEffort.trim();
+  if (choice.authoringContextSize !== undefined) {
+    values[SETTING_AUTHORING_CONTEXT_SIZE] = choice.authoringContextSize.trim();
   }
   if (choice.engine !== undefined) values[SETTING_ENGINE] = choice.engine.trim();
   if (choice.reviewerModel !== undefined) values[SETTING_REVIEWER_MODEL] = choice.reviewerModel.trim();

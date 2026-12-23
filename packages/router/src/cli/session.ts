@@ -18,6 +18,8 @@ import {
   type EngineOutput,
   type LaunchPurpose,
   builtInEngine,
+  dialArgs,
+  engineProgram,
   commandEngine,
   launchLine,
 } from "../engines.ts";
@@ -29,14 +31,17 @@ import { mechanicChoicesOf } from "../views/configuration.ts";
 import { DECIDERS } from "../writers.ts";
 import {
   EXIT_BOUNDARY,
+  authorInFlight,
   EXIT_USAGE,
   cancel,
   close,
   decision,
   defectReport,
+  dialsInUse,
   handover,
   holdRelease,
   interrupt,
+  launchDials,
   waiveCard,
   waiveStop,
   rebaseline,
@@ -100,7 +105,12 @@ const OPTIONS: Record<string, readonly string[]> = {
     "  --provider PROVIDER      required: anthropic | openai | google | microsoft",
     "  --model MODEL            required for a Copilot seat; identity resolves through",
     "                           the model registry rather than the seat label",
-    "  --effort EFFORT          optional reasoning effort, recorded with the identity",
+    "  --effort EFFORT          how hard the author thinks; this checkout's or this",
+    "                           machine's choice when absent. From high up, turns take",
+    "                           longer and cost more. Left out, and said, where the",
+    "                           engine or its model does not take it",
+    "  --context-size SIZE      default | long_context, where the engine takes one",
+    "                           (a Copilot seat); chosen and left out the same way",
     "  --reviewer-transport T   the vehicle THIS session's reviewers are reached through,",
     "                           kept as the two below are. It decides which list they",
     "                           are drawn from",
@@ -173,7 +183,12 @@ const OPTIONS: Record<string, readonly string[]> = {
     "  --provider PROVIDER      anthropic | openai | google | microsoft; required for a",
     "                           fresh registration",
     "  --model MODEL            required for a Copilot seat",
-    "  --effort EFFORT          optional reasoning effort, recorded with the identity",
+    "  --effort EFFORT          how hard the author thinks; this checkout's or this",
+    "                           machine's choice when absent. From high up, turns take",
+    "                           longer and cost more. Left out, and said, where the",
+    "                           engine or its model does not take it",
+    "  --context-size SIZE      default | long_context, where the engine takes one",
+    "                           (a Copilot seat); chosen and left out the same way",
     '  --engine-argv "PROG A B" the command invoked once per instruction instead of the',
     "                           engine's own CLI; {instruction} in any element is the",
     "                           instruction's path, and DABBLER_DRIVER_INSTRUCTION carries",
@@ -270,7 +285,12 @@ const OPTIONS: Record<string, readonly string[]> = {
     "  --model MODEL            the new author's model; this checkout's authoring model",
     "                           when absent. Required for a Copilot seat",
     "  --provider PROVIDER      the vendor, where the catalog cannot place the model",
-    "  --effort EFFORT          optional reasoning effort, recorded with the author",
+    "  --effort EFFORT          how hard the author thinks; this checkout's or this",
+    "                           machine's choice when absent. From high up, turns take",
+    "                           longer and cost more. Left out, and said, where the",
+    "                           engine or its model does not take it",
+    "  --context-size SIZE      default | long_context, where the engine takes one",
+    "                           (a Copilot seat); chosen and left out the same way",
     "",
     "  A person's verb, for the session in flight while it stands at a stop -- Stop",
     "  Session is enough. The record keeps the author who began the session and adds",
@@ -627,6 +647,7 @@ export async function sessionVerb(argv: string[]): Promise<number> {
       model: values.get("--model") ?? null,
       provider: values.get("--provider") ?? null,
       effort: values.get("--effort") ?? null,
+      contextSize: values.get("--context-size") ?? null,
       byEngine: !personIsPresent(),
     });
   }
@@ -669,6 +690,7 @@ export async function sessionVerb(argv: string[]): Promise<number> {
       listed,
       modelRow: mechanicModel !== null && mechanicModel.trim() === model.trim() ? "mechanic" : "authoring",
       ...(about === null ? {} : { session: about }),
+      ...(purpose === "session" ? { dials: dialsInUse(launchDials(sessionsDir, engine, model || null)) } : {}),
       repoRoot,
       sessionsDir,
     });
@@ -785,6 +807,7 @@ export async function sessionVerb(argv: string[]): Promise<number> {
       provider: values.get("--provider") ?? null,
       model: values.get("--model") ?? null,
       effort: values.get("--effort") ?? null,
+      contextSize: values.get("--context-size") ?? null,
       transport: values.get("--transport") ?? null,
       waitInCallMs: WAIT_IN_CALL_MS,
     });
@@ -849,7 +872,14 @@ export async function sessionVerb(argv: string[]): Promise<number> {
         return EXIT_USAGE;
       }
     } else {
-      const built = builtInEngine(engine, model);
+      const built = builtInEngine(engine, model, {
+        dials: dialsInUse(
+          launchDials(sessionsDir, engine, model, {
+            effort: values.get("--effort") ?? null,
+            contextSize: values.get("--context-size") ?? null,
+          }),
+        ),
+      });
       if (typeof built === "string") {
         writeErr(`dabbler session drive: ${built}\n`);
         return EXIT_USAGE;
@@ -861,6 +891,7 @@ export async function sessionVerb(argv: string[]): Promise<number> {
       provider: values.get("--provider") ?? null,
       model,
       effort: values.get("--effort") ?? null,
+      contextSize: values.get("--context-size") ?? null,
       adapter,
       engineOutput: (showEngine as EngineOutput | undefined) ?? null,
       maxInvocations,
@@ -1025,6 +1056,7 @@ async function startCommand(
     provider: values.get("--provider") ?? null,
     model: values.get("--model") ?? null,
     effort: values.get("--effort") ?? null,
+    contextSize: values.get("--context-size") ?? null,
     reviewerTransport: values.get("--reviewer-transport") ?? null,
     reviewerModel: values.get("--reviewer-model") ?? null,
     auxiliaryModel: values.get("--auxiliary-model") ?? null,
@@ -1037,6 +1069,13 @@ async function startCommand(
     ...(answer === undefined ? {} : { answer }),
   });
   if (answer) answer.registered = started === 0;
+  if (started === 0 && releasing === null && answer === undefined) {
+    // Typed at a shell, the person opens the CLI themselves, and a choice
+    // nobody passes on it is a choice that did not happen.
+    const model = authorInFlight(sessionsDir)?.["model"];
+    const flags = dialArgs(engine, dialsInUse(launchDials(sessionsDir, engine, typeof model === "string" ? model : null)));
+    if (flags.length > 0) writeOut(`start: a CLI you open yourself takes them as: ${engineProgram(engine) ?? engine} ${flags.join(" ")}\n`);
+  }
   if (started !== 0 || releasing === null) return started;
   // Driven here, one call after another, until the instruction on the
   // record is not a wait: the release's `done`, or a stop.

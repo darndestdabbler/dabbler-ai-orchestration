@@ -62,13 +62,13 @@ import {
   writeConfigurationChoice,
   type ConfigurationChoice,
 } from "../config.ts";
-import { BUILT_IN_ENGINES } from "../engines.ts";
+import { AUTHOR_DIALS, BUILT_IN_ENGINES, DIAL_WORDS, dialCost } from "../engines.ts";
 import { sessionsDirFor } from "../evidence.ts";
 import { repoRootFor, runGit, treeWithPaths } from "../journal.ts";
 import { readRun, readWorkPlan, writeRun } from "../driver.ts";
 import { LedgerError } from "../ledger.ts";
 import { readRawSessionState } from "../sessionState.ts";
-import { configuredModelRefusal } from "../session.ts";
+import { authorDials, configuredModelRefusal } from "../session.ts";
 import {
   PREFERENCES_FILENAME,
   readPreferences,
@@ -114,6 +114,7 @@ function usage(): string {
   return [
     "usage: dabbler configure [-h] [--engine E] [--transport T]",
     "                         [--reviewer-transport T] [--authoring-model M]",
+    "                         [--authoring-effort E] [--authoring-context-size S]",
     "                         [--reviewer-model M] [--auxiliary-model M]",
     "                         [--mechanic MODE] [--mechanic-model M]",
     "                         [--credential PROVIDER=NAME]",
@@ -141,6 +142,15 @@ function usage(): string {
     "                          as the transport in force lists it. It is what",
     "                          `session start` offers and what the engine is",
     "                          asked for; an empty value clears it",
+    "  --authoring-effort E    how hard the author thinks: low, medium, high, xhigh,",
+    "                          max, or what a seat lists for the model. From high",
+    "                          up, turns take longer and cost more. A value the",
+    "                          engine or the model does not take is left out of the",
+    "                          launch and said; an empty value clears it",
+    "  --authoring-context-size S  default | long_context, on a Copilot seat: with",
+    "                          the larger window turns take longer and cost more.",
+    "                          Claude Code has no such option. An empty value",
+    "                          clears it",
     "  --reviewer-model M      the model that reviews the next session, named as",
     "                          the reviewer's own transport lists it. The one",
     "                          refusal is the AUTHORING model itself -- which is",
@@ -212,6 +222,8 @@ const WORDS: Record<string, string> = {
   transport: "vehicle",
   reviewerTransport: "reviewing vehicle",
   authoringModel: "authoring model",
+  authoringEffort: "authoring effort",
+  authoringContextSize: "authoring context size",
   engine: "engine",
   reviewerModel: "Primary Reviewer's model",
   auxiliaryModel: "Auxiliary Reviewer's model",
@@ -224,6 +236,8 @@ type ChoiceKey =
   | "transport"
   | "reviewerTransport"
   | "authoringModel"
+  | "authoringEffort"
+  | "authoringContextSize"
   | "engine"
   | "reviewerModel"
   | "auxiliaryModel"
@@ -256,6 +270,8 @@ function machineHolds(held: Partial<Preferences>, key: ChoiceKey): string | null
   if (key === "transport") return held.transport ?? null;
   if (key === "reviewerTransport") return held.reviewer_transport ?? null;
   if (key === "authoringModel") return held.authoring_model ?? null;
+  if (key === "authoringEffort") return held.authoring_effort ?? null;
+  if (key === "authoringContextSize") return held.authoring_context_size ?? null;
   if (key === "mechanic") return held.mechanic ?? null;
   if (key === "mechanicModel") return held.mechanic_model ?? null;
   return held.engine ?? null;
@@ -296,6 +312,9 @@ export interface ConfigureOptions {
   readonly reviewerTransport?: string;
   /** The model the engine's own CLI is launched on. */
   readonly authoringModel?: string;
+  /** The effort and the context size the author is launched with; an empty value clears each. */
+  readonly authoringEffort?: string;
+  readonly authoringContextSize?: string;
   readonly reviewerModel?: string;
   /** The Auxiliary Reviewer's model: the third voice at a disputed impasse. */
   readonly auxiliaryModel?: string;
@@ -780,6 +799,13 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
   }
   if (engine !== undefined) settle("engine", engine);
   if (named["authoringModel"] !== undefined) settle("authoringModel", named["authoringModel"]);
+  // Never refused: a value the engine or the model does not take is left out
+  // of the launch, and the warning below says so now.
+  const dials = { effort: options.authoringEffort, contextSize: options.authoringContextSize };
+  for (const dial of AUTHOR_DIALS) {
+    const value = dials[dial]?.trim().toLowerCase();
+    if (value !== undefined) settle(dial === "effort" ? "authoringEffort" : "authoringContextSize", value);
+  }
   // The id the catalog lists is what was checked and is what is written:
   // there is no second name for a model to be translated into on the way to
   // the file, which is the round trip `aliasFor` and `modelIdOf` existed for.
@@ -788,6 +814,22 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
   if (named["mechanicModel"] !== undefined) settle("mechanicModel", named["mechanicModel"]);
   if (named["auxiliaryModel"] !== undefined) settle("auxiliaryModel", named["auxiliaryModel"]);
   const preferenceLines: string[] = [];
+  const launched = authorDials(
+    repoRoot,
+    engine || explainEngine(null, repoRoot).transport || null,
+    named["authoringModel"] || explainAuthoringModel(null, repoRoot).transport || null,
+    dials,
+  );
+  for (const dial of AUTHOR_DIALS) {
+    const value = dials[dial]?.trim().toLowerCase() ?? "";
+    if (value === "") continue;
+    const { leftOut } = launched[dial];
+    if (leftOut !== null) {
+      warnings.push(`${DIAL_WORDS[dial]} '${value}' would be left out of the author's launch: ${leftOut}.`);
+    }
+    const cost = dialCost(dial, value);
+    if (cost !== null) preferenceLines.push(`with ${DIAL_WORDS[dial]} '${value}', ${cost}`);
+  }
   // The machine's half, written as the one preferences write it is: one
   // file, one read-modify-write, so a call setting two of them cannot leave
   // the file holding half of them. A role's selection is a write of its own.
@@ -959,6 +1001,8 @@ export function parseConfigureArgs(argv: readonly string[]): ConfigureOptions | 
     "--transport",
     "--reviewer-transport",
     "--authoring-model",
+    "--authoring-effort",
+    "--authoring-context-size",
     "--reviewer-model",
     "--auxiliary-model",
     "--mechanic",
@@ -1003,6 +1047,12 @@ export function parseConfigureArgs(argv: readonly string[]): ConfigureOptions | 
       : {}),
     ...(values.has("--authoring-model")
       ? { authoringModel: values.get("--authoring-model") as string }
+      : {}),
+    ...(values.has("--authoring-effort")
+      ? { authoringEffort: values.get("--authoring-effort") as string }
+      : {}),
+    ...(values.has("--authoring-context-size")
+      ? { authoringContextSize: values.get("--authoring-context-size") as string }
       : {}),
     ...(values.has("--reviewer-model")
       ? { reviewerModel: values.get("--reviewer-model") as string }

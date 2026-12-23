@@ -88,6 +88,9 @@ export interface Preferences {
    * published to everyone who opens it.
    */
   readonly authoring_model?: string;
+  /** This machine's default effort and context size for the author, where a checkout names none. */
+  readonly authoring_effort?: string;
+  readonly authoring_context_size?: string;
   /** This machine's default for whether the framework may call in the Mechanic. */
   readonly mechanic?: string;
   /** This machine's default Mechanic Model, where a checkout names none. */
@@ -188,6 +191,8 @@ export function readPreferences(path: string = currentPreferencesPath()): Prefer
   const transport = optionalString(parsed["transport"]);
   const reviewerTransport = optionalString(parsed["reviewer_transport"]);
   const authoringModel = optionalString(parsed["authoring_model"]);
+  const authoringEffort = optionalString(parsed["authoring_effort"]);
+  const authoringContextSize = optionalString(parsed["authoring_context_size"]);
   const mechanic = optionalString(parsed["mechanic"]);
   const mechanicModel = optionalString(parsed["mechanic_model"]);
   // One torn entry is one role unchosen, not the whole file lost: the
@@ -214,6 +219,8 @@ export function readPreferences(path: string = currentPreferencesPath()): Prefer
     ...(transport === undefined ? {} : { transport }),
     ...(reviewerTransport === undefined ? {} : { reviewer_transport: reviewerTransport }),
     ...(authoringModel === undefined ? {} : { authoring_model: authoringModel }),
+    ...(authoringEffort === undefined ? {} : { authoring_effort: authoringEffort }),
+    ...(authoringContextSize === undefined ? {} : { authoring_context_size: authoringContextSize }),
     ...(mechanic === undefined ? {} : { mechanic }),
     ...(mechanicModel === undefined ? {} : { mechanic_model: mechanicModel }),
     ...(Object.keys(selected).length === 0 ? {} : { selected }),
@@ -231,6 +238,9 @@ export interface PreferenceChoice {
   readonly reviewerTransport?: string;
   /** This person's own authoring model; "" clears it. */
   readonly authoringModel?: string;
+  /** This person's own effort and context size for the author; "" clears each. */
+  readonly authoringEffort?: string;
+  readonly authoringContextSize?: string;
   /** This person's own Mechanic delegation and Mechanic Model; "" clears each. */
   readonly mechanic?: string;
   readonly mechanicModel?: string;
@@ -267,6 +277,12 @@ export function writePreferences(
     choice.authoringModel === undefined
       ? held.authoring_model
       : optionalString(choice.authoringModel);
+  const authoringEffort =
+    choice.authoringEffort === undefined ? held.authoring_effort : optionalString(choice.authoringEffort);
+  const authoringContextSize =
+    choice.authoringContextSize === undefined
+      ? held.authoring_context_size
+      : optionalString(choice.authoringContextSize);
   const mechanic = choice.mechanic === undefined ? held.mechanic : optionalString(choice.mechanic);
   const mechanicModel =
     choice.mechanicModel === undefined ? held.mechanic_model : optionalString(choice.mechanicModel);
@@ -290,6 +306,8 @@ export function writePreferences(
     ...(transport === undefined ? {} : { transport }),
     ...(reviewerTransport === undefined ? {} : { reviewer_transport: reviewerTransport }),
     ...(authoringModel === undefined ? {} : { authoring_model: authoringModel }),
+    ...(authoringEffort === undefined ? {} : { authoring_effort: authoringEffort }),
+    ...(authoringContextSize === undefined ? {} : { authoring_context_size: authoringContextSize }),
     ...(mechanic === undefined ? {} : { mechanic }),
     ...(mechanicModel === undefined ? {} : { mechanic_model: mechanicModel }),
     ...(Object.keys(selected).length === 0 ? {} : { selected }),

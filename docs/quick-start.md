@@ -141,8 +141,20 @@ dabbler session start --engine <engine>
 No command names a sessions root: there is one per repository and it is
 derived from the working directory.
 `--engine` is required — `claude-code` or `copilot`;
-`--provider`, `--model`, and `--effort` record the seat identity
+`--provider` and `--model` record the seat identity
 (Copilot seats must pass `--model` — the seat label is not trusted).
+`--effort` and `--context-size` say how hard the author thinks and how large
+its window is, for that session. To choose either for every session here:
+
+```
+dabbler configure --authoring-effort high
+dabbler configure --authoring-context-size long_context
+```
+
+With a higher effort or the larger window, turns take longer and cost more.
+Claude Code takes an effort and has no context option; a Copilot seat takes
+both, where the model does. A value the engine or the model does not take is
+left out of the launch and said in one line, and the session starts.
 `codex` is accepted and recorded like any other name, and is left
 undocumented here because it is **untested**: no session has been driven
 through it. The lifecycle does not care which engine name it stores, so

@@ -122,7 +122,7 @@ import { type LandFacts, type LandSuiteFact, judgeLandReadiness } from "./land.t
 import { detectEcosystems, existingBuildFiles } from "./bootstrap/detect.ts";
 import { type ScaffoldResult, ensureRootFiles, ignoreBuildOutput } from "./ecosystem.ts";
 import { type ProjectGraph, readProjectGraph } from "./projectGraph.ts";
-import { BUILT_IN_ENGINES, builtInEngine, engineAliases, mailboxEngine } from "./engines.ts";
+import { BUILT_IN_ENGINES, ENGINE_DEFAULT, builtInEngine, engineAliases, mailboxEngine } from "./engines.ts";
 import type { Engine, EngineOutcome, EngineOutput } from "./engines.ts";
 import {
   EVIDENCE_SERVED,
@@ -185,6 +185,9 @@ import {
   EXIT_GATE_FAILED,
   EXIT_OK,
   EXIT_USAGE,
+  authorInFlight,
+  dialsInUse,
+  launchDials,
   RELEASE_ENGINE,
   declare,
   liveLoopSession,
@@ -275,6 +278,7 @@ export interface DriveOptions {
   readonly provider?: string | null;
   readonly model?: string | null;
   readonly effort?: string | null;
+  readonly contextSize?: string | null;
   readonly adapter: Engine;
   /** Overrides `driver.engine_output`: show the engine's output as it runs, or only record it. */
   readonly engineOutput?: EngineOutput | null;
@@ -290,6 +294,7 @@ export interface NextOptions {
   readonly provider?: string | null;
   readonly model?: string | null;
   readonly effort?: string | null;
+  readonly contextSize?: string | null;
   readonly transport?: string | null;
   /**
    * How long this call waits on a running job before it answers `wait`; not
@@ -2328,6 +2333,28 @@ class Driver {
    * string: a renderer can always make `key=value` from the pairs, and
    * never the pairs back out of the string.
    */
+  /**
+   * The model, the effort and the context size this session's author was
+   * started with, for the line a session opens on -- and what was asked for
+   * and left out. Nothing for a session whose start recorded neither.
+   */
+  private authoredWith(): Record<string, unknown> {
+    const author = authorInFlight(this.sessionsDir);
+    if (author === null || typeof author["effortUsed"] !== "string") return {};
+    const leftOut = [
+      ["effort", author["effort"], author["effortUsed"]],
+      ["context size", author["contextSize"], author["contextSizeUsed"]],
+    ]
+      .filter(([, asked, used]) => asked !== undefined && asked !== used)
+      .map(([what, asked]) => `${String(what)} '${String(asked)}'`);
+    return {
+      model: author["model"] ?? ENGINE_DEFAULT,
+      effort: author["effortUsed"],
+      context_size: author["contextSizeUsed"],
+      ...(leftOut.length === 0 ? {} : { left_out: leftOut.join(" and ") }),
+    };
+  }
+
   private log(event: string, fields: Record<string, unknown> = {}): void {
     const said = Object.entries(fields).filter(([, value]) => value !== undefined);
     const extra = said
@@ -2952,6 +2979,7 @@ class Driver {
         provider: this.options.provider ?? null,
         model: this.options.model ?? null,
         effort: this.options.effort ?? null,
+        contextSize: this.options.contextSize ?? null,
       });
       if (code !== EXIT_OK) return code;
     }
@@ -2999,6 +3027,7 @@ class Driver {
         ...(this.options.mode === "pull"
           ? { mode: "pull" }
           : { engine: this.run.engine, max_invocations: cap }),
+        ...this.authoredWith(),
       });
       return EXIT_OK;
     }
@@ -6329,6 +6358,7 @@ async function advanceAndPrint(sessionsDir: string, options: NextOptions): Promi
         provider: options.provider ?? null,
         model: options.model ?? null,
         effort: options.effort ?? null,
+        contextSize: options.contextSize ?? null,
         adapter: null,
         transport: options.transport ?? null,
         mode: "pull",
@@ -6911,6 +6941,11 @@ export async function runWholeSession(
     const adapter = builtInEngine(
       engine,
       typeof orchestrator["model"] === "string" ? orchestrator["model"] : null,
+      {
+        dials: dialsInUse(
+          launchDials(sessionsDir, engine, typeof orchestrator["model"] === "string" ? orchestrator["model"] : null),
+        ),
+      },
     );
     if (typeof adapter === "string") {
       writeErr(`run: ${adapter}\n`);

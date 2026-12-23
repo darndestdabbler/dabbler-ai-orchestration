@@ -77,7 +77,22 @@ export type SessionsHandover = {
   engine: string;
   provider: string;
   model?: string;
+  /**
+   * The effort asked for, by a flag or by the checkout's or the machine's choice.
+   */
   effort?: string;
+  /**
+   * The effort the framework's launch passes, or 'engine default' where it passes none and the value used is not known. Absent on a row written before it was recorded.
+   */
+  effortUsed?: string;
+  /**
+   * The context size asked for, as effort is.
+   */
+  contextSize?: string;
+  /**
+   * The context size the framework's launch passes, as effortUsed is.
+   */
+  contextSizeUsed?: string;
   /**
    * The first step this author owed when the session was handed to it: a work-plan step's id, or the run's phase where every step was accepted or none was planned.
    */
@@ -96,7 +111,22 @@ export type SessionsOrchestratorBlock = {
   engine: string;
   provider?: string;
   model?: string;
+  /**
+   * The effort asked for, by a flag or by the checkout's or the machine's choice.
+   */
   effort?: string;
+  /**
+   * The effort the framework's launch passes, or 'engine default' where it passes none and the value used is not known. Absent on a row written before it was recorded.
+   */
+  effortUsed?: string;
+  /**
+   * The context size asked for, as effort is.
+   */
+  contextSize?: string;
+  /**
+   * The context size the framework's launch passes, as effortUsed is.
+   */
+  contextSizeUsed?: string;
   /**
    * How identity was established: 'asserted' for multi-provider engines (Copilot seats), 'direct' for single-vendor engines.
    */

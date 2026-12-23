@@ -285,6 +285,7 @@ export class InProcessRouter implements Router {
       const args = ["start", "--engine", o.engine, "--provider", o.provider];
       optional(args, "--model", o.model);
       optional(args, "--effort", o.effort);
+      optional(args, "--context-size", o.contextSize);
       return this.text("session", [...args, ...targetArgs(o)], o.repoRoot);
     },
     close: (o: SessionCloseOptions) => {
@@ -610,6 +611,9 @@ export class InProcessRouter implements Router {
     optional(args, "--transport", o.transport);
     optional(args, "--reviewer-transport", o.reviewerTransport);
     optional(args, "--authoring-model", o.authoringModel);
+    // Passed even when empty: an empty one is the clear.
+    if (o.authoringEffort !== undefined) args.push("--authoring-effort", o.authoringEffort);
+    if (o.authoringContextSize !== undefined) args.push("--authoring-context-size", o.authoringContextSize);
     optional(args, "--reviewer-model", o.reviewerModel);
     optional(args, "--auxiliary-model", o.auxiliaryModel);
     optional(args, "--mechanic", o.mechanic);

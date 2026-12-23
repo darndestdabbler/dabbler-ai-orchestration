@@ -140,6 +140,7 @@ export interface SessionStartOptions extends RepositoryTarget {
   /** Required for a seat whose label does not resolve an identity. */
   readonly model?: string;
   readonly effort?: string;
+  readonly contextSize?: string;
 }
 
 export interface SessionCloseOptions extends RepositoryTarget {
@@ -321,6 +322,9 @@ export interface ConfigureOptions extends Omit<RepositoryTarget, "repoRoot"> {
    * it as `--model`; an empty value clears it.
    */
   readonly authoringModel?: string;
+  /** The effort and the context size the author is launched with; an empty value clears each. */
+  readonly authoringEffort?: string;
+  readonly authoringContextSize?: string;
   /** By the id the catalog lists, which is the id that goes on the wire. */
   readonly reviewerModel?: string;
   /**

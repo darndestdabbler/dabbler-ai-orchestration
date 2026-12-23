@@ -183,6 +183,109 @@ Where I changed my own mind:
 - **The Primary Reviewer writes the card,** not the Auxiliary Reviewer
   as I first said. It already holds the question.
 
+### Changes after round 38
+
+Six more points went to Astra and Carbon
+(`consults/round38-synthesis.md`). The ten rules do not change. These
+are the recommendations.
+
+**Words used below.** A session's work can be in five different states,
+and the record and both extensions should show them separately:
+**finished** (the author is done), **passed** (the reviewer passed it),
+**approved** (a person accepted an open item), **committed** (on this
+machine) and **pushed** (on the server). A session that is committed and
+not pushed because a decision is owed is **held**.
+
+**The Mechanic is retired in two stages.** First it is off by default
+and its instructions and interface are removed. After one release to
+staff its code is deleted. Before the first stage, the few calls that
+did clear a stop are read, to see which stops will newly reach a person.
+
+**An inserted session uses the ordinary model selector.** The framework
+suggests no model. The card shows which model and effort the earlier
+author ran on.
+
+**Effort and context size are choices for the author.** The author's
+effort is recorded today and never passed to the engine, so that is
+fixed first. A level the model does not take is left out, with a line
+saying so before work begins. The record says what was asked for and
+what was used. The reviewers keep the effort the framework ships with.
+
+**The "Human Input Needed" panel has two groups.**
+
+- **Decisions:** approval cards and plan changes. Each is undecided
+  until the person chooses **Approve** or **Insert session**. One Apply
+  action then says what will happen and acts only on the cards that were
+  decided. An undecided card is never read as a choice.
+- **Blocked work:** the reviewer cannot be reached, no funds, a refused
+  push. Each has its own action, such as Retry. A tick means nothing
+  here.
+
+**A decision can be made only in the panel,** not from a command line.
+The author works in a terminal and cannot reach the panel. This replaces
+looking for an AI tool's marker in the shell, which both advisors said
+is not proof of a person.
+
+**A plan change is approved as an exact version.** Editing the plan
+again cancels an approval not yet applied. Approving a change does not
+give the session more rounds. Once the final test run has started, a
+further change waits for the next session.
+
+**Long jobs say how they are going.** Each suite is announced with how
+long it usually takes, and the terminal shows the time elapsed against
+that, and when nothing has been printed for a while. The same is shown
+for an instruction the author has not answered. There is no batching.
+
+**Answers the design had not given.** Both advisors listed these. I
+recommend:
+
+| Question | Answer |
+|---|---|
+| Three rounds end with no pass | The session finishes held. A person's approval is recorded as a person's, never as the reviewer's pass. |
+| Where held work lives | As a commit on this machine. An inserted session starts on top of it. |
+| Who pushes held work later | The framework: when every card is approved, or when the inserted session passes. |
+| The final test run fails | The author fixes it, the whole change is reviewed again, and the tests run again. Each such review uses one of the three rounds. Out of rounds, the session finishes held with "tests failing" as an item. |
+| A technical disagreement, not about the plan | The third company's model decides, as today. |
+| Several items left to an inserted session | One inserted session that lists them all. |
+| A proposed plan change is not approved | The framework puts the plan text back as it stood at the start, and the inserted session brings the work back to it. |
+| Starting another session while a decision is owed | Refused, saying how many decisions are owed. |
+
+**The order to build in.** Each line is one small session, and each
+leaves the framework working. The old way of closing a session stays in
+place until the new one has been proved beside it.
+
+| # | Session | Why here |
+|---|---|---|
+| 1 | The Mechanic is off by default; its instructions and interface go | Removes a whole participant and changes no review or push rule |
+| 2 | Long jobs and unanswered instructions say how they are going | Makes what stage 1 exposes visible, and the long stalls |
+| 3 | The author's effort and context size are passed to the engine | Asked for by users; touches nothing else |
+| 4 | **Release**, then measure a staff machine | The first numbers from outside this machine |
+| 5 | Every review round is of the whole change | Removes the cause of session 431 |
+| 6 | The reviewer judges whether work serves the plan; `Refs:` is copied | Small, and the next step needs it |
+| 7 | Steps report done or blocked and nothing more; build and lint join the final test run | The largest removal; safe once 5 is in |
+| 8 | A failed final test run means fix, review, test | Replaces the replay of every step's checks |
+| 9 | **Release**, and check that reviewed, tested and committed agree | One mismatch is enough to undo |
+| 10 | The router lists what a person owes; both extensions and the command line show it, read only | The panel, before it can act |
+| 11 | Decisions in the panel: approve or insert a session; held work is committed and not pushed | Built beside today's stops |
+| 12 | Three rounds, then held; the six endings at the cap go | Only once 11 works |
+| 13 | A plan change mid-session, approved as a card | Needs 11 |
+| 14 | **Release** | |
+| 15 | The Mechanic's code and the two unused verification features are deleted | One release after stage 1 |
+| 16 | The ten rules in one file; every refusal names its rule; a check holds the count | The cap you asked for |
+| 17 | **Release** | |
+
+Where I differ from the advisors:
+
+- **Plan changes mid-session stay.** Carbon would cut them. Your
+  standing rule is that a plan can be amended at any time with approval,
+  and users have asked for it.
+- **The order starts with the Mechanic and visibility,** as Astra has
+  it. Carbon would delete the step checks first. Astra's order gives the
+  first staff measurement before the large removals.
+- **Effort is for the author only, for now.** Astra would offer it for
+  the reviewers too. Carbon's reason for not doing so is the better one:
+  turning a reviewer down weakens the review.
+
 ### How the ten cover the value you listed
 
 | Value you named | Held by |

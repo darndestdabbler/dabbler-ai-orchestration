@@ -259,7 +259,7 @@ place until the new one has been proved beside it.
 | 1 | The Mechanic is off by default; its instructions and interface go | Removes a whole participant and changes no review or push rule |
 | 2 | Long jobs and unanswered instructions say how they are going | Makes what stage 1 exposes visible, and the long stalls |
 | 3 | The author's effort and context size are passed to the engine | Asked for by users; touches nothing else |
-| 4 | **Release**, then measure a staff machine | The first numbers from outside this machine |
+| 4 | **Release**, then use it on at least three of your other projects | No staff machine can be measured, so the numbers stay this machine's |
 | 5 | Every review round is of the whole change | Removes the cause of session 431 |
 | 6 | The reviewer judges whether work serves the plan; `Refs:` is copied | Small, and the next step needs it |
 | 7 | Steps report done or blocked and nothing more; build and lint join the final test run | The largest removal; safe once 5 is in |
@@ -560,7 +560,11 @@ These need your decision before anything is planned.
    fingerprints and a list of files left out, and session 429 was a hole
    in that list. It should be explained to you once more, on its own,
    and simplified or dropped under your first test.
-3. **The staff.** Before deciding how much to remove for their sake,
+3. **The staff. Answered 2026-12-23:** no staff machine can be
+   measured. You will test on this machine, across at least three other
+   projects. What a Copilot seat with a smaller author on .NET does
+   therefore stays unknown. What follows is the question as it stood.
+   Before deciding how much to remove for their sake,
    measure one of their machines: what the author's turn is waiting on,
    how long one build and one test run take and how many times each ran,
    how long people waited at stops, and how many review rounds a Sonnet

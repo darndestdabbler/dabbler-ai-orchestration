@@ -25135,3 +25135,959 @@ today. One walk carries session 10's position to a whole review. Step
 The framework publishes session 431 as 3.46.2, both extensions, and
 nothing else: a patch, because a reply that was never a review is no
 longer recorded as one and nothing else changes.
+
+## Why sessions 433–449 exist: 195 rules, cut to ten
+
+**The framework enforces 195 rules and the framework author can no
+longer explain them** (2026-12-23, the operator, after session 431).
+His words: "the complexity has gotten out of hand again." Sessions 407
+to 432 are nearly all fixes for one rule meeting another, or for a case
+no rule named. Session 431 is the pattern: three sensible rules about a
+reviewer's reply left a fourth case between them, and seven steps of
+code were nearly recorded as verified unread.
+
+The design these sessions build is
+`docs/design/rules-in-plain-language.md`. It was written the same day
+from an inventory of the source
+(`docs/design/rules-inventory-2026-12-23.md`), the run records of 309
+closed sessions, and three consults with two advisors
+(`docs/design/consults/round36` to `round38`). **That document is the
+requirement for every session below.** Where a section here and the
+document disagree, the session stops and says so.
+
+The operator's tests for a rule, which each session is held to:
+
+- A rule the framework author cannot understand after two attempts to
+  explain it does not belong.
+- A rule that adds ten minutes to a session, or can stop one from
+  succeeding, needs a reason a developer would agree with.
+- Tests run once at the end of a session, and whole before a release.
+- About ten rules. A few warnings to the reviewer. The rest is deleted.
+
+**The ten rules**, in short: planned; an independent reviewer; reviewed
+whole; findings answered; bounded at three rounds; tested once; the
+framework commits and holds the push while a decision is owed; the
+framework writes the record; a person's powers stay a person's; a
+release is a session of its own.
+
+**The order, and why.** Sessions 433 to 435 remove a participant and
+add visibility, and change no review or push rule. 436 releases them,
+and the operator then uses that release on his other projects.
+Sessions 437 to 440 are
+the cut itself. Sessions 442 to 445 build the approval list beside
+today's stops, and remove the stops only once the list works. Sessions
+447 and 448 delete what was switched off and fix the count of rules.
+
+**Three places to stop.**
+
+- **After 436.** Nothing from 437 on is started until the operator has
+  run 3.47.0 in at least three of his other projects and read the
+  numbers from them: what an author's turn waits on, how long one build
+  and one test run take and how many times each ran, how long people
+  waited at stops, and how many rounds a session needs. The sections
+  from 437 on may be amended from what is found. No staff machine can be
+  measured (the operator, 2026-12-23), so every number these sessions
+  rest on is from one machine: Claude Code, an Opus author. What a
+  Copilot seat with a smaller author on .NET does is still not known,
+  and a section that depends on it says so.
+- **After 441.** One recorded case of reviewed, tested and committed
+  files differing is enough to undo.
+- **After 446.** One recorded case of work pushed with a decision owed,
+  or a decision made by anything but a person, is enough to undo.
+
+**Because the framework builds itself.** A session finishes under the
+router it started with. No session below removes the way sessions close
+today in the same step that adds its replacement. Where a section says
+"beside", the old path still runs and is still tested when the session
+closes.
+
+**What is not planned.**
+
+- Effort and context size for the two reviewers. Turning a reviewer
+  down weakens the review. It waits for a second request.
+- Splitting a test suite into timed batches. See the document.
+- Any change to the tracker application. The framework copies a `Refs:`
+  line and does nothing else with it.
+- The Visual Studio extension gains what it needs to show the new list
+  and take a decision, and no more.
+- A setting to switch any of this off for one repository.
+
+**Versions proposed, for the operator to approve with this plan:**
+3.47.0 in 436 (new choices, nothing removed that a session depends on);
+3.48.0 in 441 (step checks go, and a session's tests run once);
+4.0.0 in 446 (when work is pushed changes, and a person decides in a
+panel); 4.1.0 in 449 (the Mechanic's code goes, and every refusal names
+its rule).
+
+### Session 433 of 449: The Mechanic is not called unless somebody turns it on
+
+Scope: `packages/router/src/config.ts` (the Mechanic's default),
+`packages/router/src/drive.ts` (only where the default is read and
+where a stop names the Mechanic among its ways on),
+`packages/router/src/cli/consult.ts` (the brief's lines about a called
+Mechanic), `packages/router/src/bootstrap/templates.ts`,
+`packages/router/src/views/` and `tools/dabbler-ai-orchestration/src/`
+(the Mechanic's rows, terminal and settings entry),
+`tools/dabbler-visual-studio/` (the same, where it shows any),
+`docs/driving-a-session.md`, `docs/quick-start.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
+after the source files changed
+
+**Why.** See the introduction above. In the record, 22 of the 29 waits
+for a person began after a Mechanic had already handed the stop back.
+
+**Step 1 -- the rescues are read first.** From the run records on this
+machine the session lists every Mechanic call that cleared a stop with
+no person, and the kind of stop each cleared. The report gives the
+list. Those are the stops that will now reach a person. If a kind of
+stop recurs in that list, the session says so and names it for the
+operator. It builds nothing for it.
+
+**Step 2 -- off is the default.** A repository and a machine that name
+no choice get `off`. A repository or a machine that names `unattended`
+or `attended` keeps it, and the Mechanic still works there. Nothing in
+`dabbler configuration explain` or `options` is removed in this
+session.
+
+**Step 3 -- the interface and the instructions stop offering it.** The
+extension shows no Mechanic row, terminal or settings entry where the
+Mechanic is off. A stop's ways on do not name it where it is off. The
+managed guidance `bootstrap` writes, and the consult brief, do not
+mention it. The pages say it is retired and what a stop now does.
+
+**Step 4 -- a stop is walked as a person.** With the Mechanic off, one
+stop of each kind the Mechanic used to be called at is walked from the
+message to its way on, and each way on works.
+
+**Non-goals.**
+
+- Deleting the Mechanic's code, tests, settings or log. That is
+  session 447, one release later.
+- Any other rescue in its place.
+- Any change to what stops a session, or to a stop's ways on beyond
+  no longer naming the Mechanic.
+- `dabbler.mechanicModel`. It is read only where the Mechanic runs.
+
+**Tests.** In the files named after the source: with no choice named, a
+stop the Mechanic was called at reaches a person and no Mechanic is
+launched; with `unattended` named, it is launched as today; the stop's
+ways on name no Mechanic when it is off; the managed guidance and the
+consult brief do not mention it. The extension's tests show no Mechanic
+row when it is off.
+
+**Releasable.** Yes, as 3.47.0 in session 436.
+
+### Session 434 of 449: A long job, and an unanswered instruction, say how they are going
+
+Scope: `packages/router/src/views/terminalLines.ts`,
+`packages/router/src/progress.ts`, `packages/router/src/drive.ts` (only
+what a job's start records about how long it usually takes),
+`packages/router/src/testEvidence.ts` (only reading earlier durations),
+`packages/router/src/views/` and `tools/dabbler-ai-orchestration/src/`
+(the Work Explorer's row for the step in hand),
+`docs/driving-a-session.md`, `docs/quick-start.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
+after the source files changed
+
+**Why.** People with long test suites wonder whether the tests are
+running, and ask the author. The ten longest sessions in the record, 9
+to 27 hours, were all an instruction to the author left unanswered, and
+nothing made that plain while it happened. See the introduction.
+
+**Step 1 -- what is printed today is read first.** The terminal already
+announces a background job and prints its output as it arrives. The
+session records, for a suite, a review call, a package build and an
+outstanding instruction, exactly what a person sees today during a
+five-minute wait. The report gives it.
+
+**Step 2 -- a job says how long it usually takes.** When a suite
+starts, its line gives the median of its recent passing runs in this
+repository, where there are any. While it runs, the terminal says the
+time elapsed against that, no more often than every 30 seconds, and
+only when the job itself has printed nothing since the last such line.
+With no history it gives the elapsed time alone.
+
+**Step 3 -- silence is said.** When a job has printed nothing for three
+minutes, the line says so: how long it has run and how long it has been
+quiet. It is a statement and never a failure. Nothing is stopped,
+retried or restarted by it.
+
+**Step 4 -- an unanswered instruction is shown the same way.** The
+terminal and the Work Explorer's row for the step in hand say when the
+step was handed over, when the author was last seen to do anything, and
+who owes the next move: the author, the reviewer, the framework or a
+person. Where the framework cannot tell whether the author is working,
+it says that it cannot tell.
+
+**Step 5 -- the pages say how to make a quiet runner speak.** One
+paragraph on a runner that prints nothing until it ends, with
+`dotnet test` as the example, and one on declaring several suites where
+a project owner wants a long suite reported in parts.
+
+**Non-goals.**
+
+- Splitting a suite into batches, or running tests one at a time.
+- Ending, retrying or restarting anything because it is quiet. The
+  existing overdue rule is untouched.
+- Asking the author to report progress in words.
+- Reading a test runner's output to find test names.
+- More than one new line every 30 seconds, or any dump of a log.
+
+**Tests.** In the files named after the source: a suite with history is
+announced with its usual time; one with none is not given one; the
+elapsed line is not printed while the job is printing; the quiet line
+appears after three minutes of nothing and not before; an outstanding
+instruction's row says who owes the next move and since when. The
+extension's tests show the row.
+
+**Releasable.** Yes, as 3.47.0 in session 436.
+
+### Session 435 of 449: The author's effort and context size are chosen, and are what the engine is given
+
+Scope: `packages/router/src/engines.ts` (the launch of each engine),
+`packages/router/src/session.ts` and `packages/router/src/cli/session.ts`
+(`--effort`, and a context choice beside it),
+`packages/router/src/config.ts`, `packages/router/src/preferences.ts`
+and `packages/router/src/cli/configure.ts` (the two choices, through
+the layers a model is read through),
+`packages/router/src/cli/configuration.ts`,
+`packages/router/src/transports/copilot.ts` (only reading the levels a
+model lists), `tools/dabbler-ai-orchestration/` (the configuration
+pane and `package.json`), `docs/driving-a-session.md`,
+`docs/quick-start.md`, `tools/dabbler-ai-orchestration/CHANGELOG.md`,
+and the tests named after the source files changed
+
+**Why.** Users asked to set effort and context size where they choose a
+model. Today `session start --effort` is recorded with the author's
+identity and never passed to the engine, so the record says something
+that did not happen. See the introduction.
+
+**Step 1 -- each engine's launch is measured first.** Against the
+installed programs the session records how each engine takes an effort
+level and a context size, and which values it accepts. Measured on
+2026-12-23: Claude Code 2.1.357 lists `--effort <level>` and no context
+flag; Copilot CLI 1.0.129 lists `--reasoning-effort` and `--context`
+(`default`, `long_context`). How Claude Code is given a larger window,
+and what Codex takes, were not measured. An engine with no way to take
+one is recorded as such and the choice is not offered for it.
+
+**Step 2 -- the effort chosen is the effort launched.** The author's
+effort is passed on the engine's launch. It is read through the layers
+the authoring model is: a flag on the call, this checkout's
+`.vscode/settings.json`, the machine's `preferences.json`. `dabbler
+configure` writes it, and `configuration explain` says which layer
+decided it.
+
+**Step 3 -- the context size, the same way.** One choice, offered only
+for an engine the measurement shows can take it.
+
+**Step 4 -- a choice the model does not take is left out and said.**
+Where the seat's list says a model does not take the level chosen, or
+the engine refuses it, the launch goes ahead without it. One line
+before work begins says which choice was left out. The record carries
+what was asked for and what was used, and says "engine default" where
+the value used is not known. A start is never refused over either
+choice.
+
+**Step 5 -- the choice says what it costs.** The pane and `configure`
+say, beside a higher effort and the larger window, that turns take
+longer and cost more. The session's opening line names the model, the
+effort and the context size in use.
+
+**Non-goals.**
+
+- Either choice for the Primary Reviewer or the Auxiliary Reviewer. See
+  the introduction.
+- Either choice for the Mechanic.
+- Raising effort automatically, on a retry or anywhere else.
+- A new refusal of any kind.
+- Reading or showing what a session's tokens cost.
+
+**Tests.** In the files named after the source: the launch of each
+measured engine carries the effort chosen and the context size chosen;
+a checkout's choice outranks the machine's and a flag outranks both; a
+level the model does not list is left out of the launch, said once, and
+recorded as asked-for and not used; an engine with no way to take a
+choice is not offered it; a start is never refused. The extension's
+tests show the two choices in the pane.
+
+**Releasable.** Yes, as 3.47.0 in session 436.
+
+### Session 436 of 449: Release 3.47.0 (release: 3.47.0)
+
+The framework publishes sessions 433 to 435 as 3.47.0, both extensions,
+and nothing else: a minor version, because the author's effort and
+context size are new choices, long jobs say how they are going, and the
+Mechanic is off unless somebody turns it on.
+
+After this release nothing from session 437 on is started until the
+operator has run it in at least three of his other projects and read
+the numbers. See the introduction.
+
+### Session 437 of 449: Every review round is of the whole change
+
+Scope: `packages/router/src/verify/rounds.ts`,
+`packages/router/src/verify/prompts.ts`, `packages/router/src/facts.ts`
+(the evidence a round is built from),
+`packages/router/src/verify/reanchor.ts` and
+`packages/router/src/ledger.ts` (only what a later round's baseline
+needed), `packages/router/prompt-templates/verification.md`,
+`docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
+after the source files changed
+
+**Why.** Rule 3. A round after the first shows the reviewer only what
+changed since the round before, so every verdict rests on an earlier
+round having read the rest. Session 431 is what that costs when the
+earlier round read nothing. See the introduction.
+
+**Step 1 -- the cost is measured first.** From this machine's records
+the session takes the sessions that needed two or more rounds and
+gives, for each, the size of the whole change beside the size of what
+round two was shown, and how near the whole change came to the size
+limit. The report gives the figures. If the whole change would not have
+fitted in more than one session in twenty, the session stops and says
+so.
+
+**Step 2 -- a round shows the whole change.** Every round is built as
+round 1 is today: the session's whole change from its start. It also
+carries the earlier findings, what the author answered to each, and any
+judgment, so the reviewer knows what to look at first. The reviewer is
+told to judge the whole change and to say whether each earlier finding
+is answered.
+
+**Step 3 -- what only a later round needed is removed.** The row no
+longer distinguishes a whole round from a round of changes. The stand-in
+baseline for a missing snapshot, and its command, go where nothing else
+reads them. Session 431's special case for an empty review on record
+goes, because every round now shows everything. A session in flight
+across the upgrade gets a whole round next.
+
+**Step 4 -- the page says so.** `docs/driving-a-session.md` says what a
+round is shown. The changelog has an entry.
+
+**Non-goals.**
+
+- The round cap, its endings, disputes or judgments. Sessions 443 and
+  444.
+- What is left out of a review: generated output and the framework's
+  own files stay left out.
+- The size limit and the shrinking of surrounding lines to meet it.
+- The checks run before a round. Session 440.
+- Rewriting any recorded row.
+
+**Tests.** In the files named after the source: a second round's prompt
+carries the whole change and the first round's findings with their
+answers; a session whose first round was recorded by an older router
+gets a whole round next; a change too large is refused as today; the
+verify walks pass with no round of changes anywhere.
+
+**Releasable.** Yes, as 3.48.0 in session 441.
+
+### Session 438 of 449: The reviewer says whether the work serves the plan, and a plan's references travel
+
+Scope: `packages/router/prompt-templates/verification.md`,
+`packages/router/src/verify/prompts.ts`,
+`packages/router/src/session.ts` (reading a plan section),
+`packages/router/src/drive.ts` (only the commit message at the land),
+`packages/router/src/writers.ts` (only the session's record),
+`packages/router/src/cli/consult.ts` (how a section is written),
+`docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
+after the source files changed
+
+**Why.** Rule 3, and the staff's request for traceability. Today the
+reviewer is told that work beyond the plan is a minor note that never
+changes a verdict, unless the plan's Non-goals paragraph forbids it. So
+an author can build well past the plan and still be verified. See the
+introduction.
+
+**Step 1 -- the reviewer's instruction changes.** Substantial work that
+serves nothing the plan section asks for is a serious finding. Its
+evidence quotes what the section asks for beside the part of the change
+that goes past it. Tidying inside the files the work touched, and
+supporting work the asked-for work needs, are not findings. Work the
+Non-goals paragraph forbids blocks as today. The author answers such a
+finding as any other: remove it, or reject it with a reason.
+
+**Step 2 -- the five warnings.** Above the change the reviewer is shown
+at most five lines, each only where it applies: test files or test
+settings changed; code files changed that no test is named after; the
+plan changed during the session; what the project builds for changed;
+the project depends on a neighbouring source folder. A line refuses
+nothing and the author is not asked to answer it. The session lists
+which of these the reviewer is already shown today, and adds only what
+is missing.
+
+**Step 3 -- a `Refs:` line is copied.** A plan section may carry a line
+beginning `Refs:`. The framework copies its text, unread, into the
+session's record and into the session's commit message. A section with
+none changes nothing. The consult brief says how to write one.
+
+**Step 4 -- the page says so.**
+
+**Non-goals.**
+
+- Reading, checking or looking up a reference. The tracker owns that.
+- A setting for traceability.
+- Reading the plan's `Scope:` line. A list of files does not say
+  whether work serves the plan.
+- A sixth warning. A new one replaces one of the five.
+- Turning any rule that exists today into a warning. Sessions 439 and
+  440 remove rules.
+
+**Tests.** In the files named after the source: the reviewer's
+instruction carries the new sentence and not the old one; each warning
+appears when its condition holds and not otherwise; a section's `Refs:`
+text is in the record and the commit message; a section without one
+gives a commit message as today.
+
+**Releasable.** Yes, as 3.48.0 in session 441.
+
+### Session 439 of 449: A step is reported done or blocked, and nothing is run or refused at it
+
+Scope: `packages/router/src/drive.ts` and
+`packages/router/src/driver.ts` (taking a step's report),
+`packages/router/src/checks.ts`, `packages/router/src/affected.ts`,
+`packages/router/schemas/driver-work-plan.schema.json`,
+`packages/router/schemas/driver-report.schema.json`,
+`packages/router/src/session.ts` and `packages/router/src/cli/session.ts`
+(amending steps, and recording a repair made by hand),
+`packages/router/src/bootstrap/templates.ts`,
+`packages/router/src/views/` (the Work Explorer's rows),
+`docs/driving-a-session.md`, `docs/quick-start.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
+after the source files changed
+
+**Why.** Rule 6, and the operator's wish to keep the step-by-step
+hand-off for the progress it gives. On this machine the step checks ran
+2,793 times in 309 sessions, 1,288 of them repeats of an identical
+command, and in session 431 two test files ran five times. The largest
+group of rules nobody could state plainly hangs off a step. See the
+introduction.
+
+**Step 1 -- what a step's checks caught is read first.** From this
+machine's records the session lists every step report refused by a
+check or by the tests named after its files, and whether the session's
+final test run would have caught the same failure. The report gives the
+list. A kind of failure only a step check caught is named for the
+operator.
+
+**Step 2 -- a step is an id and an ask.** The author's list of steps
+needs no files and no check for a step. A list that carries them, as an
+older author would write it, is accepted and they are ignored. The
+framework still hands over one step at a time and the Work Explorer
+still shows each.
+
+**Step 3 -- a report is taken.** A report says done or blocked, with a
+note. Nothing is run at it: not the step's checks, not the tests named
+after its files, not a comparison of a file list. A report is refused
+only where it answers a question that is not the one outstanding.
+`--files` is accepted and ignored. Blocked is a status the Work
+Explorer shows, and the session carries on to the next step unless the
+author says no step can follow.
+
+**Step 4 -- the author may change what remains.** The author replaces,
+splits, joins or reorders its remaining steps with a one-line reason,
+without a person and without a stop. Steps already reported stay as
+they are.
+
+**Step 5 -- what hung off a step is removed.** The stop after three
+refusals of a step, recording a repair made by hand, the rule against a
+file git ignores, and who may change a step's checks, go with the
+things they guarded. The managed guidance says what a step now is.
+
+**Non-goals.**
+
+- The step hand-off itself, the instruction file, or the answer
+  command.
+- The final test run, or the checks before a review round. Session 440.
+- The build-target rule for a maintenance repository. It is one of the
+  five warnings after 438 and its refusal goes in 440.
+- Keeping any of this behind a setting.
+- The author's own test runs while it works. It may run what it likes.
+
+**Tests.** In the files named after the source: a list of steps with no
+files and no checks is accepted; one with them is accepted too; a
+report runs nothing and is taken; a report for a question not
+outstanding is refused; the author changes its remaining steps with a
+reason and the Work Explorer shows the new list; a blocked step is
+shown and the next is handed over. The walks pass with no step check
+anywhere.
+
+**Releasable.** Yes, as 3.48.0 in session 441.
+
+### Session 440 of 449: The build, the lint and the tests run once, after the review passes
+
+Scope: `packages/router/src/drive.ts` (the phases between the last
+step and the commit), `packages/router/src/verify/rounds.ts` and
+`packages/router/src/facts.ts` (the checks run before a round),
+`packages/router/src/testEvidence.ts` and
+`packages/router/src/cli/testEvidence.ts`,
+`packages/router/src/gates.ts`, `docs/driving-a-session.md`,
+`docs/quick-start.md`, `tools/dabbler-ai-orchestration/CHANGELOG.md`,
+and the tests named after the source files changed
+
+**Why.** Rule 6. Today the declared compile, type-check and lint
+commands run before every review round, a fix re-runs every step's
+checks, and a failing suite sends the session back through all of them.
+See the introduction.
+
+**Step 1 -- how often they were red is read first.** From this
+machine's records: how often a check before a round failed, how often a
+suite failed after a passing review, and what each cost. The report
+gives the figures, for this repository and for the operator's other
+projects on this machine apart.
+
+**Step 2 -- one run, after the review passes.** When a round passes,
+the framework runs the declared build, type-check and lint commands and
+then the project's suites, once, on exactly the files to be committed.
+Nothing of these runs before or between rounds. Which suites an
+ordinary session runs, and whether whole or selected, is decided as it
+is today.
+
+**Step 3 -- a failure is fix, review, test.** A failing command or
+suite goes to the author as one step with the output. The whole change
+is then reviewed again and the run is made again. Nothing else is
+replayed. A run that failed and whose fix changed no file is made once
+more without a review, as today.
+
+**Step 4 -- a result cannot be typed.** The session first shows whether
+`dabbler test-evidence record --stage final-full --outcome passed` is
+accepted today with no run behind it. If it is, a result of record is
+written only by the framework's own run, and the command refuses.
+
+**Step 5 -- the refusals that guarded the old order go.** The stop for
+the same check failing twice before a round, the build-target refusal
+in a maintenance repository, and the refusal of a suite configuration
+at a step are removed where the one run, or a warning from 438, now
+stands in their place. The session lists each one it removes and what
+now catches the case.
+
+**Non-goals.**
+
+- Binding a result to the exact files it ran on. That stays, and is the
+  subject of its own explanation to the operator before it is touched.
+- The whole run before a release.
+- Which suites a project declares, or the rule that a code repository
+  declares one.
+- A build check before the first round. If the records after 3.48.0
+  show reviewers are often sent code that does not build, that is a
+  session of its own.
+- The round cap. Session 444.
+
+**Tests.** In the files named after the source: no command runs before
+a round; a passing round is followed by the build, the lint and the
+suites once; a failing suite gives the author one step, then a whole
+review, then the run again; a no-change answer runs the suite once more
+with no review; a typed result of record is refused. The walks pass.
+
+**Releasable.** Yes, as 3.48.0 in session 441.
+
+### Session 441 of 449: Release 3.48.0 (release: 3.48.0)
+
+The framework publishes sessions 437 to 440 as 3.48.0, both extensions,
+and nothing else: a minor version, because every review is of the whole
+change, a step is reported and no longer checked, and a session's tests
+run once.
+
+After this release the operator checks, in the sessions that follow on
+any machine, that what was reviewed, what was tested and what was
+committed are the same files. See the introduction.
+
+### Session 442 of 449: What a person owes is one list, shown in one place
+
+Scope: `packages/router/src/views/` (a new view beside the Work
+Explorer's), `packages/router/src/projection.ts` and
+`packages/router/src/cli/view.ts` (where `dabbler view` and `dabbler
+status` are assembled), `packages/router/src/drive.ts` (only
+reading a stop and its ways on), `tools/dabbler-ai-orchestration/`
+(a third panel and `package.json`), `tools/dabbler-visual-studio/`
+(the same list, rendered), `docs/driving-a-session.md`,
+`docs/quick-start.md`, `tools/dabbler-ai-orchestration/CHANGELOG.md`,
+and the tests named after the source files changed
+
+**Why.** Rule 9. What a person owes a session is today spread across
+the Work Explorer, the terminal and a stop's message. The approval list
+of sessions 443 to 445 needs one place to be shown and decided. This
+session builds the place, read only, from the stops that exist today.
+
+**Step 1 -- the router produces the list.** `dabbler view` gains one
+view: every item a person owes in this repository, as data. Each item
+says which session, what kind it is, one plain sentence, since when,
+and the commands that are its ways on. In this session every item is a
+stop that exists today, in a group called blocked work. A second group,
+decisions, exists and is empty.
+
+**Step 2 -- the VS Code panel.** A third panel below the Work Explorer,
+titled for the session it concerns. It scrolls. Each item shows its
+sentence, a hover with the detail, and a page for the whole of it. Each
+way on is an action on the item, and runs what the stop's message names
+today. The panel is hidden when the list is empty, and the extension's
+icon carries the count.
+
+**Step 3 -- Visual Studio and the command line show the same list.**
+The Visual Studio extension renders the view and runs the commands it
+names. `dabbler status` prints the list.
+
+**Step 4 -- a stop is walked as a person.** One stop of each kind is
+walked from the panel to its way on, and each works.
+
+**Non-goals.**
+
+- Any new item, any decision, or any change to what stops a session.
+  Sessions 443 to 445.
+- Removing a stop's message from the terminal or the Work Explorer.
+- A tick box. Blocked work has actions and no tick.
+- Notifications outside the editor.
+
+**Tests.** In the files named after the source: the view lists a
+stopped session's stop with its ways on, and is empty when nothing is
+owed; a way on named by the view is the one the stop's message names.
+The extensions' tests show the panel hidden when empty, the count, and
+an item's actions.
+
+**Releasable.** Yes, as 4.0.0 in session 446.
+
+### Session 443 of 449: A person approves an open item or sends it to a session, and held work is not pushed
+
+Scope: `packages/router/src/drive.ts` (the phases from a verdict to the
+push, and a session's close), `packages/router/src/land.ts`,
+`packages/router/src/gates.ts`, `packages/router/src/session.ts` and
+`packages/router/src/cli/session.ts` (a decision, an inserted session,
+and the start of the next session),
+`packages/router/src/verify/disputes.ts` and
+`packages/router/src/verify/prompts.ts` (the card a reviewer writes),
+`packages/router/src/views/`, `packages/router/src/contracts/router.ts`,
+`tools/dabbler-ai-orchestration/`, `tools/dabbler-visual-studio/`,
+`docs/driving-a-session.md`, `docs/quick-start.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
+after the source files changed
+
+**Why.** Rules 7 and 9. People were stopped 29 times in 25 sessions on
+this machine, 23 of them at verification, for a median of 30 minutes
+and a worst of 6 hours. The operator's design: what is still open goes
+to a list at the end, the session finishes, and a person decides each
+item when they are ready. An item left to a session can be looked at in
+a consult first, and its session can be started on a more capable
+model. See the introduction.
+
+**This session builds the path beside today's stops.** It is reached in
+this session by one kind of item only: work beyond the plan that the
+author wants to keep (session 438). Every other stop behaves as it does
+today until session 444.
+
+**Step 1 -- an open item becomes a card.** Where the reviewer raises
+work beyond the plan and the author rejects the finding, the session
+does not go to a judgment and does not stop. The reviewer's next reply
+carries, for that item, one question in a plain sentence and two
+sentences of its concern. The card holds the question, the sentence of
+the plan it turns on, the reviewer's concern, the author's reason, and
+where the changed lines are. No other call is made to write it.
+
+**Step 2 -- a session with a card finishes held.** The tests run as in
+session 440. The framework commits and does not push. The session
+closes, and its record says it is committed, not pushed, and which
+cards are open. The five facts are recorded apart: finished, passed,
+approved, committed, pushed.
+
+**Step 3 -- a person decides, in the panel only.** In the panel's
+decisions group each card is undecided until the person chooses
+Approve or Insert session. One Apply action says what will happen and
+acts only on the cards that were decided. It checks first that nothing
+has changed since the cards were shown. The router's in-process
+contract takes a decision; no command-line verb does. The command line
+shows the cards and says where to decide them.
+
+**Step 4 -- what a decision does.** When every card of a session is
+approved, the framework pushes. The record says a person approved each,
+by name, and never calls that the reviewer's pass. Cards sent to a
+session become ONE section inserted next in the session plan, listing
+each card in full; the framework writes it and commits it. That session
+starts like any other, on any model the person chooses, on top of the
+held commit. When it passes, the framework pushes both.
+
+**Step 5 -- nothing starts past an undecided card.** `session start`
+refuses while a card of an earlier session is undecided, and says how
+many and where. A release refuses while any card is open.
+
+**Step 6 -- the path is walked as a person.** A session with one card
+is walked three ways: approved, sent to a session, and left alone for a
+day with a start attempted.
+
+**Non-goals.**
+
+- The round cap and its endings, and every other stop. Session 444.
+- A plan change as a card. Session 445.
+- Suggesting a model for an inserted session.
+- A decision from a command line, or any test for a person by a marker
+  in the shell.
+- A setting that pushes held work.
+- More than one inserted session for one session's cards.
+
+**Tests.** In the files named after the source: a rejected finding of
+work beyond the plan gives a card and no stop; the session closes
+committed and not pushed; approving every card pushes; sending one to a
+session inserts one section and pushes nothing; the inserted session's
+pass pushes both commits; a start past an undecided card is refused; a
+release with an open card is refused; no command-line verb takes a
+decision. One walk carries a session from a card to a push each way.
+The extensions' tests show a card undecided, decided, and Apply's
+statement.
+
+**Releasable.** Yes, as 4.0.0 in session 446.
+
+### Session 444 of 449: After three rounds a session finishes held, and the endings at the cap go
+
+Scope: `packages/router/src/verify/rounds.ts`,
+`packages/router/src/verify/disputes.ts`,
+`packages/router/src/verify/reopen.ts`,
+`packages/router/src/verify/personReview.ts`,
+`packages/router/src/drive.ts`, `packages/router/src/driver.ts` and
+`packages/router/src/config.ts` (the cap),
+`packages/router/src/gates.ts`, `packages/router/src/cli/verify.ts`,
+`packages/router/router-config.yaml`, `docs/driving-a-session.md`,
+`docs/quick-start.md`, `tools/dabbler-ai-orchestration/CHANGELOG.md`,
+and the tests named after the source files changed
+
+**Why.** Rule 5. Today the cap is seven rounds and has six different
+endings, three ways to buy more rounds, and nine rules nobody could
+state in one sentence. On this machine 279 of 285 sessions finished
+within three rounds. With session 443 in place, reaching the cap costs
+a card and not a stopped session. See the introduction.
+
+**Step 1 -- the sessions past three rounds are read first.** The six
+sessions on this machine that took four to seven rounds are read: what
+was still open after round three, and whether a card would have held
+it. The report gives them. If one shows work a card cannot hold, the
+session stops and says so.
+
+**Step 2 -- three rounds.** The default cap is three. A review made
+after a failed final test run counts as one of them.
+
+**Step 3 -- one ending.** When the last round still has serious
+findings open, each becomes a card as in session 443 and the session
+finishes held. That is the only thing the cap does. A final test run
+that is still failing when the rounds are used up is a card too, saying
+which suite and where its output is.
+
+**Step 4 -- judgments stay, and stop nothing.** A rejection the
+reviewer does not accept still goes to the Auxiliary Reviewer at once,
+as session 423 built it. Where that judge cannot be reached, or the
+finding is about a change to the plan, the item becomes a card and the
+session carries on. An upheld finding the author has not fixed by the
+last round is a card.
+
+**Step 5 -- what the cap needed is removed.** The cap review that
+cannot send work back, the unresolved and disputed endings, buying
+rounds with `verify reopen`, the cap's amendment, reviewing a closed
+session again, and the conditions round a person's sign-off and waiver
+at verification go. A person's sign-off is now Approve on a card. The
+session lists each command and stop it removes and what a person does
+now.
+
+**Step 6 -- a capped session is walked as a person.**
+
+**Non-goals.**
+
+- Stops that are not about a verdict: the reviewer cannot be reached,
+  no funds, a refused push. They stay in blocked work with their
+  actions.
+- Any change to who judges a dispute, or to the rule that a judgment is
+  final for the session.
+- Raising the cap by a setting for one repository.
+- Rewriting the record of a session that ended at the old cap.
+
+**Tests.** In the files named after the source: a third round with a
+serious finding open closes the session held with one card for each;
+no round four is opened; a failing final run with no rounds left is a
+card; a judge that cannot be reached gives a card and no stop; the
+removed commands refuse with the sentence that says what to do now. The
+walks pass with no ending at the cap but held.
+
+**Releasable.** Yes, as 4.0.0 in session 446.
+
+### Session 445 of 449: A plan changed while a session runs is a card a person approves
+
+Scope: `packages/router/src/session.ts` (the plan as it stood at the
+start, and amending it), `packages/router/src/drive.ts` (telling the
+author, and the card), `packages/router/src/verify/prompts.ts`,
+`packages/router/src/views/`, `tools/dabbler-ai-orchestration/`,
+`tools/dabbler-visual-studio/`, `docs/driving-a-session.md`,
+`docs/quick-start.md`, `tools/dabbler-ai-orchestration/CHANGELOG.md`,
+and the tests named after the source files changed
+
+**Why.** Rule 9, and the operator's standing rule that a plan can be
+amended at any time with approval. Today the plan cannot be rewritten
+while a session is in progress, because an author once rewrote it to
+call a blocking requirement "undeliverable" and then cited its own
+edit. See the introduction.
+
+**Step 1 -- an edit is a proposal.** While a session runs, anyone may
+edit its plan section. The framework holds three texts apart: the plan
+at the start, the plan a person last approved, and the plan as the file
+now reads. A difference between the last two is one card, showing both
+side by side.
+
+**Step 2 -- approval is of an exact text.** Approving the card approves
+the text it showed. An edit made after the card was shown gives a new
+card and the old approval counts for nothing. The card can be approved
+the moment the edit is made.
+
+**Step 3 -- what approval does.** The author is told at its next
+instruction, with the difference. The whole change is reviewed against
+the approved plan, with the plan at the start shown beside it. A pass
+given against the earlier text does not stand. The session gets no more
+rounds for it. An edit made after the final test run has started is
+held for the next session and the card says so.
+
+**Step 4 -- an edit not approved.** Until it is approved the author and
+the reviewer work to the plan last approved, and the edit is not in the
+session's commit as an approved plan. Sent to a session, the framework
+puts the section back as it was last approved, and the inserted session
+carries the proposed text as its own question.
+
+**Step 5 -- the old refusals go.** The refusal to rewrite the plan in a
+session, the stop for a disputed finding about a plan change, and the
+rule that only a person may replace the remaining steps while stopped,
+are removed.
+
+**Non-goals.**
+
+- Limiting a change to work not yet done. The plan is prose and the
+  framework cannot tell which sentences belong to finished work.
+- Approval from a command line.
+- A change to another session's section. That is an ordinary plan edit
+  outside a session.
+- More rounds for a session whose plan changed.
+
+**Tests.** In the files named after the source: an edit gives one card
+with both texts; approving it is told to the author and changes what
+the reviewer is shown; a second edit cancels an approval not applied; a
+pass against the earlier text does not stand; an edit not approved is
+not what the reviewer holds the work to; an edit after the final run
+has started is held. One walk carries an author's own weakening of the
+plan to a card and no push.
+
+**Releasable.** Yes, as 4.0.0 in session 446.
+
+### Session 446 of 449: Release 4.0.0 (release: 4.0.0)
+
+The framework publishes sessions 442 to 445 as 4.0.0, both extensions,
+and nothing else: a major version, because when a session's work is
+pushed changes, a session no longer stops at the round cap, and a
+person decides in a panel what was decided by commands.
+
+After this release one recorded case of work pushed with a decision
+owed, or of a decision made by anything but a person, is enough to
+undo. See the introduction.
+
+### Session 447 of 449: The Mechanic's code, and two features nothing uses, are deleted
+
+Scope: every file under `packages/router/src/` that exists only for the
+Mechanic, and the parts of `drive.ts`, `config.ts`, `preferences.ts`,
+`cli/configure.ts`, `cli/configuration.ts`, `cli/consult.ts` and
+`views/` that serve it, `packages/router/src/verify/steps.ts`,
+`packages/router/src/verify/prepare.ts`,
+`packages/router/src/cli/verify.ts`, `tools/dabbler-ai-orchestration/`,
+`tools/dabbler-visual-studio/`, `docs/driving-a-session.md`,
+`docs/quick-start.md`, `tools/dabbler-ai-orchestration/CHANGELOG.md`,
+and the tests of what is deleted
+
+**Why.** Session 433 switched the Mechanic off and left its code, so
+that one release could show what its absence costs. `verify step` and
+`verify prepare` are two verification features nothing has called. See
+the introduction.
+
+**Step 1 -- what the release showed is read first.** From the records
+since 3.47.0: the stops that reached a person at the places the
+Mechanic used to be called, and whether any repository turned it back
+on. The report gives them. If a repository on this machine has it on,
+the session stops and says so.
+
+**Step 2 -- the Mechanic goes.** Its launch, its log, its attempts, its
+settings (`dabbler.mechanic`, `dabbler.mechanicModel`), its lines in
+the terminal and its tests are deleted. A checkout or a machine that
+still names either setting is told once that it is retired and reads
+nothing from it.
+
+**Step 3 -- the two unused features go.** `verify step` and `verify
+prepare`, with their records and tests.
+
+**Step 4 -- what is left is counted.** The report gives the router's
+source lines, exit codes and tests before session 433 and now.
+
+**Non-goals.**
+
+- Anything in the Mechanic's place.
+- Deleting a session's existing Mechanic log or the transcript pages
+  that show one.
+- Any other deletion. A thing found unused is named in the report and
+  planned.
+
+**Tests.** The tests of what is deleted are deleted with it. In the
+files named after the source: a stop is reached with no Mechanic code
+on the path; a checkout naming a retired setting starts, and is told
+once.
+
+**Releasable.** Yes, as 4.1.0 in session 449.
+
+### Session 448 of 449: The ten rules are one file, and every refusal names its rule
+
+Scope: `docs/rules.md` (new), `packages/router/src/` wherever a session
+is stopped or an answer refused, `packages/router/scripts/` (one
+check), `packages/router/src/bootstrap/templates.ts`,
+`docs/driving-a-session.md`, `docs/quick-start.md`, `AGENTS.md` (its
+ground rules), `tools/dabbler-ai-orchestration/CHANGELOG.md`, and the
+tests named after the source files changed
+
+**Why.** The operator asked for a hard cap on the number of rules, with
+exceptions a person writes down. Without one, ten becomes 195 again.
+See the introduction.
+
+**Step 1 -- what refuses today is listed first.** Every place the
+router stops a session for a person or refuses an author's answer for a
+reason of policy is listed, with the rule of the ten it serves. A place
+that serves none is named in the report. The session does not invent a
+rule for it: it is removed, or it is brought to the operator.
+
+**Step 2 -- the file.** `docs/rules.md` holds the ten rules, numbered,
+each in one sentence, and the five warnings. Below them, a list of
+exceptions, each with a date, a reason and who approved it. It starts
+empty unless step 1 brought one to the operator.
+
+**Step 3 -- a refusal names its rule.** Each place from step 1 carries
+the number of its rule, and the message a person or an author reads
+says "rule N" with the rule's sentence. Retrying a call that failed,
+keeping two sessions out of one folder, and a tool that is not
+installed are operating problems and carry no number.
+
+**Step 4 -- a check holds the count.** One check, run with the lint,
+fails where a stop or a refusal carries no rule number and is not on a
+short list of operating problems kept beside the check, and where a
+number is used that the file does not have.
+
+**Step 5 -- how a rule is added.** `docs/rules.md` and the ground rules
+in `AGENTS.md` say what a new rule needs: something that happened, a
+reason no existing rule or reviewer covers it, and either a rule to
+remove or a dated exception in the file.
+
+**Non-goals.**
+
+- An eleventh rule or a sixth warning.
+- Numbering exit codes, or changing one.
+- A check on the wording of a rule.
+- Rewriting `docs/design/rules-in-plain-language.md`. It is the record
+  of how the ten were chosen.
+
+**Tests.** In the files named after the source: a refusal's message
+carries its rule's number and sentence; the check fails on a refusal
+with no number and on a number the file lacks, and passes on the tree.
+
+**Releasable.** Yes, as 4.1.0 in session 449.
+
+### Session 449 of 449: Release 4.1.0 (release: 4.1.0)
+
+The framework publishes sessions 447 and 448 as 4.1.0, both extensions,
+and nothing else: a minor version, because a refusal now names the rule
+it serves, and the Mechanic's settings are retired.

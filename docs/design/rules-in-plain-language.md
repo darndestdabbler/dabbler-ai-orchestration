@@ -397,7 +397,14 @@ use:
 
 These need your decision before anything is planned.
 
-1. **The Mechanic.** Your directive of 2026-10-21 put it in force.
+1. **The Mechanic. Answered 2026-12-23:** with fewer rules and an
+   inserted session for anything left unapproved, you expect it can go.
+   For now its code stays, and its instructions and its parts of the
+   user interface are taken out. An inserted session also does
+   something the Mechanic could not: a person can start it on a more
+   capable model, or open a consult first to see whether a more capable
+   model would help. What follows is the question as it stood.
+   Your directive of 2026-10-21 put it in force.
    Both advisors would remove it, and the record shows that most of
    the waits for a person came after it had handed back. Under ten rules most of the
    stops it was built for no longer exist. I recommend deciding this

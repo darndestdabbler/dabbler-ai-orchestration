@@ -24880,3 +24880,128 @@ The framework publishes sessions 426 and 427 as 3.46.0, both
 extensions, and nothing else: a minor, because a Mechanic's work is now
 shown where there was nothing to see. Issue 78 is commented on with the
 version and closed as completed when this session ends.
+
+## Why sessions 429–430 exist: choosing a model before a release makes the release run every suite again
+
+**A release session that should take a minute took over half an hour**
+(2026-12-22, `lilypond-chromatic-notation-base`, session 55, release
+1.13.0, reported by the operator). Session 54 had run all eight
+expensive suites whole and green three hours earlier. Session 55 ran
+all eight again, about 28 minutes of tests, and nothing any of them
+covers had changed: each suite's `surfaceDigest` in session 55's rows is
+the one in session 54's.
+
+What changed was the whole-tree digest (`f7a4b9e0` to `a695bc81` in
+that repository's `.dabbler/runs/test-runs.jsonl`). A whole run is bound
+to the tree it ran against, and `wholeRunStandsForRelease` refuses a row
+whose tree no longer matches. Between the two sessions the operator
+chose new models, and `dabbler configure` committed
+`.vscode/settings.json` four times (`Configure authoringModel`,
+`mechanicModel`, `reviewerModel`, `auxiliaryModel`). Those commits
+change only `dabbler.*` keys. They are the framework's own choices of
+who writes and who reviews, and no suite's result depends on them.
+
+The tree digest already leaves out what the framework writes about a
+session: the bookkeeping files under the sessions root, and the session
+record paths (`isSessionBookkeeping`, `isSessionRecordPath` in
+`enumerateSurface`). The keys `configure` writes are the same kind of
+thing and are not left out. Session 429 leaves them out.
+
+One more file had moved in the reported tree and is not yet explained:
+`docs/sessions/project-work-plan.md` had an uncommitted change when
+session 55 started. Whether that file counts toward the digest, and what
+wrote it, was not read. Session 429 reads it first.
+
+The binding to the whole tree stays. It is deliberate: an edit outside
+a suite's `covers` can still break the suite, and the release is the
+last place that is caught. Only what the framework itself writes, and
+no test can read a result from, is left out.
+
+Earlier releases in that repository took under half a minute (sessions
+27 to 49) because nothing touched the tree between the last session and
+the release. Choosing models just before a release is an ordinary thing
+to do, and 3.46.0 added a fourth model to choose.
+
+**Not planned here.** In the same report every process on the
+operator's machine was slow to start, which made each suite several
+times slower than ten days before and made the framework's own git
+calls take seconds. That is the machine and not the framework. The
+framework does multiply it: on each wake-up of a release it judges
+every finished suite again, and each judgement lists and hashes the
+tree. That waits until it is measured on a machine that starts
+processes at the usual speed.
+
+### Session 429 of 430: Choosing a model does not make a release run its suites again
+
+Scope: `packages/router/src/testEvidence.ts` (`enumerateSurface`,
+`treeDigest`, and what they leave out),
+`packages/router/src/cli/configure.ts` (only to share the list of keys
+it writes and the settings path), `docs/driving-a-session.md`,
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
+after the source files changed
+
+**Why.** See the introduction above.
+
+**Step 1 -- the reported case is read first.** The session reproduces
+the case in a fixture: a whole run of record, then a `configure` commit
+that changes one `dabbler.*` key, then the release's judgement. It
+confirms the judgement refuses the row today because the tree moved. It
+then reads whether `project-work-plan.md` under the sessions root counts
+toward the digest and which writer changes it outside a session. If the
+framework writes it between a close and the next start, it says so in
+its report and treats it in step 2 as it treats the other bookkeeping
+files. If a person or an engine wrote it, it is left counting and the
+report says that.
+
+**Step 2 -- the keys `configure` writes do not move a digest.** Where
+the tree or a surface is digested, the checkout's settings file is
+hashed with the keys `configure` owns taken out. Every other key in the
+file counts as it does today, so a test setting somebody keeps in
+`.vscode/settings.json` still moves the digest. A settings file that
+does not parse is hashed whole, as today. A file that holds only those
+keys, and a file that is absent, digest the same, so the first
+`configure` in a checkout moves nothing either. The list of keys is the
+one `configure` writes from, shared, and not a second list.
+
+**Step 3 -- rows already on record still stand or fall correctly.** A
+row recorded before this change carries a digest that counted the keys.
+The session works out what a release then does with such a row and says
+it in the report: it is acceptable that the first release after the
+upgrade runs its suites once more, and it is not acceptable that a row
+which should be refused is accepted. Nothing rewrites a recorded row.
+
+**Step 4 -- the page says so.** `docs/driving-a-session.md`, where it
+says what a whole run before a release is bound to, says that the
+framework's own model choices do not count. The changelog has an entry.
+
+**Non-goals.**
+
+- Binding a whole run to its covered surfaces instead of the whole
+  tree, or to anything narrower than today. See the introduction.
+- Leaving out any other file because no suite's `covers` names it.
+- Any change to when `configure` commits, or to its one commit for each
+  key.
+- Judging the finished suites once for each wake-up instead of once for
+  each suite, or any other saving in git calls. See the introduction.
+- Any change to the close gate's freshness rule beyond what the shared
+  digest gives it.
+- `dabbler.yaml`. A change there can change which suites run and what
+  they cover, and it goes on counting.
+
+**Tests.** In the files named after the source: a whole run of record
+followed by a `configure` commit of a model key still stands for the
+release, and the release runs no suite; the same row followed by a
+change to another key in the same settings file is refused because the
+tree moved; the same row followed by a change to a file outside every
+suite's `covers` is refused, as today; a settings file that does not
+parse is counted whole; a checkout with no settings file and one with
+only `configure`'s keys digest the same. `configure`'s tests show the
+shared list is the one it writes from.
+
+**Releasable.** Yes, as 3.46.1 in session 430.
+
+### Session 430 of 430: Release 3.46.1 (release: 3.46.1)
+
+The framework publishes session 429 as 3.46.1, both extensions, and
+nothing else: a patch, because a release that was already proved is no
+longer made to prove itself again and nothing else changes.

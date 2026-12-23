@@ -8588,9 +8588,9 @@
     {
       "number": 433,
       "title": "The Mechanic is not called unless somebody turns it on",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-23T10:53:54.905000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-23T11:14:42.787000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

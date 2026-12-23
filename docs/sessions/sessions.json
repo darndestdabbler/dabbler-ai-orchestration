@@ -8632,9 +8632,9 @@
     {
       "number": 435,
       "title": "The author's effort and context size are chosen, and are what the engine is given",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-23T11:46:39.167000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-23T12:24:02.215000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

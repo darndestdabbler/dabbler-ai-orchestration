@@ -8668,9 +8668,9 @@
     {
       "number": 437,
       "title": "Every review round is of the whole change",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T04:23:21.870000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-24T05:00:27.185000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

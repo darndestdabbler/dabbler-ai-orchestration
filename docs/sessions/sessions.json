@@ -8863,9 +8863,9 @@
     {
       "number": 446,
       "title": "A commit of the framework's own records does not make a release owe a review",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T14:46:42.085000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-24T15:15:16.270000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

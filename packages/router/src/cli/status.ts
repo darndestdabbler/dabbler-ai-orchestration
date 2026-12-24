@@ -18,9 +18,12 @@
 // honest and empty, which is exactly the state D198 left session 31 in.
 
 import "../approvedPlan.ts";
-import { SessionsRootNotFoundError, resolveSessionsDir } from "../evidence.ts";
+import { SessionsRootNotFoundError, repoRootFromSessionsDir, resolveSessionsDir } from "../evidence.ts";
+import type { ProgressProjection } from "../generated/progress-projection.ts";
 import { buildProjection } from "../progress.ts";
 import { dumps } from "../pythonJson.ts";
+import { owedView } from "../views/owed.ts";
+import { workExplorerRepository } from "../views/workExplorer.ts";
 import { writeErr, writeOut } from "./output.ts";
 import { statSync } from "node:fs";
 
@@ -31,7 +34,8 @@ function usage(): string {
   return [
     "usage: dabbler status [-h] [--sessions-dir SESSIONS_DIR] [--stalled-after-seconds N] [--json]",
     "",
-    "Emit the Work Explorer projection for this repository.",
+    "Emit the Work Explorer projection for this repository, and under `owed`",
+    "what a person owes it: the list `dabbler view owed` prints.",
     "",
     "options:",
     "  -h, --help            show this help message and exit",
@@ -117,6 +121,11 @@ export async function statusVerb(argv: string[]): Promise<number> {
     writeErr(`status: not a directory: ${sessionsDir}\n`);
     return EXIT_USAGE;
   }
-  writeOut(dumps(buildProjection(sessionsDir, { stalledAfterSeconds }), { indent: 2 }) + "\n");
+  const projection = buildProjection(sessionsDir, { stalledAfterSeconds });
+  const repository = workExplorerRepository(
+    repoRootFromSessionsDir(sessionsDir),
+    projection as unknown as ProgressProjection,
+  );
+  writeOut(dumps({ ...projection, owed: owedView([repository]) }, { indent: 2 }) + "\n");
   return EXIT_OK;
 }

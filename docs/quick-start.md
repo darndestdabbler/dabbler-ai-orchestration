@@ -542,6 +542,12 @@ to paste anywhere. That whole flow, and what you will see, is in
 A session row opens the plan at its own section, and carries cancel or
 restore — a cancellation is a decision about one session.
 
+When a session needs you, a **Waiting on You** panel appears below the Work
+Explorer and the extension's icon shows how many things are waiting. Click an
+item to read the whole of it, and click one of the ways on beneath it to take
+it. The panel is gone when nothing is waiting. Visual Studio shows the same
+list above its Work Explorer's tree.
+
 ## The Solution Explorer, across repositories
 
 A solution is more than one repository, and each one declares only its own

@@ -25,6 +25,50 @@
     </Style>
   </UserControl.Resources>
 
+  <DockPanel>
+  <!-- What is waiting on a person, above the tree and out of the way while nothing is. It scrolls once it takes much of the window. -->
+  <Border x:Name="OwedPanel" DockPanel.Dock="Top"
+          BorderThickness="0,0,0,1"
+          BorderBrush="{DynamicResource {x:Static platformui:EnvironmentColors.ToolWindowBorderBrushKey}}"
+          Visibility="{Binding IsShown, Converter={StaticResource BooleanToVisibility}}">
+    <DockPanel Margin="8,6,8,8">
+      <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ItemsControl ItemsSource="{Binding Groups}" Focusable="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type core:OwedGroup}">
+              <StackPanel>
+                <TextBlock Text="{Binding Title}" Opacity="0.7" Margin="0,4,0,0" />
+                <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type core:OwedItem}">
+                      <StackPanel Margin="0,4,0,4" Background="Transparent" ToolTipService.ShowDuration="60000">
+                        <StackPanel.ToolTip>
+                          <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" MaxWidth="480" />
+                        </StackPanel.ToolTip>
+                        <TextBlock Text="{Binding Sentence}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Description}" Opacity="0.7" TextWrapping="Wrap" />
+                        <WrapPanel Margin="0,4,0,0">
+                          <Button Content="Ways On..." Click="OnWaysOnClick" Margin="0,0,6,0" Padding="10,2,10,2"
+                                  Style="{DynamicResource {x:Static vsshell:VsResourceKeys.ButtonStyleKey}}">
+                            <Button.ContextMenu>
+                              <ContextMenu Style="{StaticResource ThemedMenu}" />
+                            </Button.ContextMenu>
+                          </Button>
+                          <Button Content="Read All of It" Click="OnReadOwedClick" Padding="10,2,10,2"
+                                  Style="{DynamicResource {x:Static vsshell:VsResourceKeys.ButtonStyleKey}}" />
+                        </WrapPanel>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
   <Grid>
   <TreeView x:Name="Rows"
             ItemsSource="{Binding Roots}"
@@ -90,4 +134,5 @@
             Visibility="{Binding OffersSetUp, Converter={StaticResource BooleanToVisibility}}" />
   </StackPanel>
   </Grid>
+  </DockPanel>
 </UserControl>

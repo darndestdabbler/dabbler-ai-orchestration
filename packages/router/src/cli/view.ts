@@ -13,6 +13,7 @@ import { buildProjection } from "../progress.ts";
 import type { ProgressProjection } from "../generated/progress-projection.ts";
 import { configurationView, readConfiguration } from "../views/configuration.ts";
 import { follow, followedPaths } from "../views/follow.ts";
+import { owedView } from "../views/owed.ts";
 import {
   hasSessionsRoot,
   sessionsDirOf,
@@ -26,12 +27,13 @@ import { parseStalledAfterSeconds } from "./status.ts";
 const EXIT_OK = 0;
 const EXIT_USAGE = 2;
 
-const VIEWS = ["work-explorer", "configuration"] as const;
+const VIEWS = ["work-explorer", "owed", "configuration"] as const;
 
 function usage(): string {
   return [
     "usage: dabbler view [-h] work-explorer --repo-root PATH [--repo-root PATH ...]",
     "                            [--stalled-after-seconds N] [--follow]",
+    "       dabbler view [-h] owed --repo-root PATH [--repo-root PATH ...] [--follow]",
     "       dabbler view [-h] configuration [--repo-root PATH] [--engine E]",
     "                            [--authoring-model M] [--reviewer-transport T] [--follow]",
     "",
@@ -44,6 +46,10 @@ function usage(): string {
     "                           verification, findings and what needs attention; each",
     "                           row with its words, icon, the command a click runs and",
     "                           its actions (schemas/work-explorer.schema.json)",
+    "  owed                     what a person owes: each stop standing over a session,",
+    "                           with its sentence, since when, the whole of it as a",
+    "                           page, and its ways on as commands",
+    "                           (schemas/owed.schema.json)",
     "  configuration            the Configuration section: Authoring AI, Reviewing AI",
     "                           and API Keys and their rows, each with its value, the",
     "                           layer that decided it and its actions; the catalog's",
@@ -52,9 +58,9 @@ function usage(): string {
     "                           (schemas/configuration-view.schema.json)",
     "",
     "options:",
-    "  --repo-root PATH         a repository to show; work-explorer takes it more",
-    "                           than once, and a folder with no sessions root shows",
-    "                           nothing; configuration takes it at most once",
+    "  --repo-root PATH         a repository to show; work-explorer and owed take it",
+    "                           more than once, and a folder with no sessions root",
+    "                           shows nothing; configuration takes it at most once",
     "  --stalled-after-seconds N",
     "                           work-explorer: judge an outstanding instruction",
     "                           stalled after N seconds, rather than after each",
@@ -106,7 +112,7 @@ export function parseViewArgs(argv: readonly string[]): Parsed | string {
     }
     const option = READING_FLAGS[token];
     if (option !== undefined) {
-      if (view !== "configuration") return `${token} is configuration's: the Work Explorer is not read for a choice`;
+      if (view !== "configuration") return `${token} is configuration's: ${view} is not read for a choice`;
       const value = rest[index + 1];
       if (value === undefined || value.startsWith("--") || value.trim() === "") return `${token} takes a value`;
       reading[option] = value.trim();
@@ -114,7 +120,7 @@ export function parseViewArgs(argv: readonly string[]): Parsed | string {
       continue;
     }
     if (token === "--stalled-after-seconds") {
-      if (view !== "work-explorer") return "--stalled-after-seconds is work-explorer's: the configuration has no stalled reading";
+      if (view !== "work-explorer") return `--stalled-after-seconds is work-explorer's: ${view} has no stalled reading`;
       const seconds = parseStalledAfterSeconds(rest[index + 1]);
       if (typeof seconds === "string") return seconds;
       stalledAfterSeconds = seconds;
@@ -130,7 +136,7 @@ export function parseViewArgs(argv: readonly string[]): Parsed | string {
     }
     return `unrecognized arguments: ${token}`;
   }
-  if (view === "work-explorer" && roots.length === 0) return "work-explorer needs at least one --repo-root";
+  if (view !== "configuration" && roots.length === 0) return `${view} needs at least one --repo-root`;
   if (view === "configuration" && roots.length > 1) return "configuration takes at most one --repo-root";
   return {
     view: view as Parsed["view"],
@@ -173,9 +179,10 @@ export function viewVerb(argv: string[]): Promise<number> {
       const root = parsed.roots[0] ?? null;
       return configurationView(root, readConfiguration(root, parsed.reading));
     }
-    return workExplorerTree(
-      parsed.roots.filter((root) => hasSessionsRoot(root)).map((root) => entryFor(root, parsed.stalledAfterSeconds)),
-    );
+    const entries = parsed.roots
+      .filter((root) => hasSessionsRoot(root))
+      .map((root) => entryFor(root, parsed.stalledAfterSeconds));
+    return parsed.view === "owed" ? owedView(entries.map((entry) => entry.repository)) : workExplorerTree(entries);
   };
   if (!parsed.follow) {
     writeOut(`${JSON.stringify(render(), null, 2)}\n`);
@@ -183,7 +190,8 @@ export function viewVerb(argv: string[]): Promise<number> {
   }
   // One whole document to a line, so a reader takes each line as the view.
   const stop = follow(
-    () => followedPaths(parsed.view, parsed.roots),
+    // What a person owes is read from the records the Work Explorer is read from.
+    () => followedPaths(parsed.view === "owed" ? "work-explorer" : parsed.view, parsed.roots),
     () => writeOut(`${JSON.stringify(render())}\n`),
   );
   return new Promise((resolve) => {

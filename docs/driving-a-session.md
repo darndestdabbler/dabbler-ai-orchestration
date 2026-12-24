@@ -1077,6 +1077,29 @@ Note what the second line says: the verification round the stop
 interrupted kept running, and the resuming call collected its result. A
 stop halts the framework's *loop*, not work already in flight.
 
+**What is waiting on you is one list.** In VS Code it is a panel below the
+Work Explorer, *Waiting on You*, there only while something is and counted
+on the extension's icon; in Visual Studio it is above the Work Explorer's
+tree. `dabbler view owed` prints it, and `dabbler status` carries it as
+`owed`. An item says what is owed and since when, shows the detail on hover,
+and opens the whole of it: in VS Code by clicking it, in Visual Studio with
+**Read All of It**. Its ways on are the ones the stop's own message names,
+beneath it in VS Code and under **Ways On...** in Visual Studio, and choosing
+one does what that message says:
+
+- one the Work Explorer has, such as Cancel or Roll Back, asks and runs
+  exactly as it does from the session's row;
+- one the session's AI runs brings that AI's terminal forward. VS Code types
+  the sentence at its prompt for you to send; Visual Studio says what to tell
+  it. Where that AI is not open here, you are asked before another is opened;
+- any other asks for what the command needs, such as your reason, or for a
+  yes where it needs nothing, then runs it. What it printed is in the Output
+  panel. Storing a key, and a command that runs the whole session, open in a
+  terminal instead.
+
+An item stays until the stop is over, which for most of them is when the AI
+carries on: running a command here does not carry the session on by itself.
+
 Three things that look like a failed review spend no round:
 
 - **A review call that got no answer is tried again.** A request that got

@@ -7,11 +7,12 @@
 // async scan cache, getParent. Which menu item shows on a row is its
 // `contextValue`, minted from the row's own actions.
 //
-// The laziness contract: nothing is computed until the view is visible;
+// The laziness contract: this view asks for nothing until it is visible;
 // each level is computed only when its parent expands; a repository
 // reports Collapsed, never Expanded. The scan (one projection
 // subprocess per changed repository) is memoised per refresh
-// generation.
+// generation, and shared with the panel of what a person owes, which has to
+// know whether there is anything to show before it is shown.
 
 import * as vscode from "vscode";
 import {
@@ -148,6 +149,11 @@ export class WorkExplorerTreeProvider
   /** Required for TreeView.reveal. Repository rows have no parent. */
   public getParent(node: WorkExplorerNode): WorkExplorerNode | undefined {
     return this.parents.get(node);
+  }
+
+  /** The repositories of the current scan, for the panel beside this one. */
+  public async repositories(): Promise<readonly SessionsRepository[]> {
+    return (await this.scan()).repositories;
   }
 
   // ----- internals -----

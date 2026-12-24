@@ -62,6 +62,7 @@ import {
   type RouterConfig,
   type TransportReading,
 } from "./config.ts";
+import { readRun } from "./driver.ts";
 import { STATE_FILENAME, resolveSessionsDir } from "./evidence.ts";
 import {
   HttpStatusError,
@@ -1447,16 +1448,31 @@ export function formatDrift(drift: Drift, rolesNameModels = true): string {
  * session, one refusing with a reason about editing the conditions of your own
  * review and the other reporting success. A rule applied at one of its two
  * doors is not a rule; it is a habit the other door does not have.
+ *
+ * A session stopped because no reviewer can be reached may refresh: there is
+ * no pool for it to change, and that stop names the refresh as a way on.
  */
 export function refreshRefusal(sessionsDir?: string | null): string | null {
   const inFlight = sessionsInFlight(sessionsDir);
-  if (inFlight.length === 0) return null;
+  if (inFlight.length === 0 || stoppedForAReviewer(inFlight, sessionsDir)) return null;
   return (
     "refused -- a session is in flight (" +
     inFlight.join("; ") +
     "). Discovery runs between sessions: a session that changes its own " +
     "verifier pool while running has edited the conditions of its own review."
   );
+}
+
+/** Whether the one session in flight is stopped because its reviewer cannot be reached. */
+function stoppedForAReviewer(inFlight: readonly string[], sessionsDir?: string | null): boolean {
+  if (inFlight.length !== 1) return false;
+  const repoRoot = join(sessionsDir ?? resolveSessionsDir(), "..", "..");
+  try {
+    return readRun(repoRoot, Number(inFlight[0].replace("session ", "")))?.stop?.code === "reviewer-unreachable";
+  } catch {
+    // A run record that cannot be read is not evidence of that stop.
+    return false;
+  }
 }
 
 export function sessionsInFlight(sessionsDir?: string | null): string[] {

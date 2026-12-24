@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using Dabbler.VisualStudio.Core;
 using Microsoft.VisualStudio.PlatformUI;
@@ -42,6 +43,41 @@ namespace Dabbler.VisualStudio
 
         /// <summary>Set Up Dabbler in This Solution was clicked, under the sentence saying the repository has no session plan.</summary>
         public event EventHandler? SetUpChosen;
+
+        /// <summary>A way on was chosen from an item of the list of what is waiting on a person.</summary>
+        public event EventHandler<(OwedItem Item, OwedWay Way)>? WayChosen;
+
+        /// <summary>Read All of It was clicked on an item of that list.</summary>
+        public event EventHandler<OwedItem>? OwedPageChosen;
+
+        /// <summary>Shows <paramref name="owed"/> above the tree, whenever it holds anything.</summary>
+        internal void ShowOwed(OwedList owed)
+        {
+            OwedPanel.DataContext = owed;
+        }
+
+        /// <summary>Opens the item's ways on as a menu under the button, each with its cost on hover.</summary>
+        private void OnWaysOnClick(object sender, RoutedEventArgs e)
+        {
+            var button = (Button)sender;
+            if (!(button.DataContext is OwedItem item)) return;
+            var menu = button.ContextMenu;
+            menu.Items.Clear();
+            foreach (var way in item.Ways)
+            {
+                var choice = new MenuItem { Header = new TextBlock { Text = way.Title }, ToolTip = $"{way.Cost}\n\n{way.Command}" };
+                choice.Click += (_, _) => WayChosen?.Invoke(this, (item, way));
+                menu.Items.Add(choice);
+            }
+            menu.PlacementTarget = button;
+            menu.Placement = PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+
+        private void OnReadOwedClick(object sender, RoutedEventArgs e)
+        {
+            if (((FrameworkElement)sender).DataContext is OwedItem item) OwedPageChosen?.Invoke(this, item);
+        }
 
         private void OnSetUpClick(object sender, RoutedEventArgs e)
         {

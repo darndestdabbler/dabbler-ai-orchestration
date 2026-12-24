@@ -12,7 +12,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **What is waiting on you is one list, in one place.** A **Waiting on You**
+  panel appears below the Work Explorer while a session is stopped on you, and
+  the extension's icon shows the count, from the moment the window opens. Each
+  item says what is owed and since when, opens a page with the whole of it,
+  and has its ways on beneath it: click one to take it, with no command to
+  type. Visual Studio shows the same list above its Work Explorer's tree,
+  `dabbler view owed` prints it, and `dabbler status` includes it.
+
 ### Fixed
+
+- **A session stopped because no reviewer can be reached can read the model
+  list.** That stop names `dabbler discovery refresh` as a way on, and the
+  command refused because a session was in flight. It now runs from that stop,
+  as does `dabbler copilot refresh`; in any other session it is still refused.
 
 - **A release no longer owes a review because its record files were
   committed.** Starting a release leaves `sessions.json`,

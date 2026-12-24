@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dabbler view owed (what a person owes)",
+  "description": "Every item a person owes in the repositories it was given, as `dabbler view owed` prints it. It is a read, not a record: nothing on disk is written in this shape. Which items there are, their words and their ways on are the router's, so an interface renders them and works none of them out again.",
+  "type": "object",
+  "required": ["schemaVersion", "title", "count", "groups"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "The shape this payload is written in."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the list is called, naming the session where every item concerns one."
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "How many items there are in all; an interface hides the list at 0."
+    },
+    "groups": {
+      "type": "array",
+      "description": "The groups in the order they are shown, each present whether or not it holds anything.",
+      "items": { "$ref": "#/$defs/group" }
+    }
+  },
+  "$defs": {
+    "group": {
+      "type": "object",
+      "required": ["id", "title", "items"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "enum": ["decisions", "blocked-work"],
+          "description": "`decisions` is what a person decides, and nothing produces one yet. `blocked-work` is work that stands still until somebody acts."
+        },
+        "title": { "type": "string", "minLength": 1 },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/item" } }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["id", "repositoryRoot", "sessionNumber", "kind", "sentence", "since", "detail", "page", "ways"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable while the item stands and unique across the whole list."
+        },
+        "repositoryRoot": { "type": "string", "minLength": 1 },
+        "sessionNumber": { "type": "integer", "minimum": 1 },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Which stop it is: its code where it has one, and its kind where it does not."
+        },
+        "sentence": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What is owed, in one plain sentence."
+        },
+        "since": {
+          "type": "string",
+          "minLength": 1,
+          "description": "When it began, as the record stamped it."
+        },
+        "detail": {
+          "type": "string",
+          "description": "What happened and who acts next, for a hover."
+        },
+        "page": {
+          "type": "string",
+          "description": "The whole of it, as markdown."
+        },
+        "ways": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The ways on, best first, as the stop's own message names them.",
+          "items": { "$ref": "#/$defs/way" }
+        }
+      }
+    },
+    "way": {
+      "type": "object",
+      "required": ["title", "cost", "command", "argv", "by", "action", "preview", "blanks"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "cost": { "type": "string", "description": "What choosing it costs or gives up." },
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The command as the stop's message prints it."
+        },
+        "argv": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "string" },
+          "description": "The same command as argv, run in the repository's root. An element that is a blank's token is replaced by what the person gives."
+        },
+        "by": {
+          "enum": ["person", "ai"],
+          "description": "`ai` is a command the session's AI runs in its own chat, because its answer is that AI's next instruction: an interface hands it over and never runs it."
+        },
+        "action": {
+          "type": ["string", "null"],
+          "description": "The id of the Work Explorer action this is, offered on the session's own row, which an interface runs in this command's place; null where it is none of them."
+        },
+        "preview": {
+          "type": ["array", "null"],
+          "items": { "type": "string" },
+          "description": "A command that changes nothing, whose output the person reads before the blanks are asked."
+        },
+        "blanks": {
+          "type": "array",
+          "description": "What the person must give first, in the order it is asked. One left empty runs nothing.",
+          "items": { "$ref": "#/$defs/blank" }
+        }
+      }
+    },
+    "blank": {
+      "type": "object",
+      "required": ["token", "prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "token": { "type": "string", "pattern": "^<.+>$" },
+        "prompt": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

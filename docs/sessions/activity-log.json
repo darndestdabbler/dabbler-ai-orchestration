@@ -14659,6 +14659,13 @@
       "dateTime": "2026-12-24T14:47:33.298000-05:00",
       "task": "A session whose only commits are of the framework's own record files still counts as having changed nothing, so a release during which those files were committed by hand no longer owes a review it cannot have. readNoChangeFacts reads the paths touched by every commit between the session's starting commit and HEAD, and judgeNoChange passes when each is one the framework writes for itself, by the existing isSetBookkeeping and isSessionRecordPath. A commit touching any other path, a history that cannot be read, or a starting commit no longer behind HEAD still counts as a change. The driving page and the changelog say so.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 447,
+      "dateTime": "2026-12-24T15:26:12.944000-05:00",
+      "task": "Build the one place that shows what a person owes, read only, from the stops that exist today. The router gains one view, `dabbler view owed`: every item a person owes in the repositories it is given, as data -- the session, its kind, one plain sentence, since when, the detail, the whole of it as a page, and each way on exactly as the stop's own message names it, taken from the one rendering of a stop (`renderStop`). Items are grouped as decisions (present, empty until session 448) and blocked work. `dabbler status` prints the same list. VS Code shows it in a third panel below the Work Explorer, titled for the session, hidden when nothing is owed, with the count on the extension's icon; each way on is an action on its item. Visual Studio shows the same list in its Work Explorer window and runs the same commands. No stop changes, no message is removed, nothing can be ticked, and no decision is taken.",
+      "releasable": false
     }
   ]
 }

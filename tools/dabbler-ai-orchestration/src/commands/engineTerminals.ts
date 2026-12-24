@@ -42,6 +42,14 @@ export function finishedEngineTerminals(): Remembered[] {
   return remembered.filter((entry) => isOver(entry.repoRoot, entry.session));
 }
 
+/** The newest terminal Start opened for `session` of `repoRoot` that is still open, or undefined. */
+export function openEngineTerminal(repoRoot: string, session: number): vscode.Terminal | undefined {
+  const open = new Set<unknown>(vscode.window.terminals);
+  return remembered
+    .filter((entry) => entry.repoRoot === repoRoot && entry.session === session && open.has(entry.terminal))
+    .at(-1)?.terminal;
+}
+
 export const KEEP_SETTING = "keepFinishedSessionTerminals";
 const CHANGE_LIMIT = "Change limit";
 

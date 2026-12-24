@@ -84,11 +84,18 @@ namespace Dabbler.VisualStudio
         public static string? AskReason(WorkExplorerReason reason)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
+            return AskText(reason.Prompt, reason.Placeholder);
+        }
+
+        /// <summary>What the developer typed in answer to <paramref name="prompt"/>, or null where they dismissed the box.</summary>
+        public static string? AskText(string prompt, string placeholderText = "")
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
             var dialog = new ActionDialog();
-            dialog.body.Children.Add(new TextBlock { Text = reason.Prompt, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+            dialog.body.Children.Add(new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
             var box = new TextBox { MinWidth = 340, Padding = new Thickness(2) };
             // WPF's text box has no placeholder: the router's sits over it while it is empty.
-            var placeholder = new TextBlock { Text = reason.Placeholder, Opacity = 0.6, IsHitTestVisible = false, Margin = new Thickness(5, 3, 5, 3) };
+            var placeholder = new TextBlock { Text = placeholderText, Opacity = 0.6, IsHitTestVisible = false, Margin = new Thickness(5, 3, 5, 3) };
             box.TextChanged += (_, _) => placeholder.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             var field = new Grid();
             field.Children.Add(box);

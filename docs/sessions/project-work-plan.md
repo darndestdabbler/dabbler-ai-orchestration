@@ -484,7 +484,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 444 | Release 3.48.0 (release: 3.48.0) | yes | 2026-12-24 |
 | 445 | Release 3.48.0 (release: 3.48.0) | yes | 2026-12-24 |
 | 446 | A commit of the framework's own records does not make a release owe a review | no | 2026-12-24 |
-| 447 | What a person owes is one list, shown in one place | — | not declared |
+| 447 | What a person owes is one list, shown in one place | no | 2026-12-24 |
 | 448 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
 | 449 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
 | 450 | A plan changed while a session runs is a card a person approves | — | not declared |
@@ -4767,3 +4767,9 @@ Release 3.48.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 A session whose only commits are of the framework's own record files still counts as having changed nothing, so a release during which those files were committed by hand no longer owes a review it cannot have. readNoChangeFacts reads the paths touched by every commit between the session's starting commit and HEAD, and judgeNoChange passes when each is one the framework writes for itself, by the existing isSetBookkeeping and isSessionRecordPath. A commit touching any other path, a history that cannot be read, or a starting commit no longer behind HEAD still counts as a change. The driving page and the changelog say so.
+
+### Session 447 — What a person owes is one list, shown in one place
+
+**Releasable: no.**
+
+Build the one place that shows what a person owes, read only, from the stops that exist today. The router gains one view, `dabbler view owed`: every item a person owes in the repositories it is given, as data -- the session, its kind, one plain sentence, since when, the detail, the whole of it as a page, and each way on exactly as the stop's own message names it, taken from the one rendering of a stop (`renderStop`). Items are grouped as decisions (present, empty until session 448) and blocked work. `dabbler status` prints the same list. VS Code shows it in a third panel below the Work Explorer, titled for the session, hidden when nothing is owed, with the count on the extension's icon; each way on is an action on its item. Visual Studio shows the same list in its Work Explorer window and runs the same commands. No stop changes, no message is removed, nothing can be ticked, and no decision is taken.

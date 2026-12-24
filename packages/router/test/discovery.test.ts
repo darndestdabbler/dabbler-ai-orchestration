@@ -801,6 +801,22 @@ describe("reading what is in flight", () => {
     assert.match(String(refreshRefusal(join(root, "docs", "sessions"))), /session 7/);
     assert.match(String(refreshRefusal(join(root, "docs", "sessions"))), /verifier pool/);
 
+    // Stopped with no reviewer to reach, a refresh is the way on that stop names.
+    const stopped = (code: string): void => {
+      const at = "2026-12-24T10:00:00-05:00";
+      seed(root, {
+        ".dabbler/runs/s7/driver/run.json": JSON.stringify({
+          schema_version: 1, session_number: 7, engine: "cli", phase: "verify", seq: 1, invocations: 1, max_invocations: 24,
+          accepted_steps: [], baseline_tree: null, stop: { kind: "verification", code, reason: "r", at, step_id: null },
+          started_at: at, updated_at: at,
+        }),
+      });
+    };
+    stopped("no-verdict");
+    assert.match(String(refreshRefusal(join(root, "docs", "sessions"))), /verifier pool/);
+    stopped("reviewer-unreachable");
+    assert.equal(refreshRefusal(join(root, "docs", "sessions")), null);
+
     const idle = tempDir("refusal-idle-");
     seed(idle, {
       "docs/sessions/sessions.json": JSON.stringify({

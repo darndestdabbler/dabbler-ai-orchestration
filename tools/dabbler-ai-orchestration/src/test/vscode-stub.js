@@ -24,6 +24,7 @@ const watchers = [];
 const vscodeStub = {
   Uri: {
     file: (p) => ({ fsPath: p, scheme: "file", path: p }),
+    from: (parts) => ({ ...parts, fsPath: parts.path }),
     joinPath: (uri, ...parts) => {
       const path = require("path");
       return { fsPath: path.join(uri.fsPath, ...parts), scheme: "file" };

@@ -224,7 +224,7 @@ export const VERBS: readonly VerbSpec[] = [
     // same functions in-process; another interface reads the JSON.
     verb: "view",
     extensionFacing: false,
-    summary: "print a view as JSON: work-explorer, the Work Explorer's whole tree for each --repo-root",
+    summary: "print a view as JSON: work-explorer, the Work Explorer's whole tree for each --repo-root; owed, what a person owes",
   },
 ];
 

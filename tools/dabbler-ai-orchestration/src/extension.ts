@@ -67,6 +67,8 @@ import {
   warnWhenNoEngine,
 } from "./commands/configurationCommands";
 import { WorkExplorerTreeProvider } from "./providers/WorkExplorerTreeProvider";
+import { OWED_PAGE_SCHEME, OwedTreeProvider } from "./providers/OwedTreeProvider";
+import { registerOwedCommands } from "./commands/owedCommands";
 import { productionRouter, solutionConfiguration } from "./router/host";
 
 /** The set-up offer for a folder that is not set up: the welcome's button and the toast's say the same. */
@@ -125,6 +127,20 @@ export function activate(context: vscode.ExtensionContext): void {
       revealMechanicTerminal(repository.root, repository.currentSession);
     }
   });
+
+  // What a person owes, below the Work Explorer and read from its scan. The
+  // view is hidden until the first reading finds something, so it is read
+  // here and not when it is shown.
+  const owedProvider = new OwedTreeProvider(() => treeProvider.repositories());
+  const owedTree = vscode.window.createTreeView(OwedTreeProvider.viewType, { treeDataProvider: owedProvider });
+  owedProvider.attach(owedTree);
+  context.subscriptions.push(
+    owedProvider,
+    owedTree,
+    vscode.workspace.registerTextDocumentContentProvider(OWED_PAGE_SCHEME, owedProvider),
+    treeProvider.onDidChangeTreeData(() => void owedProvider.refresh()),
+  );
+  void owedProvider.refresh();
 
   // First-run on-ramp: the first time the view becomes visible in a
   // workspace with no session sets at all, offer to set it up -- the same
@@ -439,6 +455,7 @@ export function activate(context: vscode.ExtensionContext): void {
   safeRegister("workExplorerTreeCommands", () =>
     registerWorkExplorerTreeCommands(context),
   );
+  safeRegister("owedCommands", () => registerOwedCommands(context, owedProvider));
   safeRegister("openFileCommands", () => registerOpenFileCommands(context));
   // Start and Consult open the engine's own CLI; Close runs the gates.
   safeRegister("sessionCommands", () => {

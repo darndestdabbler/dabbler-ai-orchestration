@@ -259,6 +259,9 @@ export {
   type SessionsSource,
   type WorkExplorerNode,
 } from "./views/workExplorer.ts";
+// What a person owes: the list the panel below the Work Explorer shows.
+export { owedView } from "./views/owed.ts";
+export type { Owed, OwedGroup, OwedItem, OwedWay } from "./generated/owed.ts";
 // A choice's `dabbler configure` command, read back as what it writes: the
 // extension runs a chosen one through the in-process router.
 export { parseConfigureArgs } from "./cli/configure.ts";

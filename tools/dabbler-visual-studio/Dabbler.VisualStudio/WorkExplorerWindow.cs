@@ -24,7 +24,12 @@ namespace Dabbler.VisualStudio
     {
         private readonly WorkExplorerTree tree = new WorkExplorerTree();
 
+        // What is waiting on a person, shown above the tree.
+        private readonly OwedList owed = new OwedList();
+
         private RouterFollow? follow;
+
+        private RouterFollow? owedFollow;
 
         // The repository being followed, which a row's action runs in; main thread only.
         private string? repositoryRoot;
@@ -46,6 +51,9 @@ namespace Dabbler.VisualStudio
             control.DifferentModelsChosen += OnDifferentModelsChosen;
             control.CompareChosen += OnCompareChosen;
             control.SetUpChosen += OnSetUpChosen;
+            control.WayChosen += OnWayChosen;
+            control.OwedPageChosen += OnOwedPageChosen;
+            control.ShowOwed(owed);
             Content = control;
         }
 
@@ -93,6 +101,21 @@ namespace Dabbler.VisualStudio
             if (root == null) return;
             Dabbler.JoinableTaskFactory.RunAsync(() => new RowActions(Dabbler).RunAsync(root, chosen.Node, chosen.Action))
                 .FileAndForget("dabbler/work-explorer/action");
+        }
+
+        private void OnOwedPageChosen(object sender, OwedItem item)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            Dabbler.Session?.Show(item.Sentence, item.Page);
+        }
+
+        private void OnWayChosen(object sender, (OwedItem Item, OwedWay Way) chosen)
+        {
+            var root = repositoryRoot;
+            if (root == null) return;
+            var row = OwedActions.RowOf(tree.Roots, chosen.Item.SessionNumber);
+            Dabbler.JoinableTaskFactory.RunAsync(() => new OwedActions(Dabbler).TakeAsync(root, row, chosen.Item, chosen.Way))
+                .FileAndForget("dabbler/work-explorer/way-on");
         }
 
         private DabblerPackage Dabbler => (DabblerPackage)Package;
@@ -193,6 +216,7 @@ namespace Dabbler.VisualStudio
             repositoryRoot = null;
             tree.Roots.Clear();
             tree.Message = null;
+            owed.Show(null);
             var root = shownInstead;
             if (root == null)
             {
@@ -220,6 +244,32 @@ namespace Dabbler.VisualStudio
                 new[] { "view", "work-explorer", "--repo-root", root, "--follow" },
                 line => OnDocument(mine, line),
                 Dabbler.Commands);
+            owedFollow = new RouterFollow(
+                router,
+                root,
+                new[] { "view", "owed", "--repo-root", root, "--follow" },
+                line => OnOwed(mine, line),
+                Dabbler.Commands);
+        }
+
+        /// <summary>One line of the list of what is waiting on a person, shown as the tree's documents are.</summary>
+        private void OnOwed(int mine, string line)
+        {
+            OwedDocument document;
+            try
+            {
+                document = OwedDocument.Parse(line);
+            }
+            catch (FormatException error)
+            {
+                Dabbler.Commands?.Wrote(error.Message);
+                return;
+            }
+            Dabbler.JoinableTaskFactory.RunAsync(async () =>
+            {
+                await Dabbler.JoinableTaskFactory.SwitchToMainThreadAsync();
+                if (mine == generation) owed.Show(document);
+            }).FileAndForget("dabbler/work-explorer/owed");
         }
 
         /// <summary>
@@ -257,6 +307,8 @@ namespace Dabbler.VisualStudio
         {
             follow?.Dispose();
             follow = null;
+            owedFollow?.Dispose();
+            owedFollow = null;
         }
     }
 }

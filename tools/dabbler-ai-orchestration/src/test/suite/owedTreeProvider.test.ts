@@ -1,0 +1,89 @@
+import * as assert from "assert";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import * as vscode from "vscode";
+import type { SessionsRepository } from "dabbler-ai-router";
+import { OWED_CONTEXT, OwedTreeProvider, type OwedPanel } from "../../providers/OwedTreeProvider";
+import { makeRepository, makeSession } from "./helpers";
+
+const AT = "2026-12-24T10:00:00-05:00";
+
+/** A repository whose session 7 is in flight, stopped on a blocked step where `stopped`. */
+export function repositoryWithStop(stopped = true): SessionsRepository {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "owed-"));
+  const driver = path.join(root, ".dabbler", "runs", "s7", "driver");
+  fs.mkdirSync(driver, { recursive: true });
+  const stop = { kind: "blocked", reason: "The feed needs a key. Nobody here has one.", at: AT, step_id: "widget" };
+  fs.writeFileSync(
+    path.join(driver, "run.json"),
+    JSON.stringify({
+      schema_version: 1, session_number: 7, engine: "cli", phase: "work", seq: 3, invocations: 1, max_invocations: 24,
+      accepted_steps: [], baseline_tree: null, stop: stopped ? stop : null, started_at: AT, updated_at: AT,
+    }),
+  );
+  const session = makeSession({ number: 7, status: "in-progress", ...(stopped ? { stopActor: "operator" as const, stopKind: "blocked" } : {}) });
+  return makeRepository({ root, currentSession: 7, sessions: [session] });
+}
+
+suite("OwedTreeProvider", () => {
+  const commands = vscode.commands as unknown as { executeCommand: (...args: unknown[]) => Promise<unknown> };
+  const original = commands.executeCommand;
+  let shown: unknown;
+  setup(() => {
+    commands.executeCommand = async (command, key, value) => {
+      if (command === "setContext" && key === OWED_CONTEXT) shown = value;
+      return undefined;
+    };
+  });
+  teardown(() => {
+    commands.executeCommand = original;
+  });
+
+  test("the panel is hidden and the icon carries no count while nothing is owed", async () => {
+    const panel: OwedPanel = {};
+    let repository = repositoryWithStop();
+    const provider = new OwedTreeProvider(async () => [repository]);
+    provider.attach(panel);
+    await provider.refresh();
+    assert.strictEqual(shown, true);
+    assert.strictEqual(panel.badge?.value, 1);
+    assert.match(panel.title ?? "", /Session 007/);
+
+    repository = repositoryWithStop(false);
+    await provider.refresh();
+    assert.strictEqual(shown, false);
+    assert.strictEqual(panel.badge, undefined);
+    assert.deepStrictEqual(provider.getChildren(), []);
+    provider.dispose();
+  });
+
+  test("the manifest shows the panel below the Work Explorer, and only while something is owed", () => {
+    const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, "..", "..", "..", "package.json"), "utf8")) as {
+      contributes: { views: Record<string, Array<{ id: string; when?: string }>> };
+    };
+    const views = Object.values(manifest.contributes.views)[0];
+    assert.deepStrictEqual(views.map((view) => view.id), ["dabblerSolutionTree", "dabblerWorkExplorerTree", OwedTreeProvider.viewType]);
+    assert.strictEqual(views[2].when, OWED_CONTEXT);
+  });
+
+  test("an item shows its sentence, its detail on hover, its page on a click, and each way on beneath it", async () => {
+    const provider = new OwedTreeProvider(async () => [repositoryWithStop()]);
+    await provider.refresh();
+    const [group] = provider.getChildren();
+    assert.strictEqual(provider.getTreeItem(group).label, "Blocked work");
+    const [node] = provider.getChildren(group);
+    assert.ok(node.kind === "item");
+    const row = provider.getTreeItem(node);
+    assert.strictEqual(row.label, "The feed needs a key.");
+    assert.match(String(row.description), /^since /);
+    assert.match((row.tooltip as vscode.MarkdownString).value, /Nobody here has one\./);
+    assert.strictEqual(row.command?.command, "dabblerOwed.openPage");
+    assert.match(provider.provideTextDocumentContent(provider.pageUri(node.item)), /## Ways on/);
+
+    const ways = provider.getChildren(node);
+    assert.deepStrictEqual(ways.map((way) => way.kind === "way" && way.way.command), node.item.ways.map((way) => way.command));
+    for (const way of ways) assert.strictEqual(provider.getTreeItem(way).command?.command, "dabblerOwed.takeWay");
+    provider.dispose();
+  });
+});

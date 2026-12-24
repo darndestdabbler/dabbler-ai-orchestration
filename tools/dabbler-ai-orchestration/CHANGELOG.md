@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [3.48.0] — 2026-12-24
+
 ### Changed
 
 - **The build, the lint and the tests run once, after the review passes.**

@@ -8760,9 +8760,9 @@
     {
       "number": 441,
       "title": "A model named with an engine is checked against that engine",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T11:54:22.967000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-24T12:01:17.160000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

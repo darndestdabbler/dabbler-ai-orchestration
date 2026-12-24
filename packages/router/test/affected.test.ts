@@ -2,11 +2,13 @@
 // and every message that asks for evidence. Pure over strings; the gate over
 // a real change set is a milestone of walk-verify.test.ts.
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { RECORD_PLACEHOLDER, commandNamesTest, preverifyRecipe, recordCommand, remediationRecipe, sessionSelection } from "../src/affected.ts";
-import { seed, tempDir } from "./support/answers.ts";
+import { RECORD_PLACEHOLDER, commandNamesTest, preverifyBaseline, preverifyRecipe, recordCommand, remediationRecipe, sessionSelection } from "../src/affected.ts";
+import { gitAnswers, seed, tempDir } from "./support/answers.ts";
 import { targetedCommand } from "../src/checks.ts";
+import { appendRound } from "../src/ledger.ts";
 import { STAGE_FINAL_FULL, runOfRecordRecipe } from "../src/testEvidence.ts";
 
 describe("what a command names", () => {
@@ -16,6 +18,28 @@ describe("what a command names", () => {
     assert.equal(commandNamesTest("python -m pytest tests/", "tests/test_a.py"), false);
     assert.equal(commandNamesTest("python -m pytest tests/test_ab.py", "tests/test_a.py"), false);
     assert.equal(commandNamesTest("pytest tests\\test_a.py", "tests/test_a.py"), true);
+  });
+});
+
+describe("what a fix after a round is measured from", () => {
+  it("is that round's snapshot, and HEAD where this clone does not hold it", () => {
+    const repo = tempDir();
+    const tree = "a".repeat(40);
+    const sessionsDir = join(repo, "docs", "sessions");
+    seed(repo, { "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 4, sessions: [{ number: 1, title: "one", status: "in-progress" }] }) });
+    let held = false;
+    const restore = gitAnswers([[["cat-file"], () => ({ code: held ? 0 : 1 })]]);
+    try {
+      appendRound(repo, 1, {
+        round: 1, verdict: "ISSUES_FOUND", blocking: true, findings: [], completion_tree: tree,
+        recorded_at: "2026-01-01T00:00:00+00:00", reviewer_model: "m", reviewer_provider: "google",
+      });
+      assert.equal(preverifyBaseline(repo, sessionsDir), null);
+      held = true;
+      assert.equal(preverifyBaseline(repo, sessionsDir), tree);
+    } finally {
+      restore();
+    }
   });
 });
 

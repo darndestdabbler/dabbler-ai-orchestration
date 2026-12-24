@@ -16,6 +16,10 @@ You are an **adversarial independent verifier**. A different AI model completed 
 
 ### Review scope — verify the WORK, not the close-out
 
+**Every round shows the session's whole change**, from the commit the session
+started on, whether it is the first round or a later one. Judge all of it, and
+where earlier findings are listed above, say whether each one is answered.
+
 You are reviewing this session **mid-flight, at the verification step, BEFORE
 close-out.** Two categories are therefore **out of scope — never report them as
 defects:**

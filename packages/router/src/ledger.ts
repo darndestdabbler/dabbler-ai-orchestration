@@ -1,7 +1,7 @@
 // The machine-only run ledger: `.dabbler/runs/s<N>/rounds.jsonl` and,
 // beside it, `step-execution.jsonl` (one row per step opened and one per
 // step closed), `disputes.jsonl` (one row per disputed finding),
-// `baseline-reanchors.jsonl`, `packaging.jsonl` and the
+// `packaging.jsonl` and the
 // `critique/<change-id>/` subtree of critique artifacts.
 //
 // One row per completed verification round, appended only by `verify`. The
@@ -141,10 +141,6 @@ export function validateDispute(record: Row): Row {
 
 export function validateJudgment(record: Row): Row {
   return validateAgainst(record, "judgments.schema.json", "judgment");
-}
-
-export function validateReanchor(record: Row): Row {
-  return validateAgainst(record, "baseline-reanchor.schema.json", "baseline re-anchor");
 }
 
 export function validateReopen(record: Row): Row {
@@ -344,65 +340,6 @@ export function saveRawOutput(
 export function nextRoundNumber(repoRoot: string, sessionNumber: number): number {
   const rounds = readRounds(repoRoot, sessionNumber);
   return rounds.length > 0 ? Number(rounds[rounds.length - 1]["round"]) + 1 : 1;
-}
-
-// --- baseline-reanchors.jsonl ------------------------------------------------
-
-export const REANCHOR_FILENAME = "baseline-reanchors.jsonl";
-
-export function reanchorsPath(repoRoot: string, sessionNumber: number): string {
-  return join(sessionRunDir(repoRoot, sessionNumber), REANCHOR_FILENAME);
-}
-
-/** Every recorded re-anchor, ascending by round. */
-export function readReanchors(repoRoot: string, sessionNumber: number): Row[] {
-  const rows = readJsonl(reanchorsPath(repoRoot, sessionNumber), validateReanchor);
-  rows.sort((left, right) => Number(left["round"]) - Number(right["round"]));
-  return rows;
-}
-
-/**
- * Append one validated re-anchor. Refuses a second one for the same round:
- * a baseline is recovered once, and a round whose recovery can be revised
- * is a round whose scope the author chooses.
- */
-export function appendReanchor(
-  repoRoot: string,
-  sessionNumber: number,
-  record: Row,
-): Row {
-  validateReanchor(record);
-  for (const existing of readReanchors(repoRoot, sessionNumber)) {
-    if (existing["round"] === record["round"]) {
-      throw new LedgerError(
-        `round ${String(record["round"])} of session ${sessionNumber} is ` +
-          `already re-anchored to ${String(existing["anchor_tree"]).slice(0, 12)}; ` +
-          "a baseline is recovered once, never revised",
-      );
-    }
-  }
-  appendJsonl(reanchorsPath(repoRoot, sessionNumber), record);
-  return record;
-}
-
-/**
- * The tree a later round actually diffs from: the round's recorded
- * completion tree, or the re-anchored substitute when one was recorded.
- *
- * Callers must use this rather than reading `completion_tree` directly, or
- * a recovered session silently diffs against an object it lacks.
- */
-export function effectiveBaseline(
-  repoRoot: string,
-  sessionNumber: number,
-  roundRow: Row | null,
-): unknown {
-  const recorded = (roundRow ?? {})["completion_tree"];
-  if (!recorded) return recorded;
-  for (const row of readReanchors(repoRoot, sessionNumber)) {
-    if (row["round"] === (roundRow ?? {})["round"]) return row["anchor_tree"];
-  }
-  return recorded;
 }
 
 // --- step-execution.jsonl ----------------------------------------------------

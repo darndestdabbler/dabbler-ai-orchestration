@@ -18,8 +18,10 @@ import { startPlanText } from "../approvedPlan.ts";
 import { SESSION_PLAN_FILENAME, planSection, repoRootFromSessionsDir, runGit } from "../evidence.ts";
 import { repoRelativePath } from "../journal.ts";
 import type { ControlFact } from "../facts.ts";
+import type { DriverEvent } from "../generated/index.ts";
 import type { Row } from "../ledger.ts";
 import { dumps } from "../pythonJson.ts";
+import { findingResponse } from "../transcript.ts";
 import { amendmentEntries, amendmentLine, decisionEntries } from "../writers.ts";
 
 /**
@@ -273,11 +275,12 @@ function findingsOf(row: Row): Row[] {
 }
 
 /**
- * Prior rounds' findings, each closed by its own acceptance criterion: the
+ * Prior rounds' findings, each with what the author answered to it and any
+ * judgment, and each closed by its own acceptance criterion: the
  * round answers whether that criterion now passes, and a harder case of the
  * same thing is a new finding that must clear the "so what?" test by itself,
- * rather than the old one re-raised with a stricter bar. Any other new
- * finding must be a defect within the fix delta. A disputed finding carries the orchestrator's
+ * rather than the old one re-raised with a stricter bar. A new finding may
+ * concern any of the change, because a round is shown all of it. A disputed finding carries the orchestrator's
  * rebuttal beside it exactly once, so a scope dispute converges instead of
  * being re-raised forever.
  */
@@ -286,23 +289,25 @@ export function priorFindingsBlock(
   disputes: readonly Row[] | null = null,
   repoRoot: string | null = null,
   judgments: readonly Row[] = [],
+  events: readonly DriverEvent[] = [],
 ): string {
   if (rounds.length === 0) return "";
   const { pending, settled, judged } = splitDisputes(rounds, disputes ?? [], judgments);
   const lines: string[] = [
     "#### Prior-round findings (auto-assembled from the run ledger)",
     "",
-    "Findings from this session's prior verification rounds. For each " +
-      "blocking finding of the round before this one, answer whether the " +
-      "acceptance criterion written then now passes: where it passes, the " +
+    "Findings from this session's prior verification rounds, each with what the " +
+      "author answered and any judgment. Look at these first, then judge the whole " +
+      "change. For each one, say whether it is answered: answer whether the " +
+      "acceptance criterion written then now passes, and where it passes, the " +
       "finding is resolved.",
     "",
     "A harder case of the same thing is a NEW finding, not a re-raised one: " +
       "it states its own violation of the session plan, its own impact and its " +
       "own evidence, and blocks only if it clears the \"so what?\" test by " +
       "itself. A defect the first criterion was too weak to reach may be raised " +
-      "that way though it is older than the fix; any other new finding must be " +
-      "a defect within the fix delta.",
+      "that way. Any other new finding may concern any part of the change, and " +
+      "meets the same test.",
     "",
     "Where the remediation did exactly what a prior round DEMANDED and that is " +
       "what created the defect you are about to raise, say so instead — name the " +
@@ -372,6 +377,9 @@ export function priorFindingsBlock(
       const criterion = finding["acceptanceCriterion"];
       if (criterion) {
         lines.push(`  - Acceptance criterion: ${sliceCodePoints(String(criterion), 300)}`);
+      }
+      if (!dispute && events.length > 0) {
+        lines.push(`  - Author's answer: ${findingResponse(Number(row["round"]), index, events, rounds)}`);
       }
       if (dispute) {
         lines.push(
@@ -621,7 +629,7 @@ export function runOfRecordBlock(failed: FailedRunOfRecord | null): string {
     "",
     `The ${failed.suite} suite failed its run of record (\`${failed.command}\`) against the ` +
       "tree the previous round verified, and the framework asked the author to fix the " +
-      "cause. What changed since that round includes that fix.",
+      "cause. The change shown here includes that fix.",
   ].join("\n");
 }
 
@@ -661,7 +669,8 @@ export function buildTaskBlock(
   judgments: readonly Row[] = [],
 ): string {
   const parts: string[] = [];
-  const prior = priorFindingsBlock(priorRounds, disputes, repoRoot, judgments);
+  const events = repoRoot === null ? [] : readDriverEvents(repoRoot, sessionNumber);
+  const prior = priorFindingsBlock(priorRounds, disputes, repoRoot, judgments, events);
   if (prior) parts.push(prior);
   parts.push(
     `Session ${sessionNumber} of the active session set (verification ` +

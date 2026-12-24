@@ -31,8 +31,8 @@ import {
   type SelectionConfig,
   targetedCommand,
 } from "./checks.ts";
-import { effectiveBaseline, readRounds } from "./ledger.ts";
-import { changedPathsBetween, runGit, snapshotWorktreeTree } from "./journal.ts";
+import { readRounds } from "./ledger.ts";
+import { changedPathsBetween, objectExists, runGit, snapshotWorktreeTree } from "./journal.ts";
 import { readSessionState } from "./progress.ts";
 import { readProjectGraph, usedBy } from "./projectGraph.ts";
 import {
@@ -93,10 +93,10 @@ export function preverifyBaseline(
   for (let index = rounds.length - 1; index >= 0; index -= 1) {
     const row = rounds[index] as Record<string, unknown>;
     if (row["completion_tree"]) {
-      // The recorded tree, or the substitute a re-anchor supplied when this
-      // object store does not hold it. Selection has to measure from the same
-      // place the round will.
-      return effectiveBaseline(repoRoot, Number(current), row) as string | null;
+      // A session moved between machines may arrive without the snapshot.
+      // HEAD is the wider answer, and selects at least what the fix needs.
+      const tree = String(row["completion_tree"]);
+      return objectExists(repoRoot, tree) ? tree : null;
     }
   }
   return null;

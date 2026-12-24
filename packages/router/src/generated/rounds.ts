@@ -7,6 +7,9 @@
  */
 export type Rounds = {
   round: number;
+  /**
+   * full for a round, cap-review for the one past the cap. fix-delta stands only on rows recorded before every round showed the whole change.
+   */
   phase?: "full" | "fix-delta" | "cap-review";
   verdict: "VERIFIED" | "ISSUES_FOUND" | "WAIVED" | "REMEDIATED_AT_CAP" | "REVIEWED_BY_PERSON";
   blocking: boolean;
@@ -42,16 +45,16 @@ export type Rounds = {
   baseline_tree?: string | null;
   completion_tree: string;
   /**
-   * The framework-authored commit whose tree is completion_tree, named by refs/dabbler/rounds/s<N>/r<R> from the moment the row was appended. It is what makes the baseline survive garbage collection and travel with a push. Absent on rows written before rounds were anchored, and on a row whose tree the writing store did not hold; verify reanchor is the recovery for both.
+   * The framework-authored commit whose tree is completion_tree, named by refs/dabbler/rounds/s<N>/r<R> from the moment the row was appended. It is what makes the baseline survive garbage collection and travel with a push. Absent on rows written before rounds were anchored, and on a row whose tree the writing store did not hold.
    */
   anchor_commit?: string;
   previous_tree?: string;
   /**
-   * The commit HEAD stood at when this round was recorded. A baseline recovery places itself by topology when this is present and falls back to committer timestamps when it is not, so rows written before this field existed still resolve. Optional for exactly that reason.
+   * The commit HEAD stood at when this round was recorded. Optional: rows written before this field existed still validate.
    */
   head_commit?: string | null;
   /**
-   * Present only when this round was measured from a substitute baseline because the previous round's snapshot tree was unreachable in this object store (see baseline-reanchors.jsonl). previous_tree still names where the previous round ended; anchor_tree names where this round actually diffed from. A round carrying this key is a weaker record than one without it.
+   * Written by nothing now, and kept so recorded rows still validate: a round that showed only changes was measured from a substitute baseline, because the previous round's snapshot tree was unreachable. previous_tree still names where the previous round ended; anchor_tree names where this round actually diffed from. A round carrying this key is a weaker record than one without it.
    */
   baseline_reanchor?: {
     recorded_tree: string;

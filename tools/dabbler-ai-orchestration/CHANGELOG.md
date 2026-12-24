@@ -12,6 +12,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Every review round is of the whole change.** A round after the first
+  used to show the reviewer only what had changed since the round before,
+  so its verdict rested on an earlier round having read the rest. Every
+  round now shows everything the session changed since it started, with
+  each earlier finding, what the author answered and any judgment. A later
+  round therefore reads more and costs more: on the author's own machine
+  the middle one of 345 sessions goes from about 15,000 characters to about
+  67,000. A session in progress when you upgrade gets a whole round next.
+
+### Removed
+
+- **`dabbler verify reanchor`.** It named a stand-in for a round's snapshot
+  that your clone did not have. No round is measured from a snapshot any
+  more, so there is nothing to stand in for.
+
 ## [3.47.0] — 2026-12-23
 
 ### Added

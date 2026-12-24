@@ -69,7 +69,6 @@ import {
   type TestEvidenceVerbs,
   type VerifyAdjudicateOptions,
   type VerifyDisputeOptions,
-  type VerifyReanchorOptions,
   type VerifyRoundOptions,
   type VerifyStepOptions,
   type VerifyVerbs,
@@ -418,12 +417,6 @@ export class InProcessRouter implements Router {
       optional(args, "--transport", o.transport);
       return this.text("verify", args, o.repoRoot);
     },
-    reanchor: (o: VerifyReanchorOptions) =>
-      this.text(
-        "verify",
-        ["reanchor", "--commit", o.commit, "--reason", o.reason, ...targetArgs(o)],
-        o.repoRoot,
-      ),
     stepOpen: (o: VerifyStepOptions) => this.step("open", o),
     stepClose: (o: VerifyStepOptions) => this.step("close", o),
     stepStatus: (o: VerifyStepOptions) => this.step("status", o),

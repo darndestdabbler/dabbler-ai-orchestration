@@ -6,12 +6,9 @@
 
 import { loadConfig } from "../config.ts";
 import {
-  ROUND_REFSPEC,
   SessionsRootNotFoundError,
-  objectExists,
   repoRootFor,
   resolveSessionsDir,
-  upstreamRemote,
 } from "../evidence.ts";
 import { loadSelectionConfig, selectTests } from "../checks.ts";
 import { loadSuitesChecked } from "../testEvidence.ts";
@@ -114,34 +111,12 @@ export async function affectedVerb(argv: string[]): Promise<number> {
     return EXIT_USAGE;
   }
 
-  // Selection is scoped the way verification will scope it: once a round
-  // exists, a remediation is measured against that round's snapshot rather
+  // Once a round exists, a remediation is measured against that round's snapshot rather
   // than HEAD. A hypothetical change (`--path`) is planned as given, and
   // git is not asked.
   const baseline = hypothetical.length > 0 ? null : preverifyBaseline(repoRoot, sessionsDir);
   const changed = hypothetical.length > 0 ? hypothetical : workingTreeChanges(repoRoot, baseline);
   if (changed === null) {
-    // "git could not answer" is not a useful thing to be told. The one cause
-    // that is not a broken repository is a baseline object this store does not
-    // hold, which is what a session moved between machines arrives with -- so
-    // say that, and name the recovery.
-    if (baseline && !objectExists(repoRoot, baseline)) {
-      writeErr(
-        `affected: the recorded baseline tree ${baseline.slice(0, 12)} is not ` +
-          "in this repository, so the change set cannot be measured. A round's " +
-          "snapshot travels as a ref under refs/dabbler/rounds/, which a clone " +
-          "fetches only when its refspec says so. Fetch them first, and let " +
-          "bootstrap make that permanent:\n" +
-          `  git fetch ${upstreamRemote(repoRoot)} '${ROUND_REFSPEC}'\n` +
-          "  dabbler bootstrap\n" +
-          "If the round was recorded before rounds were anchored, or its ref " +
-          "was never pushed, re-anchor it onto a commit this history passed " +
-          "through:\n" +
-          '  dabbler verify reanchor --commit <sha> --reason ' +
-          '"<why the recorded tree is unreachable>"\n',
-      );
-      return EXIT_USAGE;
-    }
     writeErr("affected: could not determine the change set\n");
     return EXIT_USAGE;
   }

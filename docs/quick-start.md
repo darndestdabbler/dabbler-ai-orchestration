@@ -288,10 +288,10 @@ close.
 dabbler verify
 ```
 
-- **Round 1** sends the full evidence: spec excerpt, `git status`, the
-  complete working-tree diff, untracked file contents.
-- **Rounds ≥ 2** send only the fix delta (a diff from the previous
-  round's recorded tree snapshot) plus the prior unresolved findings.
+- **Every round** sends the whole change: spec excerpt, `git status`, the
+  complete diff since the session's start, untracked file contents.
+- **Rounds ≥ 2** also send the earlier findings, what the author answered
+  to each, and any judgment.
 - The **Primary Reviewer** is the role that returns the verdict, and it
   is defined as *not the author*. Where nobody has selected a model it
   resolves on a different provider than the orchestrator, on either

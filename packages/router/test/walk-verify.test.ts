@@ -1,14 +1,13 @@
 // One repository, walked through the verification loop over scripted
 // responses. Session 1 is the loop entire: a round that finds a Major, a dispute filed from the record, the fix at the
-// cited site, and the fix-delta round that presents the rebuttal, verifies,
+// cited site, and the second round that presents the rebuttal, verifies,
 // and stamps the session. The framework allows one adjudication per session
 // and treats it as terminal, so the two adjudication branches -- UPHOLD
 // keeping a finding, OVERRULE clearing one -- are walked in sessions 2 and
-// 3 of the same repository and plan. Beside them: the legal anchor over
-// real commits, and the approved plan's envelope over a real change set. Every model
+// 3 of the same repository and plan. Beside them: the
+// approved plan's envelope over a real change set. Every model
 // answer is a file; every milestone stops the walk when it fails.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
@@ -27,7 +26,6 @@ import { EXIT_OK, EXIT_USAGE } from "../src/session.ts";
 import { recordRun, type SuiteSpec } from "../src/testEvidence.ts";
 import { recordDispute, runAdjudication } from "../src/verify/disputes.ts";
 import { splitDisputes } from "../src/verify/prompts.ts";
-import { legalAnchor } from "../src/verify/reanchor.ts";
 import { runReopen } from "../src/verify/reopen.ts";
 import { NO_ROUND_CAP_REVIEWED, PHASE_CAP_REVIEW, noRoundReason, runRound } from "../src/verify/rounds.ts";
 import { setHttpSource } from "../src/transports/api.ts";
@@ -103,7 +101,6 @@ const repo = makeRepo(
 const sessionsDir = join(repo, "docs", "sessions");
 const responses = tempDir("responses-");
 const config = makeConfig({ transports: { offline: { responses_dir: responses } }, transport: { profile: "offline" }, testing: TESTING });
-const seedHead = gitOut(repo, "rev-parse", "HEAD");
 
 function script(...bodies: string[]): void {
   bodies.forEach((body, index) => writeFileSync(join(responses, `${String(index + 1).padStart(2, "0")}.md`), body, "utf8"));
@@ -143,16 +140,6 @@ function reconfigure(overrides: Record<string, unknown>): void {
 function agencyOf(session: number): Record<string, unknown> {
   const rows = readRounds(repo, session);
   return (rows[rows.length - 1] as Record<string, unknown>)["agency"] as Record<string, unknown>;
-}
-
-function commitAt(name: string, when: string): string {
-  writeFileSync(join(repo, name), `${name}\n`, "utf8");
-  git(repo, "add", name);
-  execFileSync("git", ["commit", "-q", "-m", name], {
-    cwd: repo, stdio: "ignore", windowsHide: true,
-    env: { ...process.env, GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when },
-  });
-  return gitOut(repo, "rev-parse", "HEAD");
 }
 
 async function adjudicate(judgment: string): Promise<{ code: number; out: string; err: string }> {
@@ -235,7 +222,7 @@ describe("a repository walked through the verification loop", () => {
     assert.equal(refusedTwice, true, "a finding is disputed at most once");
   });
 
-  milestone("the fix changes the cited site to the value the test expects, and the fix-delta round presents the rebuttal, verifies against round 1's tree, and stamps the session", async () => {
+  milestone("the fix changes the cited site to the value the test expects, and round 2 presents the rebuttal, verifies against round 1's tree, and stamps the session", async () => {
     widget(2);
     assert.match(readFileSync(join(repo, "tests", "test_widget.py"), "utf8"), /widget\(\) == 2/);
     const { code, out } = await captured(() => runRound(sessionsDir));
@@ -243,7 +230,7 @@ describe("a repository walked through the verification loop", () => {
     assert.match(out, /round 2 — VERIFIED/);
     const rounds = readRounds(repo, 1);
     assert.equal(rounds.length, 2);
-    assert.equal(rounds[1]["phase"], "fix-delta");
+    assert.equal(rounds[1]["phase"], "full");
     assert.equal(rounds[1]["previous_tree"], rounds[0]["completion_tree"]);
     assert.equal(rounds[1]["blocking"], false);
     // The dispute was presented by round 2 and is settled by it.
@@ -563,62 +550,55 @@ describe("a repository walked through the verification loop", () => {
     assert.match(calls[3]!.content, /return 41/);
   });
 
-  milestone("session 10: a recorded round whose reply was empty is no baseline: the next round is whole, at the cap too, and the row stays as written", async () => {
+  milestone("session 10: every later round carries the whole change since the session's start, a commit between rounds included, after rounds an older router recorded", async () => {
     flipStateToClosed(sessionsDir, { verdict: "VERIFIED" });
-    registerSessionStart(sessionsDir, 10, { engine: "claude-code", provider: "anthropic" });
+    registerSessionStart(sessionsDir, 10, { engine: "claude-code", provider: "anthropic", startCommit: gitOut(repo, "rev-parse", "HEAD") });
     reconfigure({});
     widget(51);
-    // The row as a build that recorded an empty reply wrote it.
-    appendRound(repo, 10, {
-      round: 1, phase: "full", verdict: "ISSUES_FOUND", blocking: true,
-      findings: [{ description: "(unparseable verifier response)", severity: "major", category: "unknown", blocking: true, section: "body" }],
+    // A round of changes and an empty reply, as older builds wrote them.
+    const older = {
+      verdict: "ISSUES_FOUND", blocking: true,
       reviewer_model: "gemini-4-argon", reviewer_provider: "google", orchestrator_provider: "anthropic",
       completion_tree: snapshotWorktreeTree(repo), recorded_at: "2026-12-23T01:00:00.000000-05:00", output_tokens: 0,
+    };
+    appendRound(repo, 10, {
+      ...older, round: 1, phase: "full",
+      findings: [{ description: "(unparseable verifier response)", severity: "major", category: "unknown", blocking: true, section: "body" }],
     });
-    const [recorded] = readRounds(repo, 10);
-    writeFiles(repo, { "setting.txt": "the one line that changed since\n" });
+    appendRound(repo, 10, {
+      ...older, round: 2, phase: "fix-delta", previous_tree: older.completion_tree,
+      findings: [{ description: "the setting is missing", severity: "major", blocking: true, section: "body" }],
+    });
+    const recorded = readRounds(repo, 10);
+    writeFiles(repo, { "setting.txt": "the setting, committed between two rounds\n" });
+    git(repo, "add", "setting.txt");
+    git(repo, "commit", "-q", "-m", "the setting");
     const calls: RoutedCall[] = [];
     const restore = routeAnswers([["google", ISSUE], ["google", "VERIFIED"]], { calls });
     try {
-      assert.equal((await captured(() => runRound(sessionsDir, { maxRounds: 1 }))).code, EXIT_BLOCKING);
-      // A round that did review is a baseline: the next one is shown the fix.
-      widget(52);
+      assert.equal((await captured(() => runRound(sessionsDir))).code, EXIT_BLOCKING);
+      writeFiles(repo, { "notes.txt": "the fix\n" });
       const fixed = await captured(() => runRound(sessionsDir));
       assert.equal(fixed.code, EXIT_OK, fixed.err);
     } finally {
       restore();
     }
-    assert.match(calls[0]!.content, /return 51/);
-    assert.match(calls[0]!.content, /the one line that changed since/);
-    assert.doesNotMatch(calls[0]!.content, /unparseable verifier response/);
-    assert.doesNotMatch(calls[1]!.content, /unparseable verifier response|the one line that changed since/);
+    for (const { content } of calls) {
+      assert.match(content, /return 51/);
+      assert.match(content, /the setting, committed between two rounds/);
+      assert.match(content, /\[major\] the setting is missing/);
+      assert.doesNotMatch(content, /unparseable verifier response/);
+    }
+    // The last round is shown the finding of the round before it, too.
+    assert.match(calls[1]!.content, /\*\*Round 3\*\* — ISSUES_FOUND/);
     const rows = readRounds(repo, 10);
-    assert.deepEqual(rows.map((row) => row["phase"]), ["full", "full", "fix-delta"]);
-    assert.deepEqual(rows[0], recorded);
-  });
-
-  milestone("the legal anchor is placed by topology and stops at the first post-round commit, so a backdated one can never win", () => {
-    const head = gitOut(repo, "rev-parse", "HEAD");
-    assert.deepEqual(legalAnchor(repo, head, "not a date", head), [head, `Round HEAD was ${head.slice(0, 12)}, so that commit is the last one the round could not have reported on.`]);
-    assert.match(legalAnchor(repo, head, "2026-01-01T00:00:00+00:00", "0".repeat(40))[1], /This history has been rewritten since the round/);
-    assert.match(legalAnchor(repo, head, null)[1], /unreadable timestamp/);
-    // The walk runs oldest-first and stops at the first commit dated after
-    // the round: the round moment sits just after the real commits, a
-    // far-future commit ends the walk, and a backdated one behind it cannot
-    // be reached however early its date says it is.
-    git(repo, "add", "-A");
-    git(repo, "commit", "-q", "-m", "work");
-    const last = gitOut(repo, "rev-parse", "HEAD");
-    const moment = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    commitAt("later.txt", "2099-06-01T00:00:00+00:00");
-    const backdated = commitAt("backdated.txt", "2020-01-01T00:00:00+00:00");
-    const [anchor] = legalAnchor(repo, gitOut(repo, "rev-parse", "HEAD"), moment);
-    assert.equal(anchor, last);
-    assert.notEqual(anchor, backdated);
-    assert.match(legalAnchor(repo, seedHead, "1999-01-01T00:00:00+00:00")[1], /There is nothing to re-anchor onto\./);
+    assert.deepEqual(rows.map((row) => row["phase"]), ["full", "fix-delta", "full", "full"]);
+    assert.deepEqual(rows.slice(0, 2), recorded);
   });
 
   milestone("the approved plan's envelope is compared against what git says changed: inside, outside, and a dependency change named as its own kind", () => {
+    git(repo, "add", "-A");
+    git(repo, "commit", "-q", "-m", "work");
     const directory = join(repo, ".dabbler", "runs", "s3");
     writePlan(directory, newPlan(3, "fixture", [{ step_id: "finish", intent: "Finish", file_envelope: ["tests/test_widget.py"], evidence_contract: [{ kind: "deterministic", description: "pytest passes" }] }]));
     const plan = approvePlan(directory);

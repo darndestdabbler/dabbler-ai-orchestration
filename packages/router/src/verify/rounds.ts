@@ -1,11 +1,11 @@
 // One verification round, and what the cap does to the loop: a fix made at
 // the cap is reviewed once more, by a round that sends nothing back.
 //
-// Round 1 evidence is the full session: spec excerpt, `git status`, the
-// complete diff, and untracked file contents. Rounds >=2 see only the
-// fix-delta -- a tree-to-tree diff from the previous round's recorded
-// snapshot -- plus the prior rounds' unresolved findings, so a verifier
-// reviews the remediation instead of re-reviewing the world.
+// Every round's evidence is the session's whole change since the commit it
+// started on: `git status`, the complete diff, and untracked file contents.
+// A later round also carries the earlier findings, what the author answered
+// to each and any judgment. No verdict rests on an earlier round having
+// read the rest.
 //
 // The verifier is picked by `route` under a hard provider exclusion: the
 // orchestrator's effective provider (derived by `identity`, never trusted
@@ -40,6 +40,7 @@ import {
   selectTests,
   workingTreeChanges,
 } from "../affected.ts";
+import { sessionStartCommit } from "../approvedPlan.ts";
 import { writeErr, writeOut } from "../output.ts";
 import {
   EVIDENCE_SERVED,
@@ -72,7 +73,6 @@ import {
   KIND_CONTRACT,
   appendFacts,
   assembleEvidence,
-  assembleFixDeltaEvidence,
   assembleRangeEvidence,
   collectFacts,
   redFactsRefusal,
@@ -90,7 +90,6 @@ import {
   ROW_REMEDIATED_AT_CAP,
   TERMINAL_ROW_TYPES,
   appendRound,
-  effectiveBaseline,
   readDisputes,
   readJudgments,
   readRounds,
@@ -129,8 +128,7 @@ import { undisputedBlockingIndices } from "./disputes.ts";
 
 /**
  * The reviewer answered, and said nothing. It is a failed call and never a
- * round: a row for it would be the baseline of the next one, which would then
- * be shown only what changed since a review nobody made.
+ * round: a row for it would record a review nobody made, and spend one.
  */
 export class EmptyReplyError extends DispatchError {
   constructor(result: RouteResult) {
@@ -378,24 +376,6 @@ export function answeredNothing(row: Row): boolean {
   return isPlaceholderAlone(Array.isArray(row["findings"]) ? (row["findings"] as Row[]) : []);
 }
 
-/**
- * Whether the next round must show the session's whole diff: a round nobody
- * reviewed stands, and no whole review has followed it. A fix-delta round
- * after it saw only what changed since, so it does not settle this.
- */
-export function owesWholeReview(rounds: readonly Row[]): boolean {
-  return (
-    rounds.findLastIndex(answeredNothing) >
-    rounds.findLastIndex((row) => row["phase"] === "full" && !answeredNothing(row))
-  );
-}
-
-/** Overrides the prior findings' limit on new ones, which a whole review does not have. */
-const WHOLE_REVIEW_NOTE =
-  "This round shows everything the session changed, not a fix delta: an earlier round's reviewer " +
-  "answered nothing, so the work has had no whole review since. A new finding may concern any of it, " +
-  "whatever is said above about the fix delta.";
-
 // --- May another round open? -------------------------------------------------
 //
 // Asked twice: by `runRound`, which refuses when the answer is no, and by
@@ -491,8 +471,6 @@ export function noRoundReason(
   const grant = standingReopen(repoRoot, current);
   if (standingTerminal(priorRounds, grant) !== undefined) return NO_ROUND_TERMINAL;
   if (priorRounds.length === 0) return null;
-  // The cap counts reviews, and the one this session is owed was never made.
-  if (owesWholeReview(priorRounds)) return null;
   const latest = priorRounds[priorRounds.length - 1] as Row;
   // A round past the cap that still blocks holds whatever cap a caller
   // passes: only a person's grant made after it buys another round.
@@ -915,32 +893,18 @@ export async function runRound(
   }
   // Past the cap one round still opens, over the author's answer to the
   // last round's findings, and it sends nothing back.
-  const whole = roundNumber === 1 || owesWholeReview(priorRounds);
-  const pastCap = roundNumber > cap && !whole;
+  const pastCap = roundNumber > cap;
   if (pastCap) {
     const refused = capRefusal(repoRoot, sessionsDir, current, priorRounds, cap);
     if (refused !== null) return refused;
   }
 
+  // Not HEAD: a commit made between two rounds would take its work out of
+  // every round after it.
+  const start = sessionStartCommit(sessionsDir, current);
   let evidence: string;
   try {
-    if (whole) {
-      evidence = assembleEvidence(repoRoot, sessionsDir, current);
-    } else {
-      const baseline = String(
-        effectiveBaseline(
-          repoRoot,
-          current,
-          priorRounds[priorRounds.length - 1] as Row,
-        ),
-      );
-      evidence = assembleFixDeltaEvidence(
-        repoRoot,
-        sessionsDir,
-        current,
-        baseline,
-      );
-    }
+    evidence = assembleEvidence(repoRoot, start);
   } catch (error) {
     if (
       error instanceof EvidenceEmptyError ||
@@ -979,13 +943,7 @@ export async function runRound(
   const disputes = readDisputes(repoRoot, current);
   // The verifier's scope: the session's changed files, what they import, and
   // the sessions root.
-  const changed =
-    workingTreeChanges(
-      repoRoot,
-      whole
-        ? null
-        : String(effectiveBaseline(repoRoot, current, priorRounds[priorRounds.length - 1] as Row)),
-    ) ?? [];
+  const changed = workingTreeChanges(repoRoot, start) ?? [];
   const scope = sessionScope(repoRoot, sessionsDir, changed);
   const verificationSettings = settingsBlock(config);
   const readBudget =
@@ -1042,6 +1000,7 @@ export async function runRound(
   };
 
   const reviewed = priorRounds.filter((row) => !answeredNothing(row));
+  const previous = priorRounds.at(-1) ?? null;
   const promptBody = buildVerificationPrompt(
     String(config["_verification_template"] ?? ""),
     buildTaskBlock(
@@ -1057,11 +1016,15 @@ export async function runRound(
       postureOf(config) === "maintenance"
         ? (facts.controls.find((fact) => fact.kind === KIND_CONTRACT) ?? null)
         : null,
-      pastCap
-        ? planChangeBlock(sessionsDir, current, repoRoot, priorRounds[priorRounds.length - 1] as Row, changed)
-        : whole && reviewed.length > 0
-          ? WHOLE_REVIEW_NOTE
-          : "",
+      pastCap && previous !== null
+        ? planChangeBlock(
+            sessionsDir,
+            current,
+            repoRoot,
+            previous,
+            workingTreeChanges(repoRoot, String(previous["completion_tree"])) ?? [],
+          )
+        : "",
       readJudgments(repoRoot, current),
     ),
     "session-verification",
@@ -1165,7 +1128,7 @@ export async function runRound(
 
   const row: Row = {
     round: roundNumber,
-    phase: pastCap ? PHASE_CAP_REVIEW : whole ? "full" : "fix-delta",
+    phase: pastCap ? PHASE_CAP_REVIEW : "full",
     verdict,
     blocking: classification.blocking,
     reviewer_model: result.model_name,
@@ -1205,21 +1168,7 @@ export async function runRound(
   // A review that ran without a setting the vendor refused says so on its row.
   const dropped = droppedParams(result.metadata);
   if (dropped.length > 0) row["dropped_params"] = dropped;
-  if (roundNumber >= 2) {
-    // previous_tree stays the tree the prior round actually completed at.
-    // When that object is gone and a re-anchor supplied the diff base, the
-    // row says so: a reader must not have to infer that this round was
-    // measured from somewhere other than where the last one ended.
-    const previous = priorRounds[priorRounds.length - 1] as Row;
-    row["previous_tree"] = previous["completion_tree"];
-    const recovered = effectiveBaseline(repoRoot, current, previous);
-    if (!whole && recovered !== previous["completion_tree"]) {
-      row["baseline_reanchor"] = {
-        recorded_tree: previous["completion_tree"],
-        anchor_tree: recovered,
-      };
-    }
-  }
+  if (previous !== null) row["previous_tree"] = previous["completion_tree"];
   appendRound(repoRoot, current, row);
 
   // Said whatever the verdict turned out to be: what was bought is a fact
@@ -1248,7 +1197,7 @@ export async function runRound(
       said +
         "Fix what the findings cite, then re-run " +
         `\`dabbler verify --sessions-dir ${sessionsDir}\`: the next round ` +
-        "reviews the fix delta, and the complete suite remains the run of " +
+        "reviews the whole change again, and the complete suite remains the run of " +
         "record after the final verified tree.\n",
     );
     return EXIT_BLOCKING;

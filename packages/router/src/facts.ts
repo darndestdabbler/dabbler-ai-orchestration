@@ -235,12 +235,12 @@ export function buildDiffPathspecs(
 }
 
 /** The lifecycle files and session-record paths this change touches, by path only. */
-function trackedBookkeeping(repoRoot: string): string[] {
+function trackedBookkeeping(repoRoot: string, start: string): string[] {
   const changed = runGit(repoRoot, [
     "diff",
     "--name-only",
     "-z",
-    "HEAD",
+    start,
     "--",
     ...LIFECYCLE_WRITTEN_FILES.map((name) => `**/${name}`),
     ...SESSION_RECORD_DIRS,
@@ -576,8 +576,8 @@ function renderEvidence(
   return parts.join("\n");
 }
 
-/** The working tree's diff against HEAD at one context width, memoised per width. */
-function diffVsHead(repoRoot: string): (context: number) => string {
+/** The working tree's diff against `base` at one context width, memoised per width. */
+function diffSince(repoRoot: string, base: string): (context: number) => string {
   const pathspecs = buildDiffPathspecs();
   const diffs = new Map<number, string>();
   return (context) => {
@@ -588,7 +588,7 @@ function diffVsHead(repoRoot: string): (context: number) => string {
       "--no-color",
       `-U${context}`,
       IRREVERSIBLE_DELETE,
-      "HEAD",
+      base,
       "--",
       ...pathspecs,
     ]);
@@ -601,8 +601,8 @@ function diffVsHead(repoRoot: string): (context: number) => string {
 }
 
 /**
- * The working tree changes nothing against HEAD: no diff and no untracked
- * file, the lifecycle's own files aside.
+ * The working tree changes nothing against HEAD, or against what `diffAt`
+ * measures from: no diff and no untracked file, the lifecycle's own files aside.
  *
  * The one statement of "there is no change". `verify` refuses on it and a
  * driven session that changed nothing closes on it, so the two can never
@@ -612,19 +612,18 @@ function diffVsHead(repoRoot: string): (context: number) => string {
  */
 export function changeIsEmpty(
   repoRoot: string,
-  diffAt: (context: number) => string = diffVsHead(repoRoot),
+  diffAt: (context: number) => string = diffSince(repoRoot, "HEAD"),
 ): boolean {
   if (diffAt(DIFF_CONTEXT_LADDER[DIFF_CONTEXT_LADDER.length - 1]!).trim() !== "") return false;
   const { inlined, documents } = untrackedContents(repoRoot, buildDiffPathspecs());
   return inlined.length === 0 && documents.length === 0;
 }
 
-/** Round 1: full working-tree evidence vs HEAD. */
-export function assembleEvidence(
-  repoRoot: string,
-  _sessionsDir: string,
-  _sessionNumber: number,
-): string {
+/**
+ * What every round shows: the working tree's whole change since `start`, the
+ * commit the session started on, whatever was committed after it.
+ */
+export function assembleEvidence(repoRoot: string, start: string): string {
   const pathspecs = buildDiffPathspecs();
   const statusRun = runGit(repoRoot, ["status", "--short"]);
   if (statusRun.code !== 0) {
@@ -632,25 +631,24 @@ export function assembleEvidence(
   }
   // Memoised, because the ladder may ask for a width the emptiness probe
   // already paid for.
-  const diffAt = diffVsHead(repoRoot);
+  const diffAt = diffSince(repoRoot, start);
   const { inlined, omitted, bookkeeping, documents } = untrackedContents(
     repoRoot,
     pathspecs,
   );
-  const allBookkeeping = [...bookkeeping, ...trackedBookkeeping(repoRoot)];
+  const allBookkeeping = [...bookkeeping, ...trackedBookkeeping(repoRoot, start)];
   const texts = documentTexts(repoRoot, [
     ...documents,
-    ...changedDocuments(repoRoot, "HEAD", null, pathspecs),
+    ...changedDocuments(repoRoot, start, null, pathspecs),
   ]);
   if (changeIsEmpty(repoRoot, diffAt)) {
     throw new EvidenceEmptyError(
-      "the evidence bundle is empty (no diff vs HEAD, no untracked " +
-        "files). If the session's work is already committed, verify " +
-        "against the commit range instead of routing an empty review.",
+      "the evidence bundle is empty (no diff since the session's " +
+        "start commit, no untracked files): there is nothing to review.",
     );
   }
   const heading =
-    "Complete diff (working tree vs `HEAD`; a deleted file is its header " +
+    "Complete diff (working tree vs the commit the session started on; a deleted file is its header " +
     "alone, contents omitted; generated-bundle " +
     `exclusions: ${DEFAULT_DIFF_EXCLUDES.join(", ")})`;
   const rendered = renderWidestThatFits((context) =>
@@ -663,56 +661,6 @@ export function assembleEvidence(
       allBookkeeping,
       texts,
     ),
-  );
-  checkEvidenceCap(rendered);
-  return rendered;
-}
-
-/**
- * Rounds >=2: tree-to-tree fix delta only. The untracked collector is
- * deliberately absent -- the tree diff already carries new files as added
- * hunks.
- */
-export function assembleFixDeltaEvidence(
-  repoRoot: string,
-  _sessionsDir: string,
-  _sessionNumber: number,
-  baselineTree: string,
-): string {
-  const currentTree = snapshotWorktreeTree(repoRoot);
-  if (currentTree === null) {
-    throw new FactsError(
-      "could not snapshot the working tree for the fix delta (failing closed)",
-    );
-  }
-  const pathspecs = buildDiffPathspecs();
-  const statusRun = runGit(repoRoot, ["status", "--short"]);
-  const diffAt = (context: number): string => {
-    const diffRun = runGit(repoRoot, [
-      "diff",
-      "--no-color",
-      `-U${context}`,
-      IRREVERSIBLE_DELETE,
-      baselineTree,
-      currentTree,
-      "--",
-      ...pathspecs,
-    ]);
-    if (diffRun.code !== 0) {
-      throw new FactsError(`fix-delta diff failed: ${diffRun.stderr}`);
-    }
-    return diffRun.stdout;
-  };
-  const heading =
-    `FIX DELTA ONLY (tree-to-tree: previous round ${baselineTree.slice(0, 12)}` +
-    ` -> current working tree ${currentTree.slice(0, 12)}). This is NOT the ` +
-    "full session diff — new defects are admissible only within these " +
-    "hunks. A deleted file is its header alone, contents omitted.";
-  // A document the fix changed is shown whole as text: its tree diff is one
-  // "Binary files differ" line.
-  const texts = documentTexts(repoRoot, changedDocuments(repoRoot, baselineTree, currentTree, pathspecs));
-  const rendered = renderWidestThatFits((context) =>
-    renderEvidence(statusRun.stdout, diffAt(context), heading, [], [], [], texts),
   );
   checkEvidenceCap(rendered);
   return rendered;

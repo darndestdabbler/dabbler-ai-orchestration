@@ -347,12 +347,6 @@ export interface ConfigureOptions extends Omit<RepositoryTarget, "repoRoot"> {
   readonly mine?: boolean;
 }
 
-export interface VerifyReanchorOptions extends RepositoryTarget {
-  /** Only a commit at or before the round is legal; the router enforces it. */
-  readonly commit: string;
-  readonly reason: string;
-}
-
 export interface VerifyStepOptions extends RepositoryTarget {
   readonly step?: string;
   readonly addFile?: readonly string[];
@@ -373,7 +367,6 @@ export interface VerifyVerbs {
   round(options: VerifyRoundOptions): Promise<RouterResult<RouterText>>;
   dispute(options: VerifyDisputeOptions): Promise<RouterResult<RouterText>>;
   adjudicate(options: VerifyAdjudicateOptions): Promise<RouterResult<RouterText>>;
-  reanchor(options: VerifyReanchorOptions): Promise<RouterResult<RouterText>>;
   stepOpen(options: VerifyStepOptions): Promise<RouterResult<RouterText>>;
   stepClose(options: VerifyStepOptions): Promise<RouterResult<RouterText>>;
   stepStatus(options: VerifyStepOptions): Promise<RouterResult<RouterText>>;

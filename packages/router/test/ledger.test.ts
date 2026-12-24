@@ -20,10 +20,8 @@ import {
   readExceptions,
   waiverOf,
   appendPackaging,
-  appendReanchor,
   appendRound,
   closedStepIds,
-  effectiveBaseline,
   lastClosedTree,
   nextRoundNumber,
   openStep,
@@ -151,16 +149,6 @@ describe("appending a round", () => {
 });
 
 describe("appending to the ledger", () => {
-  it("refuses a second re-anchor for one round", () => {
-    const repo = tempDir();
-    const row = {
-      round: 1, recorded_tree: "0".repeat(40), anchor_tree: "a".repeat(40),
-      anchor_commit: "b".repeat(40), reason: "moved", recorded_at: "2026-01-01T00:00:00+00:00",
-    };
-    appendReanchor(repo, 1, { ...row });
-    assert.throws(() => appendReanchor(repo, 1, { ...row }), /recovered once/);
-  });
-
   it("refuses a second dispute of one finding", () => {
     const repo = tempDir();
     const row = {
@@ -283,19 +271,6 @@ describe("the step execution record", () => {
     const repo = withEvents([opened, closed]);
     assert.deepEqual(closedStepIds(repo, 1), ["one"]);
     assert.equal(lastClosedTree(repo, 1), "d".repeat(40));
-  });
-});
-
-describe("the baseline a later round diffs from", () => {
-  it("takes the re-anchored tree over the recorded one, and the recorded one otherwise", () => {
-    const repo = tempDir();
-    appendReanchor(repo, 1, {
-      round: 1, recorded_tree: ROUND.completion_tree, anchor_tree: "e".repeat(40),
-      anchor_commit: "f".repeat(40), reason: "the clone lacked it",
-      recorded_at: "2026-01-01T00:00:00+00:00",
-    });
-    assert.equal(effectiveBaseline(repo, 1, ROUND), "e".repeat(40));
-    assert.equal(effectiveBaseline(tempDir(), 1, ROUND), ROUND.completion_tree);
   });
 });
 

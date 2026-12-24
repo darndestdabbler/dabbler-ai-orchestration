@@ -21,7 +21,6 @@ import {
   STATUS_UNKNOWN,
   appendFacts,
   assembleEvidence,
-  assembleFixDeltaEvidence,
   assembleRangeEvidence,
   buildDiffPathspecs,
   changedLines,
@@ -79,7 +78,7 @@ describe("the evidence", () => {
       ],
     ]);
     try {
-      const evidence = assembleEvidence(tempDir(), "docs/sessions", 1);
+      const evidence = assembleEvidence(tempDir(), "HEAD");
       const bookkeeping = evidence.split("#### Expected framework bookkeeping (paths only)")[1] ?? "";
       assert.match(bookkeeping, /- docs\/transcripts\/session-1\.html/);
       assert.match(bookkeeping, /- docs\/transcripts\/session-2\.html/);
@@ -173,7 +172,7 @@ describe("a Word document's text in the evidence", () => {
     writeFileSync(join(repo, "guide.docx"), GUIDE);
     const restore = roundOneAnswers(["guide.docx"], []);
     try {
-      const evidence = assembleEvidence(repo, "docs/sessions", 1);
+      const evidence = assembleEvidence(repo, "HEAD");
       const block = evidence.split("#### Word document text")[1] ?? "";
       assert.match(block, /\*\*guide\.docx\*\*/);
       assert.match(block, /^# User guide$/m);
@@ -192,7 +191,7 @@ describe("a Word document's text in the evidence", () => {
     writeFileSync(join(repo, "guide.docx"), GUIDE);
     const restore = roundOneAnswers([], ["guide.docx"]);
     try {
-      const evidence = assembleEvidence(repo, "docs/sessions", 1);
+      const evidence = assembleEvidence(repo, "HEAD");
       assert.match(evidence.split("#### Word document text")[1] ?? "", /^## Installing$/m);
     } finally {
       restore();
@@ -204,7 +203,7 @@ describe("a Word document's text in the evidence", () => {
     writeFileSync(join(repo, "long.docx"), docx(para("x".repeat(70 * 1024))));
     const restore = roundOneAnswers(["long.docx"], []);
     try {
-      const evidence = assembleEvidence(repo, "docs/sessions", 1);
+      const evidence = assembleEvidence(repo, "HEAD");
       assert.match(evidence, /#### Word documents NOT inlined\n- long\.docx — oversized text \(\d+ chars\)/);
       assert.doesNotMatch(evidence, /xxxxxxxxxx/);
     } finally {
@@ -217,31 +216,9 @@ describe("a Word document's text in the evidence", () => {
     seed(repo, { "broken.docx": "not a zip archive", "src/a.ts": "export const a = 1;\n" });
     const restore = roundOneAnswers(["broken.docx", "src/a.ts"], []);
     try {
-      const evidence = assembleEvidence(repo, "docs/sessions", 1);
+      const evidence = assembleEvidence(repo, "HEAD");
       assert.match(evidence, /- broken\.docx — unreadable as a Word document/);
       assert.match(evidence, /export const a = 1;/);
-    } finally {
-      restore();
-    }
-  });
-
-  it("leaves a document unchanged since the round before out of a later round's evidence", () => {
-    const repo = tempDir();
-    writeFileSync(join(repo, "same.docx"), docx(para("Unchanged words")));
-    writeFileSync(join(repo, "fixed.docx"), docx(para("Corrected words")));
-    const restore = gitAnswers([
-      [["status"], { stdout: "?? fixed.docx\n?? same.docx" }],
-      [["read-tree"], { code: 0 }],
-      [["add"], { code: 0 }],
-      [["rm", "--cached"], { code: 0 }],
-      [["write-tree"], { stdout: "c".repeat(40) }],
-      [(args) => args[0] === "diff" && args.includes("--diff-filter=d"), { stdout: "fixed.docx\0" }],
-      [["diff"], { stdout: "diff --git a/fixed.docx b/fixed.docx\nBinary files differ" }],
-    ]);
-    try {
-      const evidence = assembleFixDeltaEvidence(repo, "docs/sessions", 1, "b".repeat(40));
-      assert.match(evidence, /Corrected words/);
-      assert.doesNotMatch(evidence, /Unchanged words/);
     } finally {
       restore();
     }

@@ -824,6 +824,16 @@ before the next suite runs and before any round is spent.
 
 ### What the Primary Reviewer can see, and what it may ask for
 
+**Every round is of the whole change.** The first round and every later
+one show the reviewer everything the session changed since the commit it
+started on, work committed on the way included. A later round also shows
+each earlier finding with what the author answered and any judgment, and
+the reviewer says whether each one is answered. A new finding may concern
+any part of the change. Generated output and the framework's own files are
+left out, and a change over the size limit is refused, at every round
+alike. A session started under an older version gets the whole change at
+its next round.
+
 A round on the **Copilot seat** holds three tools — list, search, read —
 and the CLI runs them in its own process, so the framework can only
 measure what was done. A round on the **direct-API path** holds none:
@@ -868,8 +878,8 @@ for a `.docx`, the author writes the document directly with the best
 document tooling it has and reads it before reporting the step; the step's
 check proves the file opens, not that a script reproduces it. A reviewer
 cannot read a Word file's bytes, so the evidence carries the document's
-text instead, round 1 for every `.docx` the session created or changed and
-a later round for each one the fix changed. The reviewer holds that text
+text instead, at every round, for every `.docx` the session created or
+changed. The reviewer holds that text
 to the plan and says nothing about layout, which it is not shown: how the
 document looks is the person's to judge before they rely on it.
 
@@ -1120,9 +1130,11 @@ Three things that look like a failed review spend no round:
   Auxiliary Reviewer is refused the same way and judges nothing.
   Before 3.46.2 an empty reply was recorded as a round, with the finding
   "(unparseable verifier response)". A session that carries one owes no
-  answer to it: call `dabbler session next`, and the next round reviews
-  everything the session changed, even at the round cap. The recorded
-  round stays as it was written.
+  answer to it: call `dabbler session next`, and the next round reviews the
+  whole change, as every round does. The recorded round stays as it was
+  written and counts towards the round cap; where it was the last one the
+  cap allows, `dabbler verify reopen --rounds 1 --reason "<why>"` buys the
+  review.
 - **A required control that is not green goes back to the author.** `verify`
   runs the declared deterministic controls before it pays for a review,
   and a red one ends the round there. The author gets a step named
@@ -1635,7 +1647,7 @@ A **harder case of the same thing** is a new finding, not the old one
 re-raised. It states its own violation of the session plan, its own impact
 and its own evidence, and it blocks only if it clears the "so what?" test
 by itself. A defect the first criterion was too weak to reach may be
-raised that way, though it is older than the fix. Nothing in the framework
+raised that way. Nothing in the framework
 checks that a round kept to its earlier criterion: this is what the
 reviewer is told.
 

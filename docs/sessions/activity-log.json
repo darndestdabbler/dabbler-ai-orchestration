@@ -14565,6 +14565,13 @@
       "dateTime": "2026-12-23T16:06:25.083000-05:00",
       "task": "Release 3.47.0: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 437,
+      "dateTime": "2026-12-24T04:30:55.561000-05:00",
+      "task": "Every verification round is built as round 1 is: the session's whole change, measured from the commit the session started on, with the earlier findings, what the author answered to each, and any judgment. The cost was measured first, on 345 sessions of this machine's records that needed two or more rounds: sized by round 1's own rules, the whole change at round two is 67K characters at the median and 264K at the 95th percentile, against 15K and 50K for what round two was shown, and 1 session in 345 (0.3%) is over the 600K limit, so the session goes ahead. What only a later round needed is then removed: the fix-delta evidence and its phase, the stand-in baseline with `verify reanchor`, and session 431's special case for an empty review on record. The pages and the changelog say what a round is shown.",
+      "releasable": false
     }
   ]
 }

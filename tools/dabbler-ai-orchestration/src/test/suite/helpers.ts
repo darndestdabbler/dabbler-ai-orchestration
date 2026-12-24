@@ -273,7 +273,6 @@ export function fakeRouter(
         round: text("verify"),
         dispute: text("verify dispute"),
         adjudicate: text("verify adjudicate"),
-        reanchor: text("verify reanchor"),
         stepOpen: text("verify step open"),
         stepClose: text("verify step close"),
         stepStatus: text("verify step status"),

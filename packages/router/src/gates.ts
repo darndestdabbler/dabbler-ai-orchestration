@@ -336,10 +336,8 @@ export function readVerificationFacts(sessionsDir: string): VerificationFacts {
   const latest = facts.rounds[facts.rounds.length - 1];
   facts.currentTree = snapshotWorktreeTree(root);
   if (facts.currentTree === null) return facts;
-  // Deliberately the recorded tree, never `effectiveBaseline`: a re-anchored
-  // baseline is safe for a fix delta, which only changes what the next round
-  // is shown, and fatal here, where the question is whether the tree still IS
-  // the verified one. Without that object there is no answer, and the diff
+  // Deliberately the recorded tree and no substitute: the question is whether
+  // the tree still IS the verified one. Without that object there is no answer, and the diff
   // fails closed rather than substituting a tree nobody verified.
   facts.changedSinceLatest = changedPathsBetween(root, pythonStr(latest["completion_tree"]), facts.currentTree);
   return facts;

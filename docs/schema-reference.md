@@ -140,7 +140,7 @@ Row fields (required: `round`, `verdict`, `blocking`, `findings`,
 | Field | Type | Meaning |
 |---|---|---|
 | `round` | integer ≥ 1 | |
-| `phase` | enum | `full` (round 1) or `fix-delta` (rounds ≥ 2) |
+| `phase` | enum | `full`, or `cap-review` for the one round past the cap; `fix-delta` only on rows recorded before every round showed the whole change |
 | `verdict` | enum | `VERIFIED` / `ISSUES_FOUND` / `REMEDIATED_AT_CAP`; `WAIVED` on retired waive rows only |
 | `blocking` | boolean | any `critical`/`major` finding outstanding |
 | `verifier_model`, `verifier_provider` | string | who verified (on an adjudication row: the adjudicator) |
@@ -149,8 +149,8 @@ Row fields (required: `round`, `verdict`, `blocking`, `findings`,
 | `cost_usd` | number \| null | **historical only** — dollars are not computed anywhere and no writer emits this key; older ledgers carry it |
 | `baseline_tree` | string \| null | tree-SHA before the session's work |
 | `completion_tree` | string | worktree tree-SHA at this round |
-| `anchor_commit` | string | the framework-authored commit whose tree is `completion_tree`, named by `refs/dabbler/rounds/s<N>/r<R>` from the moment the row was appended, so the baseline survives gc and travels with a push; absent on rows written before rounds were anchored (`verify reanchor` is their recovery) |
-| `previous_tree` | string | previous round's tree-SHA; **required for rounds ≥ 2** (the fix-delta base) |
+| `anchor_commit` | string | the framework-authored commit whose tree is `completion_tree`, named by `refs/dabbler/rounds/s<N>/r<R>` from the moment the row was appended, so the baseline survives gc and travels with a push; absent on rows written before rounds were anchored |
+| `previous_tree` | string | previous round's tree-SHA; **required for rounds ≥ 2** |
 | `recorded_at` | string | timestamp |
 | `framework_version` | string | the router version that recorded this round. Additive and absent on rows written before it existed; **snake_case**, because every other key on this row is — the session record spells the same fact `frameworkVersion`, because every key on THAT record is camelCase |
 | `transport` | string | `api` or `copilot-cli` |

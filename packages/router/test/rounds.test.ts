@@ -18,7 +18,6 @@ import {
   droppedParams,
   findingRows,
   noRoundReason,
-  owesWholeReview,
   reportedInputTokens,
   runOfRecordLines,
   substitutionNote,
@@ -322,21 +321,6 @@ describe("a recorded round whose reviewer answered nothing", () => {
     assert.equal(answeredNothing({ round: 1, findings: [placeholder, finding(true)] }), false);
   });
 
-  it("owes a whole review until a full round that did review follows it", () => {
-    assert.equal(owesWholeReview([]), false);
-    assert.equal(owesWholeReview([real(1, "full")]), false);
-    assert.equal(owesWholeReview([empty(1)]), true);
-    assert.equal(owesWholeReview([real(1, "full"), empty(2, "fix-delta")]), true);
-    // It saw only what changed since a review nobody made.
-    assert.equal(owesWholeReview([empty(1), real(2, "fix-delta")]), true);
-    assert.equal(owesWholeReview([empty(1), real(2, "full")]), false);
-  });
-
-  it("never holds the session at the cap, and the review that follows it is held to the cap as ever", () => {
-    assert.equal(noRoundReason(tempDir(), 1, [empty(1)], 1), null);
-    assert.equal(noRoundReason(tempDir(), 1, [real(1, "full"), empty(2, PHASE_CAP_REVIEW)], 1), null);
-    assert.equal(noRoundReason(tempDir(), 1, [empty(1), real(2, "full", false)], 1), NO_ROUND_CAP_CLEAN);
-  });
 });
 
 describe("a reviewer that answers nothing", () => {

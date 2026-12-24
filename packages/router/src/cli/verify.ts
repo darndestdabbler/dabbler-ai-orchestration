@@ -1,8 +1,7 @@
 // `dabbler verify …` -- the cross-provider verification loop's command line.
 //
-// Nine commands share one entry point: the bare round, `dispute`,
-// `adjudicate`, `judge`, `prepare`, `reanchor`, `reopen`, `person-review` and
-// `step`.
+// Eight commands share one entry point: the bare round, `dispute`,
+// `adjudicate`, `judge`, `prepare`, `reopen`, `person-review` and `step`.
 // A ninth, `waive`, exists only to be refused by name -- a person's review
 // replaces it, and "invalid choice" would read like an oversight rather than
 // a decision.
@@ -16,7 +15,6 @@ import {
 import { recordDispute, runAdjudication, runPersonJudgment } from "../verify/disputes.ts";
 import { OUTCOME_OVERRULED, OUTCOME_UPHELD } from "../verdict.ts";
 import { runPrepare } from "../verify/prepare.ts";
-import { runReanchor } from "../verify/reanchor.ts";
 import { reviewClosedSession, runReopen } from "../verify/reopen.ts";
 import { runPersonReview } from "../verify/personReview.ts";
 import { personIsPresent } from "../session.ts";
@@ -127,7 +125,6 @@ function usage(): string {
     "       dabbler verify judge (--uphold F | --overrule F) --reason TEXT",
     "       dabbler verify judge --decline",
     "       dabbler verify prepare [--claims FILE]",
-    "       dabbler verify reanchor --commit COMMIT --reason TEXT",
     "       dabbler verify reopen --rounds N --reason TEXT",
     "       dabbler verify reopen --session-number N --reason TEXT",
     "       dabbler verify person-review [--session-number N] [--reason TEXT]",
@@ -308,26 +305,6 @@ async function prepareMain(argv: readonly string[]): Promise<number> {
   });
 }
 
-async function reanchorMain(argv: readonly string[]): Promise<number> {
-  const parsed = parseArgs(argv, [SESSIONS_DIR, "--commit", "--reason"]);
-  if (typeof parsed === "string") {
-    writeErr(`dabbler verify reanchor: ${parsed}\n`);
-    return EXIT_USAGE;
-  }
-  const commit = parsed.values.get("--commit");
-  const reason = parsed.values.get("--reason");
-  if (commit === undefined || reason === undefined) {
-    writeErr(
-      "dabbler verify reanchor: the following arguments are required: " +
-        "--commit, --reason\n",
-    );
-    return EXIT_USAGE;
-  }
-  const resolved = resolvedSessions("verify reanchor", parsed);
-  if ("code" in resolved) return resolved.code;
-  return runReanchor(resolved.dir, commit, reason);
-}
-
 async function reopenMain(argv: readonly string[]): Promise<number> {
   if (argv.includes(APPROVER_FLAG)) {
     writeErr(`dabbler verify reopen: ${APPROVER_GONE}\n`);
@@ -471,7 +448,6 @@ export async function verifyVerb(argv: string[]): Promise<number> {
     return EXIT_USAGE;
   }
   if (first === "prepare") return prepareMain(rest);
-  if (first === "reanchor") return reanchorMain(rest);
   if (first === "reopen") return reopenMain(rest);
   if (first === "person-review") return personReviewMain(rest);
   if (first === "step") return stepMain(rest);

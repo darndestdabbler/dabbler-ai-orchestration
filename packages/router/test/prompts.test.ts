@@ -20,6 +20,7 @@ import {
 } from "../src/verify/prompts.ts";
 import { appendDriverEvent, replaceRemainingSteps, writeRun, writeWorkPlan } from "../src/driver.ts";
 import { controlFact } from "../src/facts.ts";
+import type { DriverEvent } from "../src/generated/index.ts";
 import { appendDecision, registerSessionStart } from "../src/writers.ts";
 import { buildVerificationPrompt } from "../src/verifyjob.ts";
 import { gitAnswers, seed, tempDir } from "./support/answers.ts";
@@ -83,6 +84,26 @@ describe("the prior-findings block", () => {
     // A finding is closed by its own criterion, not re-raised with a harder one.
     assert.ok(block.includes("answer whether the acceptance criterion written then now passes"), block);
     assert.ok(!block.includes("if it persists"), block);
+    // A round is shown everything, so a new finding is not confined to the fix.
+    assert.ok(!block.includes("fix delta"), block);
+    assert.ok(block.includes("may concern any part of the change"), block);
+  });
+
+  it("puts what the author answered beside each finding, and the rebuttal alone where one is pending", () => {
+    const rounds = [{ round: 1, verdict: "ISSUES_FOUND", findings: [
+      { severity: "major", description: "the widget is wrong", blocking: true },
+      { severity: "major", description: "the gadget is wrong", blocking: true },
+    ] }];
+    const event = (name: string, fields: Record<string, unknown>): DriverEvent =>
+      ({ schema_version: 1, at: "2026-12-24T01:00:00.000-05:00", event: name, fields }) as unknown as DriverEvent;
+    const events = [
+      event("dispositions-accepted", { round: 1, answers: [{ finding: 0, action: "fix" }, { finding: 1, action: "reject", reason: "the plan asks for it" }] }),
+      event("report-accepted", { step: "fix-round-1", notes: "it returns 2 now", files: ["src/widget.py"] }),
+    ];
+    const disputes = [{ round: 1, finding_index: 1, filed_after_round: 1, grounds: "the plan asks for it", evidence_paths: [] }];
+    const block = priorFindingsBlock(rounds, disputes, null, [], events);
+    assert.ok(block.includes("the widget is wrong\n  - Author's answer: fixed — it returns 2 now — (src/widget.py)"), block);
+    assert.ok(block.includes("the gadget is wrong\n  - Orchestrator's rebuttal (grounds): the plan asks for it"), block);
   });
 
   it("carries a pending rebuttal and its evidence beside the finding, and tells the verifier not to re-adjudicate a settled one", () => {

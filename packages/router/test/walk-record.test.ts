@@ -15,7 +15,6 @@ import {
   EvidenceEmptyError,
   EvidenceTooLargeError,
   assembleEvidence,
-  assembleFixDeltaEvidence,
   collectControlFacts,
   controlSpec,
   runControl,
@@ -201,19 +200,16 @@ describe("a repository walked through the record one session leaves", () => {
   });
 
   milestone("the evidence bundle refuses nothing to review, inlines the untracked, names the deleted, and lists what it left out", () => {
-    assert.throws(() => assembleEvidence(repo, sessionsDir, 1), EvidenceEmptyError);
+    assert.throws(() => assembleEvidence(repo, "HEAD"), EvidenceEmptyError);
     writeFileSync(join(repo, "new.txt"), "brand new\n", "utf8");
     writeFileSync(join(repo, "big.txt"), "x".repeat(64 * 1024 + 1), "utf8");
     writeFileSync(join(repo, "raw.bin"), Buffer.from([0xff, 0xfe, 0x00]));
     unlinkSync(join(repo, "src", "widget.py"));
-    const bundle = assembleEvidence(repo, sessionsDir, 1);
+    const bundle = assembleEvidence(repo, "HEAD");
     assert.ok(bundle.includes("#### Untracked file contents") && bundle.includes("**new.txt**") && bundle.includes("brand new"));
     assert.ok(bundle.includes("deleted file mode") && bundle.includes("src/widget.py") && !bundle.includes("-def widget():"));
     assert.match(bundle, /- big\.txt — oversized \(65537 bytes\)/);
     assert.ok(bundle.includes("- raw.bin — binary / non-UTF-8"));
-    const baseline = headTree();
-    const delta = assembleFixDeltaEvidence(repo, sessionsDir, 1, baseline);
-    assert.ok(delta.includes("FIX DELTA ONLY (tree-to-tree: previous round") && delta.includes(baseline.slice(0, 12)));
     for (const name of ["new.txt", "big.txt", "raw.bin"]) unlinkSync(join(repo, name));
     git(repo, "checkout", "-q", "--", "src/widget.py");
   });
@@ -232,14 +228,14 @@ describe("a repository walked through the record one session leaves", () => {
 
       // The widest rung: 24 lines each side of a one-line change is a
       // 49-line hunk, where git's own default would have shown 7.
-      const wide = assembleEvidence(repo, sessionsDir, 1);
+      const wide = assembleEvidence(repo, "HEAD");
       assert.match(wide, /@@ -\d+,49 \+\d+,49 @@/);
 
       // A cap the widest render misses by a single character drops the
       // bundle one rung: what comes back is UNDER the cap, at 12 lines of
       // context, instead of an exception.
       process.env[CAP] = String([...wide].length - 1);
-      const narrowed = assembleEvidence(repo, sessionsDir, 1);
+      const narrowed = assembleEvidence(repo, "HEAD");
       assert.ok([...narrowed].length <= [...wide].length - 1, "the narrowed bundle is under the cap");
       assert.match(narrowed, /@@ -\d+,25 \+\d+,25 @@/);
 
@@ -247,7 +243,7 @@ describe("a repository walked through the record one session leaves", () => {
       // must not hide one, so a session too large for git's own three lines
       // of context raises exactly as it did before the ladder existed.
       process.env[CAP] = "200";
-      assert.throws(() => assembleEvidence(repo, sessionsDir, 1), EvidenceTooLargeError);
+      assert.throws(() => assembleEvidence(repo, "HEAD"), EvidenceTooLargeError);
     } finally {
       if (before === undefined) delete process.env[CAP];
       else process.env[CAP] = before;

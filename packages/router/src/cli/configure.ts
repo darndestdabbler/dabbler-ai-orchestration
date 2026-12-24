@@ -51,6 +51,7 @@ import { resolve } from "node:path";
 
 import {
   ConfigError,
+  ENGINE_SOURCE_SETTINGS,
   MECHANIC_MODES,
   VALID_TRANSPORTS,
   explainReviewingTransport,
@@ -748,16 +749,25 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
   const personal: Record<string, string> = {};
   const roles: Array<readonly [string, string]> = [];
   const seeded: string[] = [];
+  /** The engine in force here: the one whose list a model was checked against. */
+  const engineHere = (): string => String(authoringNode(options.repoRoot, readingFor)["engine"] ?? "");
+  // **An authoring model is saved with its engine.** Alone in a checkout, it
+  // was read beside whatever engine the machine's default became next.
+  const engine =
+    options.engine?.trim() ??
+    (options.mine !== true &&
+    (named["authoringModel"] ?? "") !== "" &&
+    explainEngine(null, repoRoot).decidedBy !== ENGINE_SOURCE_SETTINGS
+      ? engineHere() || undefined
+      : undefined);
   // **A model is a default only beside the engine that runs it.** Seeded one
   // choice at a time, a machine whose default engine was Claude Code took a
   // Copilot repository"s model as its default model, and every repository
   // opened afterwards fell back to a pair no session could start on.
   let unseededModel: readonly [ChoiceKey, string] | null = null;
   const besideItsEngine = (): boolean => {
-    const stated = options.engine?.trim() ?? "";
-    const machine = machineHolds(held, "engine") ?? (stated === "" ? null : stated);
-    const here = stated === "" ? explainEngine(null, options.repoRoot).transport : stated;
-    return machine !== null && machine === here;
+    const machine = machineHolds(held, "engine") ?? (engine || null);
+    return machine !== null && machine === (engine || engineHere());
   };
   const settle = (key: ChoiceKey, value: string): void => {
     const role = ROLE_OF_CHOICE[key];
@@ -784,7 +794,6 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
   // rest would leave the operator's own preferences half-changed by a
   // command that reported failure -- so the checks run first and the writes
   // run only once nothing is left to refuse.
-  const engine = options.engine?.trim();
   if (
     engine !== undefined &&
     engine !== "" &&
@@ -817,7 +826,7 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
   const launched = authorDials(
     repoRoot,
     engine || explainEngine(null, repoRoot).transport || null,
-    named["authoringModel"] || explainAuthoringModel(null, repoRoot).transport || null,
+    named["authoringModel"] || explainAuthoringModel(null, repoRoot, engine).transport || null,
     dials,
   );
   for (const dial of AUTHOR_DIALS) {

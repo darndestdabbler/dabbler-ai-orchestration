@@ -42,6 +42,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **An authoring model is saved with its engine.** A repository could hold
+  a model and no engine. When this machine's default engine changed, the
+  next session there would not start, because the new engine did not list
+  the model. Saving a model now saves the engine beside it, where the
+  repository names none. If a repository already holds a model alone, choose
+  its model once more and the engine is saved too.
+- **This machine's default model is used only with its default engine.** A
+  repository that chose another engine used to be given it anyway. Now it
+  is treated as having no model chosen.
+- **A session in progress keeps its model.** Starting it again after the
+  default model changed was refused. It now carries on with the model it
+  began with.
 - **A Google account out of credit pauses the session for funds.** Google
   can answer with HTTP 402 when a prepaid balance is spent. Dabbler did not
   know that for a money problem: it tried again, then recorded a review

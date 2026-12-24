@@ -1392,7 +1392,7 @@ export function configuredModelRefusal(
   // this call where none does. Said as "this checkout's settings, or on this
   // call" for all three, it sent a person whose repository names no model to
   // a file that repository does not have.
-  const saved = explainAuthoringModel(null, checkout);
+  const saved = explainAuthoringModel(null, checkout, engine);
   const savedHere = saved.transport !== "" && saved.transport === (authoringModel ?? "").trim();
   const [chosenIn, changedBy] = !savedHere
     ? ["`--model` on this call", "naming another with `--model <id>`"]
@@ -1936,11 +1936,18 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
     // nothing -- the exact failure this block of sessions exists to delete.
     // A `--model` typed at this call still wins: it is what the person said
     // now, about this session.
+    //
+    // Not for a session already in flight: its model is on its row, and a
+    // saved choice that moved since is the next session's.
     const checkout = repoRootFor(sessionsDir) ?? dirname(sessionsDir);
+    const inFlight =
+      current !== null && requested === current && normalized !== null ? sessionRecord(normalized, current) : null;
     let identity: OrchestratorIdentity = {
       engine: options.engine,
       provider: options.provider ?? null,
-      model: options.model ?? (explainAuthoringModel(null, checkout).transport || null),
+      model:
+        options.model ??
+        (inFlight === null ? explainAuthoringModel(null, checkout, options.engine).transport || null : null),
       effort: options.effort ?? null,
     };
     // **The reviewers and the vehicle this session is reviewed by: what this
@@ -1951,8 +1958,6 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
     // same to the checks and to the write. Read as "none", a continuation was
     // judged on the repository's saved reviewer the session never used, and
     // then had its own erased from its row.
-    const inFlight =
-      current !== null && requested === current && normalized !== null ? sessionRecord(normalized, current) : null;
     const carried = (key: string, stated: string | null | undefined): string | null => {
       if (typeof stated === "string" && stated.trim() !== "") return stated.trim();
       const recorded = inFlight?.[key];
@@ -5070,7 +5075,7 @@ export function handover(sessionsDir: string, options: HandoverCliOptions): numb
     writeErr(`handover: refused -- ${GEMINI_RETIRED}\n`);
     return EXIT_USAGE;
   }
-  const model = options.model?.trim() || explainAuthoringModel(null, repoRoot).transport || null;
+  const model = options.model?.trim() || explainAuthoringModel(null, repoRoot, engine).transport || null;
   let lock: string;
   try {
     lock = acquireLockWithTimeout(sessionsDir, `handover/${process.pid}`);

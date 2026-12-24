@@ -635,7 +635,7 @@ export function authoringNode(
   // of the two this is, so a report is never read as a choice.
   // The four-layer order, not one file: this checkout's committed setting
   // outranks this person's own default, exactly as it does for a vehicle.
-  const modelChoice = explainAuthoringModel(forModel, root);
+  const modelChoice = explainAuthoringModel(forModel, root, engine);
   const configured = modelChoice.transport;
   const declared = model ?? (configured === "" ? null : configured);
   // Spelled as it was chosen, with the provider of the entry the engine's

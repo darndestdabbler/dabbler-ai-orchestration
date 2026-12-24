@@ -477,7 +477,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 437 | Every review round is of the whole change | no | 2026-12-24 |
 | 438 | The reviewer says whether the work serves the plan, and a plan's references travel | no | 2026-12-24 |
 | 439 | A Google account out of credit pauses for funds, and a Copilot session's cost can be read | no | 2026-12-24 |
-| 440 | An engine and its model are chosen together, and a session in flight keeps its own | — | not declared |
+| 440 | An engine and its model are chosen together, and a session in flight keeps its own | no | 2026-12-24 |
 | 441 | A step is reported done or blocked, and nothing is run or refused at it | — | not declared |
 | 442 | The build, the lint and the tests run once, after the review passes | — | not declared |
 | 443 | Release 3.48.0 (release: 3.48.0) | — | not declared |
@@ -4717,3 +4717,9 @@ The reviewer is told that substantial work serving nothing the plan section asks
 **Releasable: no.**
 
 Two faults found at the stop after 436 are fixed. An HTTP 402 from any vendor is read as a spent balance, so the call is not tried again and the session pauses for funds; Google's plain 429 rate limit keeps its retries. Version 11 of the Copilot usage store joins the versions `dabbler seat-cost` accepts. This machine's store was checked first, reading only: 7,310 usage events, no event id held twice, a unique index on session and event id, and no two rows alike among those written before event ids existed, so the plain sum is still the cost and no counting rule is added. Versions nobody has checked, 8 to 10 among them, stay refused. The one sentence in the driving guide that says version 11 cannot be read is corrected, and the changelog says both changes.
+
+### Session 440 — An engine and its model are chosen together, and a session in flight keeps its own
+
+**Releasable: no.**
+
+An engine and its authoring model are kept together. Saving an authoring model in a repository that names no engine saves the engine that model was checked for in the same write, and the answer says both. The machine's default authoring model is read only where the engine in force is the machine's default engine; beside another engine no model is named, as when nobody has chosen one. Starting a session already in flight without naming a model leaves the model on its row as it is, and naming a different one is refused as today. The driving guide and the changelog say so. No new setting, question or repair of repositories that already hold a model and no engine.

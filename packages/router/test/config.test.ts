@@ -27,6 +27,7 @@ import {
   resolveGenerationParams,
   explainEngine,
   explainAuthorDial,
+  explainAuthoringModel,
   explainMechanic,
   explainMechanicModel,
   mechanicModeOrDefault,
@@ -900,6 +901,29 @@ describe("the Mechanic and its model, read through the layers", () => {
     // A chosen Mechanic Model still outranks both.
     writeSettings(root, { [SETTING_AUTHORING_MODEL]: "claude-opus-5-5", [SETTING_MECHANIC_MODEL]: "claude-fable-5-1" });
     assert.equal(explainMechanicModel(root, null, "gpt-5.6-sol").transport, "claude-fable-5-1");
+  });
+});
+
+describe("the machine's default authoring model", () => {
+  it("explainAuthoringModel reads it beside the machine's default engine and not beside another", () => {
+    // 2026-12-24: a default of Copilot and `mai-code-2` was read by a
+    // repository whose own engine was Claude Code.
+    const plain = tempDir("default-model-plain-");
+    const other = tempDir("default-model-other-");
+    try {
+      writePreferences({ engine: "copilot", authoringModel: "mai-code-2" });
+      writeSettings(other, { [SETTING_ENGINE]: "claude-code" });
+      assert.equal(explainAuthoringModel(null, plain).transport, "mai-code-2");
+      assert.equal(explainAuthoringModel(null, other).decidedBy, null);
+      // The engine this call names is the one in force, over the checkout's.
+      assert.equal(explainAuthoringModel(null, plain, "claude-code").decidedBy, null);
+      assert.equal(explainAuthoringModel(null, other, "copilot").transport, "mai-code-2");
+      // A checkout's own model is its own, whichever engine runs it.
+      writeSettings(other, { [SETTING_AUTHORING_MODEL]: "claude-opus-5" });
+      assert.equal(explainAuthoringModel(null, other).transport, "claude-opus-5");
+    } finally {
+      writePreferences({ engine: "", authoringModel: "" });
+    }
   });
 });
 

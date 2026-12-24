@@ -178,6 +178,17 @@ answer now asks, and that a `wait` never reaches the engine.
   and refuses nothing: the next Start meets the file as an uncommitted
   change and offers Commit and Push.
 
+- **An authoring model is saved with its engine.** Saving a model in a
+  repository that names no engine saves the engine in force there too, in
+  the same write, and the answer lists both. The machine's default model is
+  read only beside the machine's default engine: in a repository whose
+  engine is another, or on a start that names another, no model is named
+  and that engine's own default runs, as when nobody has chosen one.
+
+- **A session in flight keeps its model.** Started again without a
+  `--model`, it carries on with the one on its record, whatever has been
+  saved since. Naming a different one is refused.
+
 - **The author's effort and context size are read the same way**, from
   `--effort` and `--context-size` on the start, then the checkout's
   settings file, then the machine's default. `dabbler configure

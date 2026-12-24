@@ -263,6 +263,33 @@ describe("where a choice made with configure is kept", () => {
     }
   });
 
+  it("saves an authoring model with the engine in force where the checkout names none, and leaves a named engine alone", () => {
+    // 2026-12-24: three repositories each held a model and no engine, and the
+    // machine's default engine changed under all of them.
+    const restore = machine();
+    try {
+      const bare = tempDir("configure-model-alone-");
+      const own = tempDir("configure-model-beside-");
+      writePreferences({ engine: "claude-code" });
+      writeSettings(bare, { [SETTING_TRANSPORT]: TRANSPORT_API });
+      writeSettings(own, { [SETTING_TRANSPORT]: TRANSPORT_SEAT, [SETTING_ENGINE]: "copilot" });
+
+      const both = configure({ repoRoot: bare, authoringModel: "claude-opus-5" });
+      assert.equal(both.refusal, null);
+      assert.equal(settingValue(bare, SETTING_AUTHORING_MODEL), "claude-opus-5");
+      assert.equal(settingValue(bare, SETTING_ENGINE), "claude-code");
+      const said = both.changed.join("\n");
+      assert.ok(said.includes(SETTING_ENGINE) && said.includes(SETTING_AUTHORING_MODEL), said);
+
+      const beside = configure({ repoRoot: own, authoringModel: "gpt-5.6-sol" });
+      assert.equal(beside.refusal, null);
+      assert.equal(settingValue(own, SETTING_ENGINE), "copilot");
+      assert.ok(!beside.changed.join("\n").includes(SETTING_ENGINE), beside.changed.join("\n"));
+    } finally {
+      restore();
+    }
+  });
+
   it("writes the Mechanic and its model, and refuses the Primary Reviewer's model or a word it does not know", () => {
     const restore = machine();
     try {

@@ -1074,18 +1074,26 @@ function personalTransport(key: "transport" | "reviewer_transport" = "transport"
  * `decidedBy` is null when nobody named one, which is a different fact from
  * any default and stays distinguishable: the engine's own is then what runs,
  * and no `--model` is passed at all.
+ *
+ * **The machine's default model goes only with the machine's default engine.**
+ * Beside another engine it is a name that engine does not list, so that layer
+ * says nothing there. `engine` is the engine in force where the caller knows
+ * it; unnamed, it is the one this checkout's layers name.
  */
 export function explainAuthoringModel(
   cliFlag?: string | null,
   root?: string | null,
+  engine?: string | null,
 ): TransportReading {
   const checkout = root === undefined ? projectRoot() : root;
+  const besideDefaultEngine =
+    explainEngine(engine, checkout).transport === explainEngine(null, null).transport;
   // A model id goes through unnormalised: the date suffix is what makes a
   // pin a pin, and the CLI is the authority on whether it knows the id.
   return explainChoice([
     [AUTHORING_MODEL_SOURCE_FLAG, cliFlag ?? null],
     [AUTHORING_MODEL_SOURCE_SETTINGS, checkoutSettings(checkout)[SETTING_AUTHORING_MODEL] ?? null],
-    [AUTHORING_MODEL_SOURCE_PREFERENCES, personalAuthoringModel()],
+    [AUTHORING_MODEL_SOURCE_PREFERENCES, besideDefaultEngine ? personalAuthoringModel() : null],
   ]);
 }
 

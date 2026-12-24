@@ -639,10 +639,12 @@ describe("whose a choice is, as the configuration and `explain` say it", () => {
       assert.equal(node(configuration["auxiliaryReviewer"])["decidedLayer"], "default");
       assert.equal(node(configuration["transport"])["decidedLayer"], "checkout");
       assert.equal(node(node(configuration["primaryReviewer"])["vehicle"])["decidedLayer"], "checkout");
-      // The authoring model too: nobody's, then the machine's, then this checkout's.
+      // The authoring model too: nobody's, then the machine's beside the
+      // machine's engine and not beside this checkout's own, then this checkout's.
       assert.equal(node(configuration["authoring"])["decidedLayer"], "default");
       writePreferences({ authoringModel: "claude-opus-5" });
-      assert.equal(node(configurationNode(root)["authoring"])["decidedLayer"], "machine");
+      assert.equal(node(configurationNode(root)["authoring"])["decidedLayer"], "default");
+      assert.equal(node(configurationNode(root, { engine: "claude-code" })["authoring"])["decidedLayer"], "machine");
       writeSettings(root, { [SETTING_AUTHORING_MODEL]: "claude-opus-5" });
       const authoring = node(configurationNode(root)["authoring"]);
       assert.equal(authoring["decidedLayer"], "checkout");

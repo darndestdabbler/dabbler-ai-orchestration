@@ -709,6 +709,35 @@ describe("what a start refuses before a session exists", () => {
   });
 });
 
+describe("the model of a session in flight", () => {
+  it("is kept when the session is started again after the default model changed, and another named is refused", async () => {
+    // 2026-12-24: a repository with no choice of its own, its session in
+    // flight, and the machine's default model changed under it.
+    const state = stateDir();
+    const model = (): unknown => (sessionOf(state.sessionsDir)["orchestrator"] as Record<string, unknown>)["model"];
+    const author = { engine: "claude-code", provider: "anthropic" };
+    try {
+      writePreferences({ engine: "claude-code", authoringModel: "claude-opus-5" });
+      const started = await run(() => start(state.sessionsDir, author));
+      assert.equal(started.code, EXIT_OK, started.err);
+      assert.equal(model(), "claude-opus-5");
+
+      writePreferences({ authoringModel: "claude-sonnet-5" });
+      const again = await run(() => start(state.sessionsDir, author));
+      assert.equal(again.code, EXIT_OK, again.err);
+      assert.equal(model(), "claude-opus-5");
+
+      const another = await run(() => start(state.sessionsDir, { ...author, model: "claude-sonnet-5" }));
+      assert.equal(another.code, EXIT_BOUNDARY);
+      assert.match(another.err, /registered with model 'claude-opus-5'/);
+      assert.equal(model(), "claude-opus-5");
+    } finally {
+      writePreferences({ engine: "", authoringModel: "" });
+      state.restore();
+    }
+  });
+});
+
 describe("why a start cannot reach its reviewer, and only the ways forward that fix it", () => {
   const KEYS = ["DABBLER_ANTHROPIC_API_KEY", "DABBLER_OPENAI_API_KEY", "DABBLER_GEMINI_API_KEY"];
   const SEAT = { host: "https://github.com", login: "someone" };
@@ -835,7 +864,7 @@ describe("why a start cannot reach its reviewer, and only the ways forward that 
         models: [row("claude-opus-5", "anthropic"), row("gpt-5.6-terra", "openai")],
         retired: [],
       });
-      writePreferences({ authoringModel: "gpt-5.6-luna" });
+      writePreferences({ engine: "claude-code", authoringModel: "gpt-5.6-luna" });
       const machine = String(configuredModelRefusal(root, "gpt-5.6-luna", "claude-code"));
       assert.match(machine, /preferences\.json/);
       assert.match(machine, /--mine/);
@@ -851,7 +880,7 @@ describe("why a start cannot reach its reviewer, and only the ways forward that 
       assert.match(typed, /--model/);
       assert.doesNotMatch(typed, /settings\.json|preferences\.json/);
     } finally {
-      writePreferences({ authoringModel: "" });
+      writePreferences({ engine: "", authoringModel: "" });
       restore();
     }
   });

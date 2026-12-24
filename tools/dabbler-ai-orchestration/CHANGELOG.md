@@ -12,6 +12,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A release no longer owes a review because its record files were
+  committed.** Starting a release leaves `sessions.json`,
+  `activity-log.json` and `project-work-plan.md` modified. Committing them by
+  hand while the suites ran had the publish refused for want of a review, and
+  a review refused because there was nothing to read. A commit of only the
+  files the framework writes for itself now counts as no change. A commit
+  that touches any other file still does.
+
 ## [3.48.0] — 2026-12-24
 
 ### Changed

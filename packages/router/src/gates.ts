@@ -928,35 +928,56 @@ export interface NoChangeFacts {
   readonly rounds: number | null;
   /** The commit the driver recorded when it accepted the plan, or null. */
   readonly planHead: string | null;
-  /** The commit HEAD is at now, or null. */
-  readonly head: string | null;
+  /**
+   * The paths the commits since `planHead` touch, the framework's own record
+   * files left out; null when they could not be read.
+   */
+  readonly committed: readonly string[] | null;
   /** Whether the working tree holds no work by the close's rule, `materialWorktreeChanges`. */
   readonly empty: boolean;
 }
 
 /**
- * A driven session changed nothing: no round was ever opened, HEAD is still
- * the commit its plan was accepted on, and the tree adds nothing to HEAD.
+ * A driven session changed nothing: no round was ever opened, nothing but
+ * the framework's own record files was committed since its plan was
+ * accepted, and the tree adds nothing to HEAD.
  *
  * test-dabbler-orchestration-terminals session 3: a session whose work was
  * already done accepted every step, found nothing to review, and stopped at
  * a verification that refuses an empty change -- with no way forward. All
- * three facts are needed: a round means something was reviewed, a moved HEAD
- * means something was committed, and a non-empty tree means something is
- * about to be.
+ * three facts are needed: a round means something was reviewed, a committed
+ * path means work was landed, and a non-empty tree means something is about
+ * to be. A commit of record files is not work: a release whose record files
+ * were committed by hand owed a review that had nothing to read.
  */
 export function judgeNoChange(facts: NoChangeFacts): boolean {
   return (
     facts.rounds === 0 &&
     facts.planHead !== null &&
-    facts.planHead === facts.head &&
+    facts.committed !== null &&
+    facts.committed.length === 0 &&
     facts.empty
   );
 }
 
+/**
+ * The paths the commits from `since` to HEAD touch, the framework's own record
+ * files left out; null when `since` is not behind HEAD or git cannot say. Read
+ * commit by commit: a change committed and then reverted was still committed.
+ */
+function committedWork(root: string, since: string, sessionsDir: string): string[] | null {
+  if (runGit(root, ["merge-base", "--is-ancestor", since, "HEAD"]).code !== 0) return null;
+  const log = runGit(root, ["log", "-m", "--no-renames", "--format=", "--name-only", "-z", `${since}..HEAD`]);
+  if (log.code !== 0) return null;
+  const sessionsRel = repoRelativePath(root, sessionsDir);
+  return log.stdout
+    .split("\0")
+    .filter((path) => path !== "" && !isSessionRecordPath(path) && !isSetBookkeeping(path, sessionsRel));
+}
+
 /** Ask the ledger, the run and git, stopping where the judge would have. */
 export function readNoChangeFacts(sessionsDir: string): NoChangeFacts {
-  const none: NoChangeFacts = { rounds: null, planHead: null, head: null, empty: false };
+  const none: NoChangeFacts = { rounds: null, planHead: null, committed: null, empty: false };
   const root = repoRootFor(sessionsDir);
   const current = currentSession(sessionsDir);
   if (root === null || typeof current !== "number") return none;
@@ -969,10 +990,9 @@ export function readNoChangeFacts(sessionsDir: string): NoChangeFacts {
   }
   const planHead = readRun(root, current)?.plan_head ?? null;
   if (rounds !== 0 || planHead === null) return { ...none, rounds, planHead };
-  const headRun = runGit(root, ["rev-parse", "HEAD"]);
-  const head = headRun.code === 0 ? headRun.stdout.trim() : null;
-  if (head !== planHead) return { rounds, planHead, head, empty: false };
-  return { rounds, planHead, head, empty: addsNothing(materialWorktreeChanges(sessionsDir)) };
+  const committed = committedWork(root, planHead, sessionsDir);
+  if (committed === null || committed.length > 0) return { rounds, planHead, committed, empty: false };
+  return { rounds, planHead, committed, empty: addsNothing(materialWorktreeChanges(sessionsDir)) };
 }
 
 /**

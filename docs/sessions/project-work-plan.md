@@ -483,7 +483,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 443 | The build, the lint and the tests run once, after the review passes | no | 2026-12-24 |
 | 444 | Release 3.48.0 (release: 3.48.0) | yes | 2026-12-24 |
 | 445 | Release 3.48.0 (release: 3.48.0) | yes | 2026-12-24 |
-| 446 | A commit of the framework's own records does not make a release owe a review | — | not declared |
+| 446 | A commit of the framework's own records does not make a release owe a review | no | 2026-12-24 |
 | 447 | What a person owes is one list, shown in one place | — | not declared |
 | 448 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
 | 449 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
@@ -4761,3 +4761,9 @@ Release 3.48.0: the framework packs and publishes what is on the trunk.
 **Releasable: yes.**
 
 Release 3.48.0: the framework packs and publishes what is on the trunk.
+
+### Session 446 — A commit of the framework's own records does not make a release owe a review
+
+**Releasable: no.**
+
+A session whose only commits are of the framework's own record files still counts as having changed nothing, so a release during which those files were committed by hand no longer owes a review it cannot have. readNoChangeFacts reads the paths touched by every commit between the session's starting commit and HEAD, and judgeNoChange passes when each is one the framework writes for itself, by the existing isSetBookkeeping and isSessionRecordPath. A commit touching any other path, a history that cannot be read, or a starting commit no longer behind HEAD still counts as a change. The driving page and the changelog say so.

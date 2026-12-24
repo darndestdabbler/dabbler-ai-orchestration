@@ -31,17 +31,19 @@ import {
   previewPaths,
   rewindPhaseFor,
   runGates,
+  sessionChangedNothing,
   waivedGates,
   type NoChangeFacts,
   type PushFacts,
   type VerificationFacts,
 } from "../src/gates.ts";
+import { writeRun } from "../src/driver.ts";
 import { LEDGER_ABSENT } from "../src/evidence.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
 import { appendException } from "../src/ledger.ts";
 import { registerSessionStart } from "../src/writers.ts";
 import type { RouterConfig } from "../src/config.ts";
-import { makeAnsweredSandbox, seed } from "./support/answers.ts";
+import { type Answer, cleanRepoAnswers, makeAnsweredSandbox, seed } from "./support/answers.ts";
 import { type SuiteLoadResult, type SuiteSpec, freshnessVerdict } from "../src/testEvidence.ts";
 
 const SESSIONS = "docs/sessions";
@@ -501,21 +503,61 @@ describe("a session that changed nothing: the judge over its facts", () => {
   const facts = (overrides: Partial<NoChangeFacts>): NoChangeFacts => ({
     rounds: 0,
     planHead: HEAD,
-    head: HEAD,
+    committed: [],
     empty: true,
     ...overrides,
   });
 
-  it("holds only with no round, HEAD at the plan's commit, and an empty tree", () => {
+  it("holds only with no round, no work committed since the plan, and an empty tree", () => {
     assert.equal(judgeNoChange(facts({})), true);
     // A round means something was reviewed.
     assert.equal(judgeNoChange(facts({ rounds: 1 })), false);
     assert.equal(judgeNoChange(facts({ rounds: null })), false);
-    // A moved HEAD means something was committed; no recorded commit, nothing to compare.
-    assert.equal(judgeNoChange(facts({ head: "b".repeat(40) })), false);
-    assert.equal(judgeNoChange(facts({ planHead: null, head: null })), false);
+    // Work was committed, or what was committed could not be read; no recorded commit, nothing to compare.
+    assert.equal(judgeNoChange(facts({ committed: ["src/a.ts"] })), false);
+    assert.equal(judgeNoChange(facts({ committed: null })), false);
+    assert.equal(judgeNoChange(facts({ planHead: null })), false);
     // A tree that differs from HEAD is a change about to be made.
     assert.equal(judgeNoChange(facts({ empty: false })), false);
+  });
+
+  it("is still true after a commit of the framework's own record files, and of nothing else", () => {
+    const { repo, sessionsDir, restore } = makeAnsweredSandbox();
+    try {
+      registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic" });
+      writeRun(repo, 1, {
+        schema_version: 1,
+        session_number: 1,
+        engine: "claude-code",
+        phase: "publish",
+        seq: 0,
+        invocations: 0,
+        max_invocations: 9,
+        accepted_steps: [],
+        baseline_tree: null,
+        plan_head: HEAD,
+        stop: null,
+        started_at: "2026-12-24T12:00:00-05:00",
+        updated_at: "2026-12-24T12:00:00-05:00",
+      });
+      const after = (log: Answer, ancestry: Answer = { code: 0 }): boolean => {
+        cleanRepoAnswers(repo, [
+          [["merge-base", "--is-ancestor", HEAD, "HEAD"], ancestry],
+          [["log"], log],
+        ]);
+        return sessionChangedNothing(sessionsDir);
+      };
+      const records = "docs/sessions/sessions.json\0docs/sessions/activity-log.json\0docs/transcripts/session-001.html\0";
+      assert.equal(after({ stdout: "" }), true);
+      assert.equal(after({ stdout: records }), true);
+      assert.equal(after({ stdout: `${records}src/a.ts\0` }), false);
+      // The plan is a person's file, not one the framework writes.
+      assert.equal(after({ stdout: "docs/sessions/session-plan.md\0" }), false);
+      assert.equal(after({ code: 128, stderr: "fatal: bad object" }), false);
+      assert.equal(after({ stdout: records }, { code: 1 }), false);
+    } finally {
+      restore();
+    }
   });
 
   it("addsNothing: an uncommitted session-plan.md is a change, by the close's rule", () => {

@@ -1184,6 +1184,15 @@ in `.vscode/settings.json` do not count either. Choosing a model just
 before a release runs nothing again. Any other setting in that file does
 count, and a file that does not parse counts whole.
 
+**Committing the framework's own files during a release is harmless.** The
+start leaves `sessions.json`, `activity-log.json` and
+`project-work-plan.md` modified, and committing them while the suites run
+changes nothing: the release still owes no review. The same is true of the
+other files the framework writes, `change-log.md`, `decisions-log.md` and
+the pages in `docs/transcripts/`. A commit that touches any other file,
+`session-plan.md` included, is a change, and so is a history rewritten so
+that the commit the session started on is no longer behind HEAD.
+
 **A release that cannot or should not happen is held, by a person:**
 
     dabbler session hold-release --reason "<why>"

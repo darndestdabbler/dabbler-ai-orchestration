@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 382 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 382 transcript</h1>
+<p class="stamp">Rendered 2026-11-30T13:56:18.220Z by dabbler-ai-router 3.40.0 at cbe53a0926c021872d986366efefe64d2b9e6b78.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-11-30T08:48:25.807-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 382 of 383: The reviewer answers last round's question, and a person's judgment changes a plan</h3>
+<p>Scope: <code>packages/router/src/verify/prompts.ts</code> (what a round is told where the session's section changed, and what a fix round is told about the findings before it), <code>packages/router/prompt-templates/verification.md</code> where it says the same things, <code>packages/router/src/drive.ts</code> only for the sentence the author reads with a round's findings, their tests, <code>docs/driving-a-session.md</code>, <code>docs/guide/verification.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code></p>
+<p><strong>Why.</strong> Two sentences in what the reviewer is told cost three sessions between four and seven rounds each in November. The first: where a session's section of the plan changed during the session, the reviewer is told &quot;nothing shown here grants a contract change: that is the contract control's alone to read.&quot; The contract control holds build files in a maintained repository. It has nothing to say about plan text. In the configurator's session 83 the person decided mid-session that a notation had been misnamed, the author recorded the decision and amended the plan, and the reviewer raised the same finding seven times, each time asking that &quot;contract control formally amends&quot; the requirement. Nothing could meet it, and the Auxiliary Reviewer overruled it at the cap. The second: a fix round is told to re-raise a finding that persists, and nothing tells it that the finding is the one it wrote. In the trainer's session 26 one finding came back three times marked as re-raised, with a harder acceptance criterion each time: no gap at a loop's boundary, then no gap when a frame is late, then no gap while the browser tab is in the background. The configurator's session 34 did the same for five rounds. Sol and Gemini 4 Argon both kept these two changes when asked what to cut. Both cut a third, the framework sending a repeated dispute to judgment by itself, as machinery added before session 378's judgment has been tried; it is not in this plan.</p>
+<p><strong>Step 1 -- a changed plan and who may change it.</strong> Where the session's section changed during the session, the round is no longer told about the contract control. It is told what is true: a change that removes or weakens what the section asked for at the start is reported as a finding, and a person's judgment on that finding, given with <code>dabbler verify judge</code> or at an adjudication a person called, is what settles it. The acceptance criterion of such a finding asks for that judgment or for the work, and for nothing that does not exist. The sentence the author reads with a round's findings says that a finding about a change a person approved is answered by rejecting it and asking for it to be judged, as session 378 allows. What a round is told about a maintained repository's build files is unchanged.</p>
+<p><strong>Step 2 -- a finding is closed by its own criterion.</strong> A fix round answers, for each blocking finding of the round before, whether the acceptance criterion written then now passes. Where it passes, the finding is resolved. A harder case of the same thing is a new finding and not a re-raised one: it states its own violation of the session plan, its own impact and its own evidence, and it blocks only if it clears the &quot;so what?&quot; test by itself. A defect the first criterion was too weak to reach may be raised that way, though it is older than the fix.</p>
+<p><strong>Step 3 -- the pages.</strong> <code>docs/driving-a-session.md</code> and <code>docs/guide/verification.md</code> say what closes a finding and how a plan changed mid-session is settled. The changelog says it in a sentence.</p>
+<p><strong>Non-goals.</strong> Sending a dispute to judgment without the author asking and a person agreeing: session 378's non-goal stands. Any check by the framework that a round kept to its earlier criterion; this is what the reviewer is told, and nothing enforces it. Any change to the contract control or to what a maintained repository is held to. The round cap. Telling a decision a person typed from one the author typed.</p>
+<p><strong>Tests.</strong> A round's prompt for a session whose section changed does not name the contract control, and names a person's judgment. A fix round's prompt asks whether each earlier criterion passes. The tests that pin the replaced sentences are changed with them, and none is added for wording alone.</p>
+<p><strong>Releasable.</strong> Yes, as part of 3.42.0 in session 383.</p>
+<h2>Work Plan</h2>
+<p>Change two things a verification round is told, and one sentence the author reads. Where the session's section of the session plan changed during the session, <code>specExcerpt</code> in <code>packages/router/src/verify/prompts.ts</code> stops telling the reviewer that a contract change is the contract control's to read; it says that a change removing or weakening what the section asked for at the start is reported as a finding, that a person's judgment on that finding -- given with <code>dabbler verify judge</code> or at an adjudication a person called -- is what settles it, and that the finding's acceptance criterion asks for that judgment or for the work and for nothing that does not exist. <code>dispositionAsk</code> in <code>packages/router/src/drive.ts</code> adds that a finding about a plan change a person approved is answered by rejecting it with <code>&quot;judge&quot;: true</code>. The prior-findings block a fix round reads replaces 'if it persists, RE-RAISE it' with: for each blocking finding of the round before, answer whether the acceptance criterion written then now passes; where it passes the finding is resolved; a harder case of the same thing is a new finding with its own violation, impact and evidence, blocking only if it clears the &quot;so what?&quot; test by itself, and a defect the first criterion was too weak to reach may be raised that way though it is older than the fix. The verification template's acceptance-criterion line says the same in a sentence. What a round is told about a maintained repository's build files (<code>contractBlock</code>) is unchanged. <code>docs/driving-a-session.md</code>, <code>docs/guide/verification.md</code> and the changelog say what closes a finding and how a plan changed mid-session is settled.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/734de34b9b0ec8978ab2a05482a0224dfd980bce"><code>734de34b9b0ec8978ab2a05482a0224dfd980bce</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Changed plan settled by judgment</td><td><p>In <code>packages/router/src/verify/prompts.ts</code> <code>specExcerpt</code>, replace the closing paragraph shown where the section changed: keep that a difference relaxes nothing and that a change removing or weakening what the start text asked for is reported as a finding; drop the sentence naming the contract control; say that a person's judgment on that finding, given with <code>dabbler verify judge</code> or at an adjudication a person called, is what settles it, and that its acceptance criterion asks for that judgment or for the work, and for nothing that does not exist. In <code>packages/router/src/drive.ts</code> <code>dispositionAsk</code>, add one sentence: a finding about a change to the plan that a person approved is answered by rejecting it with &quot;judge&quot;: true, so a person judges it. Update the test in <code>packages/router/test/prompts.test.ts</code> that pins the replaced sentence (&quot;grants a contract change&quot;) so it asserts the block does not name the contract control and does name <code>dabbler verify judge</code>; in <code>packages/router/test/drive.test.ts</code> extend the existing <code>dispositionAsk</code> test to assert the new sentence, adding no test.</p></td><td><span class="mono">packages/router/src/verify/prompts.ts</span><br><span class="mono">packages/router/src/drive.ts</span><br><span class="mono">packages/router/test/prompts.test.ts</span><br><span class="mono">packages/router/test/drive.test.ts</span></td><td><code>npm run typecheck</code><br><code>node -e const fs=require('fs');const p=fs.readFileSync('packages/router/src/verify/prompts.ts','utf8');const s=p.slice(p.indexOf('export function specExcerpt'),p.indexOf('export const DISPUTE_EVIDENCE_INLINE_CAP'));process.exit(/contract control|contract change/i.test(s)||!s.includes('dabbler verify judge')?1:0)</code></td><td>yes</td></tr>
+<tr><td>Finding closed by its criterion</td><td><p>In <code>packages/router/src/verify/prompts.ts</code> <code>priorFindingsBlock</code>, replace the instruction 'New findings must be NEW defects within the fix delta. Re-evaluate each unresolved finding: if it persists, RE-RAISE it; if the remediation resolves it, say so.' with: for each blocking finding of the round before, answer whether the acceptance criterion written then now passes; where it passes, the finding is resolved. A harder case of the same thing is a NEW finding, not a re-raised one: it states its own violation of the session plan, its own impact and its own evidence, and blocks only if it clears the &quot;so what?&quot; test by itself; a defect the first criterion was too weak to reach may be raised that way though it is older than the fix. Otherwise new findings stay within the fix delta. Update the function's doc comment to match. Leave the UPHELD/OVERRULED and DISPUTED paragraphs as they are. In <code>packages/router/prompt-templates/verification.md</code>, extend the <strong>Acceptance criterion</strong> line with one sentence saying the same: a later round answers whether that criterion passes, and a harder case is a new finding. In <code>packages/router/test/prompts.test.ts</code>, extend the existing test 'shows a later round what an earlier one asked for' to assert the block asks whether each earlier criterion passes and no longer says 'if it persists'; add no test.</p></td><td><span class="mono">packages/router/src/verify/prompts.ts</span><br><span class="mono">packages/router/prompt-templates/verification.md</span><br><span class="mono">packages/router/test/prompts.test.ts</span></td><td><code>npm run typecheck</code><br><code>node -e const fs=require('fs');const p=fs.readFileSync('packages/router/src/verify/prompts.ts','utf8');const t=fs.readFileSync('packages/router/prompt-templates/verification.md','utf8');process.exit(p.includes('if it persists')||!/criterion/.test(p.slice(p.indexOf('export function priorFindingsBlock'),p.indexOf('export function sliceCodePoints')))||!/harder case/i.test(t)?1:0)</code></td><td>yes</td></tr>
+<tr><td>Pages say what closes a finding</td><td><p>In <code>docs/driving-a-session.md</code> and <code>docs/guide/verification.md</code>, say what closes a finding (a later round answers whether its acceptance criterion now passes; a harder case of the same thing is a new finding that must clear the &quot;so what?&quot; test by itself) and how a plan changed mid-session is settled (a change that removes or weakens what the section asked for at the start is a finding, settled by a person's judgment with <code>dabbler verify judge</code> or at an adjudication a person called; the author answers such a finding by rejecting it with &quot;judge&quot;: true). Add one sentence under <code>## [Unreleased]</code> in <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>.</p></td><td><span class="mono">docs/driving-a-session.md</span><br><span class="mono">docs/guide/verification.md</span><br><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span></td><td><code>node -e const fs=require('fs');const d=fs.readFileSync('docs/driving-a-session.md','utf8');const g=fs.readFileSync('docs/guide/verification.md','utf8');const c=fs.readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const u=c.slice(c.indexOf('## [Unreleased]'),c.indexOf('## [',c.indexOf('## [Unreleased]')+5));process.exit([d,g].every(s=&gt;/acceptance criterion/i.test(s)&amp;&amp;/harder case/i.test(s)&amp;&amp;s.includes('verify judge'))&amp;&amp;/criterion/i.test(u)?0:1)</code></td><td>yes</td></tr>
+</table>
+<p>Non-goals:</p>
+<ul><li>Sending a dispute to judgment without the author asking and a person agreeing: session 378's non-goal stands.</li><li>Any check by the framework that a round kept to its earlier criterion: this is what the reviewer is told, and nothing enforces it.</li><li>Any change to the contract control, to <code>contractBlock</code>, or to what a maintained repository is held to.</li><li>The round cap.</li><li>Telling a decision a person typed from one the author typed.</li></ul>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[13:48:25]</span> <span class="muted">run-started</span> session=382 mode=pull</div>
+<div class="line"><span class="at">[13:48:25]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[13:49:30]</span> <span class="muted">run-resumed</span> session=382 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[13:49:30]</span> <span class="muted">answer-taken</span> steps=3</div>
+<div class="line"><span class="at">[13:49:30]</span> <span class="muted">plan-accepted</span> steps=[&quot;changed-plan-settled-by-judgment&quot;,&quot;finding-closed-by-its-criterion&quot;,&quot;pages-say-what-closes-a-finding&quot;] non_goals=5</div>
+<div class="line"><span class="at">[13:49:31]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[13:49:31]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=changed-plan-settled-by-judgment</div>
+<div class="line"><span class="at">[13:49:54]</span> <span class="muted">run-resumed</span> session=382 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[13:49:54]</span> <span class="muted">answer-taken</span> seq=2 step=changed-plan-settled-by-judgment status=done notes=specExcerpt names a person's judgment instead of the contract control; dispositionAsk says an approved plan change is answered by reject with judge</div>
+<div class="line"><span class="at">[13:49:54]</span> <span class="muted">check-started</span> step=changed-plan-settled-by-judgment argv=[&quot;npm&quot;,&quot;run&quot;,&quot;typecheck&quot;]</div>
+<div class="line"><span class="at">[13:50:01]</span> <span class="muted">check-ended</span> step=changed-plan-settled-by-judgment argv=[&quot;npm&quot;,&quot;run&quot;,&quot;typecheck&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[13:50:01]</span> <span class="muted">check-started</span> step=changed-plan-settled-by-judgment argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const fs=require('fs');const p=fs.readFileSync('packages/router/src/verify/prompts.ts','utf8');const s=p.slice(p.indexOf('export function specExcerpt'),p.indexOf('export const DISPUTE_EVIDENCE_INLINE_CAP'));process.exit(/contract control|contract change/i.test(s)||!s.includes('dabbler verify judge')?1:0)&quot;]</div>
+<div class="line"><span class="at">[13:50:01]</span> <span class="muted">check-ended</span> step=changed-plan-settled-by-judgment argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const fs=require('fs');const p=fs.readFileSync('packages/router/src/verify/prompts.ts','utf8');const s=p.slice(p.indexOf('export function specExcerpt'),p.indexOf('export const DISPUTE_EVIDENCE_INLINE_CAP'));process.exit(/contract control|contract change/i.test(s)||!s.includes('dabbler verify judge')?1:0)&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[13:50:01]</span> <span class="muted">check-started</span> step=changed-plan-settled-by-judgment suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/prompts.test.ts</div>
+<div class="line"><span class="at">[13:51:01]</span> <span class="muted">check-ended</span> step=changed-plan-settled-by-judgment suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/prompts.test.ts outcome=<span class="good">passed</span> seconds=60</div>
+<div class="line"><span class="at">[13:51:02]</span> <span class="muted">report-accepted</span> seq=2 step=changed-plan-settled-by-judgment files=[&quot;packages/router/src/verify/prompts.ts&quot;,&quot;packages/router/src/drive.ts&quot;,&quot;packages/router/test/prompts.test.ts&quot;,&quot;packages/router/test/drive.test.ts&quot;] notes=specExcerpt names a person's judgment instead of the contract control; dispositionAsk says an approved plan change is answered by reject with judge</div>
+<div class="line"><span class="at">[13:51:02]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=finding-closed-by-its-criterion</div>
+<div class="line"><span class="at">[13:51:23]</span> <span class="muted">run-resumed</span> session=382 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[13:51:23]</span> <span class="muted">answer-taken</span> seq=3 step=finding-closed-by-its-criterion status=done notes=fix round answers whether each earlier criterion passes; a harder case is a new finding that clears so-what by itself</div>
+<div class="line"><span class="at">[13:51:23]</span> <span class="muted">check-started</span> step=finding-closed-by-its-criterion argv=[&quot;npm&quot;,&quot;run&quot;,&quot;typecheck&quot;]</div>
+<div class="line"><span class="at">[13:51:30]</span> <span class="muted">check-ended</span> step=finding-closed-by-its-criterion argv=[&quot;npm&quot;,&quot;run&quot;,&quot;typecheck&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[13:51:30]</span> <span class="muted">check-started</span> step=finding-closed-by-its-criterion argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const fs=require('fs');const p=fs.readFileSync('packages/router/src/verify/prompts.ts','utf8');const t=fs.readFileSync('packages/router/prompt-templates/verification.md','utf8');process.exit(p.includes('if it persists')||!/criterion/.test(p.slice(p.indexOf('export function priorFindingsBlock'),p.indexOf('export function sliceCodePoints')))||!/harder case/i.test(t)?1:0)&quot;]</div>
+<div class="line"><span class="at">[13:51:30]</span> <span class="muted">check-ended</span> step=finding-closed-by-its-criterion argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const fs=require('fs');const p=fs.readFileSync('packages/router/src/verify/prompts.ts','utf8');const t=fs.readFileSync('packages/router/prompt-templates/verification.md','utf8');process.exit(p.includes('if it persists')||!/criterion/.test(p.slice(p.indexOf('export function priorFindingsBlock'),p.indexOf('export function sliceCodePoints')))||!/harder case/i.test(t)?1:0)&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[13:51:30]</span> <span class="muted">check-started</span> step=finding-closed-by-its-criterion suite=typescript command=node scripts/suite.mjs container packages/router/test/prompts.test.ts</div>
+<div class="line"><span class="at">[13:51:34]</span> <span class="muted">check-ended</span> step=finding-closed-by-its-criterion suite=typescript command=node scripts/suite.mjs container packages/router/test/prompts.test.ts outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[13:51:34]</span> <span class="muted">report-accepted</span> seq=3 step=finding-closed-by-its-criterion files=[&quot;packages/router/src/verify/prompts.ts&quot;,&quot;packages/router/prompt-templates/verification.md&quot;,&quot;packages/router/test/prompts.test.ts&quot;] notes=fix round answers whether each earlier criterion passes; a harder case is a new finding that clears so-what by itself</div>
+<div class="line"><span class="at">[13:51:34]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=pages-say-what-closes-a-finding</div>
+<div class="line"><span class="at">[13:52:02]</span> <span class="muted">run-resumed</span> session=382 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[13:52:02]</span> <span class="muted">answer-taken</span> seq=4 step=pages-say-what-closes-a-finding status=done notes=pages say what closes a finding and how a changed plan is settled; changelog sentence</div>
+<div class="line"><span class="at">[13:52:02]</span> <span class="muted">check-started</span> step=pages-say-what-closes-a-finding argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const fs=require('fs');const d=fs.readFileSync('docs/driving-a-session.md','utf8');const g=fs.readFileSync('docs/guide/verification.md','utf8');const c=fs.readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const u=c.slice(c.indexOf('## [Unreleased]'),c.indexOf('## [',c.indexOf('## [Unreleased]')+5));process.exit([d,g].every(s=&gt;/acceptance criterion/i.test(s)&amp;&amp;/harder case/i.test(s)&amp;&amp;s.includes('verify judge'))&amp;&amp;/criterion/i.test(u)?0:1)&quot;]</div>
+<div class="line"><span class="at">[13:52:03]</span> <span class="muted">check-ended</span> step=pages-say-what-closes-a-finding argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const fs=require('fs');const d=fs.readFileSync('docs/driving-a-session.md','utf8');const g=fs.readFileSync('docs/guide/verification.md','utf8');const c=fs.readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const u=c.slice(c.indexOf('## [Unreleased]'),c.indexOf('## [',c.indexOf('## [Unreleased]')+5));process.exit([d,g].every(s=&gt;/acceptance criterion/i.test(s)&amp;&amp;/harder case/i.test(s)&amp;&amp;s.includes('verify judge'))&amp;&amp;/criterion/i.test(u)?0:1)&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[13:52:03]</span> <span class="muted">report-accepted</span> seq=4 step=pages-say-what-closes-a-finding files=[&quot;docs/driving-a-session.md&quot;,&quot;docs/guide/verification.md&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] notes=pages say what closes a finding and how a changed plan is settled; changelog sentence</div>
+<div class="line"><span class="at">[13:52:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[13:52:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[13:52:03]</span> <span class="muted">job-started</span> name=verification pid=28192 log=.dabbler/runs/s382/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[13:53:58]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s382/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[13:53:58]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[13:53:58]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[13:53:58]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[13:53:58]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=12720 log=.dabbler/runs/s382/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[13:54:00]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s382/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[13:54:01]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[13:54:01]</span> <span class="muted">job-started</span> name=run of record: typescript pid=23028 log=.dabbler/runs/s382/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[13:55:39]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s382/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[13:55:40]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[13:55:40]</span> <span class="muted">job-started</span> name=run of record: extension pid=49620 log=.dabbler/runs/s382/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[13:55:59]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s382/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[13:55:59]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[13:55:59]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=7412 log=.dabbler/runs/s382/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[13:56:05]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s382/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[13:56:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[13:56:07]</span> <span class="muted">committing</span> subject=Session 382: The reviewer answers last round's question, and a person's…</div>
+<div class="line"><span class="at">[13:56:07]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[13:56:11]</span> <span class="muted">landed</span> commit=734de34b9b0ec8978ab2a05482a0224dfd980bce</div>
+<div class="line"><span class="at">[13:56:11]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[13:56:11]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[13:56:11]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[13:56:11]</span> <span class="muted">job-started</span> name=close pid=45408 log=.dabbler/runs/s382/driver/jobs/close.log</div>
+<div class="line"><span class="at">[13:56:18]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s382/driver/jobs/close.log</div>
+<div class="line"><span class="at">[13:56:18]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[13:56:18]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gpt-6.1-terra</td><td>openai</td><td>api</td><td><details><summary>3 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>The author’s instruction to reject an approved plan-change finding is unconditional, even when the finding was already upheld and must be answered `&quot;fix&quot;`.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>The changed-plan test checks for `dabbler verify judge`, but would still pass if the prompt stopped saying that a **person’s judgment** settles the finding.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>The prior-findings test checks only the phrase “answer whether the acceptance criterion written then now passes.” It would still pass if the instruction applied to only one finding or to minor findings instead of each blocking finding of the preceding round.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>98s</td><td>1746</td><td>0</td><td>16</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>18s</td><td>193</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>6s</td><td>103</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 429 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 429 transcript</h1>
+<p class="stamp">Rendered 2026-12-23T03:34:27.315Z by dabbler-ai-router 3.46.0 at 6bc07e5dcae6bf9b8ebc3e284ae32e7e087da844.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-22T22:25:06.269-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 429 of 430: Choosing a model does not make a release run its suites again</h3>
+<p>Scope: <code>packages/router/src/testEvidence.ts</code> (<code>enumerateSurface</code>, <code>treeDigest</code>, and what they leave out), <code>packages/router/src/cli/configure.ts</code> (only to share the list of keys it writes and the settings path), <code>docs/driving-a-session.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> See the introduction above.</p>
+<p><strong>Step 1 -- the reported case is read first.</strong> The session reproduces the case in a fixture: a whole run of record, then a <code>configure</code> commit that changes one <code>dabbler.*</code> key, then the release's judgement. It confirms the judgement refuses the row today because the tree moved. It then reads whether <code>project-work-plan.md</code> under the sessions root counts toward the digest and which writer changes it outside a session. If the framework writes it between a close and the next start, it says so in its report and treats it in step 2 as it treats the other bookkeeping files. If a person or an engine wrote it, it is left counting and the report says that.</p>
+<p>**Step 2 -- the keys <code>configure</code> writes do not move a digest.** Where the tree or a surface is digested, the checkout's settings file is hashed with the keys <code>configure</code> owns taken out. Every other key in the file counts as it does today, so a test setting somebody keeps in <code>.vscode/settings.json</code> still moves the digest. A settings file that does not parse is hashed whole, as today. A file that holds only those keys, and a file that is absent, digest the same, so the first <code>configure</code> in a checkout moves nothing either. The list of keys is the one <code>configure</code> writes from, shared, and not a second list.</p>
+<p><strong>Step 3 -- rows already on record still stand or fall correctly.</strong> A row recorded before this change carries a digest that counted the keys. The session works out what a release then does with such a row and says it in the report: it is acceptable that the first release after the upgrade runs its suites once more, and it is not acceptable that a row which should be refused is accepted. Nothing rewrites a recorded row.</p>
+<p><strong>Step 4 -- the page says so.</strong> <code>docs/driving-a-session.md</code>, where it says what a whole run before a release is bound to, says that the framework's own model choices do not count. The changelog has an entry.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Binding a whole run to its covered surfaces instead of the whole tree, or to anything narrower than today. See the introduction.</li><li>Leaving out any other file because no suite's <code>covers</code> names it.</li><li>Any change to when <code>configure</code> commits, or to its one commit for each key.</li><li>Judging the finished suites once for each wake-up instead of once for each suite, or any other saving in git calls. See the introduction.</li><li>Any change to the close gate's freshness rule beyond what the shared digest gives it.</li><li><code>dabbler.yaml</code>. A change there can change which suites run and what they cover, and it goes on counting.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source: a whole run of record followed by a <code>configure</code> commit of a model key still stands for the release, and the release runs no suite; the same row followed by a change to another key in the same settings file is refused because the tree moved; the same row followed by a change to a file outside every suite's <code>covers</code> is refused, as today; a settings file that does not parse is counted whole; a checkout with no settings file and one with only <code>configure</code>'s keys digest the same. <code>configure</code>'s tests show the shared list is the one it writes from.</p>
+<p><strong>Releasable.</strong> Yes, as 3.46.1 in session 430.</p>
+<h2>Work Plan</h2>
+<p>Stop a model choice from making a release run its suites again. Where a tree or a surface is digested, the checkout's .vscode/settings.json is read with the keys <code>dabbler configure</code> writes taken out, so a whole run of record still stands for the release after a configure commit; every other key still counts, a file that does not parse is hashed whole, and a file holding only those keys digests as an absent one. The list of keys is stated once in settings.ts, where the settings path and table already live, and the configuration writer in config.ts is typed to it. The reported case is reproduced first, project-work-plan.md is read for whether it counts, and rows recorded before the change are worked out. The driving page and the changelog say so.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/81a06ea45dfa445bee5f5cef399dc21707e07508"><code>81a06ea45dfa445bee5f5cef399dc21707e07508</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Digest leaves choices out</td><td><p>Reproduce the reported case as a test in testEvidence.test.ts and see it refused today because the tree moved. Then state the keys configure writes as one list in settings.ts, with the settings table built from it, type the writer in config.ts to that list, and have enumerateSurface read the checkout's settings file with those keys taken out: other keys count, a malformed file is hashed whole, and a file with nothing else in it is omitted like an absent one. Report whether project-work-plan.md counts and who writes it, and what a release does with a row recorded before this change.</p></td><td></td><td><code>node --test packages/router/test/settings.test.ts packages/router/test/testEvidence.test.ts</code><br><code>npm --prefix packages/router run typecheck</code><br><code>npm --prefix packages/router run lint</code></td><td>yes</td></tr>
+<tr><td>Configure writes the shared list</td><td><p>Add a test to configure.test.ts that makes every choice configure offers and shows that the keys it wrote are exactly the shared list the digest leaves out.</p></td><td></td><td><code>node --test packages/router/test/configure.test.ts</code><br><code>npm --prefix packages/router run typecheck</code><br><code>npm --prefix packages/router run lint</code></td><td>yes</td></tr>
+<tr><td>Page and changelog</td><td><p>Say in docs/driving-a-session.md what a whole run before a release is bound to and that the framework's own choices in .vscode/settings.json do not count, and add the changelog entry under Unreleased.</p></td><td></td><td><code>git grep -q --untracked -F .vscode/settings.json` do not count -- docs/driving-a-session.md</code><br><code>git grep -q -F Choosing a model no longer makes a release run its suites again -- tools/dabbler-ai-orchestration/CHANGELOG.md</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[03:25:06]</span> <span class="muted">run-started</span> session=429 mode=pull</div>
+<div class="line"><span class="at">[03:25:06]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[03:26:16]</span> <span class="muted">run-resumed</span> session=429 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[03:26:17]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[03:26:17]</span> <span class="muted">plan-accepted</span> steps=[&quot;digest-leaves-choices-out&quot;,&quot;configure-writes-the-shared-list&quot;,&quot;page-and-changelog&quot;]</div>
+<div class="line"><span class="at">[03:26:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[03:26:17]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=digest-leaves-choices-out</div>
+<div class="line"><span class="at">[03:28:06]</span> <span class="muted">run-resumed</span> session=429 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[03:28:06]</span> <span class="muted">answer-taken</span> seq=2 step=digest-leaves-choices-out status=done notes=Reproduced first: a whole run, then a configured model, was refused because the tree moved; it now stands. The one list is CONFIGURE_KEYS in settings.ts and the writer in config.ts is typed to it; dabbler.transcript is not a configure key, so it still counts, and comments and layout in the settings file no longer count. project-work-plan.md does not count toward the digest: it is already in LIFECYCLE_WRITTEN_FILES, and the framework itself renders it when a session declares its task, a plan is recorded or amended, or a session is rolled back, so nothing changed for it. A row recorded before this change: where the checkout has no settings file its digest is unchanged and it stands; where it has one the digest differs, so the first release after the upgrade runs its suites once more. No old row that should be refused is accepted, since a settings file is now hashed in a form no old digest was taken over, and no recorded row is rewritten.</div>
+<div class="line"><span class="at">[03:28:07]</span> <span class="muted">check-started</span> step=digest-leaves-choices-out argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/settings.test.ts&quot;,&quot;packages/router/test/testEvidence.test.ts&quot;]</div>
+<div class="line"><span class="at">[03:28:09]</span> <span class="muted">check-ended</span> step=digest-leaves-choices-out argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/settings.test.ts&quot;,&quot;packages/router/test/testEvidence.test.ts&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[03:28:09]</span> <span class="muted">check-started</span> step=digest-leaves-choices-out argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;typecheck&quot;]</div>
+<div class="line"><span class="at">[03:28:14]</span> <span class="muted">check-ended</span> step=digest-leaves-choices-out argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;typecheck&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[03:28:14]</span> <span class="muted">check-started</span> step=digest-leaves-choices-out argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;lint&quot;]</div>
+<div class="line"><span class="at">[03:28:20]</span> <span class="muted">check-ended</span> step=digest-leaves-choices-out argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;lint&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[03:28:20]</span> <span class="muted">check-started</span> step=digest-leaves-choices-out suite=typescript command=node scripts/suite.mjs container packages/router/test/config.test.ts packages/router/test/settings.test.ts packages/router/test/testEvidence.test.ts</div>
+<div class="line"><span class="at">[03:28:26]</span> <span class="muted">check-ended</span> step=digest-leaves-choices-out suite=typescript command=node scripts/suite.mjs container packages/router/test/config.test.ts packages/router/test/settings.test.ts packages/router/test/testEvidence.test.ts outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[03:28:26]</span> <span class="muted">report-accepted</span> seq=2 step=digest-leaves-choices-out files=[] notes=Reproduced first: a whole run, then a configured model, was refused because the tree moved; it now stands. The one list is CONFIGURE_KEYS in settings.ts and the writer in config.ts is typed to it; dabbler.transcript is not a configure key, so it still counts, and comments and layout in the settings file no longer count. project-work-plan.md does not count toward the digest: it is already in LIFECYCLE_WRITTEN_FILES, and the framework itself renders it when a session declares its task, a plan is recorded or amended, or a session is rolled back, so nothing changed for it. A row recorded before this change: where the checkout has no settings file its digest is unchanged and it stands; where it has one the digest differs, so the first release after the upgrade runs its suites once more. No old row that should be refused is accepted, since a settings file is now hashed in a form no old digest was taken over, and no recorded row is rewritten.</div>
+<div class="line"><span class="at">[03:28:26]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=configure-writes-the-shared-list</div>
+<div class="line"><span class="at">[03:29:04]</span> <span class="muted">run-resumed</span> session=429 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[03:29:04]</span> <span class="muted">answer-taken</span> seq=3 step=configure-writes-the-shared-list status=done notes=One test makes every choice configure offers in a checkout and finds the keys it wrote are exactly CONFIGURE_KEYS, the list the digest leaves out.</div>
+<div class="line"><span class="at">[03:29:04]</span> <span class="muted">check-started</span> step=configure-writes-the-shared-list argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/configure.test.ts&quot;]</div>
+<div class="line"><span class="at">[03:29:18]</span> <span class="muted">check-ended</span> step=configure-writes-the-shared-list argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/configure.test.ts&quot;] outcome=<span class="good">passed</span> seconds=14</div>
+<div class="line"><span class="at">[03:29:18]</span> <span class="muted">check-started</span> step=configure-writes-the-shared-list argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;typecheck&quot;]</div>
+<div class="line"><span class="at">[03:29:24]</span> <span class="muted">check-ended</span> step=configure-writes-the-shared-list argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;typecheck&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[03:29:24]</span> <span class="muted">check-started</span> step=configure-writes-the-shared-list argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;lint&quot;]</div>
+<div class="line"><span class="at">[03:29:31]</span> <span class="muted">check-ended</span> step=configure-writes-the-shared-list argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;lint&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[03:29:31]</span> <span class="muted">check-started</span> step=configure-writes-the-shared-list suite=typescript command=node scripts/suite.mjs container packages/router/test/configure.test.ts</div>
+<div class="line"><span class="at">[03:29:39]</span> <span class="muted">check-ended</span> step=configure-writes-the-shared-list suite=typescript command=node scripts/suite.mjs container packages/router/test/configure.test.ts outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[03:29:39]</span> <span class="muted">report-accepted</span> seq=3 step=configure-writes-the-shared-list files=[] notes=One test makes every choice configure offers in a checkout and finds the keys it wrote are exactly CONFIGURE_KEYS, the list the digest leaves out.</div>
+<div class="line"><span class="at">[03:29:39]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=page-and-changelog</div>
+<div class="line"><span class="at">[03:29:51]</span> <span class="muted">run-resumed</span> session=429 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[03:29:51]</span> <span class="muted">answer-taken</span> seq=4 step=page-and-changelog status=done notes=The page says what a whole run before a release is bound to and that configure's choices do not count; the changelog has the entry, with the one extra run after the upgrade.</div>
+<div class="line"><span class="at">[03:29:52]</span> <span class="muted">check-started</span> step=page-and-changelog argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;--untracked&quot;,&quot;-F&quot;,&quot;.vscode/settings.json` do not count&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;]</div>
+<div class="line"><span class="at">[03:29:52]</span> <span class="muted">check-ended</span> step=page-and-changelog argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;--untracked&quot;,&quot;-F&quot;,&quot;.vscode/settings.json` do not count&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[03:29:52]</span> <span class="muted">check-started</span> step=page-and-changelog argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;Choosing a model no longer makes a release run its suites again&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;]</div>
+<div class="line"><span class="at">[03:29:53]</span> <span class="muted">check-ended</span> step=page-and-changelog argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;Choosing a model no longer makes a release run its suites again&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[03:29:53]</span> <span class="muted">report-accepted</span> seq=4 step=page-and-changelog files=[] notes=The page says what a whole run before a release is bound to and that configure's choices do not count; the changelog has the entry, with the one extra run after the upgrade.</div>
+<div class="line"><span class="at">[03:29:53]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[03:29:53]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[03:29:53]</span> <span class="muted">job-started</span> name=verification pid=19284 log=.dabbler/runs/s429/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[03:32:02]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s429/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[03:32:02]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[03:32:02]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[03:32:02]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[03:32:02]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=12608 log=.dabbler/runs/s429/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[03:32:06]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s429/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[03:32:07]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[03:32:07]</span> <span class="muted">job-started</span> name=run of record: typescript pid=4064 log=.dabbler/runs/s429/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[03:33:44]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s429/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[03:33:45]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[03:33:45]</span> <span class="muted">job-started</span> name=run of record: extension pid=18488 log=.dabbler/runs/s429/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[03:34:05]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s429/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[03:34:06]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[03:34:06]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=12980 log=.dabbler/runs/s429/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[03:34:14]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s429/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[03:34:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[03:34:15]</span> <span class="muted">committing</span> subject=Session 429: Choosing a model does not make a release run its suites ag…</div>
+<div class="line"><span class="at">[03:34:16]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[03:34:19]</span> <span class="muted">landed</span> commit=81a06ea45dfa445bee5f5cef399dc21707e07508</div>
+<div class="line"><span class="at">[03:34:19]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[03:34:19]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[03:34:19]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[03:34:19]</span> <span class="muted">job-started</span> name=close pid=24000 log=.dabbler/runs/s429/driver/jobs/close.log</div>
+<div class="line"><span class="at">[03:34:27]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s429/driver/jobs/close.log</div>
+<div class="line"><span class="at">[03:34:27]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[03:34:27]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>8 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/src/config.ts:1709`, `CREDENTIAL_SETTING_BY_PROVIDER` is cast via `as Record&lt;string, ConfigureKey | undefined&gt;`, which would suppress a compile-time error if a future provider key were added to `CREDENTIAL_SETTING_BY_PROVIDER` without being added to `CONFIGURE_KEYS`. Typing `CREDENTIAL_SETTING_BY_PROVIDER` in `packages/router/src/settings.ts` with `satisfies Record&lt;string, ConfigureKey&gt;` enforces that invariant at declaration time.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/test/configure.test.ts:300`, `Object.keys(readSettings(root).values)` only projects keys already listed in `SETTING_KEYS`, so it would not catch an unlisted key written to `.vscode/settings.json`. Precondition: temp checkout after running `configure` across all options; input: read raw `.vscode/settings.json` bytes with `readFileSync` and pass them to `settingsWithoutChoices` (or `Object.keys(JSON.parse(...))`); expectation: `settingsWithoutChoices(raw)` returns `null` and the parsed top-level keys match `[...CONFIGURE_KEYS].sort()`. Also check whether `machine()` isolates user preferences in this file—if not, the `finally` block only clears `mechanic` and `mechanicModel` even though this test also passes `engine`, transports, and model options.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/test/testEvidence.test.ts:368`, the first assertion checks `had.reason` without also asserting `assert.equal(had.passed, true)`. In addition, all tests in the new `describe` block stub `git` via `gitAnswers` and invoke `writeConfigurationChoice` rather than exercising a real git checkout and `configure` commit (the file header notes real-git enumeration is covered in `walk-record.test.ts`, which is not in this diff).</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** Two additional edge cases worth pinning in `packages/router/test/testEvidence.test.ts`:</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Clearing a configure key:** precondition: checkout with `.vscode/settings.json` containing `{&quot;dabbler.authoringModel&quot;: &quot;claude-opus-5&quot;, &quot;test.flag&quot;: 1}` (and a second case with only `{&quot;dabbler.authoringModel&quot;: &quot;claude-opus-5&quot;}`) plus a whole run of record; input: `writeConfigurationChoice(root, { authoringModel: &quot;&quot; })` followed by `evaluateFreshness(..., { beforeRelease: true })`; expectation: `verdict.passed === true` (today's code handles this because `writeSettings` removes the key and `settingsWithoutChoices` normalizes the remainder identically, but no test exercises removal).</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Pre-upgrade recorded row (Step 3):** precondition: checkout with `.vscode/settings.json` containing `{&quot;dabbler.authoringModel&quot;: &quot;m&quot;, &quot;test.flag&quot;: 1}` and a recorded whole-run row whose `treeDigest` was computed using the raw bytes of `.vscode/settings.json` (pre-upgrade format); input: `evaluateFreshness(..., { beforeRelease: true })`; expectation: `verdict.passed === false` with reason matching `/the tree moved under it/`, pinning that pre-upgrade rows are refused rather than silently accepted.</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/src/settings.ts:206`, `settingsWithoutChoices` serializes kept entries as `JSON.stringify(kept)` (a JSON array of `[key, value]` pairs), which theoretically collides with a non-object `.vscode/settings.json` whose raw bytes are literally `[[&quot;a&quot;,1]]` (returned verbatim as a non-object). Negligible in practice; serializing `Object.fromEntries(kept)` or prefixing normalized output avoids even that theoretical overlap.</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/src/testEvidence.ts:667`, `normaliseRel(SETTINGS_RELPATH)` is evaluated on every file in the `enumerateSurface` loop and could be hoisted outside the loop.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>3s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>97s</td><td>1836</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>20s</td><td>195</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>8s</td><td>115</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

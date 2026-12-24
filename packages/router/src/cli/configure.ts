@@ -580,7 +580,10 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
   // undeclared role is the whole enumeration in the order the transport
   // listed it, which is what "a model this machine could author with" means.
   // The Mechanic runs on the authoring engine's CLI, so its model is checked
-  // against the same list.
+  // against the same list. An engine this call names is the one that will run
+  // the model, so its list is the one read; the engine in force is read where
+  // the call names none.
+  const namedEngine = options.engine?.trim() || null;
   const engineListRefusal = (wanted: string): { modelId: string } | { refusal: string } => {
       // **The list the PANE offers, so the offer and the acceptance cannot
       // disagree.** `authoringNode` reads the ENGINE's own record and narrows
@@ -591,7 +594,7 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
       // which record the engine's list comes from is the engine's answer and
       // not this caller's.
       const listed = (
-        authoringNode(options.repoRoot, readingFor)["candidates"] as Array<
+        authoringNode(options.repoRoot, readingFor, namedEngine)["candidates"] as Array<
           Record<string, unknown>
         >
       ).map((candidate) => String(candidate["model"]));

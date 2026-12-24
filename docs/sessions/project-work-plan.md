@@ -478,17 +478,18 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 438 | The reviewer says whether the work serves the plan, and a plan's references travel | no | 2026-12-24 |
 | 439 | A Google account out of credit pauses for funds, and a Copilot session's cost can be read | no | 2026-12-24 |
 | 440 | An engine and its model are chosen together, and a session in flight keeps its own | no | 2026-12-24 |
-| 441 | A step is reported done or blocked, and nothing is run or refused at it | — | not declared |
-| 442 | The build, the lint and the tests run once, after the review passes | — | not declared |
-| 443 | Release 3.48.0 (release: 3.48.0) | — | not declared |
-| 444 | What a person owes is one list, shown in one place | — | not declared |
-| 445 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
-| 446 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
-| 447 | A plan changed while a session runs is a card a person approves | — | not declared |
-| 448 | Release 4.0.0 (release: 4.0.0) | — | not declared |
-| 449 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
-| 450 | The ten rules are one file, and every refusal names its rule | — | not declared |
-| 451 | Release 4.1.0 (release: 4.1.0) | — | not declared |
+| 441 | A model named with an engine is checked against that engine | no | 2026-12-24 |
+| 442 | A step is reported done or blocked, and nothing is run or refused at it | — | not declared |
+| 443 | The build, the lint and the tests run once, after the review passes | — | not declared |
+| 444 | Release 3.48.0 (release: 3.48.0) | — | not declared |
+| 445 | What a person owes is one list, shown in one place | — | not declared |
+| 446 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
+| 447 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
+| 448 | A plan changed while a session runs is a card a person approves | — | not declared |
+| 449 | Release 4.0.0 (release: 4.0.0) | — | not declared |
+| 450 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
+| 451 | The ten rules are one file, and every refusal names its rule | — | not declared |
+| 452 | Release 4.1.0 (release: 4.1.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4723,3 +4724,9 @@ Two faults found at the stop after 436 are fixed. An HTTP 402 from any vendor is
 **Releasable: no.**
 
 An engine and its authoring model are kept together. Saving an authoring model in a repository that names no engine saves the engine that model was checked for in the same write, and the answer says both. The machine's default authoring model is read only where the engine in force is the machine's default engine; beside another engine no model is named, as when nobody has chosen one. Starting a session already in flight without naming a model leaves the model on its row as it is, and naming a different one is refused as today. The driving guide and the changelog say so. No new setting, question or repair of repositories that already hold a model and no engine.
+
+### Session 441 — A model named with an engine is checked against that engine
+
+**Releasable: no.**
+
+Where a `dabbler configure` call names an engine, the authoring model and the Mechanic's model on that call are checked against that engine's list instead of the list of the engine already in force. Where the call names no engine, the check is as today. A refusal writes nothing, neither the engine nor the model. The changelog says so. The reviewers' models, a model left behind by an engine change, and any new setting, flag or question are out of scope.

@@ -48,6 +48,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   the model. Saving a model now saves the engine beside it, where the
   repository names none. If a repository already holds a model alone, choose
   its model once more and the engine is saved too.
+- **An engine and its model can be changed in one command.** A model named
+  beside an engine in `dabbler configure` is now checked against that engine.
+  It was checked against the engine already chosen, so a right pair could be
+  refused and a wrong one saved. This holds for the Mechanic's model too.
 - **This machine's default model is used only with its default engine.** A
   repository that chose another engine used to be given it anyway. Now it
   is treated as having no model chosen.

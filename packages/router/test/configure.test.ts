@@ -290,6 +290,39 @@ describe("where a choice made with configure is kept", () => {
     }
   });
 
+  it("checks the author's and the Mechanic's model against the engine the same call names", () => {
+    const restore = machine();
+    try {
+      for (const flag of ["authoringModel", "mechanicModel"] as const) {
+        const setting = flag === "authoringModel" ? SETTING_AUTHORING_MODEL : SETTING_MECHANIC_MODEL;
+        const machineModel = (): string | undefined =>
+          flag === "authoringModel" ? readPreferences().authoring_model : readPreferences().mechanic_model;
+        for (const mine of [false, true]) {
+          const where = `${flag}${mine ? " with --mine" : ""}`;
+          const root = tempDir("configure-named-engine-");
+          writeSettings(root, { [SETTING_TRANSPORT]: TRANSPORT_API });
+          writePreferences({ engine: "claude-code", authoringModel: "", mechanicModel: "" });
+
+          // Only the seat lists it, and Claude Code is the engine in force.
+          const saved = configure({ repoRoot: root, engine: "copilot", [flag]: "gpt-5.6-sol", mine });
+          assert.equal(saved.refusal, null, where);
+          assert.equal(mine ? readPreferences().engine : settingValue(root, SETTING_ENGINE), "copilot", where);
+          assert.equal(mine ? machineModel() : settingValue(root, setting), "gpt-5.6-sol", where);
+
+          // Now Copilot is in force and still lists it; Claude Code does not.
+          const refused = configure({ repoRoot: root, engine: "claude-code", [flag]: "gpt-5.6-sol", mine });
+          assert.match(String(refused.refusal), /not a model this engine's own list names/, where);
+          assert.deepEqual(refused.changed, [], where);
+          assert.equal(mine ? readPreferences().engine : settingValue(root, SETTING_ENGINE), "copilot", where);
+          assert.equal(mine ? machineModel() : settingValue(root, setting), "gpt-5.6-sol", where);
+        }
+      }
+    } finally {
+      writePreferences({ mechanicModel: "" });
+      restore();
+    }
+  });
+
   it("writes the Mechanic and its model, and refuses the Primary Reviewer's model or a word it does not know", () => {
     const restore = machine();
     try {

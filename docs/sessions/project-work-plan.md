@@ -482,14 +482,16 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 442 | A step is reported done or blocked, and nothing is run or refused at it | no | 2026-12-24 |
 | 443 | The build, the lint and the tests run once, after the review passes | no | 2026-12-24 |
 | 444 | Release 3.48.0 (release: 3.48.0) | yes | 2026-12-24 |
-| 445 | What a person owes is one list, shown in one place | — | not declared |
-| 446 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
-| 447 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
-| 448 | A plan changed while a session runs is a card a person approves | — | not declared |
-| 449 | Release 4.0.0 (release: 4.0.0) | — | not declared |
-| 450 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
-| 451 | The ten rules are one file, and every refusal names its rule | — | not declared |
-| 452 | Release 4.1.0 (release: 4.1.0) | — | not declared |
+| 445 | Release 3.48.0 (release: 3.48.0) | yes | 2026-12-24 |
+| 446 | A commit of the framework's own records does not make a release owe a review | — | not declared |
+| 447 | What a person owes is one list, shown in one place | — | not declared |
+| 448 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
+| 449 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
+| 450 | A plan changed while a session runs is a card a person approves | — | not declared |
+| 451 | Release 4.0.0 (release: 4.0.0) | — | not declared |
+| 452 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
+| 453 | The ten rules are one file, and every refusal names its rule | — | not declared |
+| 454 | Release 4.1.0 (release: 4.1.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4749,6 +4751,12 @@ Run the declared build, type-check and lint commands and then the project's suit
 - 2026-12-24 — step 'one-run': its files: the files the single run after the review changed (claude-code (anthropic, claude-opus-5-6))
 
 ### Session 444 — Release 3.48.0 (release: 3.48.0)
+
+**Releasable: yes.**
+
+Release 3.48.0: the framework packs and publishes what is on the trunk.
+
+### Session 445 — Release 3.48.0 (release: 3.48.0)
 
 **Releasable: yes.**
 

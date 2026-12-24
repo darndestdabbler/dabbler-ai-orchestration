@@ -8834,30 +8834,36 @@
       "title": "Release 3.48.0 (release: 3.48.0)",
       "status": "cancelled",
       "startedAt": "2026-12-24T14:19:13.015000-05:00",
+      "orchestrator": {
+        "engine": "framework",
+        "identityProvenance": "direct"
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "4d0b8d00430d06b8fa7ffb497a63209b21152153",
+      "preCancelStatus": "in-progress",
+      "cancelledReason": "a commit of record files during the release left it owing a review of nothing",
+      "cancelledAt": "2026-12-24T14:24:40-05:00",
       "completedAt": null,
+      "verificationVerdict": null
+    },
+    {
+      "number": 445,
+      "title": "Release 3.48.0 (release: 3.48.0)",
+      "status": "complete",
+      "startedAt": "2026-12-24T14:26:54.197000-05:00",
+      "completedAt": "2026-12-24T14:42:46.888000-05:00",
       "orchestrator": {
         "engine": "framework",
         "identityProvenance": "direct"
       },
       "verificationVerdict": null,
-      "startCommit": "4d0b8d00430d06b8fa7ffb497a63209b21152153",
+      "startCommit": "17eeaab9d81b927fd010fa0d0a351a2e26e23a1f",
       "frameworkVersion": "3.47.0",
-      "preCancelStatus": "in-progress",
-      "cancelledReason": "a commit of record files during the release left it owing a review of nothing",
-      "cancelledAt": "2026-12-24T14:24:40-05:00"
-    },
-    {
-      "number": 445,
-      "title": "What a person owes is one list, shown in one place",
-      "status": "not-started",
-      "startedAt": null,
-      "completedAt": null,
-      "orchestrator": null,
-      "verificationVerdict": null
+      "noChange": true
     },
     {
       "number": 446,
-      "title": "A person approves an open item or sends it to a session, and held work is not pushed",
+      "title": "A commit of the framework's own records does not make a release owe a review",
       "status": "not-started",
       "startedAt": null,
       "completedAt": null,
@@ -8866,7 +8872,7 @@
     },
     {
       "number": 447,
-      "title": "After three rounds a session finishes held, and the endings at the cap go",
+      "title": "What a person owes is one list, shown in one place",
       "status": "not-started",
       "startedAt": null,
       "completedAt": null,
@@ -8875,7 +8881,7 @@
     },
     {
       "number": 448,
-      "title": "A plan changed while a session runs is a card a person approves",
+      "title": "A person approves an open item or sends it to a session, and held work is not pushed",
       "status": "not-started",
       "startedAt": null,
       "completedAt": null,
@@ -8884,7 +8890,7 @@
     },
     {
       "number": 449,
-      "title": "Release 4.0.0 (release: 4.0.0)",
+      "title": "After three rounds a session finishes held, and the endings at the cap go",
       "status": "not-started",
       "startedAt": null,
       "completedAt": null,
@@ -8893,7 +8899,7 @@
     },
     {
       "number": 450,
-      "title": "The Mechanic's code, and two features nothing uses, are deleted",
+      "title": "A plan changed while a session runs is a card a person approves",
       "status": "not-started",
       "startedAt": null,
       "completedAt": null,
@@ -8902,7 +8908,7 @@
     },
     {
       "number": 451,
-      "title": "The ten rules are one file, and every refusal names its rule",
+      "title": "Release 4.0.0 (release: 4.0.0)",
       "status": "not-started",
       "startedAt": null,
       "completedAt": null,
@@ -8911,6 +8917,24 @@
     },
     {
       "number": 452,
+      "title": "The Mechanic's code, and two features nothing uses, are deleted",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
+    },
+    {
+      "number": 453,
+      "title": "The ten rules are one file, and every refusal names its rule",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
+    },
+    {
+      "number": 454,
       "title": "Release 4.1.0 (release: 4.1.0)",
       "status": "not-started",
       "startedAt": null,

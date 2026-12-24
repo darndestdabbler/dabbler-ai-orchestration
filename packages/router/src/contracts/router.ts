@@ -420,22 +420,6 @@ export interface LedgerVerbs {
   ): Promise<RouterResult<Rounds | null>>;
 }
 
-export interface TestEvidenceRecordOptions extends RepositoryTarget {
-  readonly suite: string;
-  readonly stage: string;
-  readonly outcome: string;
-  readonly durationSeconds: number;
-  readonly command?: string;
-  readonly sessionNumber?: number;
-  readonly detail?: string;
-  /** Mandatory reason for a full run before verification; never a bare flag. */
-  readonly allowFullPreverify?: string;
-}
-
-export interface TestEvidenceVerbs {
-  record(options: TestEvidenceRecordOptions): Promise<RouterResult<RouterText>>;
-}
-
 export interface ApprovedPlanVerbs {
   /** The session's approved plan, as `approved-plan.json` carries it. */
   read(
@@ -494,7 +478,6 @@ export interface Router {
   readonly session: SessionVerbs;
   readonly verify: VerifyVerbs;
   readonly ledger: LedgerVerbs;
-  readonly testEvidence: TestEvidenceVerbs;
   readonly approvedPlan: ApprovedPlanVerbs;
   /** Where each producing repository is, and putting one there. */
   readonly deps: DepsVerbs;

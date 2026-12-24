@@ -14,6 +14,7 @@ import { describe, it, type TestContext } from "node:test";
 import { stringify as stringifyYaml } from "yaml";
 
 import { approvePlan, compareToEnvelope, needsAmendment, newPlan, writePlan } from "../src/approvedPlan.ts";
+import { testEvidenceVerb } from "../src/cli/testEvidence.ts";
 import { CONFIG_ENV_VAR } from "../src/config.ts";
 import { EXIT_BLOCKING, EXIT_CALL_FAILED } from "../src/contracts/exitCodes.ts";
 import { checkVerificationClean } from "../src/gates.ts";
@@ -23,7 +24,7 @@ import { readSessionState } from "../src/progress.ts";
 import { resetForTests } from "../src/route.ts";
 import { resetForTests as resetRuntimeMode } from "../src/runtimeMode.ts";
 import { EXIT_OK, EXIT_USAGE } from "../src/session.ts";
-import { recordRun, type SuiteSpec } from "../src/testEvidence.ts";
+import { readRecords, recordRun, type SuiteSpec } from "../src/testEvidence.ts";
 import { recordDispute, runAdjudication } from "../src/verify/disputes.ts";
 import { splitDisputes } from "../src/verify/prompts.ts";
 import { runReopen } from "../src/verify/reopen.ts";
@@ -93,6 +94,7 @@ const repo = makeRepo(
     // The plan's step asks for 2; the session's first attempt returns 3,
     // which is the defect the round finds, and the fix returns 2.
     "tests/test_widget.py": "from src.widget import widget\n\n\ndef test_widget():\n    assert widget() == 2\n",
+    "legacy/Legacy.csproj": "<Project ToolsVersion=\"15.0\"><PropertyGroup><TargetFrameworkVersion>v4.5.1</TargetFrameworkVersion></PropertyGroup></Project>\n",
     "runner.js": `process.stdout.write(${JSON.stringify(RED)});\nprocess.exit(1);\n`,
     ".gitignore": ".dabbler/\n",
   },
@@ -344,7 +346,15 @@ describe("a repository walked through the verification loop", () => {
     // Three trailing newlines, so what arrives proves nothing was trimmed.
     writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 8\n\n\n", "utf8");
     recordRun(sessionsDir, UNIT, "passed", { ...TARGETED, sessionNumber: 6 });
+    // A maintained repository whose target moved, and a required lint that
+    // could only fail: neither refuses the round, and the lint is not run.
+    writeFileSync(join(repo, "legacy", "Legacy.csproj"), "<Project ToolsVersion=\"15.0\"><PropertyGroup><TargetFrameworkVersion>v4.8</TargetFrameworkVersion></PropertyGroup></Project>\n", "utf8");
     reconfigure({
+      posture: "maintenance",
+      testing: {
+        ...TESTING,
+        controls: [{ kind: "lint", command: "node -e \"require('fs').writeFileSync('linted','');process.exit(1)\"", required: true }],
+      },
       transport: { profile: "api" },
       verification: { settings: { api_file_requests: true } },
     });
@@ -380,6 +390,9 @@ describe("a repository walked through the verification loop", () => {
 
     assert.equal(code, EXIT_OK, out);
     assert.equal(bodies.length, 2, "the delivered request bought exactly one further turn");
+    assert.equal(existsSync(join(repo, "linted")), false, "no declared command runs before a round");
+    const brief = String(bodies[0]?.["input"] ?? "");
+    assert.match(brief, /#### The build contract[^]*The comparison: \*\*fail\*\*[^]*v4\.5\.1[^]*v4\.8/);
     const second = String(bodies[1]?.["input"] ?? "");
     // The contents as they are: three trailing newlines, none trimmed, and
     // no fourth added because the file already ends in one.
@@ -395,6 +408,26 @@ describe("a repository walked through the verification loop", () => {
       ["read", "src/widget.py", true, "verbatim"],
     );
     assert.equal(verdictOf(6), "VERIFIED");
+  });
+
+  milestone("the declared lint is run and recorded by the run of record's own verb, green and red, its output kept", async () => {
+    const lint = (exit: number): void =>
+      reconfigure({
+        // The trailing words are what a test-output reader is chosen by, so the run keeps a log.
+        testing: { ...TESTING, controls: [{ kind: "lint", command: `node -e "process.exit(${exit})" dotnet test`, required: true }] },
+      });
+    // Not captured: the run waits on a real process, and what the test runner
+    // reports in that time would be captured with it and lost.
+    const run = () => testEvidenceVerb(["run", "--sessions-dir", sessionsDir, "--suite", "control:lint", "--stage", "final-full"]);
+    lint(0);
+    assert.equal(await run(), EXIT_OK);
+    lint(1);
+    assert.equal(await run(), 1);
+    assert.deepEqual(
+      readRecords(repo).filter((row) => row.suite === "control:lint").map((row) => [row.stage, row.outcome, row.sessionNumber]),
+      [["final-full", "passed", 6], ["final-full", "failed", 6]],
+    );
+    assert.ok(existsSync(join(repo, ".dabbler", "test-output", "control_lint-final-full.log")));
   });
 
   milestone("session 7: a fix at the cap is reviewed by one round past it, a further repair needs a grant, and the grant is the way out", async () => {

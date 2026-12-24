@@ -415,10 +415,10 @@ build file, and a script or a page counts: PowerShell, shell and batch
 scripts, HTML and style sheets. A repository already set up keeps the word
 it was given; its `dabbler.yaml` says how to change it.
 
-**The build contract.** Under `maintenance`, the framework checks that the
-target a session finds is the target it leaves. This check is the
-framework's own `contract` control, and `testing.controls` cannot declare
-it, replace it or drop it. It compares the working tree, element by
+**The build contract.** Under `maintenance`, the framework tells the
+reviewer whether the target a session finds is the target it leaves. It
+refuses nothing: the reviewer judges what it lists. `testing.controls`
+cannot declare this comparison, replace it or drop it. It compares the working tree, element by
 element, with the commit the session started on, which the router records
 as the session's `startCommit` when it registers the session. That is not
 HEAD at the time of the check: an engine that moves a target and commits
@@ -442,11 +442,11 @@ it has still moved it. The comparison covers every build file:
 - Gradle: `sourceCompatibility`, `targetCompatibility`, the toolchain's
   `languageVersion` and the wrapper's `distributionUrl`.
 
-The control reads declared text only. It runs no MSBuild, Maven or Gradle,
+The comparison reads declared text only. It runs no MSBuild, Maven or Gradle,
 it stores no baseline, and it ignores SDK-style `PackageReference`
 versions, which are the engine's to change within the target.
 
-The control fails in these cases. Each failure names the file, the element,
+The comparison reads `fail` in these cases. Each names the file, the element,
 the value at the session's start and the value in the tree:
 
 - a moved element;
@@ -461,13 +461,13 @@ the value at the session's start and the value in the tree:
 
 A new build file, such as a test project the session adds, has nothing to
 be held to. It passes, and its target is recorded in the detail. Under
-`greenfield` the control is `not_applicable`.
+`greenfield` nothing is compared.
 
-**Where a moved target is refused.** The control is recorded with the
-deterministic facts of every verification round, where a red one refuses
-the round before a reviewer is paid, with every moved element named. The reviewer's brief also carries the posture and the control's
-result, so a reviewer reading a diff that touches a build file knows what
-that file was held to.
+**Where a moved target is caught.** Every round's brief carries the
+posture and the comparison, with every moved element and unlisted file
+named, and a moved target is one of the one-line warnings as well. The
+reviewer raises a finding on a move the work did not ask for. Before
+3.48.0 a moved target refused the round before a reviewer was asked.
 
 **A target change that is the work.** Sometimes moving the target is the
 work itself, for example when the shop moves a service from 4.5.1 to 4.8.
@@ -483,14 +483,14 @@ shop moves this service from 4.5.1 to 4.8.
 Commit it with the plan, before the session starts. The framework reads
 the paragraph from the session plan as committed at the commit the
 session started on. The files it names report `not_applicable`, with the
-reason in the detail, and every other build file stays held. An engine
+reason in the detail, and every other build file is still compared. An engine
 that writes the paragraph into its own section during the session
 approves nothing, whether it leaves the edit in the working tree or
 commits it, because neither is in the commit the session started on. A
 session with a pre-registered `approved-plan.json` may record the change
 there too, as `contract_change` with `files` and `reason`, bound into the
 plan's hash. That record grants nothing and withholds nothing, whether it
-is there or deleted. The engine the control holds can write under
+is there or deleted. The engine being reviewed can write under
 `.dabbler/`, and the file is bound to no commit. There is no flag on a
 report, no override in a step and no environment variable. The plan the
 person approved is the only way to approve a target change.
@@ -740,11 +740,30 @@ dispute the next round must engage. A `reject` of a blocking finding may
 also carry `"judge": true`, which asks for the dispute to be judged now
 rather than at the cap — see
 [A dispute judged before the cap](#a-dispute-judged-before-the-cap). A red run of record comes back the
-same way, as a step named `fix-run-of-record`: your fix is reported
-like any step, verified again, and only then is the suite run
-again. The step the framework is waiting on is written on `run.json` as
+same way, as a step named `fix-run-of-record` that carries the command, the
+end of its output and where the rest is: your fix is reported like any
+step, the whole change is reviewed again, and only then is the run made
+again. Where your fix changed no file, the run is made once more with no
+review. The step the framework is waiting on is written on `run.json` as
 `pending_step` until its report is accepted, which is what lets the call
 that resumes the session judge it before the phase's own work.
+
+**The run of record is one run, made once a round has passed**, on exactly
+the files to be committed: the commands under `testing.controls` (compile,
+typecheck, lint, analyzer) first, then the suites. No declared command and
+no suite runs before a round or between two. A command is recorded like a
+suite, under the name `control:<kind>`, and one that is `required: true` is
+held to green at the land and the close. One that is not has its failure
+recorded and no more. A release session runs its whole suites and not
+these commands, because the session before it was held to them.
+
+A result cannot be typed. `dabbler test-evidence run --suite <name> --stage
+final-full` runs the declared command and records what it exited with;
+`test-evidence record` refuses.
+
+Where the review that follows such a fix still blocks at the round cap, the
+session stops there as any review at the cap does, and `dabbler verify
+reopen` buys the next round.
 
 Only a suite the close demands green comes back as that step. A suite
 declared `required_for_close: false` in `dabbler.yaml` is still run as the
@@ -836,7 +855,7 @@ document looks is the person's to judge before they rely on it.
 ## `wait`: the framework's own long work
 
 Three things take longer than a tool call: a verification round, the
-complete suite as the run of record, and the close. A release session has
+build, the lint and the suites as the run of record, and the close. A release session has
 no round and no step: its whole suites, its publish and its close are all
 it runs, and the close's `published_when_releasable` row says whether it
 shipped. (The preverify phase runs nothing: the tests that run are the
@@ -1084,13 +1103,9 @@ Three things that look like a failed review spend no round:
   written and counts towards the round cap; where it was the last one the
   cap allows, `dabbler verify reopen --rounds 1 --reason "<why>"` buys the
   review.
-- **A required control that is not green goes back to the author.** `verify`
-  runs the declared deterministic controls before it pays for a review,
-  and a red one ends the round there. The author gets a step named
-  `fix-controls` carrying each red control's command and kept output; the
-  fix is reported like any step, and the round is asked again.
-  Only the same control red again after that fix stops the session for
-  you, as `verification` with the code `no-verdict`.
+- **A red build or lint is no longer met here.** `verify` runs no declared
+  command. They run after a round passes, and a red one is a
+  `fix-run-of-record` step.
 
 The stop kinds mean what they say: `rejected-thrice` (a plan or a
 disposition), `blocked` (a step no later step can follow, or a fix, was
@@ -1607,8 +1622,8 @@ adjudication a person called. That finding's acceptance criterion asks for
 the judgment or for the work, and for nothing else. When a person approved
 the change, the author answers the finding by rejecting it with `"judge":
 true`, and the session stops for that person, as below. What a maintained
-repository's build files are held to is a separate matter, read by the
-contract control.
+repository's build files are compared with is a separate matter, set out
+under *The build contract*.
 
 ### A dispute judged before the cap
 

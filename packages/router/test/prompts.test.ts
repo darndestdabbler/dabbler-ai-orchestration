@@ -437,6 +437,8 @@ describe("the task block a round opens with", () => {
     const block = buildTaskBlock(sessionsDir, 1, 2, [], null, repo, null, [], { suite: "unit", command: "npm test" });
     assert.ok(block.includes("The unit suite failed its run of record (`npm test`)"));
     assert.ok(block.includes("the framework asked the author to fix the cause"));
+    const lint = buildTaskBlock(sessionsDir, 1, 2, [], null, repo, null, [], { suite: "control:lint", command: "npm run lint" });
+    assert.ok(lint.includes("The declared lint command failed its run of record"));
     assert.ok(!buildTaskBlock(sessionsDir, 1, 2, [], null, repo).includes("run of record failed"));
   });
 
@@ -446,7 +448,7 @@ describe("the task block a round opens with", () => {
     const sessionsDir = join(repo, "docs", "sessions");
     const fact = controlFact("contract", "fail", "", true, "Web/Web.csproj: TargetFrameworkVersion at HEAD v4.5.1, in the tree v4.8");
     const block = buildTaskBlock(sessionsDir, 1, 1, [], null, repo, null, [], null, fact);
-    assert.ok(block.includes("`posture: maintenance`") && block.includes("`contract` control: **fail**"), block);
+    assert.ok(block.includes("`posture: maintenance`") && block.includes("refuses nothing over it") && block.includes("The comparison: **fail**"), block);
     assert.ok(block.includes("TargetFrameworkVersion at HEAD v4.5.1, in the tree v4.8"));
     assert.ok(!buildTaskBlock(sessionsDir, 1, 1, [], null, repo, null, [], null, null).includes("The build contract"));
   });

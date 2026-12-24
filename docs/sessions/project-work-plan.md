@@ -480,7 +480,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 440 | An engine and its model are chosen together, and a session in flight keeps its own | no | 2026-12-24 |
 | 441 | A model named with an engine is checked against that engine | no | 2026-12-24 |
 | 442 | A step is reported done or blocked, and nothing is run or refused at it | no | 2026-12-24 |
-| 443 | The build, the lint and the tests run once, after the review passes | — | not declared |
+| 443 | The build, the lint and the tests run once, after the review passes | no | 2026-12-24 |
 | 444 | Release 3.48.0 (release: 3.48.0) | — | not declared |
 | 445 | What a person owes is one list, shown in one place | — | not declared |
 | 446 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
@@ -4736,3 +4736,14 @@ Where a `dabbler configure` call names an engine, the authoring model and the Me
 **Releasable: no.**
 
 A step of a session becomes an id and an ask, and its report is taken as done or blocked with a note. First the session reads this machine's run records and writes down every step report a check or a named test refused, and whether the session's final run would have caught the same failure. Then: a work plan needs no files and no checks for a step, and one that carries them is accepted and they are ignored; a report runs nothing and compares nothing, and is refused only where it answers a question that is not the one outstanding; a blocked step is shown as blocked in the Work Explorer and the next step is handed over, unless the author says no step can follow; the author replaces, splits, joins or reorders its remaining steps with a one-line reason, with no person and no stop. The stop after three refusals of a step, the repair recorded by hand (`session rebaseline`), the refusal of a step file git ignores, and the verb and rules for changing a step's files and checks are removed, and the managed guidance, the docs and the changelog say what a step now is. The build-target rule of a maintenance repository is untouched where it is held before a review round; it is no longer also run at a step. The step hand-off, the instruction file, the answer command, the checks before a round and the final test run are out of scope.
+
+### Session 443 — The build, the lint and the tests run once, after the review passes
+
+**Releasable: no.**
+
+Run the declared build, type-check and lint commands and then the project's suites once, after the review passes, on the files to be committed, and nothing of them before or between review rounds. First the session reads from this machine's records how often a check before a round and a suite after a passing review were red and what each cost, and shows whether a passed result can be typed. Then a failing command or suite becomes one fix step carrying its output, followed by a whole review and the run again; a result of record is written only by the framework's own run; and the refusals that guarded the old order are removed and listed.
+
+**Amended after acceptance:**
+
+- 2026-12-24 — step 'no-typed-result': its files: The tests and one caller that named the removed command change with it (claude-code (anthropic, claude-opus-5-6))
+- 2026-12-24 — step 'one-run': its files: the files the single run after the review changed (claude-code (anthropic, claude-opus-5-6))

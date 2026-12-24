@@ -794,7 +794,7 @@ const FRAMEWORK_NO_TESTS =
 
 /**
  * The compile control of a .NET Framework repository, inside `testing:`.
- * Required: a red build goes back to the author before a reviewer is asked.
+ * Required: a red build goes back to the author and holds the commit.
  */
 function compileBlock(command: string): string {
   return (

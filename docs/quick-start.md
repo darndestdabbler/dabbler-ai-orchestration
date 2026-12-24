@@ -356,11 +356,12 @@ Remediated-at-the-cap is not a waiver. A waiver accepted work over a
 finding that still stood; here nothing stands, and what is unproved is
 the repair rather than the complaint.
 
-Then record the test run of record and commit/push the verified work:
+Then make the run of record, which runs the suite and records what it
+exited with (a result cannot be typed), and commit/push the verified work.
+Run each declared build or lint command first, as `--suite control:<kind>`:
 
 ```
-dabbler test-evidence record \
-    --suite <name> --outcome passed --duration-seconds <elapsed>
+dabbler test-evidence run --suite <name> --stage final-full
 ```
 
 ## 5. Close

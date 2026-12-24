@@ -1,7 +1,6 @@
 // What the machine already knows about a change, before a model sees it.
 //
-// Three kinds of fact live here, and they share a module because they share
-// a deadline: all of them are settled before the first token is bought.
+// Three kinds of fact live here, and no model is asked for any of them.
 //
 // - **The changed surface.** The diff, the untracked files the diff only
 //   names, and the rendered bundle a verifier reviews. It is a rendering of
@@ -17,14 +16,10 @@
 // that could not be executed reads `unknown`, and neither is ever `pass`. An
 // absent tool that reports success is worse than no tool at all, because the
 // record then carries a green row nobody ran.
-//
-// Facts are cheap and models are not, so a red *required* fact returns to
-// the author here rather than riding into a verification round as something
-// for a verifier to discover.
 
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
 
 import { SET_BOOKKEEPING_BASENAMES, shlexSplit, vsToolsDetail, withVsTools } from "./checks.ts";
@@ -38,11 +33,10 @@ import {
   repoRootFor,
   runGit,
   snapshotWorktreeTree,
-  RUNS_DIRNAME,
   TRANSCRIPTS_DIRNAME,
 } from "./journal.ts";
 import { LIFECYCLE_WRITTEN_FILES } from "./ledger.ts";
-import { dumps } from "./pythonJson.ts";
+import { CONTROL_RUN, type SuiteSpec } from "./testEvidence.ts";
 
 export const DEFAULT_EVIDENCE_CHAR_CAP = 600 * 1024;
 const UNTRACKED_INLINE_CAP = 64 * 1024;
@@ -117,8 +111,6 @@ function renderWidestThatFits(
   }
   return rendered;
 }
-
-export const FACTS_FILENAME = "deterministic-facts.jsonl";
 
 // A control gets one word, and the four are not interchangeable. "pass" is
 // reserved for a control that ran and was green; nothing else may borrow it.
@@ -1461,8 +1453,6 @@ export interface FactRecord {
   readonly controls: readonly ControlFact[];
   /** `{path: [line, ...]}`, null when unknown. */
   readonly changed: Record<string, number[]> | null;
-  readonly sessionNumber: number | null;
-  readonly roundNumber: number | null;
   readonly recordedAt: string;
   readonly errors: readonly string[];
 }
@@ -1471,8 +1461,6 @@ export function factRecord(fields: Partial<FactRecord> = {}): FactRecord {
   return {
     controls: fields.controls ?? [],
     changed: fields.changed ?? null,
-    sessionNumber: fields.sessionNumber ?? null,
-    roundNumber: fields.roundNumber ?? null,
     recordedAt: fields.recordedAt ?? "",
     errors: fields.errors ?? [],
   };
@@ -1497,8 +1485,6 @@ export function factRecordToDict(record: FactRecord): Record<string, unknown> {
     controls: record.controls.map(controlFactToDict),
     changedLines: changedLineCounts,
   };
-  if (record.sessionNumber !== null) out["sessionNumber"] = record.sessionNumber;
-  if (record.roundNumber !== null) out["round"] = record.roundNumber;
   if (record.errors.length > 0) out["declarationErrors"] = [...record.errors];
   return out;
 }
@@ -1518,50 +1504,17 @@ export async function collectFacts(
   repoRoot: string,
   sessionsDir: string,
   config: unknown,
-  options: {
-    roundNumber?: number | null;
-    sessionNumber?: number | null;
-  } = {},
 ): Promise<FactRecord> {
   const { preverifyBaseline } = await import("./affected.ts");
-  const { approvedContractChange, sessionStartCommit } = await import("./approvedPlan.ts");
 
   const { facts, errors } = collectControlFacts(repoRoot, config);
   const posture = isPlainObject(config) ? postureOf(config as RouterConfig) : "greenfield";
-  const session = posture === "maintenance" ? options.sessionNumber ?? null : null;
-  const contract =
-    session === null
-      ? contractFact(repoRoot, posture)
-      : contractFact(
-          repoRoot,
-          posture,
-          approvedContractChange(repoRoot, sessionsDir, session),
-          sessionStartCommit(sessionsDir, session),
-        );
   return factRecord({
-    controls: [...facts, contract],
+    controls: [...facts, contractFact(repoRoot, posture)],
     changed: changedLines(repoRoot, preverifyBaseline(repoRoot, sessionsDir)),
-    sessionNumber: options.sessionNumber ?? null,
-    roundNumber: options.roundNumber ?? null,
     recordedAt: nowIso("microseconds"),
     errors,
   });
-}
-
-export function factsPath(repoRoot: string): string {
-  return join(repoRoot, ...RUNS_DIRNAME.split("/"), FACTS_FILENAME);
-}
-
-/** Machine-owned, append-only, one line per collection. */
-export function appendFacts(repoRoot: string, record: FactRecord): string {
-  const path = factsPath(repoRoot);
-  mkdirSync(dirname(path), { recursive: true });
-  appendFileSync(
-    path,
-    dumps(factRecordToDict(record), { sortKeys: true }) + "\n",
-    "utf8",
-  );
-  return path;
 }
 
 /**
@@ -1596,3 +1549,25 @@ export function redFactsRefusal(record: FactRecord, prefix = "verify"): string {
 }
 
 export { repoRootFor };
+
+/**
+ * The declared build, type-check, lint and analyzer commands, as what the run
+ * of record runs before the suites: whole, over the whole tree, recorded and
+ * judged as a suite is. One declared without `required: true` is run and
+ * recorded, and its failure holds nothing.
+ */
+export function controlSuites(config: unknown): { readonly suites: readonly SuiteSpec[]; readonly errors: readonly string[] } {
+  const loaded = loadControlsChecked(config);
+  return {
+    suites: loaded.controls.map((control) => ({
+      name: `${CONTROL_RUN}${control.kind}`,
+      command: control.command,
+      covers: ["."],
+      expensive: true,
+      runsWhole: true,
+      requiredForClose: control.required,
+      wholeAtClose: true,
+    })),
+    errors: loaded.errors,
+  };
+}

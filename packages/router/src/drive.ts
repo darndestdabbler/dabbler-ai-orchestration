@@ -99,11 +99,6 @@ import { SETTING_AUTHORING_MODEL, SETTING_MECHANIC_MODEL, SETTING_TRANSCRIPT } f
 import { namedReviewers, readRawSessionState } from "./sessionState.ts";
 import { repoRootFromSessionsDir } from "./evidence.ts";
 import { startPlanText } from "./approvedPlan.ts";
-import {
-  STATUS_FAIL,
-  STATUS_UNKNOWN,
-  factsPath,
-} from "./facts.ts";
 import { type LandFacts, type LandSuiteFact, judgeLandReadiness } from "./land.ts";
 import { detectEcosystems, existingBuildFiles } from "./bootstrap/detect.ts";
 import { type ScaffoldResult, ensureRootFiles, ignoreBuildOutput } from "./ecosystem.ts";
@@ -159,7 +154,6 @@ import {
   latestRound,
   readDisputes,
   readJudgments,
-  readJsonl,
   readPackaging,
   readRounds,
   waiverOf,
@@ -195,8 +189,10 @@ import {
   closedSessionSeconds,
   evaluateFreshness,
   runsWholeAtClose,
+  OUTCOME_FAILED,
   OUTCOME_PASSED,
   loadSuitesChecked,
+  runInWords,
   readRecords,
   suiteRequiredForClose,
   surfaceDigest,
@@ -205,6 +201,7 @@ import {
   type SuiteSpec,
   type TestRunRecord,
 } from "./testEvidence.ts";
+import { controlSuites } from "./facts.ts";
 import {
   type AuxiliaryDispatch,
   judgeDisputeEvidence,
@@ -227,7 +224,7 @@ import {
   EXIT_UNRESOLVED,
 } from "./verify/errors.ts";
 import { FundsError } from "./transports/api.ts";
-import { EXIT_FUNDS, EXIT_RED_CONTROLS } from "./contracts/exitCodes.ts";
+import { EXIT_FUNDS } from "./contracts/exitCodes.ts";
 import {
   NO_ROUND_CAP_CLEAN,
   NO_ROUND_CAP_DISPUTED,
@@ -395,50 +392,6 @@ export function stepChangedPaths(diff: readonly string[], sessionsRel: string): 
 
 /** The step a red run of record asks for. */
 const RUN_OF_RECORD_FIX = "fix-run-of-record";
-
-/** The step a red required control asks for, before any reviewer is paid. */
-export const CONTROLS_FIX = "fix-controls";
-
-/**
- * What a verification refused over red required controls asks of the
- * author, from the facts rows `verify` writes: each red control in the
- * session's latest collection, with its kept output, and the key of each
- * (`kind command`), which the step's log row records. The ask is null
- * where the author has already had a fix at one of them: it was red in the
- * session's collection before this one, and `fixAsked` -- the keys the last
- * `fix-controls` step named -- includes it. The same control red again
- * after that fix is a person's.
- */
-export function redControlsFix(
-  rows: readonly Row[],
-  sessionNumber: number,
-  fixAsked: readonly string[],
-): { readonly ask: string | null; readonly keys: string[] } {
-  const own = rows.filter((row) => row["sessionNumber"] === sessionNumber);
-  const red = (row: Row | undefined): Row[] =>
-    ((row?.["controls"] as Row[] | undefined) ?? []).filter(
-      (control) => control["required"] === true && (control["status"] === STATUS_FAIL || control["status"] === STATUS_UNKNOWN),
-    );
-  const key = (control: Row): string => `${String(control["kind"])} ${String(control["command"] ?? "")}`;
-  const now = red(own.at(-1));
-  const keys = now.map(key);
-  const before = new Set(red(own.at(-2)).map(key));
-  if (now.length === 0 || keys.some((each) => before.has(each) && fixAsked.includes(each))) return { ask: null, keys };
-  const listed = now.map((control) => {
-    const output = String(control["detail"] ?? "").trim();
-    return (
-      `- ${String(control["kind"])}: \`${String(control["command"] ?? "")}\` is ${String(control["status"]).toUpperCase()}` +
-      (output === "" ? "" : `\n\n${output.split("\n").map((line) => `    ${line}`).join("\n")}`)
-    );
-  });
-  const ask =
-    "A required deterministic control is not green, so no reviewer was asked:\n\n" +
-    `${listed.join("\n\n")}\n\n` +
-    "Put it right. An UNKNOWN control is one that did not run, and making it run is the fix. " +
-    "The framework will ask the verification round again; " +
-    "the same control red after this fix stops the session for a person.";
-  return { ask, keys };
-}
 
 /**
  * Where a run resumed over a waived stop goes on from, or null where the
@@ -3760,7 +3713,7 @@ class Driver {
    * are, the log, rides in the brief.
    */
   private unchangedRedStop(): Stop {
-    const red = redSuitesOwingAFix(this.expensiveSuites(), readRecords(this.repoRoot));
+    const red = redSuitesOwingAFix(this.finalRuns(), readRecords(this.repoRoot));
     const named = red.map((suite) => {
       const log = jobLogPath(this.repoRoot, this.sessionNumber, `run of record: ${suite.name}`);
       const tests = existsSync(log) ? failingTestsIn(readFileSync(log, "utf8")) : [];
@@ -3789,8 +3742,8 @@ class Driver {
    * pending step it replaces was going, or to the plan or the steps when
    * those are what met it, and otherwise to `preverify`, as the run of record's own fix step
    * does, so every check, verification and the suite run again over the
-   * repaired file. A step's own answer never reaches here: `judge` refuses
-   * it, so the step that broke the file is the step asked to repair it.
+   * repaired file. Nothing is read at a step's report, so a step that broke the
+   * file is asked to repair it here.
    */
   private pendConfigurationFix(error: ConfigError): void {
     this.log("configuration-malformed", { reason: error.message });
@@ -3902,8 +3855,13 @@ class Driver {
     return loaded.suites.filter((suite) => suite.expensive);
   }
 
+  /** What the run of record runs, in order: the declared build, type-check and lint commands, then the suites. */
+  private finalRuns(): readonly SuiteSpec[] {
+    return [...controlSuites(this.config()).suites, ...this.expensiveSuites()];
+  }
+
   /**
-   * No targeted suite runs here. Measured over sessions 70-77 a session-wide
+   * Nothing is built, linted or tested here. Measured over sessions 70-77 a session-wide
    * selection before verification cost 353-625 s per session and twice cost
    * MORE than the full suite it approximates; the suites run at the end.
    * The verifier reviews without writing or running one. The phase name
@@ -4326,27 +4284,6 @@ class Driver {
       throw new Stop("funds", reason || "waiting for funds: the reviewer's account has no balance left");
     }
 
-    // A red required control is the author's, as a red run of record is: no
-    // reviewer was asked, and the round is asked again after the fix.
-    if (code === EXIT_RED_CONTROLS) {
-      const lastFix = readDriverEvents(this.repoRoot, this.sessionNumber)
-        .filter((event) => event.event === "controls-red")
-        .at(-1);
-      const fixAsked = Array.isArray(lastFix?.fields?.["controls"])
-        ? (lastFix.fields["controls"] as unknown[]).map(String)
-        : [];
-      const { ask, keys } = redControlsFix(
-        readJsonl(factsPath(this.repoRoot), (row) => row),
-        this.sessionNumber,
-        fixAsked,
-      );
-      if (ask !== null) {
-        this.log("controls-red", { controls: keys });
-        await this.runSynthesisedStep(CONTROLS_FIX, ask, "preverify");
-        return;
-      }
-    }
-
     // A reviewer that cannot be reached is said in the start's own sentence,
     // with the repair, rather than as a log tail or a model to choose.
     if (code !== EXIT_UNRESOLVED) {
@@ -4393,9 +4330,7 @@ class Driver {
       );
     }
 
-    // A stop, and it says WHICH refusal: a red control and stale evidence
-    // are different moves for a person, and one sentence for both hides
-    // which one to make.
+    // A stop, and it says WHICH refusal it was.
     throw new Stop(
       "verification",
       `dabbler verify refused (exit ${code}): ` +
@@ -4652,8 +4587,8 @@ class Driver {
       id: `fix-round-${roundNumber}`,
       ask:
         owed.join("\n\n") +
-        "\n\nMake the fixes. The framework will run another verification round; the complete " +
-        "suite follows as the run of record.",
+        "\n\nMake the fixes. The framework will run another verification round; the build, the lint " +
+        "and the suites run once a round passes.",
       fromPlan: false,
     });
     // Spent. The next pass through dispositions asks the engine rather than
@@ -4666,7 +4601,8 @@ class Driver {
   // --- the run of record, the landing, the close -----------------------------
 
   /**
-   * The complete suites, one job each, against the verified tree.
+   * The declared build, type-check and lint commands and then the suites, one
+   * job each, once, against the tree the review passed.
    *
    * The walk restarts at the first suite on every invocation, and under the
    * pull every invocation is a fresh process -- so it has to know which
@@ -4682,8 +4618,11 @@ class Driver {
    * suite.
    */
   private async phaseRunOfRecord(): Promise<void> {
-    // Every expensive suite runs, against the verified tree.
     const suites = this.expensiveSuites();
+    const runs = this.finalRuns();
+    // A declaration that does not parse is dropped, and said: it is not run.
+    const { errors } = controlSuites(this.config());
+    if (errors.length > 0) this.log("controls-malformed", { reason: errors.join("; ") });
     // Said, rather than left to a gate's N/A: a reader of the record could
     // not otherwise tell a suite that was skipped from one that was green.
     if (suites.length === 0) {
@@ -4700,7 +4639,7 @@ class Driver {
         );
         return;
       }
-      this.log("run-of-record-none", { reason: "no suite declared; nothing to run" });
+      if (runs.length === 0) this.log("run-of-record-none", { reason: "no suite declared; nothing to run" });
     }
     const records = readRecords(this.repoRoot);
     const sessionSeconds = closedSessionSeconds(readSessionState(this.sessionsDir));
@@ -4708,7 +4647,7 @@ class Driver {
     // stop covers a suite whose successors never ran: it is left red and
     // stepped over, and they run. The land holds them to green, as ever.
     const waivedRuns = this.waivedRuns(records);
-    for (const suite of suites) {
+    for (const suite of runs) {
       const jobName = `run of record: ${suite.name}`;
       // Whole, or the tests the session's changes select: the same rule the
       // close's freshness gate and the land read.
@@ -4736,6 +4675,20 @@ class Driver {
           this.log("job-finished", { name: own.name, exit: polled.exitCode, log: own.log });
         }
         this.log("run-of-record-standing", { suite: suite.name, reason: standing.reason });
+        continue;
+      }
+      // Red, over this very tree, and nothing the close demands: it has been
+      // run. A phase re-entered while a later run is waited on would otherwise
+      // start it again and clear that later run's finished job.
+      if (
+        own === null &&
+        !suiteRequiredForClose(suite) &&
+        latest?.outcome === OUTCOME_FAILED &&
+        latest.sessionNumber === this.sessionNumber &&
+        latest.treeDigest !== "" &&
+        latest.treeDigest === treeDigest(this.repoRoot, { sessionsDir: this.sessionsDir })
+      ) {
+        this.log("run-of-record-standing", { suite: suite.name, reason: "red over this tree, and not required for the close" });
         continue;
       }
       this.log("run-of-record", { suite: suite.name, stage, why: owed.reason, command: suite.command });
@@ -4766,8 +4719,8 @@ class Driver {
           this.log("run-of-record-wrote", { suite: suite.name, files: wrote });
           throw new Stop(
             "tests",
-            `the ${suite.name} suite left files in the working tree that were not there when it started: ` +
-              `${wrote.join(", ")}. Point the suite's output outside the tree or at a path git ignores, ` +
+            `the ${runInWords(suite.name)} left files in the working tree that were not there when it started: ` +
+              `${wrote.join(", ")}. Point its output outside the tree or at a path git ignores, ` +
               "or name the files as the session's work; then continue",
           );
         }
@@ -4788,14 +4741,18 @@ class Driver {
       }
       this.log("tests-failed", { command: suite.command });
       const failed = readRecords(this.repoRoot).filter((row) => row.suite === suite.name && row.stage === stage).at(-1);
+      const output = jobLogTail(this.repoRoot, this.sessionNumber, jobName, 40);
       await this.runSynthesisedStep(
         RUN_OF_RECORD_FIX,
         `The run of record failed: \`${failed?.command || suite.command}\`, the ` +
-          `${owed.whole ? "complete" : "targeted"} ${suite.name} suite ` +
-          "against the verified tree. Fix the cause. The framework will run " +
-          "verification and the suite again. Answer with no change only where the " +
+          `${owed.whole ? "" : "targeted "}${runInWords(suite.name)}, against the reviewed tree. Its output is in ` +
+          `${repoRelativePath(this.repoRoot, jobLogPath(this.repoRoot, this.sessionNumber, jobName))}` +
+          (output === "" ? "" : `, and ends:\n\n${output.split("\n").map((line) => `    ${line}`).join("\n")}\n\n`) +
+          (output === "" ? ". " : "") +
+          "Fix the cause. The framework will have the whole change reviewed again and then make the run " +
+          "again: the build, the lint and the suites. Answer with no change only where the " +
           "cause is outside the tree -- a flaky test, a process holding a lock -- and the " +
-          "suite runs again without a verification round; the second no-change answer in a " +
+          "run is made again without a review; the second no-change answer in a " +
           "row stops the run instead.",
         "preverify",
       );
@@ -4827,7 +4784,9 @@ class Driver {
    */
   private landFacts(): LandFacts {
     const loaded = checkedSuites(this.config());
-    const owed = loaded.suites.filter((suite) => suite.expensive && suiteRequiredForClose(suite));
+    const owed = [...controlSuites(this.config()).suites, ...loaded.suites].filter(
+      (suite) => suite.expensive && suiteRequiredForClose(suite),
+    );
     const runs = readRecords(this.repoRoot);
     const sessionSeconds = closedSessionSeconds(readSessionState(this.sessionsDir));
     const suites: LandSuiteFact[] = owed.map((suite) => {

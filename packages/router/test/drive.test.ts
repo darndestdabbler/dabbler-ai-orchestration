@@ -7,7 +7,7 @@
 // the loop composes around them. The loop itself, driven from next to done,
 // is walk-session.test.ts.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { describe, it } from "node:test";
@@ -24,7 +24,6 @@ import {
   appendSupervision,
   writeInstruction,
   readDriverEvents,
-  appendDriverEvent,
   waiterSeenSince,
   watcherReading,
   writeRun,
@@ -110,9 +109,9 @@ import {
   type RegistrationFacts,
   type StepSpec,
 } from "../src/drive.ts";
-import { type SuiteSpec, type TestRunRecord, treeDigest } from "../src/testEvidence.ts";
+import { type SuiteSpec, type TestRunRecord, surfaceDigest, treeDigest } from "../src/testEvidence.ts";
 import { beginJobRecord, jobRecord, jobStatusPath, setJobStarter } from "../src/jobs.ts";
-import { EXIT_BLOCKING, EXIT_FUNDS, EXIT_RED_CONTROLS } from "../src/contracts/exitCodes.ts";
+import { EXIT_BLOCKING, EXIT_FUNDS } from "../src/contracts/exitCodes.ts";
 import { appendDispute, appendException, appendJudgment, appendReopen, appendRound, readDisputes, readJudgments, readRounds } from "../src/ledger.ts";
 import type { AuxiliaryDispatch } from "../src/verify/disputes.ts";
 import { NoCandidateError, RouterError, type RouteResult } from "../src/route.ts";
@@ -347,68 +346,141 @@ describe("a verification call refused for funds", () => {
   });
 });
 
-describe("a verification refused over a red required control", () => {
-  const lint = (status: string) => ({ kind: "lint", status, required: true, command: "npm run lint", detail: "exit 1: src/a.ts:3 unused import" });
-  const collection = (status: string) =>
-    JSON.stringify({ recordedAt: "2026-12-20T10:00:00-05:00", sessionNumber: 1, round: 1, controls: [lint(status)], changedLines: null }) + "\n";
+describe("the one run after the review", () => {
+  const YAML =
+    "schema_version: 1\n\ntesting:\n  controls:\n" +
+    "    - kind: lint\n      command: npm run lint\n      required: true\n" +
+    "    - kind: analyzer\n      command: npm run analyze\n" +
+    "    - kind: compile\n      command: npm run build\n      required: true\n" +
+    "  suites:\n    - name: unit\n      command: run unit\n      expensive: true\n      covers:\n        - src/\n";
 
-  /**
-   * A run at verify whose verification job writes `before` then a red
-   * collection to the facts record; `fixed` records a `fix-controls` step
-   * already asked for the control.
-   */
-  async function verifyWithFacts(before: string, fixed = false): Promise<{ run: ReturnType<typeof readRun>; stdout: string }> {
-    const { repo, sessionsDir } = makeAnsweredSandbox();
+  const COMMANDS: Record<string, string> = {
+    "control:compile": "npm run build", "control:lint": "npm run lint", "control:analyzer": "npm run analyze", unit: "run unit",
+  };
+
+  /** The row the run's own verb writes for `suite`, over the tree as it stands. */
+  function fileRow(repo: string, sessionsDir: string, suite: string, outcome: "passed" | "failed"): void {
+    const covers = suite === "unit" ? ["src/"] : ["."];
+    const path = join(repo, ".dabbler", "runs", "test-runs.jsonl");
+    mkdirSync(dirname(path), { recursive: true });
+    appendFileSync(path, `${JSON.stringify({
+      suite, command: COMMANDS[suite] ?? "", outcome, surfaceDigest: surfaceDigest(repo, covers, { sessionsDir }),
+      treeDigest: treeDigest(repo, { sessionsDir }), recordedAt: "2026-12-20T10:01:00-05:00",
+      stage: "final-full", sessionNumber: 1, durationSeconds: 3,
+    })}\n`);
+  }
+
+  /** One call from `phase`: the jobs it started, each ending as `red` says, and what it left. */
+  async function callFrom(phase: "preverify" | "run-of-record", red: readonly string[] = []) {
+    const { repo, sessionsDir } = makeAnsweredSandbox({ "dabbler.yaml": YAML });
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    if (fixed) appendDriverEvent(repo, 1, "controls-red", { controls: ["lint npm run lint"] });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
       steps: [{ id: "one", ask: "Make it." }],
       recorded_at: "2026-12-20T10:00:00-05:00",
     });
     writeRun(repo, 1, {
-      schema_version: 1, session_number: 1, engine: "cli", phase: "verify", seq: 2,
+      schema_version: 1, session_number: 1, engine: "cli", phase, seq: 2,
       invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
       stop: null, lease_epoch: 1,
-      started_at: "2026-10-21T10:00:00-04:00", updated_at: "2026-10-21T10:00:00-04:00",
+      started_at: "2026-12-20T10:00:00-05:00", updated_at: "2026-12-20T10:00:00-05:00",
     });
+    const started: string[] = [];
     const restore = setJobStarter((root, session, options) => {
+      started.push(options.name);
       const { log, status } = beginJobRecord(root, session, options.name);
-      mkdirSync(join(root, ".dabbler", "runs"), { recursive: true });
-      writeFileSync(join(root, ".dabbler", "runs", "deterministic-facts.jsonl"), before + collection("fail"));
-      writeFileSync(log, "verify: refused -- 1 required deterministic control(s) are not green:\n");
-      writeFileSync(status, JSON.stringify({ exit: EXIT_RED_CONTROLS, ended_at: new Date().toISOString() }));
+      const failed = red.some((name) => options.name.endsWith(name));
+      writeFileSync(log, failed ? "src/a.ts:3 unused import\n" : "ok\n");
+      // A verification that could not be completed ends the call at its round.
+      const exit = options.name === "verification" ? EXIT_FUNDS : failed ? 1 : 0;
+      const suite = options.name.replace("run of record: ", "");
+      if (suite !== options.name) fileRow(root, sessionsDir, suite, failed ? "failed" : "passed");
+      writeFileSync(status, JSON.stringify({ exit, ended_at: new Date().toISOString() }));
       return jobRecord(root, session, options, process.pid);
     });
+    let stdout = "";
     try {
-      const { stdout } = await capture(() => sessionNext(sessionsDir, {}));
-      return { run: readRun(repo, 1), stdout };
+      stdout = (await capture(() => sessionNext(sessionsDir, {}))).stdout;
+    } catch {
+      // The land's own git, which is not what is under test.
     } finally {
       restore();
     }
+    return { run: readRun(repo, 1), started, stdout, events: readDriverEvents(repo, 1).map((event) => event.event) };
   }
 
-  it("goes back to the author as a step carrying the control's output, and stops no one", async () => {
-    const { run, stdout } = await verifyWithFacts(collection("pass"));
-    assert.equal(run?.stop ?? null, null);
-    assert.equal(run?.pending_step?.id, "fix-controls");
+  it("starts no declared command and no suite before a round", async () => {
+    assert.deepEqual((await callFrom("preverify")).started, ["verification"]);
+  });
+
+  it("runs the build, the lint and then the suites, once each, and goes on to the land", async () => {
+    const { started, run } = await callFrom("run-of-record");
+    const once = ["control:compile", "control:lint", "control:analyzer", "unit"].map((name) => `run of record: ${name}`);
+    assert.equal(started.length, 4, started.join(", "));
+    assert.deepEqual([...started].sort(), [...once].sort());
+    assert.equal(started[3], "run of record: unit");
+    assert.equal(run?.phase, "land");
+  });
+
+  it("gives a failing command to the author as one step with its output, to be reviewed again, and runs nothing after it", async () => {
+    const { started, run, stdout } = await callFrom("run-of-record", ["control:lint"]);
     const issued = JSON.parse(stdout) as DriverInstruction;
     assert.equal(issued.kind, "step");
-    assert.match(String((issued as { ask?: string }).ask), /`npm run lint` is FAIL[\s\S]*src\/a\.ts:3 unused import/);
-  });
-
-  it("still asks the author when the control was red before but no fix was asked for it", async () => {
-    // A session stopped on a red control before the step existed, resumed.
-    const { run } = await verifyWithFacts(collection("fail"));
+    assert.match(String(issued.ask), /`npm run lint`, the declared lint command[\s\S]*src\/a\.ts:3 unused import/);
+    assert.equal(run?.pending_step?.id, "fix-run-of-record");
+    assert.equal(run?.pending_step?.then, "preverify");
     assert.equal(run?.stop ?? null, null);
-    assert.equal(run?.pending_step?.id, "fix-controls");
+    assert.ok(!started.includes("run of record: unit"), started.join(", "));
   });
 
-  it("stops for a person when the same control is red again after the author's fix", async () => {
-    const { run } = await verifyWithFacts(collection("fail"), true);
-    assert.equal(run?.stop?.kind, "verification");
-    assert.equal(run?.stop?.code, "no-verdict");
+  it("records a red command that is not declared required, and goes on", async () => {
+    const { started, run, events } = await callFrom("run-of-record", ["control:analyzer"]);
+    assert.ok(events.includes("run-of-record-red-not-required"), events.join(", "));
+    assert.ok(started.includes("run of record: unit"));
     assert.equal(run?.pending_step ?? null, null);
+  });
+
+  it("does not run a red optional command again, nor lose the suite after it, when the phase is entered again", async () => {
+    // Entered again with the suite's job finished and not yet collected.
+    const { repo, sessionsDir } = makeAnsweredSandbox({
+      "dabbler.yaml": YAML.replace("    - kind: lint\n      command: npm run lint\n      required: true\n", "")
+        .replace("    - kind: compile\n      command: npm run build\n      required: true\n", ""),
+    });
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [{ id: "one", ask: "Make it." }],
+      recorded_at: "2026-12-20T10:00:00-05:00",
+    });
+    const { status } = beginJobRecord(repo, 1, "run of record: unit");
+    writeFileSync(status, JSON.stringify({ exit: 0, ended_at: new Date().toISOString() }));
+    const job = jobRecord(repo, 1, { name: "run of record: unit", argv: ["run", "unit"], retryAfterSeconds: 1 }, process.pid);
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "run-of-record", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
+      stop: null, lease_epoch: 1, job,
+      started_at: "2026-12-20T10:00:00-05:00", updated_at: "2026-12-20T10:00:00-05:00",
+    });
+    fileRow(repo, sessionsDir, "control:analyzer", "failed");
+    fileRow(repo, sessionsDir, "unit", "passed");
+    const started: string[] = [];
+    const restore = setJobStarter((root, session, options) => {
+      started.push(options.name);
+      const begun = beginJobRecord(root, session, options.name);
+      writeFileSync(begun.status, JSON.stringify({ exit: 0, ended_at: new Date().toISOString() }));
+      return jobRecord(root, session, options, process.pid);
+    });
+    try {
+      await capture(() => sessionNext(sessionsDir, {}));
+    } catch {
+      // The land's own git, which is not what is under test.
+    } finally {
+      restore();
+    }
+    assert.deepEqual(started, []);
+    const events = readDriverEvents(repo, 1).map((event) => event.event);
+    assert.ok(events.includes("job-finished") && !events.includes("job-finished-stale"), events.join(", "));
+    assert.equal(readRun(repo, 1)?.phase, "land");
   });
 });
 

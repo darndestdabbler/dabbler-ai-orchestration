@@ -40,6 +40,7 @@ import { LEDGER_ABSENT } from "../src/evidence.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
 import { appendException } from "../src/ledger.ts";
 import { registerSessionStart } from "../src/writers.ts";
+import type { RouterConfig } from "../src/config.ts";
 import { makeAnsweredSandbox, seed } from "./support/answers.ts";
 import { type SuiteLoadResult, type SuiteSpec, freshnessVerdict } from "../src/testEvidence.ts";
 
@@ -258,6 +259,20 @@ describe("test_run_fresh: the declaration, then the verdicts", () => {
     }
   });
 
+  it("holds a session in flight to its declared build and lint, with no suite declared, and nothing else to them", () => {
+    const { sessionsDir, restore } = makeAnsweredSandbox({});
+    const config = { testing: { controls: [{ kind: "lint", command: "npm run lint", required: true }] } } as unknown as RouterConfig;
+    try {
+      assert.equal(checkTestRunFresh(sessionsDir, config)[2], true);
+      registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+      const [passed, why] = checkTestRunFresh(sessionsDir, config);
+      assert.equal(passed, false);
+      assert.match(why, /control:lint: .*no final-full run of record exists/);
+    } finally {
+      restore();
+    }
+  });
+
   it("hands over to the verdicts when an expensive suite is declared", () => {
     assert.equal(judgeSuiteDeclaration(loaded([], [false, true])), null);
   });
@@ -282,7 +297,7 @@ describe("test_run_fresh: the declaration, then the verdicts", () => {
     assert.equal(row[0], false);
     assert.equal(row[1], "unit: this session changed unit's covered surfaces but no final-full run of record exists");
     // Outside a session the recipe is what a person driving by hand needs.
-    assert.match(judgeFreshness([freshnessVerdict(unit, { ...facts, driven: false })])[1], /dabbler test-evidence record/);
+    assert.match(judgeFreshness([freshnessVerdict(unit, { ...facts, driven: false })])[1], /dabbler test-evidence run/);
   });
 });
 

@@ -287,7 +287,7 @@ describe("a repository walked through the record one session leaves", () => {
     const [passed, remediation] = checkTestRunFresh(sessionsDir, CONFIG);
     assert.equal(passed, false);
     assert.match(remediation, /unit: this session changed unit's covered surfaces but no final-full run of record exists \(1 preverify-targeted record\(s\) are present/);
-    assert.match(remediation, /run `python -m pytest` after your last code change/);
+    assert.match(remediation, /after your last code change, run `dabbler test-evidence run --sessions-dir <dir> --suite unit --stage final-full`/);
   });
 });
 

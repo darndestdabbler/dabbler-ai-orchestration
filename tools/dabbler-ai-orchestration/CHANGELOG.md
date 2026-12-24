@@ -14,6 +14,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **The build, the lint and the tests run once, after the review passes.**
+  Declared build, type-check and lint commands used to run before every
+  review round, and a red one refused the round. Now they run with the
+  suites, on exactly the files to be committed. A failure goes to the author
+  as one step with its output; then the whole change is reviewed again and
+  the run is made again. A build failure is therefore found later than it
+  was, and costs another review.
+- **A moved build target no longer refuses a review** in a repository set to
+  `posture: maintenance`. The reviewer is told of it, and of a new file its
+  project does not list, and judges it.
+- **A test result cannot be typed.** `dabbler test-evidence record` refuses;
+  `dabbler test-evidence run` runs the declared command and records what it
+  exited with.
 - **A step is reported done or blocked, and nothing is run at it.** The
   framework used to run a step's own checks and the tests named after what
   it changed at every report, compare the list of files, and refuse the

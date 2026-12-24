@@ -573,6 +573,9 @@ describe("the task rows", () => {
     assert.equal(states(sessionsDir)[4], "pending");
     recordRound(repo, { round: 1, verdict: "VERIFIED", blocking: false });
     assert.equal(states(sessionsDir)[4], "in flight");
+    // The declared lint passing is not the suites passing.
+    fileRun(repo, "final-full", { suite: "control:lint" });
+    assert.equal(states(sessionsDir)[4], "in flight");
     fileRun(repo, "final-full");
     assert.equal(states(sessionsDir)[4], "done");
     assert.equal(openId(sessionsDir), "close");

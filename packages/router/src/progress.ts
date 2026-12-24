@@ -57,6 +57,7 @@ import {
   STAGE_FINAL_FULL,
   STAGE_FINAL_TARGETED,
   STAGE_PREVERIFY_TARGETED,
+  isControlRun,
   type TestRunRecord,
   readRecords,
 } from "./testEvidence.ts";
@@ -1200,8 +1201,7 @@ export function waitingView(
  *
  * Every row is a phase whose end is a record some verb wrote: `session
  * start` puts `startedAt` on the ledger, the accepted plan appends the
- * declaration, `test-evidence record` files the affected tests passing and
- * later the run of record, `verify` appends rounds, and `session close`
+ * declaration, `test-evidence run` files the run of record, `verify` appends rounds, and `session close`
  * flips the status. A row is done exactly when its record exists, the open
  * row is the first that is not, and nothing an engine types moves one. The
  * rows used to fold `plan-step` entries against statuses an engine logged
@@ -1264,6 +1264,7 @@ export function buildTaskRows(
       (record) =>
         record.stage === stage &&
         record.outcome === OUTCOME_PASSED &&
+        !isControlRun(record.suite) &&
         (notBefore === null || (epoch(record.recordedAt) ?? -1) >= notBefore),
     ) ?? null;
 
@@ -1358,7 +1359,7 @@ export function buildTaskRows(
       id: TASK_RUN_OF_RECORD,
       intent: runOfRecord
         ? `The complete suite against the verified tree (${runOfRecord.suite}).`
-        : "The complete suite, run once against the verified tree.",
+        : "The declared build and lint, then the suites, run once against the verified tree.",
       doneAt: runOfRecord ? runOfRecord.recordedAt : null,
       blocked: false,
     },

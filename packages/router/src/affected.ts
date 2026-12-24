@@ -1,5 +1,4 @@
-// The pre-verification stage: which tests a change makes necessary, the named
-// reason for each, and the standard the command that runs them is held to.
+// Which tests a change makes necessary, and the named reason for each.
 //
 // The declaration and the selector themselves live in `checks.ts` and are
 // re-exported here -- one repository, one answer to what a test is.
@@ -26,7 +25,6 @@ import {
   posixPath,
   REASON_DEPENDENT_PROJECT,
   selectTests,
-  shlexSplit,
   testFilesUnder,
   type SelectionConfig,
   targetedCommand,
@@ -35,14 +33,7 @@ import { readRounds } from "./ledger.ts";
 import { changedPathsBetween, objectExists, runGit, snapshotWorktreeTree } from "./journal.ts";
 import { readSessionState } from "./progress.ts";
 import { readProjectGraph, usedBy } from "./projectGraph.ts";
-import {
-  ACCEPTED_POLICIES,
-  POLICY_OPERATOR_OVERRIDE,
-  POLICY_SUITE_WHOLE,
-  POLICY_TARGETED,
-  POLICY_VIOLATION,
-  type SuiteSpec,
-} from "./testEvidence.ts";
+import { type SuiteSpec } from "./testEvidence.ts";
 
 // Both live in `checks`. A repository has one answer to "which tests does this
 // change make necessary", and the copy that used to sit beside this one was
@@ -159,56 +150,6 @@ export function sessionSelection(
   return new SelectionResult({ selected, risks: named.risks });
 }
 
-export interface PreverifyVerdict {
-  readonly policy: string;
-  readonly reason: string;
-  readonly missing: readonly string[];
-  readonly accepted: boolean;
-}
-
-function verdict(
-  policy: string,
-  reason: string,
-  missing: readonly string[] = [],
-): PreverifyVerdict {
-  return { policy, reason, missing, accepted: ACCEPTED_POLICIES.includes(policy) };
-}
-
-function commandTokens(command: unknown): Set<string> {
-  const text = posixPath(String(command ?? ""));
-  let tokens: string[];
-  try {
-    tokens = shlexSplit(text);
-  } catch {
-    tokens = text.split(/\s+/);
-  }
-  return new Set(
-    tokens.filter((token) => token !== "").map((token) => token.replace(/^['"]+|['"]+$/g, "")),
-  );
-}
-
-function sameTokens(left: Set<string>, right: Set<string>): boolean {
-  if (left.size !== right.size) return false;
-  for (const token of left) if (!right.has(token)) return false;
-  return true;
-}
-
-/**
- * Whether `command` names `testPath` as a test to run.
- *
- * A file, or a node id inside that file -- nothing wider. A directory
- * argument is deliberately not a match: `pytest tests/` is the full suite with
- * a path typed in front of it, and accepting it would make every refusal in
- * this module one keystroke away from meaningless.
- */
-export function commandNamesTest(command: unknown, testPath: string): boolean {
-  const target = posixPath(testPath);
-  for (const token of commandTokens(command)) {
-    if (token === target || token.startsWith(target + "::")) return true;
-  }
-  return false;
-}
-
 /**
  * One command per declared suite, each naming only the tests that suite owns
  * -- or, where the repository declared no suite, the declaration to make
@@ -253,144 +194,3 @@ export function runnableCommands(
     )
     .filter((command) => command !== "");
 }
-
-export const RECORD_PLACEHOLDER = "<the command you ran>";
-
-/**
- * The one rendering of the record line. Every message that asks for
- * pre-verification evidence prints this, so a caller cannot invent a variant
- * that names a flag the CLI does not take.
- */
-export function recordCommand(
-  sessionsDir: string,
-  suite: string,
-  command = "",
-): string {
-  return (
-    `dabbler test-evidence record --sessions-dir ${sessionsDir} ` +
-    `--suite ${suite || "<name>"} --stage preverify-targeted ` +
-    `--command "${command || RECORD_PLACEHOLDER}" --outcome passed ` +
-    "--duration-seconds <elapsed>"
-  );
-}
-
-/**
- * Run the selected tests, then record that run. Both lines or neither: a
- * message that named the run without the record would leave the caller one
- * refusal short of where it thought it was.
- */
-export function preverifyRecipe(
-  sessionsDir: string,
-  suite: string,
-  command: string,
-): string {
-  return (
-    "Run the affected tests, then record that command:\n" +
-    `  ${command}\n` +
-    `  ${recordCommand(sessionsDir, suite, command)}`
-  );
-}
-
-/**
- * What a fix must do before another round opens. The selector answers again
- * rather than being quoted from the last round: a fix moves the surfaces, so
- * the tests it now affects are not the tests the session affected.
- */
-export function remediationRecipe(sessionsDir: string, suite = ""): string {
-  return (
-    "Prove the fix before the next round:\n" +
-    `  dabbler affected --sessions-dir ${sessionsDir}\n` +
-    "  <run the command it prints>\n" +
-    `  ${recordCommand(sessionsDir, suite)}\n` +
-    `  dabbler verify --sessions-dir ${sessionsDir}`
-  );
-}
-
-/** The two audited ways past a refusal, and the refusal itself. */
-function overrideOrViolation(
-  overrideReason: string | null | undefined,
-  why: string,
-  missing: readonly string[],
-): PreverifyVerdict {
-  if (overrideReason !== null && overrideReason !== undefined) {
-    const reason = String(overrideReason).trim();
-    if (reason) return verdict(POLICY_OPERATOR_OVERRIDE, reason, missing);
-    return verdict(
-      POLICY_VIOLATION,
-      "--allow-full-preverify carried no reason; an override nobody can audit " +
-        "is not an exception",
-      missing,
-    );
-  }
-  return verdict(POLICY_VIOLATION, why, missing);
-}
-
-/**
- * What makes `command` acceptable pre-verification evidence, or why it is not.
- *
- * A command earns `targeted` by naming every test the selector chose -- not
- * most of them, and not the directory they live in. An operator override
- * with a reason is the only other way through, and it lands in the record
- * under its own name so a reader can tell it from a targeted run. Everything else is a `policy_violation`: the run happened, it cost what
- * it cost, and it proves nothing about the change.
- *
- * Zero selected tests is not a free pass. A change declared to affect no test
- * needs no run, so every run recorded against it is a run nobody asked for --
- * in practice the whole suite, which is the single case this stage exists to
- * refuse.
- */
-export function classifyPreverifyCommand(
-  command: unknown,
-  result: SelectionResult,
-  options: {
-    overrideReason?: string | null;
-    runsWhole?: boolean;
-    declaredCommand?: string;
-  } = {},
-): PreverifyVerdict {
-  const overrideReason = options.overrideReason;
-  const declaredCommand = options.declaredCommand ?? "";
-  const paths = result.testPaths;
-  if (paths.length === 0) {
-    return overrideOrViolation(
-      overrideReason,
-      "the selector maps this change set to no test, so no pre-verification " +
-        "run was needed and this one is evidence of nothing",
-      [],
-    );
-  }
-  if (options.runsWhole === true) {
-    // The suite said its runner takes no subset, so "names the selected tests"
-    // is a standard it could never meet -- and holding it to one would make
-    // every honest run of it a policy_violation. What it can be held to is
-    // running exactly what it declared, unembellished.
-    if (sameTokens(commandTokens(command), commandTokens(declaredCommand))) {
-      return verdict(
-        POLICY_SUITE_WHOLE,
-        "the suite declares runs_whole, so its complete run is the smallest " +
-          `evidence available for the ${paths.length} selected test(s)`,
-      );
-    }
-    return overrideOrViolation(
-      overrideReason,
-      "the suite declares runs_whole, so the only run it sanctions is its own " +
-        `declared command ('${declaredCommand}'); this one is something else`,
-      [],
-    );
-  }
-  const missing = paths.filter((path) => !commandNamesTest(command, path));
-  if (missing.length === 0) {
-    return verdict(POLICY_TARGETED, `names all ${paths.length} selected test(s)`);
-  }
-  return overrideOrViolation(
-    overrideReason,
-    `the command names ${paths.length - missing.length} of ${paths.length} ` +
-      "selected test(s) and misses " +
-      missing.slice(0, 5).join(", ") +
-      (missing.length > 5 ? "..." : "") +
-      ". A run that does not name the selected tests is not evidence that " +
-      "they ran",
-    missing,
-  );
-}
-

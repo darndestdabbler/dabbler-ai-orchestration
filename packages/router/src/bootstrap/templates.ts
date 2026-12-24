@@ -110,13 +110,13 @@ export const SHARED_BODY =
   "\n" +
   "Everything the framework does for itself happens between instructions:\n" +
   "declaring the work, cross-provider verification and its remediation rounds,\n" +
-  "the suites as the run of record, the commit, the push, and the close. The\n" +
-  "suites run once the review is done — whole, or the ones the session selects,\n" +
-  "and whole before a release — so run what tests you like while you work: a\n" +
-  "failure you miss is found only then. `dabbler version` says which router\n" +
-  "this is. A source file's tests are the file named after it (`checks.ts`,\n" +
-  "`checks.test.ts`): a new public method gets a test there, a changed one has\n" +
-  "its tests updated.\n" +
+  "the run of record, the commit, the push, and the close. That run is the\n" +
+  "declared build and lint, then the suites — whole, or the ones selected, and\n" +
+  "whole before a release — made once, when the review has passed. Run what you\n" +
+  "like while you work: a failure you miss is found only then, and its fix is\n" +
+  "reviewed again. `dabbler version` says which router this is. A source file's\n" +
+  "tests are the file named after it (`checks.ts`, `checks.test.ts`): a new\n" +
+  "public method gets a test there, a changed one has its tests updated.\n" +
   "\n" +
   "**The framework owns the clock, the state and the sequencing.** An\n" +
   "instruction that names a command is answered by running that command —\n" +
@@ -734,11 +734,12 @@ export const PROJECT_CONFIG_TESTING_HEADER =
   "#               test classes joined by `select_separator`, `{paths}` their\n" +
   "#               files. A suite without it runs whole.\n" +
   "#\n" +
-  "# Beside the suites, `controls` are the deterministic checks that run\n" +
-  "# before every verification round, one entry per kind -- compile,\n" +
-  "# typecheck, lint, analyzer -- each a `command` (argv for `node`, never a\n" +
-  "# shim like `npm`) whose exit code is the fact; `required: true` sends a red\n" +
-  "# result back to the author instead of buying a reviewer's opinion on it:\n" +
+  "# Beside the suites, `controls` are the build, type-check and lint commands,\n" +
+  "# one entry per kind -- compile, typecheck, lint, analyzer. They run once,\n" +
+  "# before the suites, when the review has passed. Each is a `command` (argv\n" +
+  "# for `node`, never a shim like `npm`) whose exit code is the result. With\n" +
+  "# `required: true` a failure goes back to the author and holds the commit;\n" +
+  "# without it the failure is recorded and nothing waits on it:\n" +
   "#\n" +
   "#   controls:\n" +
   "#     - kind: typecheck\n" +

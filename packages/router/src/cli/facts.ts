@@ -1,8 +1,7 @@
 // `dabbler facts` -- what the machine knows about this change already.
 //
 // Read-only: it runs the declared controls and folds the change set, and
-// writes nothing. The appending writer is `verify`'s, because the record is
-// a round's, not a reader's.
+// writes nothing: the run of record is `test-evidence run`'s.
 
 import { loadConfig } from "../config.ts";
 import { repoRootFor, resolveSessionsDir } from "../evidence.ts";

@@ -1,7 +1,6 @@
 // The test selector: what the repository declares a test to be, how a change
 // reaches a test, and which commands a selection sanctions. A seeded
-// directory stands in for the checkout; no git. The policy that makes a
-// targeted run evidence is preverify.test.ts.
+// directory stands in for the checkout; no git.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
@@ -155,6 +154,8 @@ describe("the command a selection sanctions", () => {
       targetedCommand("node run.mjs", result, { select: "node run.mjs {paths}" }),
       "node run.mjs tests/Csv.Tests/CsvReaderTests.cs tests/Csv.Tests/CsvSerializerTests.cs",
     );
+    // A runner that takes no subset is run as it is declared.
+    assert.equal(targetedCommand("mvn -q test", result, { runsWhole: true }), "mvn -q test");
     assert.equal(targetedCommand("dotnet test", new SelectionResult(), { select: "dotnet test --filter {names}" }), "");
   });
 });

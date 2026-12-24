@@ -27,7 +27,8 @@ import {
   type SuiteSpec,
   type TestRunRecord,
 } from "../src/testEvidence.ts";
-import { TEST_OUTPUT_REL, spawnSuite } from "../src/cli/testEvidence.ts";
+import { controlSuites } from "../src/facts.ts";
+import { TEST_OUTPUT_REL, spawnSuite, testEvidenceVerb } from "../src/cli/testEvidence.ts";
 import { setVsToolsAsk } from "../src/checks.ts";
 import { judgeFreshness } from "../src/gates.ts";
 import { capture } from "../src/output.ts";
@@ -164,7 +165,7 @@ describe("judging a suite's freshness", () => {
 
   it("says what it measured and nothing about how to satisfy it while a driven session is in flight", () => {
     // The sample's engine read the gate's advice mid-session -- run the
-    // suite, then record `--outcome passed` -- as an invitation the framework
+    // suite, then record it -- as an invitation the framework
     // itself would honour a phase later. The row still fails; only the
     // by-hand recipe is gone, in each of its three shapes.
     const none = freshnessVerdict(UNIT, facts([], "d1", "t1", true));
@@ -177,7 +178,7 @@ describe("judging a suite's freshness", () => {
     assert.equal(moved.passed, false);
     assert.match(moved.reason, /does not match$/);
     for (const verdict of [none, stale, moved]) {
-      assert.doesNotMatch(verdict.reason, /test-evidence record|re-run|Re-run/i);
+      assert.doesNotMatch(verdict.reason, /test-evidence|re-run/i);
     }
   });
 
@@ -185,11 +186,11 @@ describe("judging a suite's freshness", () => {
     assert.match(freshnessVerdict(UNIT, facts([], null)).reason, /could not digest/);
   });
 
-  it("refuses when no run of record exists, naming the command and the record to make, and never accepts a targeted run instead", () => {
+  it("refuses when no run of record exists, naming the run to make, and never accepts a targeted run instead", () => {
     const none = freshnessVerdict(UNIT, facts([]));
     assert.equal(none.passed, false);
-    assert.match(none.reason, /no final-full run of record exists; run `npm test` after your last code change/);
-    assert.match(none.reason, /--suite unit --stage final-full --outcome passed/);
+    assert.match(none.reason, /no final-full run of record exists; after your last code change, run/);
+    assert.match(none.reason, /`dabbler test-evidence run --sessions-dir <dir> --suite unit --stage final-full`/);
     const targeted = freshnessVerdict(UNIT, facts([record({ stage: "preverify-targeted" })]));
     assert.match(targeted.reason, /1 preverify-targeted record\(s\) are present; a targeted run precedes verification/);
   });
@@ -224,6 +225,32 @@ describe("judging a suite's freshness", () => {
     assert.deepEqual(judgeFreshness([verdict]), [true, ""]);
     // Absent, the word means what `expensive` meant.
     assert.equal(freshnessVerdict(UNIT, facts([])).required, true);
+  });
+});
+
+describe("the declared build and lint in the run of record", () => {
+  it("are each run whole over the whole tree, and held to green only where declared required", () => {
+    const { suites, errors } = controlSuites({
+      testing: { controls: [{ kind: "lint", command: "npm run lint", required: true }, { kind: "analyzer", command: "scan" }, { kind: "lnit", command: "x" }] },
+    });
+    assert.deepEqual(suites.map((suite) => [suite.name, suite.command, suite.covers, suite.requiredForClose]), [
+      ["control:lint", "npm run lint", ["."], true],
+      ["control:analyzer", "scan", ["."], false],
+    ]);
+    assert.equal(runsWholeAtClose(suites[0] as SuiteSpec, [], [], 1).whole, true);
+    assert.equal(errors.length, 1);
+  });
+});
+
+describe("a typed result of record", () => {
+  it("is refused at every stage and outcome, naming the run that writes one", async () => {
+    for (const stage of ["final-full", "final-targeted", "preverify-targeted"]) {
+      const { value, stderr } = await capture(() =>
+        testEvidenceVerb(["record", "--suite", "unit", "--stage", stage, "--outcome", "passed", "--duration-seconds", "5"]),
+      );
+      assert.equal(value, 2);
+      assert.match(stderr, /a result cannot be typed[\s\S]*dabbler test-evidence run/);
+    }
   });
 });
 

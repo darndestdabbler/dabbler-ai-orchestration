@@ -361,13 +361,13 @@ with no person and no stop: `dabbler session plan amend --remaining-file
 
 Everything the framework does for itself happens between instructions:
 declaring the work, cross-provider verification and its remediation rounds,
-the suites as the run of record, the commit, the push, and the close. The
-suites run once the review is done — whole, or the ones the session selects,
-and whole before a release — so run what tests you like while you work: a
-failure you miss is found only then. `dabbler version` says which router
-this is. A source file's tests are the file named after it (`checks.ts`,
-`checks.test.ts`): a new public method gets a test there, a changed one has
-its tests updated.
+the run of record, the commit, the push, and the close. That run is the
+declared build and lint, then the suites — whole, or the ones selected, and
+whole before a release — made once, when the review has passed. Run what you
+like while you work: a failure you miss is found only then, and its fix is
+reviewed again. `dabbler version` says which router this is. A source file's
+tests are the file named after it (`checks.ts`, `checks.test.ts`): a new
+public method gets a test there, a changed one has its tests updated.
 
 **The framework owns the clock, the state and the sequencing.** An
 instruction that names a command is answered by running that command —

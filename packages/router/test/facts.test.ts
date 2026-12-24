@@ -6,7 +6,7 @@
 // green. The controls that really spawn, and the evidence bundle over a
 // real diff, are walked in walk-record.test.ts.
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { crc32, deflateRawSync } from "node:zlib";
@@ -19,7 +19,6 @@ import {
   STATUS_NOT_APPLICABLE,
   STATUS_PASS,
   STATUS_UNKNOWN,
-  appendFacts,
   assembleEvidence,
   assembleRangeEvidence,
   buildDiffPathspecs,
@@ -31,7 +30,6 @@ import {
   controlSpec,
   factRecord,
   factRecordToDict,
-  factsPath,
   loadControlsChecked,
   parseChangedLines,
   redFactsRefusal,
@@ -370,18 +368,9 @@ describe("the record", () => {
     );
     assert.deepEqual(dict["changedLines"], { "a.py": 3 });
     assert.deepEqual(dict["controls"], [{ kind: "lint", status: "pass", required: true, command: "ruff", detail: "clean" }]);
-    assert.equal("sessionNumber" in dict, false);
     assert.equal(factRecordToDict(factRecord({}))["changedLines"], null);
   });
 
-  it("appends one sorted-key line per collection", () => {
-    const repo = tempDir();
-    appendFacts(repo, factRecord({ recordedAt: "one" }));
-    appendFacts(repo, factRecord({ recordedAt: "two" }));
-    const lines = readFileSync(factsPath(repo), "utf8").trimEnd().split("\n");
-    assert.equal(lines.length, 2);
-    assert.equal(lines[0], '{"changedLines": null, "controls": [], "recordedAt": "one"}');
-  });
 });
 
 /**

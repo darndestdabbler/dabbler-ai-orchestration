@@ -21,6 +21,7 @@ import { type SelectionConfig, namesATest, selectTests } from "../checks.ts";
 import { PROJECT_CONFIG_FILENAME } from "../config.ts";
 import { SESSION_PLAN_FILENAME, planSection, repoRootFromSessionsDir, runGit } from "../evidence.ts";
 import { repoRelativePath } from "../journal.ts";
+import { runInWords } from "../testEvidence.ts";
 import { type ContractReading, type ControlFact, compareContracts, isContractFile, readContract } from "../facts.ts";
 import type { DriverEvent } from "../generated/index.ts";
 import type { Row } from "../ledger.ts";
@@ -718,16 +719,17 @@ export function runOfRecordBlock(failed: FailedRunOfRecord | null): string {
   return [
     "#### The run of record failed after the previous round",
     "",
-    `The ${failed.suite} suite failed its run of record (\`${failed.command}\`) against the ` +
+    `The ${runInWords(failed.suite)} failed its run of record (\`${failed.command}\`) against the ` +
       "tree the previous round verified, and the framework asked the author to fix the " +
       "cause. The change shown here includes that fix.",
   ].join("\n");
 }
 
 /**
- * What a maintained repository's build files were held to, for a reviewer
- * reading a diff that touches one. Empty for a repository the framework
- * scaffolds, which holds no contract.
+ * What a maintained repository's build files declare against what they
+ * declared at the session's start, for a reviewer reading a diff that touches
+ * one. It refuses nothing: a moved target or an unlisted file is the
+ * reviewer's to judge. Empty for a repository the framework scaffolds.
  */
 export function contractBlock(contract: ControlFact | null): string {
   if (contract === null) return "";
@@ -735,9 +737,10 @@ export function contractBlock(contract: ControlFact | null): string {
     "#### The build contract",
     "",
     "This repository is maintained as it is (`posture: maintenance`): each build file's target " +
-      "elements -- target framework, language version, JDK, wrapper -- are held to HEAD, a file " +
+      "elements -- target framework, language version, JDK, wrapper -- are expected to stay as the session found them, a file " +
       "the session's approved plan names under **Contract change.** excepted, and a new source or view " +
-      `file under a non-SDK project must be listed in it. The framework's \`contract\` control: **${contract.status}**.`,
+      `file under a non-SDK project must be listed in it, or it is not built. The framework compared them and refuses ` +
+      `nothing over it; judge what is listed. The comparison: **${contract.status}**.`,
     "",
     "```",
     contract.detail || "(no detail)",

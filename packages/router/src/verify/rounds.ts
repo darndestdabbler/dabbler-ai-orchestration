@@ -17,11 +17,9 @@
 // resolve it.
 //
 // What a round requires of the tree is what the round itself does: the
-// verifier's authored tests run inside it, and the complete suite remains
-// the run of record after the final verified tree. The declared controls
-// still run first -- `facts` settles compile, typecheck, lint and analyzer
-// before dispatch, and a red required one returns to the author instead of
-// being bought a verifier's opinion.
+// verifier's authored tests run inside it. The declared build, type-check
+// and lint commands and the suites run once, after a round passes, as the
+// run of record.
 import {
   applyWrites,
   deliverFileRequests,
@@ -39,7 +37,7 @@ import {
   loadSelectionConfig,
   workingTreeChanges,
 } from "../affected.ts";
-import { sessionStartCommit } from "../approvedPlan.ts";
+import { approvedContractChange, sessionStartCommit } from "../approvedPlan.ts";
 import { writeErr, writeOut } from "../output.ts";
 import {
   EVIDENCE_SERVED,
@@ -69,12 +67,10 @@ import {
   EvidenceEmptyError,
   EvidenceTooLargeError,
   FactsError,
-  KIND_CONTRACT,
-  appendFacts,
   assembleEvidence,
   assembleRangeEvidence,
-  collectFacts,
-  redFactsRefusal,
+  contractFact,
+  controlSuites,
 } from "../facts.ts";
 import {
   IdentityResolutionError,
@@ -120,7 +116,7 @@ import {
   EXIT_USAGE,
   VerifyError,
 } from "./errors.ts";
-import { EXIT_FUNDS, EXIT_RED_CONTROLS } from "../contracts/exitCodes.ts";
+import { EXIT_FUNDS } from "../contracts/exitCodes.ts";
 import { FundsError } from "../transports/api.ts";
 import { type FailedRunOfRecord, buildTaskBlock, planChangeBlock, reviewerWarnings, sliceCodePoints } from "./prompts.ts";
 import { undisputedBlockingIndices } from "./disputes.ts";
@@ -596,14 +592,14 @@ export async function runOfRecordLines(
   const { loadSuitesChecked, runOfRecordRecipe } = await import("../testEvidence.ts");
 
   const loaded = loadSuitesChecked(config);
-  const suite = loaded.suites.find((entry) => entry.expensive);
-  if (loaded.errors.length > 0 || suite === undefined) {
+  const owed = [...controlSuites(config).suites, ...loaded.suites.filter((entry) => entry.expensive)];
+  if (loaded.errors.length > 0 || owed.length === 0) {
     return (
       "The run of record and the push remain before " +
       "`dabbler session close`."
     );
   }
-  return runOfRecordRecipe(sessionsDir, suite.name, suite.command);
+  return runOfRecordRecipe(sessionsDir, owed.map((entry) => entry.name));
 }
 
 /**
@@ -800,9 +796,6 @@ export interface RoundOptions {
  * the outcome. Returns a CLI exit code; re-invoking after remediation
  * continues the loop automatically. `transport` overrides the resolved
  * transport preference for this round's dispatch.
- *
- * A round never opens on unproved work: the affected tests come first, and a
- * full-suite run is not a substitute for them.
  */
 export async function runRound(
   sessionsDir: string,
@@ -917,27 +910,8 @@ export async function runRound(
     throw error;
   }
 
-  // No targeted-evidence gate stands here any more: the selection it
-  // demanded measured 353-625 s per session and twice cost more than the
-  // full suite it approximates. What a round requires of the tree is what
-  // the round itself does -- the verifier's authored tests inside it -- and
-  // the complete suite remains the run of record after the final verified
-  // tree.
-
-  // Still before any model sees the bundle: everything the machine can
-  // settle by itself, settled. A red required control is the author's to
-  // fix, and a verification round spent rediscovering it buys nothing the
-  // exit code already said.
-  const facts = await collectFacts(repoRoot, sessionsDir, config, {
-    roundNumber,
-    sessionNumber: current,
-  });
-  appendFacts(repoRoot, facts);
-  const refusal = redFactsRefusal(facts);
-  if (refusal) {
-    writeErr(`${refusal}\n`);
-    return EXIT_RED_CONTROLS;
-  }
+  // Nothing is built, linted or tested here: those run once, after a round
+  // passes, on the files to be committed.
 
   const disputes = readDisputes(repoRoot, current);
   // The verifier's scope: the session's changed files, what they import, and
@@ -1013,7 +987,7 @@ export async function runRound(
       warnings,
       failedRunOfRecord,
       postureOf(config) === "maintenance"
-        ? (facts.controls.find((fact) => fact.kind === KIND_CONTRACT) ?? null)
+        ? contractFact(repoRoot, "maintenance", approvedContractChange(repoRoot, sessionsDir, current), start)
         : null,
       pastCap && previous !== null
         ? planChangeBlock(

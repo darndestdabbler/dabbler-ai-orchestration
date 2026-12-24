@@ -78,6 +78,7 @@ import {
   type FreshnessVerdict,
   type SuiteLoadResult,
 } from "./testEvidence.ts";
+import { controlSuites } from "./facts.ts";
 import { SESSION_VERDICTS } from "./verdict.ts";
 
 /**
@@ -761,13 +762,17 @@ export function checkTestRunFresh(
   const loaded = loadSuitesChecked(governing);
   const root = repoRootFor(sessionsDir);
   const declared = judgeSuiteDeclaration(loaded, root === null ? [] : codeEcosystems(root));
-  if (declared !== null) return declared;
   const current = currentSession(sessionsDir);
   const inFlight = root !== null && typeof current === "number";
+  // The declared build and lint are owed by the session whose change was
+  // reviewed. A release changes nothing and owes its whole suites.
+  const controls =
+    inFlight && !releasabilityOf(sessionsDir, current).declared ? controlSuites(governing).suites : [];
+  if (declared !== null && (!declared[0] || controls.length === 0)) return declared;
   // Driven: the framework runs the suite itself after verification, so the
   // row inside a session states what it measured and no way to satisfy it.
   const driven = inFlight && readRun(root, current) !== null;
-  return judgeFreshness(evaluateFreshness(sessionsDir, null, loaded.suites, { driven }));
+  return judgeFreshness(evaluateFreshness(sessionsDir, null, [...controls, ...loaded.suites], { driven }));
 }
 
 // --- published_when_releasable ------------------------------------------------

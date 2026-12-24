@@ -288,8 +288,7 @@ export const POLICY_SUITE_WHOLE = "suite-runs-whole";
  *
  * A policy, not a violation: the row records that selection happened and
  * reached a legitimate conclusion. It is only ever written beside
- * `OUTCOME_NONE_SELECTED`, and the framework re-runs the selection before
- * accepting either.
+ * `OUTCOME_NONE_SELECTED`.
  */
 export const POLICY_NONE_SELECTED = "none-selected";
 export const POLICY_VIOLATION = "policy_violation";
@@ -297,16 +296,6 @@ export const POLICIES: readonly string[] = [
   POLICY_TARGETED, POLICY_ALL_TESTS_AFFECTED, POLICY_OPERATOR_OVERRIDE,
   POLICY_SUITE_WHOLE, POLICY_NONE_SELECTED, POLICY_VIOLATION,
 ];
-/**
- * The four that make a run count as pre-verification evidence. A violation is
- * still written -- the wasted run is exactly what the record is for -- and
- * satisfies nothing.
- */
-export const ACCEPTED_POLICIES: readonly string[] = [
-  POLICY_TARGETED, POLICY_ALL_TESTS_AFFECTED, POLICY_OPERATOR_OVERRIDE,
-  POLICY_SUITE_WHOLE,
-];
-
 export const TEST_RUNS_FILENAME = "test-runs.jsonl";
 
 /**
@@ -315,17 +304,12 @@ export const TEST_RUNS_FILENAME = "test-runs.jsonl";
  * A verified session is not a closeable one: the complete suite has not yet
  * run against the tree that was verified, and nothing has been pushed.
  */
-export function runOfRecordRecipe(
-  sessionsDir: string,
-  suite: string,
-  command: string,
-): string {
+export function runOfRecordRecipe(sessionsDir: string, suites: readonly string[]): string {
   return (
     "The run of record and the push remain:\n" +
-    `  ${command}\n` +
-    `  dabbler test-evidence record --sessions-dir ` +
-    `${sessionsDir} --suite ${suite} --stage ${STAGE_FINAL_FULL} ` +
-    "--outcome passed --duration-seconds <elapsed>\n" +
+    suites
+      .map((suite) => `  dabbler test-evidence run --sessions-dir ${sessionsDir} --suite ${suite} --stage ${STAGE_FINAL_FULL}\n`)
+      .join("") +
     "  git commit, then git push -- once, here\n" +
     `  dabbler session close --sessions-dir ${sessionsDir}`
   );
@@ -410,6 +394,19 @@ export interface TestRunRecord {
    * started: a suite writing into the tree, which the run of record stops at.
    */
   readonly wrote?: readonly string[];
+}
+
+/** What the name of a declared command's run begins with, so no suite's name can be one. */
+export const CONTROL_RUN = "control:";
+
+/** Whether a run of record by this name is of a declared build, type-check or lint command, not of a suite. */
+export function isControlRun(name: string): boolean {
+  return name.startsWith(CONTROL_RUN);
+}
+
+/** What a run of record by this name ran, in words: "unit suite", "declared lint command". */
+export function runInWords(name: string): string {
+  return isControlRun(name) ? `declared ${name.slice(CONTROL_RUN.length)} command` : `${name} suite`;
 }
 
 /** The row as it is written, in the key order Python inserts them. */
@@ -1228,9 +1225,8 @@ export interface FreshnessFacts {
   /**
    * A driven session is in flight: the framework runs the suite itself
    * after verification, so the row says what it measured and nothing about
-   * how to satisfy it. Advice to run the suite and record `--outcome
-   * passed`, read by an engine mid-session, is an invitation to record a
-   * claim. Outside a session the advice stands, because a person driving by
+   * how to satisfy it. Advice to run the suite, read by an engine mid-session, is an
+   * invitation to do the framework's part. Outside a session the advice stands, because a person driving by
    * hand is who it was written for.
    */
   readonly driven: boolean;
@@ -1262,6 +1258,7 @@ export function freshnessVerdict(suite: SuiteSpec, facts: FreshnessFacts): Fresh
     reason,
     changedInputs: changed,
   });
+  const runIt = `run \`dabbler test-evidence run --sessions-dir <dir> --suite ${suite.name} --stage ${stage}\``;
   if (current === null) {
     return verdict(false, "could not digest the covered surfaces (failing closed)");
   }
@@ -1285,10 +1282,7 @@ export function freshnessVerdict(suite: SuiteSpec, facts: FreshnessFacts): Fresh
       false,
       facts.driven
         ? preamble
-        : `${preamble}; run \`${suite.command}\` after your last code change, ` +
-            `then \`dabbler test-evidence record --sessions-dir ` +
-            `<dir> --suite ${suite.name} --stage ${STAGE_FINAL_FULL} ` +
-            `--outcome passed --duration-seconds <elapsed>\``,
+        : `${preamble}; after your last code change, ${runIt}`,
     );
   }
   const latest = mine[mine.length - 1] as TestRunRecord;
@@ -1301,7 +1295,7 @@ export function freshnessVerdict(suite: SuiteSpec, facts: FreshnessFacts): Fresh
       false,
       facts.driven
         ? measured
-        : `${measured}; re-run \`${suite.command}\` after your last code change and record it again`,
+        : `${measured}; after your last code change, ${runIt}`,
     );
   }
   // A targeted run of record that selected nothing ran nothing: the session
@@ -1323,7 +1317,7 @@ export function freshnessVerdict(suite: SuiteSpec, facts: FreshnessFacts): Fresh
       "does not match";
     return verdict(
       false,
-      facts.driven ? moved : `${moved}. Re-run \`${suite.command}\` against the final tree and record it again`,
+      facts.driven ? moved : `${moved}. Against the final tree, ${runIt}`,
     );
   }
   return verdict(true, `fresh, green, recorded ${latest.recordedAt}`);

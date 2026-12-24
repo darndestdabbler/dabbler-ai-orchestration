@@ -294,7 +294,6 @@ export function fakeRouter(
       },
       transcript: { render: text("transcript render") },
       ledger: { latestRound: () => answer("ledger latestRound", null) },
-      testEvidence: { record: text("test-evidence record") },
       approvedPlan: {
         read: () => answer("approved-plan read", {} as never),
       },

@@ -65,8 +65,6 @@ import {
   type SessionVerbs,
   type SessionWaiveOptions,
   type SessionDefectReportOptions,
-  type TestEvidenceRecordOptions,
-  type TestEvidenceVerbs,
   type VerifyAdjudicateOptions,
   type VerifyDisputeOptions,
   type VerifyRoundOptions,
@@ -480,28 +478,6 @@ export class InProcessRouter implements Router {
   };
 
   // --- pre-verification --------------------------------------------------------
-
-  public readonly testEvidence: TestEvidenceVerbs = {
-    record: (o: TestEvidenceRecordOptions) => {
-      const args = [
-        "record",
-        "--suite",
-        o.suite,
-        "--stage",
-        o.stage,
-        "--outcome",
-        o.outcome,
-        "--duration-seconds",
-        String(o.durationSeconds),
-        ...targetArgs(o),
-      ];
-      optional(args, "--command", o.command);
-      optional(args, "--session-number", o.sessionNumber?.toString());
-      optional(args, "--detail", o.detail);
-      optional(args, "--allow-full-preverify", o.allowFullPreverify);
-      return this.text("test-evidence", args, o.repoRoot);
-    },
-  };
 
   // --- the solution's other repositories ---------------------------------------
 

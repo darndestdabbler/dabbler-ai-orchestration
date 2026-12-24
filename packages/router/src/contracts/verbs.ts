@@ -55,12 +55,12 @@ export const VERBS: readonly VerbSpec[] = [
   {
     verb: "test-evidence",
     extensionFacing: false,
-    summary: "record a test run as evidence",
+    summary: "run a declared suite and record its result",
   },
   {
     verb: "facts",
     extensionFacing: false,
-    summary: "the deterministic controls, run and recorded",
+    summary: "the declared build and lint commands, run and shown",
   },
   {
     verb: "verify",

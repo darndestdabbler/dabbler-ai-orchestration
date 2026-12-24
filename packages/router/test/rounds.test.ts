@@ -196,7 +196,9 @@ describe("what stands between a verified tree and a close", () => {
       const generic = await runOfRecordLines("docs/sessions", { testing: {} } as never);
       assert.match(generic, /The run of record and the push remain before `dabbler session close`/);
       const named = await runOfRecordLines("docs/sessions", { testing: { suites: [{ name: "unit", command: "npm test", expensive: true, covers: ["."] }] } } as never);
-      assert.ok(named.includes("npm test") && named.includes("unit"));
+      assert.ok(named.includes("dabbler test-evidence run") && named.includes("--suite unit"));
+      const linted = await runOfRecordLines("docs/sessions", { testing: { controls: [{ kind: "lint", command: "x" }], suites: [{ name: "unit", command: "npm test", expensive: true, covers: ["."] }] } } as never);
+      assert.match(linted, /--suite control:lint [^]*--suite unit /);
     } finally {
       if (before !== undefined) process.env["DABBLER_DRIVEN"] = before;
     }

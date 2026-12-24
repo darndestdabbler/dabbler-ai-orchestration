@@ -5,7 +5,7 @@
 // executor is not: what a child process inherits, what a timeout does to it
 // and what a tree kill reaches are claims about real processes, so those
 // tests spawn Node. The selector that decides WHICH checks run is
-// selection.test.ts, beside the policy in preverify.test.ts.
+// selection.test.ts.
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

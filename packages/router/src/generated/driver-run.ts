@@ -48,7 +48,7 @@ export type DriverRun = {
     then: DriverRunPhase;
   } | null;
   /**
-   * The plan checks that already failed on the tree every plan step had been accepted on, read once before the first fix step was issued. An accepted step broke each of them, not a fix, so no fix is measured against one. Null or absent until that reading is taken; an empty array is a reading in which every check passed.
+   * An older run's member, written and read by nothing: the plan checks no fix was measured against, while a step's checks were run again at every fix.
    */
   set_aside_checks?: {
     owner: string;
@@ -71,11 +71,15 @@ export type DriverRun = {
    */
   max_invocations: number;
   /**
-   * The work-plan steps whose reports were accepted, in order. A re-run skips them.
+   * The work-plan steps whose reports were taken, done or blocked, in order. A re-run skips them.
    */
   accepted_steps: string[];
   /**
-   * The tree object the working tree was at after the last accepted step, which is what the next report's `files_changed` is measured against. Null before the first step.
+   * Those of `accepted_steps` that were reported blocked: shown as blocked, and passed over for the next step. Absent when none was.
+   */
+  blocked_steps?: string[];
+  /**
+   * The tree object the working tree was at when the last report was taken, from which the files a step changed are recorded. Null before the first step.
    */
   baseline_tree: string | null;
   /**
@@ -87,7 +91,7 @@ export type DriverRun = {
    */
   stop: {
     /**
-     * Which bound the loop met: the invocation budget; a step refused three times; the engine reporting `blocked`; the engine failing to run; a working tree that already carried changes when the declaration was made, which is the tree's stop and not the engine's; a test run the framework could not hand back; a verification round that neither passed nor produced findings to dispose; the commit or push; packaging refusing or failing to reach the feed; the close's gates; a person asking it to stop (`session interrupt --stop`, with their reason); the loop dying with no stop recorded, twice restarted by a waiter at one point without getting past it (`crash`, the one kind a waiter writes rather than the loop).
+     * Which bound the loop met: the invocation budget; a plan or a disposition refused three times (in an older run, a step); the engine reporting `blocked`; the engine failing to run; a working tree that already carried changes when the declaration was made, which is the tree's stop and not the engine's; a test run the framework could not hand back; a verification round that neither passed nor produced findings to dispose; the commit or push; packaging refusing or failing to reach the feed; the close's gates; a person asking it to stop (`session interrupt --stop`, with their reason); the loop dying with no stop recorded, twice restarted by a waiter at one point without getting past it (`crash`, the one kind a waiter writes rather than the loop).
      */
     kind: DriverRunStopKind;
     code?: DriverRunStopCode;

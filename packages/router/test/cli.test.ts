@@ -16,6 +16,7 @@ import { packagingVerb } from "../src/cli/packaging.ts";
 import { HANDLERS } from "../src/cli/registry.ts";
 import { authVerb } from "../src/cli/auth.ts";
 import { sessionVerb } from "../src/cli/session.ts";
+import { readReport, writeInstruction, writeRun } from "../src/driver.ts";
 import { ENGINE_MARKERS, asAPersonsClick } from "../src/session.ts";
 import { statusVerb } from "../src/cli/status.ts";
 import { extensionAbove, versionVerb } from "../src/cli/version.ts";
@@ -198,7 +199,7 @@ describe("dabbler session, the whole surface", () => {
     const amend = await run(() =>
       sessionVerb([
         "plan", "amend", "--sessions-dir", sessionsDir,
-        "--step", "x", "--reason", "r", "--approver", "me",
+        "--remaining-file", "x", "--reason", "r", "--approver", "me",
       ]),
     );
     assert.equal(amend.code, 2);
@@ -206,14 +207,44 @@ describe("dabbler session, the whole surface", () => {
     assert.match(amend.err, /session start/);
   });
 
+  it("takes an older author's --files and records none, and refuses the verbs a step's checks had", async () => {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    const at = "2026-12-24T10:00:00-05:00";
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: [], baseline_tree: null,
+      stop: null, lease_epoch: 1, started_at: at, updated_at: at,
+    });
+    writeInstruction(repo, 1, {
+      schema_version: 1, seq: 2, kind: "step", session_number: 1, issued_at: at, step_id: "widget", ask: "Make it.",
+      answer_schema: "driver-report.schema.json", answer_command: "dabbler session report --seq 2",
+    });
+    const reported = await run(() =>
+      sessionVerb([
+        "report", "--sessions-dir", sessionsDir, "--seq", "2", "--step", "widget",
+        "--status", "done", "--files", "src/widget.py", "--notes", "done",
+      ]),
+    );
+    assert.equal(reported.code, 0, reported.err);
+    assert.equal(readReport(repo, 1)?.step_id, "widget");
+    assert.equal(readReport(repo, 1)?.files_changed, undefined);
+    const checks = await run(() =>
+      sessionVerb(["plan", "amend", "--sessions-dir", sessionsDir, "--checks-file", "c.json", "--reason", "r"]),
+    );
+    assert.equal(checks.code, 2);
+    assert.match(checks.err, /argument --checks-file: gone/);
+    assert.equal((await run(() => sessionVerb(["rebaseline", "--sessions-dir", sessionsDir, "--reason", "r"]))).code, 2);
+  });
+
   it("refuses --drop-non-goal as an argument plan amend does not have", async () => {
-    // Refused rather than read as `--flag value`: beside --step it would
-    // otherwise amend the step and drop nothing, in silence.
+    // Refused rather than read as `--flag value`: beside another flag it
+    // would otherwise drop nothing, in silence.
     const { sessionsDir } = makeAnsweredSandbox();
     const amend = await run(() =>
       sessionVerb([
         "plan", "amend", "--sessions-dir", sessionsDir,
-        "--step", "x", "--drop-non-goal", "A second widget.", "--reason", "r",
+        "--remaining-file", "x", "--drop-non-goal", "A second widget.", "--reason", "r",
       ]),
     );
     assert.equal(amend.code, 2, amend.err);

@@ -398,6 +398,23 @@ suite("workExplorer: nodes", () => {
     assert.deepStrictEqual(childrenOf(work), []);
   });
 
+  test("a step reported blocked and gone past does not claim the wait: the step in hand does", () => {
+    const at = "2026-12-24T11:21:00Z";
+    const session = makeSession({
+      status: "in-progress",
+      tasks: [
+        makeTask({ position: 0, stepId: "work", state: "in flight", isOpen: true }),
+        makeTask({ position: 1, stepId: "work:widget", state: "blocked", isOpen: false }),
+        makeTask({ position: 2, stepId: "work:polish", state: "in flight", isOpen: true }),
+      ],
+      waiting: { owner: "author", for: "step polish", since: at, by: null, lastProgress: at, says: "Author owes step polish", brief: "Author since 11:21" },
+    });
+    const repository = makeRepository({ sessions: [session] });
+    const [, widget, polish] = session.tasks.map((row) => taskDescriptor({ kind: "task", repository, session, row }));
+    assert.notStrictEqual(widget!.description, "Author since 11:21");
+    assert.strictEqual(polish!.description, "Author since 11:21");
+  });
+
   test("a row's identity survives the plan arriving under it", () => {
     // Session 92's own round-1 nit. The Work row's steps are inserted into
     // the flat list and everything after them is renumbered, so a row keyed

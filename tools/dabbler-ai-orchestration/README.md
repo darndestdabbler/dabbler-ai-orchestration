@@ -7,7 +7,7 @@ The guide, the source and the issues are on GitHub:
 
 Dabbler lets an AI write the code and keeps everything else out of its
 hands. The framework, which is ordinary code that does the same thing every
-time, hands the AI one instruction at a time, runs the checks and the tests itself, has a
+time, hands the AI one instruction at a time, runs the tests itself, has a
 model from another provider review the work, and commits only what passed.
 And it does every session the same way, whichever model writes it, so that
 the plan, the record and the reasons stay in the repository after the
@@ -17,7 +17,7 @@ conversation that produced them is gone.
 |---|---|
 | AI's work is a black box | A person can watch the work as it happens, in the Work Explorer and the Dabbler terminal, and audit each session afterwards from the plan, the log, the decisions and the transcript committed to the repository. ([The record](https://github.com/darndestdabbler/dabbler-ai-orchestration/blob/master/docs/guide/the-record.md#under-the-sessions-root-committed-with-the-code)) |
 | AI's work is not adequately evaluated | A model from a different provider reviews every session. The two work through findings and fixes, up to seven rounds, without a person. A fix made after the last round is reviewed once more, and if findings still block, the session stops for a person. ([Two models](https://github.com/darndestdabbler/dabbler-ai-orchestration/blob/master/docs/guide/verification.md#findings-fixes-and-disputes)) |
-| AI cheats in its work | The framework, not the AI, runs the checks, the tests, the reviews and the commits, and records a SHA-256 hash of the code it checked, so a passing result cannot be claimed for code that changed afterwards. An AI cannot easily cheat, and each way around the rules that turns up is closed with a new automatic check. ([The rules](https://github.com/darndestdabbler/dabbler-ai-orchestration/blob/master/docs/guide/discipline.md#the-framework-measures-the-work-not-the-report)) |
+| AI cheats in its work | The framework, not the AI, runs the tests, the reviews and the commits, and records a SHA-256 hash of the code it checked, so a passing result cannot be claimed for code that changed afterwards. An AI cannot easily cheat, and each way around the rules that turns up is closed with a new automatic check. ([The rules](https://github.com/darndestdabbler/dabbler-ai-orchestration/blob/master/docs/guide/discipline.md#the-work-is-judged-at-the-review-and-the-final-run)) |
 | AI does more than it is asked | Reviewers judge the work against what the plan says the session will and will not do. Work the plan rules out is raised as a finding, and a blocking finding has to be fixed or disputed before the work lands. ([What the reviewer is sent](https://github.com/darndestdabbler/dabbler-ai-orchestration/blob/master/docs/guide/verification.md#what-the-reviewer-is-sent)) |
 | Untested code gets committed | The framework runs the automated tests before any code is committed, and the reviewer is shown every changed source file that has no test named after it. ([Tests](https://github.com/darndestdabbler/dabbler-ai-orchestration/blob/master/docs/guide/verification.md#what-the-reviewer-is-asked-about-tests)) |
 | A session gets stuck | The session stops and comes to a person, saying what happened and listing the ways on, each with its command. The person can ask another AI what went wrong (**Consult with AI**) or decide for themselves, and the decision is recorded. ([When it gets stuck](https://github.com/darndestdabbler/dabbler-ai-orchestration/blob/master/docs/guide/consult-and-mechanic.md)) |
@@ -41,9 +41,8 @@ person or an AI can use to type one. See
 
 ![The Dabbler terminal's run of record on a Maven solution: mvn test runs each project in turn (person-model, csv-deserializer, db-persistence, app), each passing with none failed, and only then does the framework move to the land phase and record the suite as passed.](https://raw.githubusercontent.com/darndestdabbler/dabbler-ai-orchestration/master/tools/dabbler-ai-orchestration/media/run-of-record.png)
 
-The AI never reports that the tests pass. The framework runs each step's
-own checks and tests when the step is reported, then the project's test
-suites once the review is done, and records the run against a SHA-256 hash
+The AI never reports that the tests pass. The framework runs the project's
+test suites itself once the review is done, and records the run against a SHA-256 hash
 of the code it ran on. Change one file afterwards and the run no longer counts. See
 [The rules an AI works inside](https://github.com/darndestdabbler/dabbler-ai-orchestration/blob/master/docs/guide/discipline.md#the-run-of-record-is-held-to-the-tree-it-ran-against).
 

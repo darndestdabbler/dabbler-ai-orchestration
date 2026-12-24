@@ -24,11 +24,15 @@ export type DriverReport = {
    */
   status: "done" | "blocked";
   /**
-   * Every file the engine created or changed for this step.
+   * True when a `blocked` report says that no later step can be done either: the session stops. Otherwise a blocked step is shown as blocked and the next one is handed over.
    */
-  files_changed: string[];
+  no_step_can_follow?: boolean;
   /**
-   * True when the report named no files. With `files_changed` empty, the driver takes the step's files from the diff since the last accepted step, less what the framework wrote itself; a report that names files is judged on the files it names, flag or no flag.
+   * An older report's member: the files the engine named. Written and read by nothing.
+   */
+  files_changed?: string[];
+  /**
+   * An older report's member: true when the report named no files. Written and read by nothing.
    */
   files_from_diff?: boolean;
   /**

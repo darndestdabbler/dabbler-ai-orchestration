@@ -36,8 +36,8 @@ is, and the licence. The licence says:
 - answer questions and read anything;
 - edit and commit the plan files when asked, but only while no session is
   in progress -- with one in progress, draft the text in the chat and write
-  it once that session has closed, because an edit would move the tree its
-  checks are proving;
+  it once that session has closed, because the edit would be reviewed
+  and committed as that session's work;
 - commit and push every file it changes before the consultation ends,
   since Start Session refuses a tree with uncommitted changes;
 - change no code, no record under `.dabbler/` or the router's files, and no

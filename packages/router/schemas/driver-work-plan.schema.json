@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "driver/plan.json (the engine's answer to \"plan this session\")",
-  "description": "The work plan a driven session runs, under .dabbler/runs/s<N>/driver/plan.json: what the session will do and the ordered steps -- each with an id, the files it expects to touch, and at least one check that proves it. The driver declares the session from `task`, then issues the steps one at a time and measures each report against its step. A check is argv, never a shell string, and the driver runs it rather than reading it: code and tests are compiled and run, never interpreted. Validated before it is written; a file that fails validation on read is refused.",
+  "description": "The work plan a driven session runs, under .dabbler/runs/s<N>/driver/plan.json: what the session will do and the ordered steps, each an id and an ask. The driver declares the session from `task`, then issues the steps one at a time and takes a report of each. Validated before it is written; a file that fails validation on read is refused.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "session_number", "task", "steps", "recorded_at"],
@@ -86,7 +86,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "ask", "files", "checks"],
+        "required": ["id", "ask"],
         "properties": {
           "id": {
             "type": "string",
@@ -100,31 +100,18 @@
           },
           "files": {
             "type": "array",
-            "minItems": 1,
-            "uniqueItems": true,
-            "items": {
-              "type": "string",
-              "pattern": "^(?![A-Za-z]:)(?!/)(?![\\s\\S]*(^|/)\\.\\.?(/|$))[^\\\\]+$"
-            },
-            "description": "The files the step expects to create or change, repository-relative. A report for the step must list each of them."
+            "items": { "type": "string" },
+            "description": "An older plan's member: the files the step was expected to change. Accepted, asked for by nothing, and read only to show an older session as it was recorded."
           },
           "checks": {
             "type": "array",
-            "minItems": 1,
             "items": {
               "type": "object",
-              "additionalProperties": false,
-              "required": ["argv"],
               "properties": {
-                "argv": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": { "type": "string", "minLength": 1 },
-                  "description": "The program and its arguments, spawned with no shell. Exit 0 proves the step."
-                }
+                "argv": { "type": "array", "items": { "type": "string" } }
               }
             },
-            "description": "What proves the step, and at least one: a step with no check is a step the driver would close on the engine's word. A step whose product is prose still has a mechanical check -- that the file exists and is not empty, that a link resolves, that a generator agrees."
+            "description": "An older plan's member: the commands that were run at the step's report. Accepted, run by nothing, and read only to show an older session as it was recorded."
           }
         }
       }

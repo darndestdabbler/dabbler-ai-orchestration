@@ -185,8 +185,8 @@ dabbler session next --sessions-dir docs/sessions
 That prints the first instruction. From there every answer asks for what
 follows it: the AI does what an instruction says and starts its
 `answer_command` — a `dabbler session report ... --next` — as a background
-command, which stays open while the framework checks, tests, reviews,
-commits and pushes, and prints the next instruction when it exits, until
+command, which stays open while the framework reviews, tests, commits
+and pushes, and prints the next instruction when it exits, until
 one says `done`. The chat stays free for you the whole time, and no
 framework process sits waiting for the AI. `dabbler session run` without
 `--mailbox` invokes the registered engine per instruction itself, headless;

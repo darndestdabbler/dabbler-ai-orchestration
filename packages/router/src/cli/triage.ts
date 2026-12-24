@@ -29,7 +29,7 @@ function usage(): string {
     "                      [--provider PROVIDER] [--transport TRANSPORT] [--json]",
     "",
     "Ask a provider that is not the working engine's to classify a stopped session:",
-    "engine-error, framework-defect or plan-defect, with the minimal amendment and one",
+    "engine-error, framework-defect or plan-defect, with one",
     "recommendation. Where a request for an exception stands in mechanic-log.md it",
     "checks that too: a within-rules path or \"none found\", whether its account",
     "matches the record, and whether it is plain. The answer is kept as an advice",
@@ -137,7 +137,6 @@ export async function triageVerb(argv: string[]): Promise<number> {
           classification: outcome.answer.classification,
           reasoning: outcome.answer.reasoning,
           recommendation: outcome.answer.recommendation,
-          amendment: outcome.answer.amendment ?? null,
           within_rules: outcome.answer.within_rules ?? null,
           account: outcome.answer.account ?? null,
           plain: outcome.answer.plain ?? null,
@@ -151,7 +150,6 @@ export async function triageVerb(argv: string[]): Promise<number> {
     return EXIT_OK;
   }
 
-  const amendment = outcome.answer.amendment ?? null;
   const lines = [
     `triage: ${outcome.answer.classification}`,
     `  adviser: ${outcome.adviser.model} (${outcome.adviser.provider}); excluded ${outcome.excluded.join(", ")}` +
@@ -160,15 +158,6 @@ export async function triageVerb(argv: string[]): Promise<number> {
     outcome.answer.reasoning,
     "",
   ];
-  if (amendment !== null) {
-    lines.push(
-      `  minimal amendment to step '${amendment.step_id}': ${amendment.reason}`,
-      amendment.relaxes_a_gate
-        ? "  IT RELAXES A GATE. The framework will not apply it; a person decides, on the record."
-        : "  It relaxes no gate. The framework still applies nothing -- a person decides.",
-      "",
-    );
-  }
   lines.push(`  recommendation: ${outcome.answer.recommendation}`, "");
   const { within_rules: path, account, plain } = outcome.answer;
   if (path !== undefined) {

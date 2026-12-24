@@ -67,17 +67,14 @@ export type DriverWorkPlan = {
      */
     ask: string;
     /**
-     * The files the step expects to create or change, repository-relative. A report for the step must list each of them.
+     * An older plan's member: the files the step was expected to change. Accepted, asked for by nothing, and read only to show an older session as it was recorded.
      */
-    files: string[];
+    files?: string[];
     /**
-     * What proves the step, and at least one: a step with no check is a step the driver would close on the engine's word. A step whose product is prose still has a mechanical check -- that the file exists and is not empty, that a link resolves, that a generator agrees.
+     * An older plan's member: the commands that were run at the step's report. Accepted, run by nothing, and read only to show an older session as it was recorded.
      */
-    checks: {
-      /**
-       * The program and its arguments, spawned with no shell. Exit 0 proves the step.
-       */
-      argv: string[];
+    checks?: {
+      argv?: string[];
     }[];
   }[];
   recorded_at: string;

@@ -13,9 +13,7 @@ import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { describe, it } from "node:test";
 
 import {
-  ACCEPTED_CHECK_WAYS,
   WATCHER_OUTSTANDING,
-  amendPlanStep,
   instructionPath,
   loopPath,
   readRun,
@@ -61,8 +59,6 @@ import {
   judgeRegistration,
   COMMIT_SUBJECT_WIDTH,
   landCommitMessage,
-  judgeIgnoredFiles,
-  judgeReportFiles,
   judgeReportShape,
   reportIsSpent,
   localGateReceipt,
@@ -70,31 +66,22 @@ import {
   loopAlive,
   loopLogPath,
   superviseLoop,
-  namedTestCommands,
   overdueMultiple,
   owedInstruction,
   pushLanded,
   QUIET_TREE_SECONDS,
   quietTreeProbeDue,
-  reportedFiles,
   refusalFirst,
   suiteRetrySeconds,
   staleJobDisposition,
   stepChangedPaths,
   existingStructureLine,
   rootFilesFor,
-  stepFilesLine,
   judgeIntervention,
   interventionsClosing,
   mechanicHandsBack,
   setMechanicLauncher,
   setAuxiliaryDispatch,
-  unchangedStepFiles,
-  checkFailedRefusal,
-  keepCheckOutput,
-  contractRefusal,
-  runStepChecks,
-  CHECK_FAILED_WAYS,
   noLoopMessage,
   reviveLoop,
   waiterEnd,
@@ -134,9 +121,7 @@ import { rewindPhaseFor } from "../src/gates.ts";
 import { judgeLandReadiness, type LandSuiteFact } from "../src/land.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
 import { readProjectGraph } from "../src/projectGraph.ts";
-import { checkRunGreen } from "../src/checks.ts";
 import { SERVED_WAIT_SECONDS } from "../src/packaging.ts";
-import type { RouterConfig } from "../src/config.ts";
 import { PHASE_CAP_REVIEW, capDisputedRefusal } from "../src/verify/rounds.ts";
 import type { DriverInstruction, DriverReport } from "../src/generated/index.ts";
 import { gitAnswers, makeAnsweredSandbox, seed, tempDir } from "./support/answers.ts";
@@ -378,7 +363,7 @@ describe("a verification refused over a red required control", () => {
     if (fixed) appendDriverEvent(repo, 1, "controls-red", { controls: ["lint npm run lint"] });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
+      steps: [{ id: "one", ask: "Make it." }],
       recorded_at: "2026-12-20T10:00:00-05:00",
     });
     writeRun(repo, 1, {
@@ -512,7 +497,7 @@ describe("an author's request to have a dispute judged before the cap", () => {
     registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5-5" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
+      steps: [{ id: "one", ask: "Make it." }],
       recorded_at: "2026-11-29T09:00:00-05:00",
     });
     writeRun(repo, 1, {
@@ -844,7 +829,7 @@ describe("the Mechanic, called in without the person", () => {
     writeSettings(repo, { [SETTING_MECHANIC]: "unattended", [SETTING_AUTHORING_MODEL]: "gpt-5.6-sol" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: [process.execPath, "-e", "0"] }] }],
+      steps: [{ id: "one", ask: "Make it." }],
       recorded_at: "2026-12-10T10:00:00-05:00",
     });
     writeRun(repo, 1, {
@@ -856,7 +841,7 @@ describe("the Mechanic, called in without the person", () => {
     const step = JSON.parse((await capture(() => sessionNext(sessionsDir, {}))).stdout) as DriverInstruction;
     const blocked = await capture(() =>
       Promise.resolve(
-        reportStep(sessionsDir, { seq: step.seq, stepId: "one", status: "blocked", files: [], testsRun: null, notes: "cannot" }),
+        reportStep(sessionsDir, { seq: step.seq, stepId: "one", status: "blocked", noStepCanFollow: true, testsRun: null, notes: "cannot" }),
       ),
     );
     assert.equal(blocked.value, 0, blocked.stderr);
@@ -884,7 +869,7 @@ describe("the Mechanic, called in without the person", () => {
     writeSettings(repo, { [SETTING_MECHANIC]: "unattended" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: [process.execPath, "-e", "0"] }] }],
+      steps: [{ id: "one", ask: "Make it." }],
       recorded_at: "2026-12-10T10:00:00-05:00",
     });
     writeRun(repo, 1, {
@@ -896,7 +881,7 @@ describe("the Mechanic, called in without the person", () => {
     const step = JSON.parse((await capture(() => sessionNext(sessionsDir, {}))).stdout) as DriverInstruction;
     await capture(() =>
       Promise.resolve(
-        reportStep(sessionsDir, { seq: step.seq, stepId: "one", status: "blocked", files: [], testsRun: null, notes: "cannot" }),
+        reportStep(sessionsDir, { seq: step.seq, stepId: "one", status: "blocked", noStepCanFollow: true, testsRun: null, notes: "cannot" }),
       ),
     );
     const unset = setMechanicLauncher(() => ({
@@ -1206,20 +1191,6 @@ describe("when a step sits unanswered over a quiet tree", () => {
   });
 });
 
-describe("the files a report stands for", () => {
-  it("is the diff when the report named none, and the report's own list when it named some", () => {
-    const changed = ["src/widget.py", "tests/test_widget.py"];
-    assert.deepEqual(reportedFiles(report({ files_changed: [], files_from_diff: true }), changed), changed);
-    // A report that names files is still held to them: omitting a change is refused.
-    const named = report({ files_changed: ["src/widget.py"] });
-    assert.deepEqual(reportedFiles(named, changed), ["src/widget.py"]);
-    assert.equal(judgeReportFiles(named, changed, () => true).length, 1);
-    // The flag does not excuse a list: a flagged report that names files is judged on them.
-    const flaggedAndNamed = report({ files_changed: ["src/widget.py"], files_from_diff: true });
-    assert.deepEqual(reportedFiles(flaggedAndNamed, changed), ["src/widget.py"]);
-  });
-});
-
 describe("what the accepted rows keep of an answer", () => {
   it("carries each disposition with its reason, and a report's notes", () => {
     // dispositions.json is deleted once spent; these rows are what the transcript reads.
@@ -1239,7 +1210,7 @@ describe("what the accepted rows keep of an answer", () => {
         { finding: 1, action: "reject", reason: "out of scope" },
       ],
     });
-    assert.deepEqual(reportAcceptedFields(4, "fix-round-2", report()), {
+    assert.deepEqual(reportAcceptedFields(4, "fix-round-2", report(), ["src/widget.py"]), {
       seq: 4, step: "fix-round-2", files: ["src/widget.py"], notes: "made it real",
     });
   });
@@ -1255,7 +1226,7 @@ describe("the structure a plan ask names", () => {
   });
 });
 
-describe("the root files written before a step's checks", () => {
+describe("the root files written as a step is reported", () => {
   it("writes none under maintenance, not even a rule in the repository's .gitignore, where greenfield writes the solution and the rules", () => {
     const ownIgnore = "[Bb]in/\n[Oo]bj/\n";
     const solution = (): string => {
@@ -1278,22 +1249,9 @@ describe("the root files written before a step's checks", () => {
   });
 });
 
-describe("the files a step's instruction names", () => {
-  it("marks each declared file as existing or new from the tree, and says so when none was declared", () => {
-    const root = tempDir();
-    seed(root, { "src/widget.ts": "export {};\n" });
-    const line = stepFilesLine(root, ["src/widget.ts", "test/widget.test.ts"]);
-    assert.match(line, /src\/widget\.ts \(exists\)/);
-    assert.match(line, /test\/widget\.test\.ts \(new\)/);
-    assert.match(stepFilesLine(root, []), /declared no files/);
-  });
-});
-
 const SPEC: StepSpec = {
   id: "widget",
   ask: "Make it.",
-  files: ["src/widget.py"],
-  checks: [{ argv: ["node", "--test"] }],
   fromPlan: true,
 };
 
@@ -1304,7 +1262,6 @@ function report(overrides: Partial<DriverReport> = {}): DriverReport {
     session_number: 1,
     step_id: "widget",
     status: "done",
-    files_changed: ["src/widget.py"],
     tests_run: null,
     notes: "made it real",
     reported_at: "2026-09-01T10:05:00-04:00",
@@ -1353,127 +1310,11 @@ describe("whether a report answers the instruction at all", () => {
     assert.equal(judgeReportShape(report({ status: "blocked" }), INSTRUCTION, SPEC), "blocked");
   });
 
-  it("decides the shape before the tree is read at all", () => {
-    // A report about something else cannot be measured against this change
-    // set, so reading the tree to say so would be work spent on an answer
-    // already known to be the wrong one. Both wrong at once, both named.
+  it("names everything the report got wrong at once", () => {
     assert.deepEqual(
       rules(judgeReportShape(report({ seq: 5, step_id: "other" }), INSTRUCTION, SPEC)),
       ["report-seq", "report-step"],
     );
-  });
-});
-
-describe("whether the report names what the tree moved", () => {
-  const present = (): boolean => true;
-  const absent = (): boolean => false;
-
-  it("passes when the two sets agree", () => {
-    assert.deepEqual(judgeReportFiles(report(), ["src/widget.py"], present), []);
-  });
-
-  it("refuses a named file the tree did not change", () => {
-    assert.deepEqual(rules(judgeReportFiles(report(), [], present)), [
-      "files-changed-unchanged",
-    ]);
-  });
-
-  it("tells an unchanged file from one that is not there at all", () => {
-    assert.deepEqual(rules(judgeReportFiles(report(), [], absent)), [
-      "files-changed-missing-file",
-    ]);
-  });
-
-  it("refuses a change the report left out, naming the way out", () => {
-    // A change made while the loop was stopped -- a repair somebody did by
-    // hand -- belongs to no step, and reporting it inside one is what this
-    // rule refuses. Session 66 met this and folded the repair into a step it
-    // was not part of.
-    const refused = judgeReportFiles(report(), ["src/widget.py", "src/other.py"], present);
-    assert.deepEqual(rules(refused), ["files-changed-omits"]);
-    assert.match(String(refused[0]), /dabbler session rebaseline/);
-  });
-
-  it("names every disagreement at once rather than one per round trip", () => {
-    const refused = judgeReportFiles(
-      report({ files_changed: ["src/named.py"] }),
-      ["src/moved.py"],
-      present,
-    );
-    assert.deepEqual(rules(refused), ["files-changed-unchanged", "files-changed-omits"]);
-  });
-});
-
-describe("a step file git will not commit", () => {
-  it("refuses an ignored, untracked file with its rule, and not a tracked file or a `!` exception", () => {
-    // check-ignore without --no-index leaves tracked files out of its answer:
-    // `bin/Keep.dll` is tracked under the same rule and is not reported. With
-    // -v it does report a path a negated pattern matched, which is kept.
-    const asked: string[][] = [];
-    const restore = gitAnswers([
-      [
-        ["check-ignore"],
-        (args) => {
-          asked.push([...args]);
-          return { stdout: ".gitignore\u00003\u0000bin/\u0000bin/Notes.md\u0000.gitignore\u00005\u0000!keep.log\u0000keep.log\u0000" };
-        },
-      ],
-    ]);
-    try {
-      const refused = judgeIgnoredFiles("repo", ["bin/Notes.md", "bin/Keep.dll", "keep.log", "bin/Notes.md"]);
-      assert.deepEqual(rules(refused), ["step-file-ignored"]);
-      assert.match(String(refused[0]), /'bin\/Notes\.md' is ignored by git \(\.gitignore:3:bin\/\)/);
-      assert.deepEqual(asked, [["check-ignore", "-v", "-z", "--", "bin/Notes.md", "bin/Keep.dll", "keep.log"]]);
-    } finally {
-      restore();
-    }
-  });
-
-  it("refuses a work plan naming an ignored, untracked step file, naming its rule", async () => {
-    const sandbox = makeAnsweredSandbox();
-    const { repo, sessionsDir } = sandbox;
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeRun(repo, 1, {
-      schema_version: 1, session_number: 1, engine: "cli", phase: "plan", seq: 1,
-      invocations: 0, max_invocations: 24, accepted_steps: [], baseline_tree: null,
-      stop: null, lease_epoch: 1,
-      started_at: "2026-12-10T10:00:00-05:00", updated_at: "2026-12-10T10:00:00-05:00",
-    });
-    writeWorkPlan(repo, 1, {
-      schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["bin/Notes.md"], checks: [{ argv: ["node", "-v"] }] }],
-      recorded_at: "2026-12-10T10:00:00-05:00",
-    });
-    sandbox.ignore("bin/Notes.md", ".gitignore:3:bin/");
-    await capture(() => sessionNext(sessionsDir, {}));
-    const rejected = readDriverEvents(repo, 1).find((event) => event.event === "plan-rejected");
-    assert.deepEqual(rules(rejected?.fields["reasons"] as string[]), ["step-file-ignored"]);
-    assert.match(String((rejected?.fields["reasons"] as string[])[0]), /\.gitignore:3:bin\//);
-  });
-
-  it("refuses a report of a step whose file became ignored after the plan, though --files leaves it out", async () => {
-    const sandbox = makeAnsweredSandbox();
-    const { repo, sessionsDir } = sandbox;
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeWorkPlan(repo, 1, {
-      schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-v"] }] }],
-      recorded_at: "2026-12-10T10:00:00-05:00",
-    });
-    writeRun(repo, 1, {
-      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
-      invocations: 0, max_invocations: 24, accepted_steps: [], baseline_tree: null,
-      stop: null, lease_epoch: 1,
-      started_at: "2026-12-10T10:00:00-05:00", updated_at: "2026-12-10T10:00:00-05:00",
-    });
-    await capture(() => sessionNext(sessionsDir, {}));
-    const seq = owedInstruction(repo, 1)?.seq ?? 0;
-    sandbox.ignore("src/widget.py", ".gitignore:1:*.py");
-    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq, step_id: "one", files_changed: [] })));
-    await capture(() => sessionNext(sessionsDir, {}));
-    const rejected = readDriverEvents(repo, 1).find((event) => event.event === "report-rejected");
-    assert.deepEqual(rules(rejected?.fields["reasons"] as string[]), ["step-file-ignored"]);
-    assert.match(String((rejected?.fields["reasons"] as string[])[0]), /\.gitignore:1:\*\.py/);
   });
 });
 
@@ -1491,16 +1332,16 @@ describe("the step baseline, taken at plan acceptance", () => {
 });
 
 describe("a step's answer, taken up", () => {
-  it("is said before it is judged, with the wait moved off the author", async () => {
-    // Session 334, 2026-11-16: half an hour of checks under a line saying
-    // the author owed the answer the author had already given.
+  it("is taken with nothing run, a blocked one leaving the next step to be handed over", async () => {
     const { repo, sessionsDir } = makeAnsweredSandbox();
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    const owner = `const w=JSON.parse(require('fs').readFileSync(${JSON.stringify(runPath(repo, 1))},'utf8')).waiting;` +
-      "process.exit(w.owner==='job'?0:1)";
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", owner] }] }],
+      // An older plan's step: its check would leave a file behind, were it run.
+      steps: [
+        { id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "require('fs').writeFileSync('ran','')"] }] },
+        { id: "two", ask: "Tidy up." },
+      ],
       recorded_at: "2026-11-16T10:00:00-05:00",
     });
     writeRun(repo, 1, {
@@ -1511,13 +1352,47 @@ describe("a step's answer, taken up", () => {
     });
     await capture(() => sessionNext(sessionsDir, {}));
     const seq = owedInstruction(repo, 1)?.seq ?? 0;
-    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq, step_id: "one", files_changed: [] })));
+    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq, step_id: "one", status: "blocked" })));
     await capture(() => sessionNext(sessionsDir, {}));
-    const said = readDriverEvents(repo, 1).map((event) => event.event);
-    const taken = readDriverEvents(repo, 1).find((event) => event.event === "answer-taken");
-    assert.deepEqual(taken?.fields, { seq, step: "one", status: "done", notes: "made it real" });
+    const events = readDriverEvents(repo, 1);
+    const said = events.map((event) => event.event);
+    assert.deepEqual(events.find((event) => event.event === "answer-taken")?.fields, { seq, step: "one", status: "blocked", notes: "made it real" });
     assert.ok(said.indexOf("answer-taken") < said.indexOf("report-accepted"), said.join(" "));
-    assert.ok(said.includes("report-accepted"), said.join(" "));
+    assert.equal(events.find((event) => event.event === "report-accepted")?.fields["status"], "blocked");
+    assert.equal(existsSync(join(repo, "ran")), false);
+    const run = readRun(repo, 1);
+    assert.deepEqual([run?.accepted_steps, run?.blocked_steps, run?.stop], [["one"], ["one"], null]);
+    assert.equal(owedInstruction(repo, 1)?.step_id, "two");
+  });
+});
+
+describe("a blocked report with nothing to carry on to", () => {
+  const AT = "2026-12-24T10:00:00-05:00";
+  function blockedAt(run: Record<string, unknown>) {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Make the widget real.",
+      steps: [{ id: "one", ask: "Make it." }], recorded_at: AT,
+    });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: [], baseline_tree: null,
+      stop: null, lease_epoch: 1, started_at: AT, updated_at: AT, ...run,
+    } as never);
+    return { repo, sessionsDir };
+  }
+
+  it("stops at a blocked fix, which has no next step, without being told so", async () => {
+    const { repo, sessionsDir } = blockedAt({
+      phase: "run-of-record", accepted_steps: ["one"],
+      pending_step: { id: "fix-run-of-record", ask: "Fix it.", then: "preverify" },
+    });
+    await capture(() => sessionNext(sessionsDir, {}));
+    const seq = owedInstruction(repo, 1)?.seq ?? 0;
+    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq, step_id: "fix-run-of-record", status: "blocked" })));
+    await capture(() => sessionNext(sessionsDir, {}));
+    assert.equal(readRun(repo, 1)?.stop?.kind, "blocked");
   });
 });
 
@@ -1525,7 +1400,7 @@ describe("the first instruction after a handover", () => {
   it("carries the accepted steps and the person's reason, and the one after it does not", async () => {
     const { repo, sessionsDir } = makeAnsweredSandbox();
     registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5" });
-    const step = (id: string) => ({ id, ask: `Do ${id}.`, files: ["src/widget.py"], checks: [{ argv: ["node", "-v"] }] });
+    const step = (id: string) => ({ id, ask: `Do ${id}.` });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
       steps: [step("one"), step("two"), step("three")],
@@ -1547,9 +1422,9 @@ describe("the first instruction after a handover", () => {
     assert.match(first?.ask ?? "", /from claude-code \(anthropic, claude-sonnet-5\) to you, copilot \(openai, gpt-5\.6-sol\)/);
     assert.match(first?.ask ?? "", /Sonnet could not finish it/);
     assert.match(first?.ask ?? "", /Task: Make the widget real\./);
-    assert.match(first?.ask ?? "", /- one -- accepted: Do one\.\n {2}files: src\/widget\.py\n {2}checks: node -v/);
-    assert.match(first?.ask ?? "", /- two -- owed: Do two\.\n {2}files: src\/widget\.py\n {2}checks: node -v/);
-    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq: first?.seq ?? 0, step_id: "two", files_changed: [] })));
+    assert.match(first?.ask ?? "", /- one -- done: Do one\./);
+    assert.match(first?.ask ?? "", /- two -- owed: Do two\./);
+    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq: first?.seq ?? 0, step_id: "two" })));
     await capture(() => sessionNext(sessionsDir, {}));
     const second = owedInstruction(repo, 1);
     assert.equal(second?.step_id, "three");
@@ -1557,11 +1432,11 @@ describe("the first instruction after a handover", () => {
   });
 });
 
-describe("a stopped session whose remaining steps a person replaced", () => {
-  it("is asked the first new step afresh, even under a replaced step's id, and its accepted steps stay accepted", async () => {
+describe("a session whose remaining steps its author replaced", () => {
+  it("is asked the first new step afresh with no stop between, even under a replaced step's id, and its reported steps stay", async () => {
     const { repo, sessionsDir } = makeAnsweredSandbox();
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    const step = (id: string, ask = `Do ${id}.`) => ({ id, ask, files: ["src/widget.py"], checks: [{ argv: ["node", "-v"] }] });
+    const step = (id: string, ask = `Do ${id}.`) => ({ id, ask });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
       steps: [step("one"), step("two"), step("three")],
@@ -1570,18 +1445,18 @@ describe("a stopped session whose remaining steps a person replaced", () => {
     writeRun(repo, 1, {
       schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
       invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
-      stop: { kind: "interrupted", reason: "the person stopped it", at: "2026-12-09T10:30:00-05:00" }, lease_epoch: 1,
+      stop: null, lease_epoch: 1,
       started_at: "2026-12-09T10:00:00-05:00", updated_at: "2026-12-09T10:30:00-05:00",
     });
     writeInstruction(repo, 1, { ...INSTRUCTION, seq: 2, step_id: "two", ask: "Do two." });
     replaceRemainingSteps(
       repo,
       1,
-      { steps: [step("two", "Do two another way."), step("four")], reason: "two was wrong", byPerson: true, sessionsDir: "docs/sessions" },
+      { steps: [step("two", "Do two another way."), step("four")], reason: "two was wrong", by: "claude-code" },
       "2026-12-09T10:31:00-05:00",
     );
     // An answer to the replaced step, written before the replacement: never judged against the new one.
-    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq: 2, step_id: "two", files_changed: [] })));
+    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq: 2, step_id: "two" })));
     await capture(() => sessionNext(sessionsDir, {}));
     assert.ok(!readDriverEvents(repo, 1).some((event) => event.event === "answer-taken"));
     const asked = owedInstruction(repo, 1);
@@ -1589,261 +1464,6 @@ describe("a stopped session whose remaining steps a person replaced", () => {
     assert.ok((asked?.seq ?? 0) > 2);
     assert.match(asked?.ask ?? "", /^Do two another way\./);
     assert.deepEqual(readRun(repo, 1)?.accepted_steps, ["one"]);
-  });
-});
-
-describe("runStepChecks", () => {
-  it("says each check as it starts and as it ends, in order, the second start after the first end", async () => {
-    const repo = tempDir("checks-told-");
-    const restore = gitAnswers([
-      [["read-tree"], {}],
-      [["add"], {}],
-      [["rm"], {}],
-      [["write-tree"], { stdout: "tree" }],
-    ]);
-    try {
-      const config = { run_policy: { check_timeout_seconds: 60 } } as unknown as RouterConfig;
-      const told: string[] = [];
-      await runStepChecks(repo, "widget", [
-        { argv: ["node", "-e", ""] },
-        { argv: ["node", "-e", "process.exit(1)"] },
-      ], "tree", config, {
-        started: (check, index, timeoutSeconds) => told.push(`start ${index} ${check.argv[2]} ${timeoutSeconds}`),
-        ended: (check, run, seconds) =>
-          told.push(`end ${check.argv[2]} ${checkRunGreen(run) ? "passed" : "failed"} ${typeof seconds}`),
-      });
-      assert.deepEqual(told, [
-        "start 0  60",
-        "end  passed number",
-        "start 1 process.exit(1) 60",
-        "end process.exit(1) failed number",
-      ]);
-    } finally {
-      restore();
-    }
-  });
-});
-
-describe("a check that fails", () => {
-  it("names the step that declared it when that is another step, and ends with the way past a wrong check", () => {
-    // The fix round runs every plan step's checks. An engine whose fix
-    // outgrew a check an earlier step declared diagnosed exactly that and,
-    // with no verb named, cancelled the session (2026-10-02). The refusal
-    // says whose check it was and how a wrong one is amended.
-    const run = { exitCode: 1, timedOut: false, treeMutated: false, output: "" };
-    const inherited = checkFailedRefusal("fix-round-1", { argv: ["grep", "ArchUnitNET", "x.csproj"], owner: "add-architecture-test" }, run);
-    assert.match(inherited, /^\[check-failed\] check failed: grep ArchUnitNET x.csproj -> exit 1 \(declared by step 'add-architecture-test'\)/);
-    // An earlier step's check is the operator's to amend, and that verb
-    // refuses an engine: the refusal says to report blocked instead.
-    assert.ok(inherited.endsWith(ACCEPTED_CHECK_WAYS), inherited);
-    assert.match(ACCEPTED_CHECK_WAYS, /operator's to amend.*--status blocked, with the proposed checks/);
-    assert.match(CHECK_FAILED_WAYS, /dabbler session plan amend --step <id> --checks-file <path> --reason/);
-    assert.match(CHECK_FAILED_WAYS, /--status blocked/);
-    const own = checkFailedRefusal("add-architecture-test", { argv: ["grep", "ArchUnitNET", "x.csproj"], owner: "add-architecture-test" }, run);
-    assert.ok(!own.includes("declared by step"), own);
-    assert.ok(own.endsWith(CHECK_FAILED_WAYS), own);
-    const timedOut = checkFailedRefusal("widget", { argv: ["sleep"] }, { exitCode: null, timedOut: true, treeMutated: true, output: "tick\n" });
-    assert.match(timedOut, /-> exit none \(timed out\) \(the check changed the tree\)\ntick\n/);
-  });
-
-  it("measures a fix step against an earlier step's check as a person amended it", async () => {
-    // From the field, 2026-11-10: a fix is measured against every accepted
-    // step's checks, and one the later work outgrew could not be moved.
-    const { repo, sessionsDir } = makeAnsweredSandbox();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeWorkPlan(repo, 1, {
-      schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [
-        { id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "process.exit(1)"] }] },
-        { id: "two", ask: "Polish it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] },
-      ],
-      recorded_at: "2026-11-10T10:00:00-05:00",
-    });
-    writeRun(repo, 1, {
-      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
-      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
-      stop: null, lease_epoch: 1,
-      pending_step: { id: "fix-configuration", ask: "Fix it.", then: "work" },
-      started_at: "2026-11-10T10:00:00-05:00", updated_at: "2026-11-10T10:00:00-05:00",
-    });
-    const asked = await capture(() => sessionNext(sessionsDir, {}));
-    const seq = owedInstruction(repo, 1)?.seq ?? 0;
-    assert.match(asked.stdout, /"step_id": "fix-configuration"/);
-    amendPlanStep(
-      repo,
-      1,
-      {
-        stepId: "one", files: null, checks: [{ argv: ["node", "-e", "0"] }],
-        reason: "the later work outgrew it", by: "operator", byPerson: true, sessionsDir: "docs/sessions",
-      },
-      ["one"],
-      "2026-11-10T10:01:00-05:00",
-    );
-    // The fix moves nothing: what is under test is the check it is measured against.
-    writeFileSync(
-      reportPath(repo, 1),
-      JSON.stringify(report({ seq, step_id: "fix-configuration", files_changed: [] })),
-    );
-    const answered = await capture(() => sessionNext(sessionsDir, {}));
-    const events = readDriverEvents(repo, 1);
-    assert.ok(
-      events.some((event) => event.event === "report-accepted" && event.fields["step"] === "fix-configuration"),
-      JSON.stringify(events),
-    );
-    assert.ok(
-      events.some((event) => event.event === "check-ended" && event.fields["owner"] === "one" && event.fields["outcome"] === "passed"),
-      JSON.stringify(events),
-    );
-    assert.ok(!events.some((event) => event.event === "check-ended" && event.fields["outcome"] === "failed"), answered.stdout);
-    assert.match(answered.stdout, /"step_id": "two"/);
-  });
-
-  /** A run past every plan step with a fix outstanding, its two steps' checks as given. */
-  function fixAfterAcceptedSteps(one: string, two: string) {
-    const { repo, sessionsDir } = makeAnsweredSandbox();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeWorkPlan(repo, 1, {
-      schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [
-        { id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: [process.execPath, "-e", one] }] },
-        { id: "two", ask: "Tidy up.", files: ["src/widget.py"], checks: [{ argv: [process.execPath, "-e", two] }] },
-      ],
-      recorded_at: "2026-12-22T10:00:00-05:00",
-    });
-    writeRun(repo, 1, {
-      schema_version: 1, session_number: 1, engine: "cli", phase: "preverify", seq: 2,
-      invocations: 0, max_invocations: 24, accepted_steps: ["one", "two"], baseline_tree: null,
-      stop: null, lease_epoch: 1,
-      pending_step: { id: "fix-configuration", ask: "Fix it.", then: "preverify" },
-      started_at: "2026-12-22T10:00:00-05:00", updated_at: "2026-12-22T10:00:00-05:00",
-    });
-    return { repo, sessionsDir };
-  }
-  /** Answers the outstanding fix, and lets whatever follows end where it ends: the record is what is read. */
-  async function answerFix(repo: string, sessionsDir: string, filesChanged: string[]): Promise<void> {
-    const seq = owedInstruction(repo, 1)?.seq ?? 0;
-    writeFileSync(reportPath(repo, 1), JSON.stringify(report({ seq, step_id: "fix-configuration", files_changed: filesChanged })));
-    const restore = setJobStarter((root, session, options) => {
-      const { status } = beginJobRecord(root, session, options.name);
-      writeFileSync(status, JSON.stringify({ exit: 1, ended_at: new Date().toISOString() }));
-      return jobRecord(root, session, options, process.pid);
-    });
-    try {
-      await capture(() => sessionNext(sessionsDir, {}));
-    } catch {
-      // Past the fix, which is what is under test.
-    } finally {
-      restore();
-    }
-  }
-
-  it("sets aside, once, a check a later accepted step broke, and accepts the fix without it", async () => {
-    // Issue 78: one step checked a working file exists, a later one that it is gone.
-    const { repo, sessionsDir } = fixAfterAcceptedSteps(
-      "process.exit(require('fs').existsSync('work/a.txt')?0:1)",
-      "process.exit(require('fs').existsSync('work/a.txt')?1:0)",
-    );
-    const asked = await capture(() => sessionNext(sessionsDir, {}));
-    assert.match(asked.stdout, /"step_id": "fix-configuration"/);
-    const aside = readDriverEvents(repo, 1).find((event) => event.event === "check-set-aside");
-    assert.equal(aside?.fields["step"], "one");
-    assert.match(String(aside?.fields["command"]), /work\/a\.txt/);
-    assert.match(String(aside?.fields["why"]), /failing on the accepted work before any fix/);
-    assert.deepEqual(readRun(repo, 1)?.set_aside_checks?.map((entry) => entry.owner), ["one"]);
-    await answerFix(repo, sessionsDir, []);
-    const events = readDriverEvents(repo, 1);
-    assert.ok(events.some((event) => event.event === "report-accepted" && event.fields["step"] === "fix-configuration"), JSON.stringify(events));
-    assert.equal(events.filter((event) => event.event === "check-set-aside").length, 1);
-    assert.ok(events.some((event) => event.event === "check-ended" && event.fields["owner"] === "two" && event.fields["outcome"] === "passed"));
-  });
-
-  it("still refuses a fix that breaks a check which passed before it", async () => {
-    const { repo, sessionsDir } = fixAfterAcceptedSteps(
-      "process.exit(require('fs').readFileSync('src/widget.py','utf8').includes('return 1')?0:1)",
-      "0",
-    );
-    await capture(() => sessionNext(sessionsDir, {}));
-    assert.deepEqual(readRun(repo, 1)?.set_aside_checks, []);
-    // This sandbox's git is answered, not real: the diff is not what is under test.
-    writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n");
-    await answerFix(repo, sessionsDir, []);
-    const rejected = readDriverEvents(repo, 1).find((event) => event.event === "report-rejected");
-    assert.match(JSON.stringify(rejected?.fields["reasons"]), /check failed: .*return 1.*declared by step 'one'/);
-  });
-
-  it("is judged on what it changed: a read-only check after a writer passes, and the writer's refusal names its path", async () => {
-    // Session 80 of a field report: the sixth of twelve checks wrote a file,
-    // and the six read-only checks after it were all refused for it.
-    const repo = tempDir("checks-");
-    const restore = gitAnswers([
-      [["read-tree"], {}],
-      [["add"], {}],
-      [["rm"], {}],
-      [["write-tree"], () => ({ stdout: existsSync(join(repo, "made.txt")) ? "tree-after" : "tree-before" })],
-      [["diff", "--name-only"], (args) => ({ stdout: args.includes("tree-after") ? "made.txt\0" : "" })],
-    ]);
-    try {
-      const config = { run_policy: { check_timeout_seconds: 60 } } as unknown as RouterConfig;
-      const results = await runStepChecks(repo, "widget", [
-        { argv: ["node", "-e", "require('fs').writeFileSync('made.txt', 'x')"] },
-        { argv: ["node", "-e", ""] },
-      ], "tree-before", config);
-      assert.equal(checkRunGreen(results[0].run), false);
-      assert.equal(checkRunGreen(results[1].run), true);
-      const refused = checkFailedRefusal("widget", results[0].check, results[0].run, results[0].moved);
-      assert.match(refused, /\(the check changed the tree: made\.txt\)/);
-    } finally {
-      restore();
-    }
-  });
-
-  it("says a program that could not spawn failed to start, not that it timed out", () => {
-    const unstarted = checkFailedRefusal("widget", { argv: ["no-such-program"] }, {
-      exitCode: null,
-      timedOut: false,
-      treeMutated: false,
-      output: "no-such-program could not be executed: spawn no-such-program ENOENT",
-    });
-    assert.match(unstarted, /-> exit none \(failed to start\)\n.*ENOENT/);
-    assert.ok(!unstarted.includes("timed out"), unstarted);
-  });
-
-  it("keeps its whole output in a file the refusal names", () => {
-    // Issue 18: Maven's last 600 characters are fixed help text, so the
-    // author ran the check again by hand to learn which test failed.
-    const repo = tempDir("kept-");
-    const output = `Tests run: 3, Failures: 1\nFAILED WidgetTest.renders\n${"help text ".repeat(200)}`;
-    const kept = keepCheckOutput(repo, 7, "check-widget-1", output);
-    assert.equal(kept, ".dabbler/runs/s7/driver/check-widget-1.log");
-    assert.equal(readFileSync(join(repo, kept), "utf8"), output);
-    const refused = checkFailedRefusal("widget", { argv: ["mvn", "test"] }, { exitCode: 1, timedOut: false, treeMutated: false, output }, [], kept);
-    assert.ok(!refused.includes("FAILED WidgetTest"), refused);
-    assert.match(refused, /\n\(the whole output is in \.dabbler\/runs\/s7\/driver\/check-widget-1\.log\)\n/);
-    assert.equal(keepCheckOutput(repo, 7, "check-widget-2", "  \n"), null);
-  });
-});
-
-describe("the build contract at a step", () => {
-  it("is among a maintained repository's step checks, and a moved target refuses the report naming the element", () => {
-    const project = (version: string): string =>
-      `<Project ToolsVersion="15.0"><PropertyGroup><TargetFrameworkVersion>${version}</TargetFrameworkVersion></PropertyGroup></Project>`;
-    const repo = tempDir();
-    seed(repo, { "Web/Web.csproj": project("v4.8") });
-    const restore = gitAnswers([
-      [["ls-tree"], { stdout: "Web/Web.csproj" }],
-      [["ls-files"], { stdout: "Web/Web.csproj" }],
-      [["show", "HEAD:Web/Web.csproj"], { stdout: project("v4.5.1") }],
-      // No session plan at HEAD: nothing approved.
-      [["show"], { code: 128, stderr: "fatal: path does not exist" }],
-    ]);
-    try {
-      const refused = contractRefusal(repo, join(repo, "docs", "sessions"), 1, "maintenance");
-      assert.match(refused ?? "", /^\[contract-moved\] /);
-      assert.match(refused ?? "", /Web\/Web\.csproj: TargetFrameworkVersion at HEAD v4\.5\.1, in the tree v4\.8/);
-      assert.equal(contractRefusal(repo, join(repo, "docs", "sessions"), 1, "greenfield"), null);
-    } finally {
-      restore();
-    }
   });
 });
 
@@ -1910,7 +1530,7 @@ describe("a red run of record and what the close demands of the suite", () => {
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
+      steps: [{ id: "one", ask: "Make it." }],
       recorded_at: "2026-11-09T10:00:00-05:00",
     });
     writeRun(repo, 1, {
@@ -1943,9 +1563,6 @@ describe("a red run of record and what the close demands of the suite", () => {
     assert.doesNotMatch(stdout, /fix-run-of-record/);
     assert.equal(readRun(repo, 1)?.pending_step ?? null, null);
     assert.equal(readRun(repo, 1)?.phase, "land");
-    // No fix, so no reading of the plan's checks either.
-    assert.equal(readRun(repo, 1)?.set_aside_checks ?? null, null);
-    assert.ok(!events.includes("check-started"), events.join(", "));
   });
 
   it("still asks for a fix when the red suite is one the close demands", async () => {
@@ -1966,7 +1583,7 @@ describe("a red run of record and what the close demands of the suite", () => {
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
+      steps: [{ id: "one", ask: "Make it." }],
       recorded_at: "2026-11-09T10:00:00-05:00",
     });
     writeRun(repo, 1, {
@@ -2029,7 +1646,7 @@ describe("a red run of record and what the close demands of the suite", () => {
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-e", "0"] }] }],
+      steps: [{ id: "one", ask: "Make it." }],
       recorded_at: "2026-11-09T10:00:00-05:00",
     });
     writeRun(repo, 1, {
@@ -2124,30 +1741,6 @@ describe("what belongs to a step and what does not", () => {
       "src/sessions.json",
     ]);
   });
-
-  it("passes over a step file the tree left byte-identical", () => {
-    // The work can be done and the diff empty -- session 62's managed body,
-    // where bootstrap rewrote two files with content identical to what
-    // stood. Refusing made the step unanswerable.
-    assert.deepEqual(
-      unchangedStepFiles(SPEC, report({ files_changed: [] }), []),
-      ["src/widget.py"],
-    );
-    // Named or moved, it is not one of these.
-    assert.deepEqual(unchangedStepFiles(SPEC, report(), []), []);
-    assert.deepEqual(
-      unchangedStepFiles(SPEC, report({ files_changed: [] }), ["src/widget.py"]),
-      [],
-    );
-  });
-
-  it("counts a timestamped migration as its declared file", () => {
-    // EF Core writes Migrations/<timestamp>_0002_X.cs for a declared Migrations/0002_X.cs.
-    const spec = { ...SPEC, files: ["Data/Migrations/0002_AddRows.cs"] };
-    const empty = report({ files_changed: [] });
-    assert.deepEqual(unchangedStepFiles(spec, empty, ["Data/Migrations/20261027120000_0002_AddRows.cs"]), []);
-    assert.deepEqual(unchangedStepFiles(spec, empty, ["Data/Migrations/2026_0002_AddRows.cs"]), spec.files);
-  });
 });
 
 describe("what a running job of another name means", () => {
@@ -2173,26 +1766,7 @@ describe("what a running job of another name means", () => {
   });
 });
 
-describe("the tests a step's change runs", () => {
-  it("names the selecting suite's command for the tests named after the changed source, and nothing for a suite with no select or a change no test is named after", () => {
-    const repo = tempDir();
-    seed(repo, { "src/widget.py": "x\n", "tests/test_widget.py": "x\n", "tests/check_widget.py": "x\n" });
-    const config = {
-      testing: {
-        suites: [
-          { name: "unit", command: "node tests/run.mjs", covers: ["src/"], expensive: true, test_roots: ["tests"], test_glob: "test_*.py", test_name: "test_{name}.py", select: "node tests/run.mjs {paths}" },
-          { name: "integration", command: "node tests/all.mjs", covers: ["src/"], expensive: true, test_roots: ["tests"], test_glob: "check_*.py", test_name: "check_{name}.py" },
-        ],
-      },
-    };
-    assert.deepEqual(namedTestCommands(repo, config, ["src/widget.py"]), [
-      { suite: "unit", command: "node tests/run.mjs tests/test_widget.py" },
-    ]);
-    assert.deepEqual(namedTestCommands(repo, config, ["docs/notes.md"]), []);
-  });
-});
-
-describe("how many times one step may be refused", () => {
+describe("how many times one plan or disposition may be refused", () => {
   it("stops the session at three", () => {
     // A loop that refuses forever spends an engine's budget on the same
     // misunderstanding.
@@ -2562,10 +2136,9 @@ describe("going on past a waived stop", () => {
     assert.deepEqual(waivedRedRuns([run("a", "passed", "2026-11-11T09:30:00-05:00")], [stopAt], "tree-a"), []);
   });
 
-  it("goes on from a waived verification stop to the run of record, a close's and a step's where they stand", () => {
+  it("goes on from a waived verification stop to the run of record, and a close's where it stands", () => {
     assert.equal(phasePastWaiver({ kind: "verification", at: AT }, waiverOf("verification"), "verify"), "run-of-record");
     assert.equal(phasePastWaiver({ kind: "close", at: AT }, waiverOf("close"), "close"), "close");
-    assert.equal(phasePastWaiver({ kind: "rejected-thrice", at: AT }, waiverOf("rejected-thrice"), "work"), "work");
   });
 
   it("stops a release the Marketplace does not serve, naming each identity, and goes on from its waiver to the close", () => {
@@ -2868,18 +2441,7 @@ describe("the plan ask's answer file", () => {
     assert.doesNotMatch(ask, /Do not include[^\n]*session_number/);
   });
 
-  it("says a check changes nothing, so a generator runs as the step's work", async () => {
-    // A staff session was refused twice for a check that regenerated a tracked file.
-    const { sessionsDir } = makeAnsweredSandbox();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-
-    const asked = await capture(() => sessionNext(sessionsDir, {}));
-
-    const ask = String(JSON.parse(asked.stdout).ask);
-    assert.match(ask, /one that writes a tracked file is refused, so a generator is run as the step's work and the check proves its output is current/);
-  });
-
-  it("says a document is written directly, its check proves it opens, and its finish was asked for", async () => {
+  it("says a document is written directly, and its finish was asked for", async () => {
     // A staff member's Word documents were a generator script's first draft.
     const { sessionsDir } = makeAnsweredSandbox();
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
@@ -2888,7 +2450,6 @@ describe("the plan ask's answer file", () => {
 
     const ask = String(JSON.parse(asked.stdout).ask);
     assert.match(ask, /the author writes the document directly/);
-    assert.match(ask, /opens as the archive it is, not that a script reproduces it/);
     assert.match(ask, /Over-engineering is strictly forbidden\. The value AI brings/);
     assert.match(ask, /the finish of a user interface or a document [^]*is part of what was asked for/);
   });

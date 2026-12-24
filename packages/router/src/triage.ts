@@ -96,13 +96,13 @@ export interface TriageArtifacts {
   /** Each cited rule as the driver's own source states it, by slug. */
   readonly ruleSource: Readonly<Record<string, string>>;
   /** The step the plan declares, if the stop is on one. */
-  readonly step: { id: string; ask: string; files: readonly string[]; checks: unknown } | null;
+  readonly step: { id: string; ask: string } | null;
   readonly transcriptTail: string;
   /** The Mechanic's standing request for an exception, verbatim, or null. */
   readonly request?: string | null;
 }
 
-/** `[files-changed-omits] ...` -- the rule a refusal opens with. */
+/** `[report-seq] ...` -- the rule a refusal opens with. */
 const SLUG = /^\[([a-z0-9-]+)\]/;
 
 export function citedRules(reasons: readonly string[]): string[] {
@@ -183,7 +183,7 @@ export function collectArtifacts(repoRoot: string, sessionNumber: number, sessio
     step:
       declared === undefined
         ? null
-        : { id: declared.id, ask: declared.ask, files: declared.files, checks: declared.checks },
+        : { id: declared.id, ask: declared.ask },
     transcriptTail: transcriptTail(repoRoot, sessionNumber, run?.invocations ?? 0),
     request: run?.stop ? readExceptionRequest(sessionsDir, sessionNumber, run.stop.at) : null,
   };
@@ -216,20 +216,14 @@ const ASK =
   "refuse it; the next attempt can succeed with the plan and the framework unchanged.\n" +
   "`framework-defect` -- the framework refused work that should have passed, or could " +
   "not carry out its own step. The fix is to the framework.\n" +
-  "`plan-defect` -- the step cannot be satisfied as written: its files or its checks are " +
-  "wrong, and no amount of engine effort fixes that.\n" +
+  "`plan-defect` -- the step cannot be done as written, and no amount of " +
+  "engine effort fixes that.\n" +
   "\n" +
   "Answer with ONE JSON object and nothing else, of exactly this shape:\n" +
   '{"classification": "engine-error|framework-defect|plan-defect", "reasoning": "<why, ' +
-  'against the artifacts>", "recommendation": "<one sentence>", "amendment": null}\n' +
+  'against the artifacts>", "recommendation": "<one sentence>"}\n' +
   "\n" +
-  "`amendment` is the MINIMAL change to the step that would let the session continue, or " +
-  "null when none would help. When you propose one it is " +
-  '{"step_id": "<the step>", "files": [...], "checks": [{"argv": [...]}], "reason": ' +
-  '"<why this is minimal>", "relaxes_a_gate": true|false} -- give `files` or `checks` ' +
-  "only where they should change, whole. Set `relaxes_a_gate` true when your amendment " +
-  "weakens what the framework checks. Nothing you propose is applied by the framework: a " +
-  "person decides, and `relaxes_a_gate` is what they are told first.";
+  "Nothing you say is applied by the framework: a person decides.";
 
 /**
  * What is asked more where a Mechanic has requested an exception: a check of

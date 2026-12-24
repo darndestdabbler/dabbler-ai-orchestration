@@ -441,7 +441,7 @@ export function workPlanBlock(repoRoot: string | null, sessionNumber: number): s
   }
   if (plan === null) return "";
   const task = ["#### The work plan the session was declared from", "", `Task: ${plan.task}`];
-  // A person may replace the steps a stopped session had not yet done; the
+  // The author may replace the steps the session has not yet reported; the
   // round is shown the steps as they now stand and why, and the section of
   // the session plan is still the bar.
   const replacements = readAmendments(repoRoot, sessionNumber).filter((row) => row["remaining"] === true);
@@ -449,12 +449,10 @@ export function workPlanBlock(repoRoot: string | null, sessionNumber: number): s
   return [
     ...task,
     "",
-    "A person replaced the steps the session had not yet done. The steps as amended:",
+    "The steps the session had not yet reported were replaced. The steps as amended:",
     ...plan.steps.map(
       (step) =>
-        `- ${step.id}: ${step.ask}\n` +
-        `  files: ${step.files.length === 0 ? "(none)" : step.files.join(", ")}\n` +
-        `  checks: ${step.checks.map((check) => check.argv.join(" ")).join("; ")}`,
+        `- ${step.id}: ${step.ask}`,
     ),
     "",
     ...replacements.map((row) => `Replaced by ${String(row["by"])}: ${String(row["reason"])}`),
@@ -482,7 +480,7 @@ export function frameworkFilesBlock(repoRoot: string | null, sessionNumber: numb
   return [
     "#### Files the framework wrote for the build",
     "",
-    "The framework wrote or changed these in this session, for the build, before a step's checks: " +
+    "The framework wrote or changed these in this session, for the build: " +
       "the root build files it lays out and the ignore rules for build output. Those writes are the " +
       "framework's and not the author's, and are not work outside the session. A change a step " +
       "made to the same file is still the author's and is reviewed as such.",

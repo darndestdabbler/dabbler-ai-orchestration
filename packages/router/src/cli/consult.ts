@@ -74,7 +74,10 @@ const ROLLBACK_KEEPS =
 /** The blocked task row's words: the router's one rendering of a standing stop. */
 function standingStop(session: Row): string | null {
   const tasks = Array.isArray(session["tasks"]) ? (session["tasks"] as Row[]) : [];
-  const blocked = tasks.find((task) => task["state"] === "blocked");
+  const blocked = tasks.find(
+    // A step's own row is its report, never a stop.
+    (task) => task["state"] === "blocked" && !String(task["stepId"]).startsWith("work:"),
+  );
   return blocked === undefined ? null : String(blocked["intent"]);
 }
 
@@ -134,9 +137,8 @@ function describeSession(session: Row, where?: { sessionsDir: string; repoRoot: 
     `- It is stopped. ${stop}`,
     `- Stopped for: ${actor}.`,
     "- The forward exits: `dabbler verify reopen --rounds N --reason \"<why>\"` for a spent " +
-      "verification cap; `dabbler session plan amend --step <id> ... --reason \"<why>\"` for a " +
-      "step's files or checks; `dabbler session plan amend --remaining-file <path> --reason \"<why>\"`, " +
-      "the person's to run, for steps not yet done that are the wrong steps -- draft the file for them; " +
+      "verification cap; `dabbler session plan amend --remaining-file <path> --reason \"<why>\"`, " +
+      "the author's own, for steps not yet reported that are the wrong steps; " +
       `${resume}.`,
     "- `dabbler session cancel --force` is the person's verb only. Never run it; name it to them if it is the way.",
     ROLLBACK_KEEPS,

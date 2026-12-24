@@ -33,6 +33,7 @@ import { detectOutOfBandWrite } from "../src/evidence.ts";
 import { readRawSessionState, readSessionState } from "../src/progress.ts";
 import { resetForTests as resetRouter } from "../src/route.ts";
 import { resetForTests as resetRuntimeMode } from "../src/runtimeMode.ts";
+import { buildProjection } from "../src/progress.ts";
 import { EXIT_OK, EXIT_USAGE, RELEASE_ENGINE, cancel, declare, holdRelease, interrupt, planAmend, report, restore, rollback, start, waiveStop } from "../src/session.ts";
 import { readRecords } from "../src/testEvidence.ts";
 import { amendmentEntries, readTaskDeclaration } from "../src/writers.ts";
@@ -89,19 +90,6 @@ const TESTING = {
   },
 };
 
-/**
- * The same suites, the unit suite running the tests named after a changed
- * file once a step's own checks pass. Only the walk from next to done uses
- * it: the red run of record below needs a step whose breakage only the
- * whole suite sees.
- */
-const NAMED = {
-  ...TESTING,
-  suites: TESTING.suites.map((suite) =>
-    suite.name === "unit" ? { ...suite, select: "node tests/run.mjs {paths}" } : suite,
-  ),
-};
-
 const PLAN = {
   session_number: 1,
   task: "Make widget() return 2.",
@@ -109,16 +97,6 @@ const PLAN = {
     {
       id: "widget",
       ask: "Make widget() return 2.",
-      files: ["src/widget.py"],
-      checks: [
-        {
-          argv: [
-            NODE,
-            "-e",
-            "process.exit(require('fs').readFileSync('src/widget.py','utf8').includes('return 2') ? 0 : 1)",
-          ],
-        },
-      ],
     },
   ],
 };
@@ -178,7 +156,6 @@ async function answerStep(
   sessionsDir: string,
   seq: number,
   stepId: string,
-  files: readonly string[],
 ): Promise<{ code: number; err: string }> {
   const collected = await capture(() =>
     Promise.resolve(
@@ -186,7 +163,6 @@ async function answerStep(
         seq,
         stepId,
         status: "done",
-        files,
         testsRun: null,
         notes: "walked",
       }),
@@ -218,7 +194,7 @@ describe("one session, walked from next to done", () => {
     resetRuntimeMode();
     const repo = makeRepo(SEED, { origin: true });
     const sessionsDir = join(repo, "docs", "sessions");
-    configure([VERIFIED], NAMED);
+    configure([VERIFIED]);
 
     const milestones: string[] = [];
 
@@ -247,9 +223,8 @@ describe("one session, walked from next to done", () => {
     assert.match(String(opened?.["left_out"]), /long_context/);
     // The session's own text reaches the engine, so the plan is of THIS work.
     assert.match(String(plan.instruction?.ask), /Make `widget\(\)` return 2\./);
-    // And the one way a step is changed after acceptance, so an engine that
-    // diagnoses a wrong check has the verb in front of it.
-    assert.match(String(plan.instruction?.ask), /dabbler session plan amend --step <id>/);
+    // And the author's own way to change what remains, once accepted.
+    assert.match(String(plan.instruction?.ask), /dabbler session plan amend .*--remaining-file/);
     // Stdout is the instruction and nothing else -- a parser reads it -- and
     // everything the verbs said on the way is on stderr, where the person is.
     assert.match(plan.err, /dabbler \[/);
@@ -268,103 +243,62 @@ describe("one session, walked from next to done", () => {
     assert.equal(readTaskDeclaration(sessionsDir, 1)?.["releasable"], false);
     milestones.push("planned and declared");
 
-    // --- a report that names what the tree did not move is refused -----------
-    const wrong = await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget", [
-      "src/widget.py",
-    ]);
-    assert.equal(wrong.code, EXIT_OK, "the verb writes it; the driver judges it");
+    // --- an answer to a question nobody asked is the one thing refused --------
+    assert.equal((await answerStep(sessionsDir, step.instruction?.seq ?? 0, "gadget")).code, EXIT_OK);
     const rejection = await next(sessionsDir);
     assert.equal(rejection.instruction?.kind, "rejection");
-    assert.match(
-      String(rejection.instruction?.reasons?.join(" ")),
-      /files-changed-unchanged/,
-    );
-    milestones.push("refused a report the tree does not bear out");
+    assert.match(String(rejection.instruction?.reasons?.join(" ")), /\[report-step\]/);
+    milestones.push("refused an answer to another step");
 
-    // --- work the test named after it refuses --------------------------------
-    // The step is done, honestly reported, and its own check passes -- the
-    // widget returns 2 -- but the test named after the changed file, run
-    // with the checks, says no. That is the gate on the work rather than on
-    // the report.
-    writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2  # broken\n", "utf8");
-    const checked = await answerStep(sessionsDir, rejection.instruction?.seq ?? 0, "widget", [
-      "src/widget.py",
-    ]);
-    assert.equal(checked.code, EXIT_OK);
-    const refusedCheck = await next(sessionsDir);
-    assert.equal(refusedCheck.instruction?.kind, "rejection");
-    assert.match(
-      String(refusedCheck.instruction?.reasons?.join(" ")),
-      /\[check-failed\] named tests failed: node tests\/run\.mjs tests\/test_widget\.py -> exit 1/,
-    );
-    milestones.push("refused the work its own check rejects");
-
-    // --- a call with nothing new to judge reprints, and costs nothing -------
-    // The report on disk answered the instruction before this one and was
-    // judged then. Asking again is asking what is outstanding: the same
-    // instruction, the same seq, and no refusal spent -- a third one here
-    // would have stopped the session for a report nobody wrote.
+    // --- a call with nothing new to judge reprints the same instruction ------
     const again = await next(sessionsDir);
     assert.equal(again.instruction?.kind, "rejection");
-    assert.equal(again.instruction?.seq, refusedCheck.instruction?.seq);
-    assert.equal(readRun(repo, 1)?.rejections, 2);
+    assert.equal(again.instruction?.seq, rejection.instruction?.seq);
 
-    // --- the step is amended, and the NEXT judgement uses the amendment -----
-    // The check was wrong, not the work. A step is re-read from the plan
-    // before it is judged again, so an amendment moves what the next
-    // judgement measures against -- without it the step would be judged
-    // forever against the definition it was refused under, and the same
-    // report would be refused again for the same reason.
-    const checksFile = join(tempDir("amend-"), "checks.json");
+    // --- the author changes what remains, with no stop and no person ----------
+    const remaining = join(tempDir("amend-"), "steps.json");
     writeFileSync(
-      checksFile,
+      remaining,
       JSON.stringify([
-        {
-          argv: [
-            NODE,
-            "-e",
-            "process.exit(require('fs').readFileSync('src/widget.py','utf8').includes('return 3') ? 0 : 1)",
-          ],
-        },
+        { id: "widget", ask: "Make widget() return 3." },
+        { id: "polish", ask: "Say so in its docstring." },
       ]),
       "utf8",
     );
     const amended = await capture(() =>
       Promise.resolve(
         planAmend(sessionsDir, {
-          stepId: "widget",
-          files: null,
-          checksFile,
+          remainingFile: remaining,
           maxRounds: null,
-          reason: "the check named the value the plan guessed, not the one the work needs",
+          reason: "the plan guessed the value the work needs",
         }),
       ),
     );
     assert.equal(amended.value, EXIT_OK, amended.stderr);
-    assert.deepEqual(readWorkPlan(repo, 1)?.steps[0]?.checks[0]?.argv.slice(-1), [
-      "process.exit(require('fs').readFileSync('src/widget.py','utf8').includes('return 3') ? 0 : 1)",
-    ]);
-    // The amendment reaches the pushed history: the activity log carries
-    // it with its reason, beside the declaration, and the driver's own
-    // journal under `.dabbler/runs/` is not the only place it exists.
+    assert.equal(readRun(repo, 1)?.stop, null);
     const folded = amendmentEntries(sessionsDir, 1);
     assert.equal(folded.length, 1);
-    assert.match(String(folded[0]?.["what"]), /step 'widget': its checks/);
-    assert.match(String(folded[0]?.["reason"]), /the value the plan guessed/);
-    milestones.push("amended the step it was refused under");
+    assert.match(String(folded[0]?.["what"]), /the remaining steps, replaced: widget -> widget, polish/);
+    assert.match(String(folded[0]?.["reason"]), /the plan guessed the value/);
+    const tasks = (buildProjection(sessionsDir)["sessions"] as Array<{ tasks: Array<{ stepId: string; intent: string }> }>)[0]!.tasks;
+    assert.deepEqual(tasks.filter((task) => task.stepId.startsWith("work:")).map((task) => task.intent), [
+      "Make widget() return 3.",
+      "Say so in its docstring.",
+    ]);
+    const afresh = await next(sessionsDir);
+    assert.equal(afresh.instruction?.kind, "step");
+    assert.match(String(afresh.instruction?.ask), /return 3/);
+    milestones.push("changed the steps that remained");
 
-    // --- the work put right, and accepted under the amended definition -------
-    // The named test runs again with the checks, and is green now.
+    // --- each step reported, and nothing run at either ------------------------
     writeFileSync(join(repo, "src", "widget.py"), WIDGET_V3, "utf8");
-    const right = await answerStep(
-      sessionsDir,
-      refusedCheck.instruction?.seq ?? 0,
-      "widget",
-      ["src/widget.py"],
-    );
-    assert.equal(right.code, EXIT_OK);
+    assert.equal((await answerStep(sessionsDir, afresh.instruction?.seq ?? 0, "widget")).code, EXIT_OK);
     assert.equal(readReport(repo, 1)?.step_id, "widget");
-    milestones.push("reported the step it did");
+    const polish = await next(sessionsDir);
+    assert.equal(polish.instruction?.step_id, "polish");
+    assert.ok(!existsSync(join(repo, ".dabbler", "runs", "s1", "driver", "jobs")), "a report started a job");
+    assert.equal((await answerStep(sessionsDir, polish.instruction?.seq ?? 0, "polish")).code, EXIT_OK);
+    milestones.push("reported the steps it did");
 
     // --- from here the framework works, and a call is a poll ----------------
     // Never two at once: the walk answers a wait by letting the job the
@@ -417,7 +351,7 @@ describe("one session, walked from next to done", () => {
     // the driver's journal exists. The close is a job, so its words are in
     // its log.
     const closeLog = readFileSync(join(repo, ".dabbler", "runs", "s1", "driver", "jobs", "close.log"), "utf8");
-    assert.match(closeLog, /close: amended step 'widget': its checks: the check named the value the plan guessed/);
+    assert.match(closeLog, /close: amended the remaining steps, replaced: widget -> widget, polish: the plan guessed the value/);
 
     // --- and what each phase left behind ------------------------------------
     // Verification: one round, recorded by the verifier and nobody else.
@@ -495,10 +429,9 @@ describe("one session, walked from next to done", () => {
     assert.deepEqual(milestones, [
       "registered and asked to plan",
       "planned and declared",
-      "refused a report the tree does not bear out",
-      "refused the work its own check rejects",
-      "amended the step it was refused under",
-      "reported the step it did",
+      "refused an answer to another step",
+      "changed the steps that remained",
+      "reported the steps it did",
       "waited on the framework's own job",
       "done",
       "collected a close already made",
@@ -813,7 +746,7 @@ describe("a pulled session whose framework jobs end inside the call", () => {
     assert.equal(await answerPlan(sessionsDir, plan.instruction?.seq ?? 0, PLAN), EXIT_OK);
     const step = await next(sessionsDir);
     writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
-    assert.equal((await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget", ["src/widget.py"])).code, EXIT_OK);
+    assert.equal((await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget")).code, EXIT_OK);
 
     // Real children, as an engine's own call meets them: verification, both
     // suites and the close each end inside the bound, so one call carries
@@ -891,9 +824,9 @@ describe("a session whose answers chain (`report --next`)", () => {
     assert.equal(again.instruction?.step_id, "widget");
 
     writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
-    const answer = { seq: step.instruction?.seq ?? 0, stepId: "widget", status: "done", files: ["src/widget.py"], notes: "walked" };
+    const answer = { seq: step.instruction?.seq ?? 0, stepId: "widget", status: "done", notes: "walked" };
     // The answer is durable and its process dies before it asks for anything.
-    assert.equal((await answerStep(sessionsDir, answer.seq, "widget", ["src/widget.py"])).code, EXIT_OK);
+    assert.equal((await answerStep(sessionsDir, answer.seq, "widget")).code, EXIT_OK);
 
     // Real children: the checks, verification, both suites, the land, the
     // push and the close all run inside the one repeated call.
@@ -941,7 +874,7 @@ describe("a session whose answers chain (`report --next`)", () => {
     const { repo, sessionsDir, plan, planFile } = await begun();
     const step = await chained(sessionsDir, { seq: plan.seq, answerFile: planFile });
     writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
-    const answer = { seq: step.instruction?.seq ?? 0, stepId: "widget", status: "done", files: ["src/widget.py"], notes: "walked" };
+    const answer = { seq: step.instruction?.seq ?? 0, stepId: "widget", status: "done", notes: "walked" };
 
     restoreJobs();
     try {
@@ -973,7 +906,8 @@ describe("a session whose answers chain (`report --next`)", () => {
 });
 
 describe("a driven session whose steps change nothing", () => {
-  it("closes without a verification round, a stop or a run of record, and says it changed nothing", async () => {
+  /** The one step of a session whose work was already done, handed over. */
+  async function atTheStep(): Promise<{ repo: string; sessionsDir: string; seq: number }> {
     setProviderKeys();
     resetRouter();
     resetRuntimeMode();
@@ -999,7 +933,7 @@ describe("a driven session whose steps change nothing", () => {
     gitOut(repo, "add", "--", "docs/sessions");
     gitOut(repo, "commit", "-q", "-m", "Record the registration");
     gitOut(repo, "push", "-q");
-    // The work was already done: the step's check passes on the tree as it is.
+    // The work was already done.
     const already = {
       ...PLAN,
       task: "Confirm widget() returns 1.",
@@ -1007,16 +941,6 @@ describe("a driven session whose steps change nothing", () => {
         {
           id: "widget",
           ask: "Confirm widget() returns 1.",
-          files: ["src/widget.py"],
-          checks: [
-            {
-              argv: [
-                NODE,
-                "-e",
-                "process.exit(require('fs').readFileSync('src/widget.py','utf8').includes('return 1') ? 0 : 1)",
-              ],
-            },
-          ],
         },
       ],
     };
@@ -1024,7 +948,12 @@ describe("a driven session whose steps change nothing", () => {
     assert.equal(await answerPlan(sessionsDir, plan.instruction?.seq ?? 0, already), EXIT_OK);
     const step = await next(sessionsDir);
     assert.equal(step.instruction?.step_id, "widget");
-    assert.equal((await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget", [])).code, EXIT_OK);
+    return { repo, sessionsDir, seq: step.instruction?.seq ?? 0 };
+  }
+
+  it("closes without a verification round, a stop or a run of record, and says it changed nothing", async () => {
+    const { repo, sessionsDir, seq } = await atTheStep();
+    assert.equal((await answerStep(sessionsDir, seq, "widget")).code, EXIT_OK);
     // Tracked and changed since HEAD: the plan's declaration rewrote them.
     const tracked = gitOut(repo, "status", "--porcelain", "--", "docs/sessions");
     assert.match(tracked, /^ M docs\/sessions\/activity-log\.json$/m);
@@ -1053,10 +982,23 @@ describe("a driven session whose steps change nothing", () => {
     assert.equal(record?.["status"], "complete");
     assert.equal(record?.["noChange"], true);
   });
+
+  it("stops for the person where its steps were blocked, and asks them again when carried on", async () => {
+    const { repo, sessionsDir, seq } = await atTheStep();
+    await capture(() =>
+      Promise.resolve(report(sessionsDir, { seq, stepId: "widget", status: "blocked", testsRun: null, notes: "no database" })),
+    );
+    await next(sessionsDir);
+    const stopped = readRun(repo, 1);
+    assert.deepEqual([stopped?.stop?.kind, stopped?.stop?.step_id, stopped?.phase], ["blocked", "widget", "work"]);
+    const again = await next(sessionsDir);
+    assert.equal(again.instruction?.step_id, "widget", again.err);
+    assert.equal(readRun(repo, 1)?.stop, null);
+  });
 });
 
 describe("a red run of record, fixed, verified again, then run again", () => {
-  it("judges the fix before the suite runs again, and in that order: checks, a second round, the suite", async () => {
+  it("judges the fix before the suite runs again, and in that order: a second round, the suite", async () => {
     setProviderKeys();
     resetRouter();
     resetRuntimeMode();
@@ -1075,7 +1017,7 @@ describe("a red run of record, fixed, verified again, then run again", () => {
     // and the suite is red, which only the run of record can see.
     writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2  # broken\n", "utf8");
     assert.equal(
-      (await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget", ["src/widget.py"])).code,
+      (await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget")).code,
       EXIT_OK,
     );
 
@@ -1135,7 +1077,7 @@ describe("a red run of record, fixed, verified again, then run again", () => {
     // --- the fix, reported; the resuming call judges it first ----------------
     writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
     assert.equal(
-      (await answerStep(sessionsDir, fix?.seq ?? 0, "fix-run-of-record", ["src/widget.py"])).code,
+      (await answerStep(sessionsDir, fix?.seq ?? 0, "fix-run-of-record")).code,
       EXIT_OK,
     );
     const judged = await next(sessionsDir);
@@ -1214,7 +1156,7 @@ describe("a red run of record, fixed, verified again, then run again", () => {
     const step = await next(sessionsDir);
     writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
     assert.equal(
-      (await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget", ["src/widget.py"])).code,
+      (await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget")).code,
       EXIT_OK,
     );
 
@@ -1239,7 +1181,7 @@ describe("a red run of record, fixed, verified again, then run again", () => {
     assert.equal(unitRuns(), 1);
 
     // Answered with nothing changed.
-    assert.equal((await answerStep(sessionsDir, fix.seq, "fix-run-of-record", [])).code, EXIT_OK);
+    assert.equal((await answerStep(sessionsDir, fix.seq, "fix-run-of-record")).code, EXIT_OK);
     const done = await walk((instruction) => instruction.kind === "done");
     assert.equal(done.kind, "done");
     // Nothing for a round to review: the suite ran again, and green, with no
@@ -1268,7 +1210,7 @@ describe("a session paused, then moving again", () => {
     let asked = await next(sessionsDir);
     assert.equal(asked.instruction?.step_id, "plan");
     assert.equal((await next(sessionsDir)).instruction?.seq, asked.instruction?.seq);
-    const refused = { ...PLAN, steps: [{ ...PLAN.steps[0]!, checks: [{ argv: ["dabbler", "noop"] }] }] };
+    const refused = { ...PLAN, hold_release: "later" };
     for (let refusal = 0; refusal < 3; refusal += 1) {
       assert.equal(await answerPlan(sessionsDir, asked.instruction?.seq ?? 0, refused), EXIT_OK, asked.err);
       asked = await next(sessionsDir);
@@ -1532,7 +1474,6 @@ describe("a session cancelled underneath its loop", () => {
               seq,
               stepId: "widget",
               status: "done",
-              files: ["src/widget.py"],
               testsRun: null,
               notes: "walked",
             }),
@@ -1548,20 +1489,27 @@ describe("a session cancelled underneath its loop", () => {
     // The person, once the framework's own work has started: the step is
     // answered, so the loop is inside a job and no instruction is owed.
     const asking = setInterval(() => {
-      if (!stepped) return;
+      if (!stepped || !readRun(repo, 1)?.job) return;
       clearInterval(asking);
       interrupt(sessionsDir, { reason: "I need the machine back", stop: true });
     }, 25);
 
-    const driven = await capture(() =>
-      driveSession(sessionsDir, {
-        engine: "claude-code",
-        provider: "anthropic",
-        adapter: author,
-        maxInvocations: 6,
-      }),
-    );
-    clearInterval(asking);
+    // A real child: what the stop ends is the job's own process.
+    restoreJobs();
+    let driven;
+    try {
+      driven = await capture(() =>
+        driveSession(sessionsDir, {
+          engine: "claude-code",
+          provider: "anthropic",
+          adapter: author,
+          maxInvocations: 6,
+        }),
+      );
+    } finally {
+      restoreJobs = useInProcessJobs();
+      clearInterval(asking);
+    }
 
     // The stop is recorded with the person's reason, and the job the loop
     // was waiting on is not left running behind it.
@@ -1798,7 +1746,7 @@ describe("a session with no suite declared", () => {
     assert.equal(step.instruction?.step_id, "widget");
     writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
     assert.equal(
-      (await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget", ["src/widget.py"])).code,
+      (await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget")).code,
       EXIT_OK,
     );
     const said: string[] = [];
@@ -1853,7 +1801,7 @@ describe("a session with no suite declared", () => {
     assert.equal(await answerPlan(sessionsDir, plan.instruction?.seq ?? 0, PLAN), EXIT_OK);
     const step = await next(sessionsDir);
     writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
-    assert.equal((await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget", ["src/widget.py"])).code, EXIT_OK);
+    assert.equal((await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget")).code, EXIT_OK);
     const head = gitOut(repo, "rev-parse", "HEAD").trim();
 
     const walk = async (kind: DriverInstruction["kind"]): Promise<DriverInstruction> => {
@@ -1886,7 +1834,7 @@ describe("a session with no suite declared", () => {
     // A test's config file replaces every layer, dabbler.yaml among them, so
     // the declaration the fix wrote is handed to the router the same way.
     configure([VERIFIED, VERIFIED], { suites: [TESTING.suites[0]] });
-    assert.equal((await answerStep(sessionsDir, fix.seq, "fix-run-of-record", ["dabbler.yaml"])).code, EXIT_OK);
+    assert.equal((await answerStep(sessionsDir, fix.seq, "fix-run-of-record")).code, EXIT_OK);
     await walk("done");
     assert.equal(readRounds(repo, 1).length, 2);
     assert.ok(
@@ -1936,7 +1884,6 @@ describe("one loop, and a suite a step declares while it runs", () => {
             seq: instruction.seq,
             stepId,
             status: "done",
-            files: ["src/widget.py"],
             testsRun: null,
             notes: "walked",
           });
@@ -1970,7 +1917,47 @@ describe("one loop, and a suite a step declares while it runs", () => {
     );
   });
 
-  it("refuses the step that leaves the configuration malformed, in the loader's words, and the repair it answers with carries on", async () => {
+  it("asks for the steps as the author changed them while one was in hand, reworded or gone, and never refuses the old one", async () => {
+    setProviderKeys();
+    resetRouter();
+    resetRuntimeMode();
+    const repo = makeRepo(SEED, { origin: true });
+    const sessionsDir = join(repo, "docs", "sessions");
+    configure([VERIFIED]);
+    const change = (steps: unknown): void => {
+      const path = join(tempDir("amend-"), "steps.json");
+      writeFileSync(path, JSON.stringify(steps), "utf8");
+      assert.equal(planAmend(sessionsDir, { remainingFile: path, maxRounds: null, reason: "it was wrong" }), EXIT_OK);
+    };
+    const asked: string[] = [];
+    const engine: Engine = {
+      name: "claude-code",
+      invoke: ({ instruction }) => {
+        const stepId = String(instruction.step_id);
+        asked.push(`${instruction.kind}:${stepId}:${String(instruction.ask).split("\n")[0]}`);
+        if (stepId === "plan") {
+          const path = join(tempDir("answer-"), "answer.json");
+          writeFileSync(path, JSON.stringify(PLAN), "utf8");
+          report(sessionsDir, { seq: instruction.seq, answerFile: path });
+        } else if (asked.length === 2) {
+          change([{ id: "widget", ask: "Make it another way." }]);
+        } else if (asked.length === 3) {
+          change([{ id: "gadget", ask: "Make the gadget." }]);
+        }
+        return Promise.resolve({ exitCode: 0 });
+      },
+    };
+    await capture(() =>
+      driveSession(sessionsDir, { engine: "claude-code", provider: "anthropic", adapter: engine, maxInvocations: 4 }),
+    );
+    assert.deepEqual(asked.slice(1), [
+      "step:widget:Make widget() return 2.",
+      "step:widget:Make it another way.",
+      "step:gadget:Make the gadget.",
+    ]);
+  });
+
+  it("asks for a configuration a step broke to be repaired, again while it stays broken, then carries on from preverify", async () => {
     setProviderKeys();
     resetRouter();
     resetRuntimeMode();
@@ -1981,7 +1968,8 @@ describe("one loop, and a suite a step declares while it runs", () => {
     const good = readFileSync(configPath, "utf8");
 
     const asked: string[] = [];
-    let refused = "";
+    let fix: { ask: string; then: unknown } | null = null;
+    let askedAgain = "";
     const engine: Engine = {
       name: "claude-code",
       invoke: ({ instruction }) => {
@@ -1993,117 +1981,22 @@ describe("one loop, and a suite a step declares while it runs", () => {
           report(sessionsDir, { seq: instruction.seq, answerFile: path });
           return Promise.resolve({ exitCode: 0 });
         }
-        if (instruction.kind === "rejection") {
-          refused = (instruction.reasons ?? []).join(" ");
-          writeFileSync(configPath, good, "utf8");
-        } else {
-          writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
-          writeFileSync(configPath, "{ this is not: [valid", "utf8");
-        }
-        report(sessionsDir, {
-          seq: instruction.seq,
-          stepId,
-          status: "done",
-          files: ["src/widget.py"],
-          testsRun: null,
-          notes: "walked",
-        });
-        return Promise.resolve({ exitCode: 0 });
-      },
-    };
-
-    restoreJobs();
-    let drive;
-    try {
-      drive = await capture(() =>
-        driveSession(sessionsDir, {
-          engine: "claude-code",
-          provider: "anthropic",
-          adapter: engine,
-          maxInvocations: 4,
-        }),
-      );
-    } finally {
-      writeFileSync(configPath, good, "utf8");
-      restoreJobs = useInProcessJobs();
-    }
-
-    // The step is asked again rather than skipped, and nothing after it is.
-    assert.deepEqual(asked, ["step:plan", "step:widget", "rejection:widget"], drive.stderr);
-    assert.match(refused, /\[config-malformed\]/);
-    assert.ok(refused.includes("does not parse"), refused);
-    assert.ok(refused.includes(configPath), refused);
-    assert.equal(drive.value, EXIT_OK, drive.stderr);
-    assert.ok(
-      readRecords(repo).some((row) => row.suite === "unit" && row.stage === "final-full" && row.outcome === "passed"),
-      "no green final-full record after the repair",
-    );
-  });
-
-  it("asks for a configuration broken under the framework's own phase to be repaired, again while it stays broken, then carries on from preverify", async () => {
-    setProviderKeys();
-    resetRouter();
-    resetRuntimeMode();
-    const repo = makeRepo(SEED, { origin: true });
-    const sessionsDir = join(repo, "docs", "sessions");
-    configure([VERIFIED, VERIFIED], { suites: [TESTING.suites[0]] });
-    const configPath = String(process.env[CONFIG_ENV_VAR]);
-    const good = readFileSync(configPath, "utf8");
-
-    // The step's own check breaks the file, once, after the judgement has
-    // read it: the first reader after that is the verification phase.
-    const marker = join(tempDir("broke-"), "broke");
-    const breaking = {
-      ...PLAN,
-      steps: [
-        {
-          ...PLAN.steps[0],
-          checks: [
-            {
-              argv: [
-                NODE,
-                "-e",
-                `const fs=require('fs');if(!fs.existsSync(${JSON.stringify(marker)})){` +
-                  `fs.writeFileSync(${JSON.stringify(marker)},'');` +
-                  `fs.writeFileSync(${JSON.stringify(configPath)},'{ this is not: [valid');}` +
-                  "process.exit(fs.readFileSync('src/widget.py','utf8').includes('return 2') ? 0 : 1)",
-              ],
-            },
-          ],
-        },
-      ],
-    };
-
-    const asked: string[] = [];
-    let fix: { ask: string; then: unknown } | null = null;
-    let refused = "";
-    const engine: Engine = {
-      name: "claude-code",
-      invoke: ({ instruction }) => {
-        const stepId = String(instruction.step_id);
-        asked.push(`${instruction.kind}:${stepId}`);
-        if (stepId === "plan") {
-          const path = join(tempDir("answer-"), "answer.json");
-          writeFileSync(path, JSON.stringify(breaking), "utf8");
-          report(sessionsDir, { seq: instruction.seq, answerFile: path });
-          return Promise.resolve({ exitCode: 0 });
-        }
         if (stepId === "widget") {
           writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
-        } else if (instruction.kind === "step") {
+          writeFileSync(configPath, "{ this is not: [valid", "utf8");
+        } else if (fix === null) {
           // The first repair parses, and still declares no suite that can run.
           fix = { ask: String(instruction.ask), then: readRun(repo, 1)?.pending_step?.then };
           const config = JSON.parse(good) as Record<string, unknown>;
           writeFileSync(configPath, JSON.stringify({ ...config, testing: { suites: [{ name: "unit" }] } }), "utf8");
         } else {
-          refused = (instruction.reasons ?? []).join(" ");
+          askedAgain = String(instruction.ask);
           writeFileSync(configPath, good, "utf8");
         }
         report(sessionsDir, {
           seq: instruction.seq,
           stepId,
           status: "done",
-          files: stepId === "widget" ? ["src/widget.py"] : [],
           testsRun: null,
           notes: "walked",
         });
@@ -2129,14 +2022,14 @@ describe("one loop, and a suite a step declares while it runs", () => {
 
     assert.deepEqual(
       asked,
-      ["step:plan", "step:widget", "step:fix-configuration", "rejection:fix-configuration"],
+      ["step:plan", "step:widget", "step:fix-configuration", "step:fix-configuration"],
       drive.stderr,
     );
     const issued = fix as { ask: string; then: unknown } | null;
     assert.ok(String(issued?.ask).includes("does not parse"), String(issued?.ask));
     assert.ok(String(issued?.ask).includes(configPath), String(issued?.ask));
     assert.equal(issued?.then, "preverify");
-    assert.match(refused, /\[config-malformed\].*testing\.suites is malformed/);
+    assert.match(askedAgain, /testing\.suites is malformed/);
     assert.equal(drive.value, EXIT_OK, drive.stderr);
     assert.ok(
       readRecords(repo).some((row) => row.suite === "unit" && row.stage === "final-full" && row.outcome === "passed"),
@@ -2145,117 +2038,6 @@ describe("one loop, and a suite a step declares while it runs", () => {
   });
 });
 
-
-describe("a session-plan.md edit while a session is in progress", () => {
-  it("is the resumed step's change after a stop between instructions, and moves the tree under a step's checks", async () => {
-    // What `dabbler consult` permits rests on this: a consult editing the plan
-    // disturbs the session in flight in both states, so plan edits wait for
-    // the close.
-    setProviderKeys();
-    resetRouter();
-    resetRuntimeMode();
-    const repo = makeRepo(SEED, { origin: true });
-    const sessionsDir = join(repo, "docs", "sessions");
-    configure([VERIFIED], { suites: [] });
-    const planFile = join(repo, "docs", "sessions", "session-plan.md");
-    const editsPlan = {
-      ...PLAN,
-      steps: [
-        {
-          ...PLAN.steps[0],
-          // A plan edit landing while the check runs.
-          checks: [{ argv: [NODE, "-e", "require('fs').appendFileSync('docs/sessions/session-plan.md', 'mid-step')"] }],
-        },
-      ],
-    };
-
-    const refusals: string[][] = [];
-    let answerStep = false;
-    const engine: Engine = {
-      name: "claude-code",
-      invoke: ({ instruction }) => {
-        if (instruction.step_id === "plan") {
-          const path = join(tempDir("answer-"), "answer.json");
-          writeFileSync(path, JSON.stringify(editsPlan), "utf8");
-          report(sessionsDir, { seq: instruction.seq, answerFile: path });
-          return Promise.resolve({ exitCode: 0 });
-        }
-        // Before the stop the step goes unanswered, so the loop is left
-        // standing on an instruction.
-        if (!answerStep) return Promise.resolve({ exitCode: 0 });
-        if (instruction.kind === "rejection") refusals.push([...(instruction.reasons ?? [])]);
-        writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
-        const files = refusals.length === 0 ? ["src/widget.py"] : ["src/widget.py", "docs/sessions/session-plan.md"];
-        report(sessionsDir, { seq: instruction.seq, stepId: "widget", status: "done", files, testsRun: null, notes: "walked" });
-        return Promise.resolve({ exitCode: 0 });
-      },
-    };
-    const drive = (maxInvocations: number) =>
-      capture(() =>
-        driveSession(sessionsDir, { engine: "claude-code", provider: "anthropic", adapter: engine, maxInvocations }),
-      );
-
-    // Stopped between instructions: the budget ends the loop with the step unanswered.
-    await drive(2);
-    assert.ok(readRun(repo, 1)?.stop, "the loop did not stop");
-
-    // The consult's edit, made while nothing runs; then the session resumes.
-    writeFileSync(planFile, readFileSync(planFile, "utf8") + "while stopped\n", "utf8");
-    answerStep = true;
-    await drive(10);
-
-    // The resumed step owns the edit: a report that leaves it out is refused.
-    assert.equal(refusals.length, 1);
-    assert.match(refusals[0].join(" "), /\[files-changed-omits\].*session-plan\.md/s);
-    // Mid-step: the check's tree moved, so the checks prove nothing. It is the
-    // step's third refusal, so it is the stop's own reason.
-    assert.match(String(readRun(repo, 1)?.stop?.reason), /\[check-failed\].*\(the check changed the tree: docs\/sessions\/session-plan\.md\)/s);
-  });
-});
-
-describe("a maintained repository whose step moves its target", () => {
-  it("is refused at the report, once its own checks pass, naming the element", async () => {
-    setProviderKeys();
-    resetRouter();
-    resetRuntimeMode();
-    const project = (version: string): string =>
-      `<Project ToolsVersion="15.0"><PropertyGroup><TargetFrameworkVersion>${version}</TargetFrameworkVersion></PropertyGroup></Project>`;
-    const repo = makeRepo({ ...SEED, "Web/Web.csproj": project("v4.5.1") }, { origin: true });
-    const sessionsDir = join(repo, "docs", "sessions");
-    configure([VERIFIED], { suites: [] }, { posture: "maintenance" });
-    const moves = { ...PLAN, steps: [{ ...PLAN.steps[0], files: ["src/widget.py", "Web/Web.csproj"] }] };
-
-    const refusals: string[][] = [];
-    const engine: Engine = {
-      name: "claude-code",
-      invoke: ({ instruction }) => {
-        if (instruction.step_id === "plan") {
-          const path = join(tempDir("answer-"), "answer.json");
-          writeFileSync(path, JSON.stringify(moves), "utf8");
-          report(sessionsDir, { seq: instruction.seq, answerFile: path });
-          return Promise.resolve({ exitCode: 0 });
-        }
-        if (instruction.kind === "rejection") {
-          refusals.push([...(instruction.reasons ?? [])]);
-          return Promise.resolve({ exitCode: 0 });
-        }
-        writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
-        writeFileSync(join(repo, "Web", "Web.csproj"), project("v4.8"), "utf8");
-        report(sessionsDir, { seq: instruction.seq, stepId: "widget", status: "done", files: ["src/widget.py", "Web/Web.csproj"], testsRun: null, notes: "walked" });
-        return Promise.resolve({ exitCode: 0 });
-      },
-    };
-    await capture(() =>
-      driveSession(sessionsDir, { engine: "claude-code", provider: "anthropic", adapter: engine, maxInvocations: 3 }),
-    );
-
-    assert.equal(refusals.length, 1, "the moved target was not refused at the report");
-    const reasons = refusals[0].join(" ");
-    assert.match(reasons, /\[contract-moved\]/);
-    assert.match(reasons, /Web\/Web\.csproj: TargetFrameworkVersion at the session's start [0-9a-f]{12} v4\.5\.1, in the tree v4\.8/);
-    assert.doesNotMatch(reasons, /\[check-failed\]/);
-  });
-});
 
 describe("a session rolled back to where it started", () => {
   /** Drive the session in flight from its first `next` to `done`, answering its one step. */
@@ -2266,7 +2048,7 @@ describe("a session rolled back to where it started", () => {
     const step = await next(sessionsDir);
     assert.equal(step.instruction?.kind, "step", step.err);
     writeFileSync(join(repo, "src", "widget.py"), work, "utf8");
-    assert.equal((await answerStep(sessionsDir, step.instruction?.seq ?? 0, String(step.instruction?.step_id), ["src/widget.py"])).code, EXIT_OK);
+    assert.equal((await answerStep(sessionsDir, step.instruction?.seq ?? 0, String(step.instruction?.step_id))).code, EXIT_OK);
     const deadline = Date.now() + 180_000;
     for (;;) {
       const move = await next(sessionsDir);
@@ -2731,7 +2513,7 @@ describe("the Mechanic, called in without the person, on a real checkout", () =>
     const blocked = (seq: number) =>
       capture(() =>
         Promise.resolve(
-          report(sessionsDir, { seq, stepId: "widget", status: "blocked", files: [], testsRun: null, notes: "cannot see why" }),
+          report(sessionsDir, { seq, stepId: "widget", status: "blocked", noStepCanFollow: true, testsRun: null, notes: "cannot see why" }),
         ),
       );
     try {
@@ -2851,7 +2633,7 @@ describe("a stop with no Mechanic turned on, from its message to its way on", ()
   });
 });
 
-describe("a step reported blocked, resumed past", () => {
+describe("a step reported blocked with none that can follow, resumed past", () => {
   /** A session in its work phase whose one step was answered `blocked`; the next `next` stops on it. */
   async function answeredBlocked(settings: Record<string, string>): Promise<{ repo: string; sessionsDir: string; seq: number }> {
     setProviderKeys();
@@ -2861,7 +2643,7 @@ describe("a step reported blocked, resumed past", () => {
     writeSettings(repo, settings);
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: [NODE, "-e", "0"] }] }],
+      steps: [{ id: "one", ask: "Make it." }],
       recorded_at: "2026-11-11T10:00:00-05:00",
     });
     writeRun(repo, 1, {
@@ -2873,7 +2655,7 @@ describe("a step reported blocked, resumed past", () => {
     const seq = (await next(sessionsDir)).instruction?.seq ?? 0;
     const blocked = await capture(() =>
       Promise.resolve(
-        report(sessionsDir, { seq, stepId: "one", status: "blocked", files: [], testsRun: null, notes: "the database is down" }),
+        report(sessionsDir, { seq, stepId: "one", status: "blocked", noStepCanFollow: true, testsRun: null, notes: "the database is down" }),
       ),
     );
     assert.equal(blocked.value, EXIT_OK, blocked.stderr);
@@ -2928,7 +2710,7 @@ describe("a stop a person waived, gone past", () => {
     restoreJobs = useInProcessJobs();
   });
   const AT = "2026-11-11T10:30:00-05:00";
-  /** A session standing at `stop`, its one step's check one that never passes. */
+  /** A session standing at `stop`. */
   function standingAt(
     stop: Record<string, unknown>,
     phase: string,
@@ -2940,7 +2722,7 @@ describe("a stop a person waived, gone past", () => {
     registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it.", files: ["src/widget.py"], checks: [{ argv: [NODE, "-e", "process.exit(1)"] }] }],
+      steps: [{ id: "one", ask: "Make it." }],
       recorded_at: "2026-11-11T10:00:00-05:00",
     });
     writeRun(repo, 1, {
@@ -2955,30 +2737,6 @@ describe("a stop a person waived, gone past", () => {
     const waived = await capture(() => Promise.resolve(waiveStop(sessionsDir, { reason: "the check is wrong here" })));
     assert.equal(waived.value, EXIT_OK, waived.stderr);
   };
-  const REFUSED = { kind: "rejected-thrice", reason: "step 'one' was refused 3 times", step_id: "one", at: AT };
-
-  it("accepts a step refused three times where it stands, its check's real result on the row", async () => {
-    const { repo, sessionsDir } = standingAt(REFUSED, "work", []);
-    writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n");
-    await waive(sessionsDir);
-    const resumed = await next(sessionsDir);
-    assert.ok(readRun(repo, 1)!.accepted_steps.includes("one"), resumed.err);
-    const accepted = readDriverEvents(repo, 1).find((event) => event.event === "report-accepted-waived");
-    assert.deepEqual((accepted?.fields as Record<string, unknown>)["checks"], [
-      { argv: [NODE, "-e", "process.exit(1)"], green: false },
-    ]);
-  });
-
-  it("asks the step afresh where the tree moved after the waiver, which then needs its own", async () => {
-    const { repo, sessionsDir } = standingAt(REFUSED, "work", []);
-    await waive(sessionsDir);
-    writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 3\n");
-    const resumed = await next(sessionsDir);
-    assert.equal(resumed.instruction?.step_id, "one", resumed.err);
-    assert.equal(resumed.instruction?.kind, "step");
-    assert.deepEqual(readRun(repo, 1)!.accepted_steps, []);
-  });
-
   it("goes on from a waived verification to the run of record with the verdict and findings as they stood", async () => {
     const { repo, sessionsDir } = standingAt(
       { kind: "verification", code: "cap-unresolved", reason: "blocking findings stand at the cap", step_id: null, at: AT },

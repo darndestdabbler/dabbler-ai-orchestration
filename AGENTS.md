@@ -336,11 +336,11 @@ fallback a person starts by hand; what it refuses says what to run under it.
 Four kinds of instruction, and no fifth:
 
 - **`step`** — work to do. Its `ask` says what; do it, then report with
-  the `answer_command`. `--files` may be left out, and the framework takes
-  the step's files from what changed; named, it lists every file you
-  changed and nothing else.
-- **`rejection`** — the answer was refused, and `reasons` says why. Fix
-  it and answer again; three refusals of one step stop the session. A
+  the `answer_command`: `done`, or `blocked` with why in `--notes`. Nothing
+  is run at a report. After a blocked step the next is handed over, unless
+  you add `--no-step-can-follow`, which stops the session.
+- **`rejection`** — the answer was refused, and `reasons` says why. Answer
+  again; three refusals of a plan or a disposition stop the session. A
   round's findings arrive as one too, and that one is ANSWERED rather
   than fixed: its `ask` says to change no file and to dispose of each.
 - **`interrupt`** — the same instruction re-issued because something
@@ -355,17 +355,19 @@ lines, or printed nothing — and it was cut off: start that exact command
 again at once. An answer is taken once, the repeat carries on from where the
 framework is, and the framework does not finish a session by itself.
 
+**A step is an id and an ask.** Change the ones not yet reported yourself,
+with no person and no stop: `dabbler session plan amend --remaining-file
+<path> --reason "<why>"`, a JSON list of `{"id", "ask"}`.
+
 Everything the framework does for itself happens between instructions:
-declaring the work, each step's own checks, cross-provider verification and
-its remediation rounds, the suites as the run of record, the commit, the
-push, and the close. What runs is each step's own checks and the tests named
-after what it changed, then the suites — whole, or the ones the session
-selects where a whole run costs too much, and whole before a release; the
-Primary Reviewer reviews without writing or running one. None of them is
-yours to run or to skip ahead to — the instruction in hand is the whole of
-what is asked, and `dabbler version` says which router this is. A source
-file's tests are the file named after it (`checks.ts`, `checks.test.ts`): a
-new public method gets a test there, a changed one has its tests updated.
+declaring the work, cross-provider verification and its remediation rounds,
+the suites as the run of record, the commit, the push, and the close. The
+suites run once the review is done — whole, or the ones the session selects,
+and whole before a release — so run what tests you like while you work: a
+failure you miss is found only then. `dabbler version` says which router
+this is. A source file's tests are the file named after it (`checks.ts`,
+`checks.test.ts`): a new public method gets a test there, a changed one has
+its tests updated.
 
 **The framework owns the clock, the state and the sequencing.** An
 instruction that names a command is answered by running that command —
@@ -425,10 +427,8 @@ way to disk. Nothing fails — the file is written, and it is wrong. The same
 goes for `echo` and for `printf` with a format you did not escape twice.
 
 **Nothing may touch the working tree between a report and the
-instruction that follows it.** The framework hashes the tree before and
-after a step's checks, and an edit made while one is running refuses the
-report — correctly, because a check run against a tree that moved under
-it proves nothing about either version. Report, then wait for the instruction.
+instruction that follows it**: the framework may be reviewing, testing or
+committing the tree. Report, then wait for the instruction.
 
 ---
 

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import { UNATTENDED_DENIED, consultBrief, mechanicBrief } from "../src/cli/consult.ts";
-import { writeRun } from "../src/driver.ts";
+import { writeRun, writeWorkPlan } from "../src/driver.ts";
 import { appendAdvice, appendPackaging } from "../src/ledger.ts";
 import { writeFileSync } from "node:fs";
 import { registerSessionStart } from "../src/writers.ts";
@@ -108,6 +108,20 @@ describe("consultBrief", () => {
     assert.doesNotMatch(brief, /Edit and commit the plan files/);
     assert.match(brief, /Do NOT edit the plan files now\. Session 1 is in progress/);
     assert.match(brief, /Draft the text in the chat/);
+  });
+
+  it("does not call a session stopped for a step reported blocked and gone past", () => {
+    const { repo, sessionsDir } = repository();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeWorkPlan(repo, 1, {
+      schema_version: 1, session_number: 1, task: "Do it.", recorded_at: "2026-08-31T11:00:00-04:00",
+      steps: [{ id: "widget", ask: "Make it." }, { id: "polish", ask: "Polish it." }],
+    });
+    const run = { ...RUN, phase: "work", accepted_steps: ["widget"], blocked_steps: ["widget"] };
+    writeRun(repo, 1, { ...run, stop: null } as never);
+    assert.doesNotMatch(consultBrief(sessionsDir), /It is stopped/);
+    writeRun(repo, 1, { ...run, stop: { kind: "blocked", reason: "no database", at: "2026-08-31T12:00:00-04:00" } } as never);
+    assert.match(consultBrief(sessionsDir), /It is stopped/);
   });
 
   it("says a consult does not carry a session in flight on, and that a person hands it over", () => {

@@ -19,8 +19,8 @@ which the session resumed. Its lines are as they were printed too.
 ## The shape of it
 
 A session is a numbered block of work in `docs/sessions/session-plan.md`
-with a lifecycle around it: register, declare, work (each step proved by
-its own checks), verify with a different provider, run the whole suite,
+with a lifecycle around it: register, declare, work (each step reported
+done or blocked), verify with a different provider, run the whole suite,
 commit and push, close. Following that list in prose is what an engine is
 worst at — it wanders, and a less capable engine wanders further.
 
@@ -247,79 +247,20 @@ answer now asks, and that a `wait` never reaches the engine.
   `dabbler verify --max-rounds` is unchanged: that is the verb's own flag,
   for a round run by hand outside a driven session.
 
-- **A failed check's whole output is kept, and the refusal names the
-  file.** The refusal carries only the last 600 characters of what a
-  failed check or a failed run of named tests printed, and for a build
-  tool that end is often fixed help text with no failing test in it. The
-  whole output is kept in `.dabbler/runs/s<N>/driver/check-<step>-<n>.log`
-  (or `named-tests-<step>-<suite>.log`), and the refusal says which file
-  to read instead of the check being run again by hand.
-
-- **A step's checks that no longer describe it are amended, not fought.**
-  The step's files or its checks move with a reason, through the same verb:
+- **The steps not yet reported are the author's to change.** They are its
+  own division of the work, and changing them needs no person and no stop.
+  The author writes the steps that are left -- replaced, split, joined or
+  reordered -- to a JSON file outside the tracked tree, a list of
+  `{"id", "ask"}`, and runs:
 
   ```
   dabbler session plan amend --sessions-dir docs/sessions \
-      --step <id> --checks-file <path> --reason "<why>"
+      --remaining-file <path> --reason "<why>"
   ```
 
-  and the next answer to that step is measured against the amended step.
-  The engine amends a step that has not been accepted yet.
-
-  **An accepted step's checks are a person's to amend, never the
-  engine's.** Its report was measured against the checks as they stood, and
-  nothing rewrites that; but every fix step and every run-of-record fix is
-  measured against every plan step's checks, so a check the later work
-  outgrew is still being applied, and someone has to be able to move it.
-  An engine that asks is refused and told to report the step `blocked`,
-  with the proposed checks and the reason in its notes; the refusal prints
-  the person's command whole. A person running it gets the amendment, and
-  the row in `amendments.jsonl` carries `after_acceptance: true` beside the
-  reason and the `before` checks, which are what the accepted report was
-  measured against. A fix step already in flight is measured against the
-  amended checks on its next answer. An accepted step's **files** are
-  amended by nobody: they were measured once, and nothing measures them
-  again.
-
-  **A check the accepted work already broke is set aside.** Each step's
-  checks pass when that step is reported, but a later step can undo what
-  an earlier one checked: one step checks that a working file exists, a
-  later one deletes it and checks that it is gone. No tree passes both.
-  So before the first fix of a session is asked, once every plan step is
-  accepted, the framework runs every plan step's checks once on the work
-  as it stands. A check that fails there was broken by an accepted step,
-  not by a fix, and tells you nothing about the fix. It is left out of
-  every later fix in the session. The loop log and the terminal name it
-  once, as `check-set-aside`, with the step that declared it and its
-  command. Every check that passed is still run against every fix. A
-  session that needs no fix never takes this reading. A person who
-  amends the declaring step's checks puts the new ones in front of the
-  next fix; nothing else brings a set-aside check back.
-
-- **Steps not yet done that are the wrong steps are replaced, by a
-  person, at a stop.** When it is clear partway through that the rest of
-  the work plan is wrong, there is a way on other than letting it run out
-  or rolling the whole session back:
-
-  1. Stop the session (Stop on its row, or `dabbler session interrupt
-     --stop`), or take it where it has already stopped.
-  2. Have the steps redrafted -- by the authoring AI, or by a consult --
-     into a JSON file outside the tracked tree: a list of steps in the
-     shape a work plan's steps have, each `{"id", "ask", "files",
-     "checks"}`.
-  3. Run, yourself:
-
-     ```
-     dabbler session plan amend --sessions-dir docs/sessions \
-         --remaining-file <path> --reason "<why>"
-     ```
-
-  4. Carry on with Start Session, or `dabbler session next`.
-
-  Every step not yet accepted is replaced by the file's steps; accepted
-  steps stay as they were measured, and a file that names one is refused.
-  The verb is refused to an engine, because what the session will do next
-  is changing. The row in `amendments.jsonl` carries the steps replaced,
+  Every step not yet reported is replaced by the file's steps; reported
+  steps stay, and a file that names one is refused. The Work Explorer shows
+  the new list. A person can run it too. The row in `amendments.jsonl` carries the steps replaced,
   the steps that replaced them, the reason and who; the next instruction
   is the first new step, asked afresh even where it reuses a replaced
   step's id. Each verification round after it is shown the steps as
@@ -432,8 +373,8 @@ posture: maintenance  # 214 tracked source or build file(s) when bootstrap ran (
 - A third word is refused at load, naming the word and the two accepted
   ones.
 
-**What is never written under `maintenance`.** Before a step's checks the
-framework writes nothing at the root:
+**What is never written under `maintenance`.** The framework writes nothing
+at the root:
 
 - no `.slnx` beside the repository's own solution file;
 - no `Directory.Build.props` or `Directory.Build.targets`, which MSBuild
@@ -445,9 +386,9 @@ framework writes nothing at the root:
 An existing repository already ignores what its build writes, in its own
 words — `[Bb]in/` and `[Oo]bj/` from Visual Studio's template, a bare
 `target` — and appending `bin/` beside them is a change to a file the
-person did not ask to change. One that does not ignore its build output
-meets the same refusal a step's check meets anywhere when it changes the
-tree it measures, naming the paths, and the rule is the person's to add.
+person did not ask to change. Where one does not, what a build
+writes is part of the change the reviewer sees and the land commits, and the
+rule is the person's to add.
 Under `greenfield` the framework still writes the ignore rules for `bin/`,
 `obj/` and `target/`.
 
@@ -522,13 +463,9 @@ A new build file, such as a test project the session adds, has nothing to
 be held to. It passes, and its target is recorded in the detail. Under
 `greenfield` the control is `not_applicable`.
 
-**Where a moved target is refused.** A moved target is refused at the
-report, not at the round. After a step's own checks pass, the framework
-runs the control. A failure refuses the report under `contract-moved`,
-with every moved element named, and the engine puts it back in the same
-step. The same control is recorded with the deterministic facts of every
-verification round, where a red one refuses the round before a reviewer
-is paid. The reviewer's brief also carries the posture and the control's
+**Where a moved target is refused.** The control is recorded with the
+deterministic facts of every verification round, where a red one refuses
+the round before a reviewer is paid, with every moved element named. The reviewer's brief also carries the posture and the control's
 result, so a reviewer reading a diff that touches a build file knows what
 that file was held to.
 
@@ -719,47 +656,25 @@ dabbler [11:31:21] phase phase=work
 dabbler [11:31:22] instruction-issued seq=2 kind=step step=widget
 ```
 
-A step's instruction carries, in order: the step's ask as the plan wrote
-it, the files the step declared — each marked
-`exists` or `new`, read from the tree as the instruction is issued — the
-time-limit line for any test command, and how to report. The mark is
-there because an author that does not know a file already exists derives
-its path from prose, writes it fresh and replaces what was there; the
-step's checks then pass on the one new test it wrote. A file marked
-`exists` is read before it is written. The mark informs and refuses
-nothing; a step that declared no files says so. A step
-is answered with its status and a line of notes. `--files` may be left
-out, and the framework takes the step's files from what changed since the
-last accepted step, less what it wrote itself; named, they are exactly the
-files you changed:
+A step's instruction carries the step's ask as the plan wrote it, the
+time-limit line for any test command, and how to report. A step is
+answered with its status and a line of notes:
 
 ```
 dabbler session report --sessions-dir docs/sessions --seq 3 --step widget \
-    --status done --files "src/widget.mjs" --notes "widget returns 2"
+    --status done --notes "widget returns 2"
 ```
 
-Three facts about how a step is judged, each learned by a session that
-planned without them:
+**The report is taken as given.** The framework runs no check and no test
+at it and compares no list of files; what changed is read from the tree, for
+the record alone. `--files` is accepted from an older author and read by
+nothing. Tests run once the review is done, so a failure the author misses
+is found then rather than at the step: an author runs what tests it likes
+while it works. What the framework sees of the tree:
 
-- **A check runs in a built environment and sees no credential.** The
-  framework spawns each check with PATH, HOME, the toolchain roots
-  (`DOTNET_ROOT`, `JAVA_HOME`, …) and a scratch TEMP, and nothing else — a
-  check is repository-declared argv, and inheriting the shell would hand
-  every vendor key and feed PAT to code the framework did not write. A
-  driver *job* (verification, the run of record, the publish) inherits
-  the shell, so a credential set where `next` runs does reach the publish;
-  a check asserting it is refused, correctly.
-- **Ignored build output does not move the tree.** The framework hashes
-  the working tree as a git tree, so what `.gitignore` covers — `bin/`,
-  `obj/`, `node_modules/` — is invisible to it, and a check that compiles
-  is safe. A check that writes a *tracked* file is a check that changed
-  the tree under itself, and the report is refused for it.
-- **A step's file is one git will commit.** A file git ignores and does
-  not track is invisible to the step's measure, to the review and to the
-  land, so a plan naming one as a step file is refused, and so is a
-  report of a step whose file became ignored after the plan — each naming
-  the file and the ignore rule that covers it. A tracked file an ignore
-  rule happens to match is measured like any other.
+- **Only what git will commit is seen.** A file `.gitignore` covers --
+  `bin/`, `obj/`, `node_modules/` -- is invisible to the review and to the
+  land, so work left in one is not in the session.
 - **The reviewer is told what the framework wrote.** The root build files
   and ignore rules the framework writes for the build in a session are in
   its diff; each round's brief lists them as the framework's, not the
@@ -780,21 +695,21 @@ repositories existing is not the same as this plan needing them.
 
 ## When an answer is refused
 
-The framework judges every report against the tree, not against your word
-for it. Name a file the tree did not change, omit one it did, or fail the
-step's own check, and the next `next` hands the step back:
+A report is refused for one thing: it answers a question other than the one
+outstanding. A plan or a disposition is refused where it does not fit its
+schema or what was asked. The next `next` hands it back:
 
 ```json
 {
   "seq": 3,
   "kind": "rejection",
   "step_id": "widget",
-  "ask": "Change `widget()` in src/widget.mjs to return 2.\n\n...The previous report for this step was refused for the reasons listed under `reasons`. Put them right and report again, with THIS instruction's seq.",
+  "ask": "Change `widget()` in src/widget.mjs to return 2.\n\n...",
   "reasons": [
-    "[files-changed-unchanged] files_changed names 'tests/test_widget.mjs', which the tree did not change since the last accepted step"
+    "[report-step] the report names step 'gadget' and the instruction asked for 'widget'"
   ],
   "answer_schema": "driver-report.schema.json",
-  "answer_command": "dabbler session report --sessions-dir C:\\temp\\pull-walk-61\\repo\\docs\\sessions --seq 3 --step widget --status done --files ... "
+  "answer_command": "dabbler session report --sessions-dir C:\\temp\\pull-walk-61\\repo\\docs\\sessions --seq 3 --step widget --status done ..."
 }
 ```
 
@@ -803,33 +718,30 @@ same name reaches the `reasons` here, the `rejected-thrice` stop that
 quotes the last reasons, and anyone — a person or `dabbler triage` — asked
 to say what went wrong.
 
-Answer it with the new seq. **Three refusals of one step stop the
-session** (`rejected-thrice`) — the last reasons are on the run state.
-Carrying on — asking the AI to run `dabbler session next` — does not
-simply judge the failed answer a fourth time: that answer is left behind,
-the count starts over, and the step is asked afresh under a new seq. A person deciding to carry
-on is the intervention the bound exists to force. If a step genuinely
-cannot be done, say so instead: `--status blocked` with the reason in
-`--notes`.
+Answer it with the new seq. A step is asked until it is answered; three
+refusals of a plan or of a disposition stop the session
+(`rejected-thrice`), with the last reasons on the run state, and carrying
+on asks it afresh with the count at zero.
 
-A `blocked` report stops the session the same way, and resumes the same
-way. Once the person has cleared what the step was blocked on, `dabbler
-session next` does not judge the blocked report again: it is left behind,
-and the step is asked afresh under a new seq for the engine to answer. A
-blocked report was never a refusal, so the count is left as it stands. A
+**A step that cannot be done is reported `--status blocked`**, with what is
+in the way in `--notes`. The Work Explorer shows it as blocked and
+the next step is handed over. The review still holds the change to the whole
+of the session's plan section, so work left undone is a finding there.
+The session stops where the author adds `--no-step-can-follow`, where a fix
+is blocked, and where steps were blocked and nothing at all was changed. Once the person has cleared what was
+in the way, `dabbler session next` asks the step afresh under a new seq. A
 Mechanic's fix resumes it the same way.
 
 The same shape carries the Primary Reviewer's findings. When a round is blocking
 you are asked for a **disposition** per finding — `fix`, or `reject` with
 a reason and evidence paths — as JSON. A `fix` becomes a step named
-`fix-round-<N>`, checked by every plan step's checks except those set
-aside because the accepted work had already broken them (see above); a `reject` becomes a
+`fix-round-<N>`; a `reject` becomes a
 dispute the next round must engage. A `reject` of a blocking finding may
 also carry `"judge": true`, which asks for the dispute to be judged now
 rather than at the cap — see
 [A dispute judged before the cap](#a-dispute-judged-before-the-cap). A red run of record comes back the
-same way, as a step named `fix-run-of-record`: your fix is judged and
-checked like any step, verified again, and only then is the suite run
+same way, as a step named `fix-run-of-record`: your fix is reported
+like any step, verified again, and only then is the suite run
 again. The step the framework is waiting on is written on `run.json` as
 `pending_step` until its report is accepted, which is what lets the call
 that resumes the session judge it before the phase's own work.
@@ -927,8 +839,7 @@ Three things take longer than a tool call: a verification round, the
 complete suite as the run of record, and the close. A release session has
 no round and no step: its whole suites, its publish and its close are all
 it runs, and the close's `published_when_releasable` row says whether it
-shipped. (The preverify phase runs nothing: the tests that run are each
-step's own checks with the tests named after what the step changed, and the
+shipped. (The preverify phase runs nothing: the tests that run are the
 suites as the run of record — whole, or `final-targeted` where a whole run
 costs more than a session should spend, with the whole suite before a
 release — and the Primary Reviewer reviews without writing or running one.)
@@ -1177,12 +1088,13 @@ Three things that look like a failed review spend no round:
   runs the declared deterministic controls before it pays for a review,
   and a red one ends the round there. The author gets a step named
   `fix-controls` carrying each red control's command and kept output; the
-  fix is judged and checked like any step, and the round is asked again.
+  fix is reported like any step, and the round is asked again.
   Only the same control red again after that fix stops the session for
   you, as `verification` with the code `no-verdict`.
 
-The stop kinds mean what they say: `rejected-thrice`, `blocked` (a step
-was reported as impossible, with its notes), `tests`, `verification`,
+The stop kinds mean what they say: `rejected-thrice` (a plan or a
+disposition), `blocked` (a step no later step can follow, or a fix, was
+reported as impossible, with its notes), `tests`, `verification`,
 `land` (the commit or push), `close` (a gate refused; its rows are in the
 close's log), `interrupted` (you asked), `budget` (the invocation bound,
 which only `session drive` below can meet), `tree` (the working tree
@@ -1216,9 +1128,8 @@ reached the remote. The run of record asks the suite question before it
 lands — a repository that builds code with no suite declared gets a
 `fix-run-of-record` step there, before the commit — but a run that
 reached the close before that, or a gate only the close can judge, still
-leaves you here. The way out is to repair it and record the repair:
-declare the suite (or fix what the gate named), then `dabbler session
-rebaseline --reason "<what was repaired>"`, and the next call resumes and
+leaves you here. The way out is to repair it:
+declare the suite (or fix what the gate named), and the next call resumes and
 takes the session back through the phase the refused gate owes. **Not
 `session cancel --force`**: a cancel ends the session's record, and it
 does not unpush what was pushed.
@@ -1389,8 +1300,6 @@ it, your reason, who was working, and the commit and tree it was given at --
 and a line on the activity log. The next `session next` goes past that stop
 instead of into it, and what was unmet stays written as unmet:
 
-- a step refused three times is accepted where it stands, its checks run once
-  more so its row carries each one's real result;
 - a test run stays a failed run, and the session
   goes on to the run of record, which runs every other suite and does not
   run the waived one again; the land holds the others to green;
@@ -1407,7 +1316,7 @@ each one, and the transcript shows what was unmet, who authorised going on,
 and why. One `session waive` is of that stop only: the next stop, or the
 same rule refusing a tree that has moved since, needs its own. It cannot
 reach an `engine`, `crash`, `interrupted`, `budget`, `funds`, `tree`,
-`land` or `blocked` stop, or three refusals of the plan itself, because
+`land` or `blocked` stop, or three refusals of a plan or a disposition, because
 going past cannot make a push or a provider answer; nor a release session,
 because an unpublished release is not closed as one. `session close
 --force` is not this: it abandons a whole plan, and a single gate is passed
@@ -1541,8 +1450,8 @@ engine actually did. The scrollback is what the engine *remembers*; these
 are what happened, and the two differ exactly when it matters most.
 
 **2. Verify the claim before acting on it.** A stop's reason is a
-symptom. The rule slug it carries — `[files-changed-omits]`,
-`[check-failed]`, `[no-work-plan]` — names a rule that is a readable line
+symptom. The rule slug it carries — `[report-step]`,
+`[report-seq]`, `[no-work-plan]` — names a rule that is a readable line
 of code, and the condition it describes can be reproduced. An engine that
 skips this fixes the story it told itself about the failure. Nothing below
 is worth doing until the diagnosis survives being checked.
@@ -1612,7 +1521,7 @@ each author and the steps each one took.
 
 **What the new AI is told.** Its first instruction opens with who handed
 the session over, your reason, the session's section of the plan, and the
-work plan with each step marked accepted or owed. It starts from a fresh
+work plan with each step marked done, blocked or owed. It starts from a fresh
 context and needs nothing from the old chat. Steps already accepted are
 not asked for again.
 
@@ -2255,8 +2164,7 @@ wrong.
 
 A halt is printed where you are: the Dabbler terminal carries the stop's
 own sentence — what happened, that the command ended and the session did
-not, who acts next — its ways on with the command for each, and, where
-triage proposed an amendment, the `plan amend` that makes it. Nothing is
+not, who acts next — and its ways on with the command for each. Nothing is
 raised for anyone to answer, and nothing waits. The next `session next`
 resumes it, from the phase it stopped in, and nothing already accepted is
 asked for again. That call is the one you make in your own CLI, and this

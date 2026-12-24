@@ -423,6 +423,13 @@ describe("the task rows", () => {
     assert.equal(rows[3]["startedAt"], null);
     assert.equal(rows[4]["startedAt"], null);
 
+    // A step reported blocked says so, and the one after it is in hand.
+    writeRun(repo, 1, { ...RUN, accepted_steps: ["widget"], blocked_steps: ["widget"] });
+    assert.deepEqual(
+      buildTaskRows(sessionsDir, 1).filter((row) => String(row["stepId"]).startsWith("work:")).map((row) => [row["state"], row["isOpen"]]),
+      [["blocked", false], ["in flight", true]],
+    );
+
     // A driver that stopped marks the step it stopped on, rather than
     // showing it as still being worked.
     writeRun(repo, 1, {

@@ -12,7 +12,6 @@ import { describe, it } from "node:test";
 
 import { judgeLease, nextLeaseEpoch, staleJobDisposition } from "../src/drive.ts";
 import {
-  AMEND_CHECKS_COMMAND,
   appendDriverEvent,
   eventsPath,
   readDriverEvents,
@@ -20,14 +19,12 @@ import {
   WATCHER_OUTSTANDING,
   WATCHER_QUIET,
   progressResumed,
-  amendPlanStep,
   readAmendments,
   readDispositions,
   readReport,
   readWatcher,
   readWorkPlan,
   replaceRemainingSteps,
-  renderAmendmentProposal,
   renderStop,
   renderUncollected,
   reportPath,
@@ -201,21 +198,11 @@ describe("the four answer schemas", () => {
     }
   });
 
-  it("a work plan's checks are argv, at least one per step, and its ids are unique", () => {
+  it("a work plan's step is an id and an ask, an older plan's files and checks are accepted, and its ids are unique", () => {
     assert.equal(validateWorkPlan(PLAN).steps.length, 1);
-    // A step with no check is a step closed on the engine's word.
-    assert.throws(
-      () => validateWorkPlan({ ...PLAN, steps: [{ ...PLAN.steps[0]!, checks: [] }] }),
-      /at steps\/0\/checks/,
-    );
-    assert.throws(
-      () =>
-        validateWorkPlan({
-          ...PLAN,
-          steps: [{ ...PLAN.steps[0]!, checks: [{ command: "python -m pytest" }] }],
-        }),
-      /at steps\/0\/checks\/0/,
-    );
+    const bare = { id: "widget", ask: "Make it." };
+    assert.deepEqual(validateWorkPlan({ ...PLAN, steps: [bare] }).steps, [bare]);
+    assert.throws(() => validateWorkPlan({ ...PLAN, steps: [{ id: "widget" }] }), /at steps\/0/);
     assert.throws(
       () =>
         validateWorkPlan({
@@ -241,119 +228,32 @@ describe("the four answer schemas", () => {
     assert.deepEqual(judgeWorkPlanRelease(plan), []);
   });
 
-  it("amendPlanStep refuses an amended check naming a program this machine does not have", () => {
-    // The plan phase refuses such a check; an amendment saved it anyway.
-    const { repo, restore } = runDir();
-    try {
-      writeWorkPlan(repo, 1, PLAN);
-      const amend = (argv: string[]) =>
-        amendPlanStep(
-          repo,
-          1,
-          { stepId: "widget", files: null, checks: [{ argv }], reason: "why", by: "claude-code", byPerson: false, sessionsDir: "docs/sessions" },
-          [],
-          "t",
-        );
-      assert.throws(
-        () => amend(["definitely-not-a-program-here", "x"]),
-        (error: unknown) => error instanceof LedgerError && /is not a program here/.test(error.message),
-      );
-      assert.deepEqual(readWorkPlan(repo, 1)?.steps[0]?.checks, PLAN.steps[0]?.checks);
-      assert.deepEqual(amend(["node", "-e", "0"]).steps[0]?.checks, [{ argv: ["node", "-e", "0"] }]);
-    } finally {
-      restore();
-    }
-  });
-
-  it("amendPlanStep moves an accepted step's checks for a person only, and its files for nobody", () => {
-    // From the field, 2026-11-10: every fix is measured against an accepted
-    // step's checks, and the only verb that could move one refused everybody.
-    const { repo, restore } = runDir();
-    try {
-      writeWorkPlan(repo, 1, PLAN);
-      const amend = (byPerson: boolean, change: { files?: string[]; checks?: { argv: string[] }[] }) =>
-        amendPlanStep(
-          repo,
-          1,
-          {
-            stepId: "widget",
-            files: change.files ?? null,
-            checks: change.checks ?? null,
-            reason: "the later work outgrew it",
-            by: "claude-code",
-            byPerson,
-            sessionsDir: "docs\\sessions",
-          },
-          ["widget"],
-          "t",
-        );
-      const checks = [{ argv: ["node", "-e", "0"] }];
-      assert.throws(
-        () => amend(false, { checks }),
-        (error: unknown) =>
-          error instanceof LedgerError &&
-          error.message.includes(
-            'dabbler session plan amend --sessions-dir docs/sessions --step widget --checks-file <path> --reason "<why>"',
-          ) &&
-          /Report the step blocked, with the proposed checks/.test(error.message),
-      );
-      for (const byPerson of [false, true]) {
-        assert.throws(
-          () => amend(byPerson, { files: ["src/other.py"] }),
-          (error: unknown) => error instanceof LedgerError && /its files were measured once/.test(error.message),
-        );
-      }
-      assert.deepEqual(readWorkPlan(repo, 1)?.steps[0]?.checks, PLAN.steps[0]?.checks);
-      assert.deepEqual(amend(true, { checks }).steps[0]?.checks, checks);
-      const row = readAmendments(repo, 1).at(-1) ?? {};
-      assert.equal(row["after_acceptance"], true);
-      assert.equal(row["reason"], "the later work outgrew it");
-      assert.deepEqual((row["before"] as { checks: unknown }).checks, PLAN.steps[0]?.checks);
-    } finally {
-      restore();
-    }
-  });
-
-  it("replaceRemainingSteps replaces the steps not yet accepted, for a person at a stop, and keeps both", () => {
+  it("replaceRemainingSteps replaces the steps not yet reported, with a reason and no stop, and keeps both", () => {
     // From the field, 2026-12-09: a plan seen to be wrong partway could only
     // run to its end or roll the whole session back.
     const { repo, restore } = runDir();
     try {
       const done = { ...PLAN.steps[0]!, id: "done" };
       writeWorkPlan(repo, 1, { ...PLAN, steps: [done, PLAN.steps[0]!] });
-      writeRun(repo, 1, {
-        ...RUN,
-        phase: "work",
-        accepted_steps: ["done"],
-        stop: { kind: "blocked", at: "2026-08-31T10:10:00-04:00", step_id: "widget", reason: "wrong part" },
-      });
-      const fresh = { id: "gadget", ask: "Make the gadget instead.", files: ["src/gadget.py"], checks: [{ argv: ["node", "-e", "0"] }] };
-      const replace = (byPerson: boolean, steps: unknown) =>
-        replaceRemainingSteps(
-          repo,
-          1,
-          { steps, reason: "the widget was the wrong part", byPerson, sessionsDir: "docs\\sessions" },
-          "t",
-        );
-      assert.throws(
-        () => replace(false, [fresh]),
-        (error: unknown) =>
-          error instanceof LedgerError &&
-          error.message.includes('dabbler session plan amend --sessions-dir docs/sessions --remaining-file <path> --reason "<why>"'),
-      );
-      assert.throws(
-        () => replace(true, [{ ...fresh, id: "done" }]),
-        (error: unknown) => error instanceof LedgerError && /'done', already accepted/.test(error.message),
-      );
+      const run = { ...RUN, phase: "work" as const, accepted_steps: ["done"], stop: null };
+      writeRun(repo, 1, run);
+      const fresh = { id: "gadget", ask: "Make the gadget instead." };
+      const replace = (steps: unknown, reason = "the widget was the wrong part") =>
+        replaceRemainingSteps(repo, 1, { steps, reason, by: "claude-code" }, "t");
+      assert.throws(() => replace([fresh], " "), /with a reason/);
+      assert.throws(() => replace([{ ...fresh, id: "done" }]), /'done', already reported/);
       assert.deepEqual(readWorkPlan(repo, 1)?.steps.map((step) => step.id), ["done", "widget"]);
 
-      assert.deepEqual(replace(true, [fresh]).steps, [done, fresh]);
+      assert.deepEqual(replace([fresh]).steps, [done, fresh]);
       const row = readAmendments(repo, 1).at(-1) ?? {};
       assert.equal(row["remaining"], true);
       assert.equal(row["reason"], "the widget was the wrong part");
-      assert.equal(row["by"], "the operator");
+      assert.equal(row["by"], "claude-code");
       assert.deepEqual(row["before"], { steps: [PLAN.steps[0]] });
       assert.deepEqual(row["after"], { steps: [fresh] });
+
+      writeRun(repo, 1, { ...run, phase: "verify" });
+      assert.throws(() => replace([fresh]), /no remaining steps to replace/);
     } finally {
       restore();
     }
@@ -694,30 +594,6 @@ describe("the watcher over one session's directory", () => {
   });
 });
 
-describe("an adviser's proposal, as a person would type it", () => {
-  it("names the step, what moves, and the reason flag, and nothing about who", () => {
-    // What is printed at the stop and offered on the owed row is the same
-    // rendering: a proposal a person cannot type is a description. Who was
-    // working is on the record, so there is no name to type.
-    const text = renderAmendmentProposal(
-      {
-        step_id: "widget",
-        files: ["src/widget.py", "tests/test_widget.py"],
-        checks: [{ argv: ["node", "--test"] }],
-        relaxes_a_gate: false,
-        reason: "the check named the value the plan guessed",
-      },
-      "docs\\sessions",
-    );
-    assert.match(text, /plan amend --sessions-dir docs\/sessions/);
-    assert.match(text, /--step widget/);
-    assert.match(text, /--files src\/widget\.py,tests\/test_widget\.py/);
-    assert.match(text, /--checks-file .*"node","--test"/);
-    assert.match(text, /--reason "<why>"/);
-    assert.doesNotMatch(text, /--approver/);
-  });
-});
-
 describe("a stop, as a person reads it", () => {
   // The closed unions themselves, so a kind or code added to the schema is
   // held to the same rule the moment it can be recorded.
@@ -745,18 +621,6 @@ describe("a stop, as a person reads it", () => {
         assert.ok(onward.length >= 1, `${code ?? kind}/${engine}: ${words.ways}`);
       }
     }
-  });
-
-  it("names the amendment of a wrong check on the way past three refusals", () => {
-    // The stop an engine met after its fix outgrew an earlier step's check
-    // said only "answer the step again"; the engine that could not pass the
-    // check cancelled the session. The way on names the verb that changes
-    // the check, so the fourth answer is not the same answer.
-    const stop = { kind: "rejected-thrice", code: null, reason: "step 'fix-round-1' was refused 3 times", step_id: "fix-round-1" };
-    const words = renderStop(stop as never, { session_number: 7, phase: "work", engine: "cli" });
-    const onward = words.choices.find((choice) => !/session cancel/.test(choice.command));
-    assert.ok(onward !== undefined, words.ways);
-    assert.ok(onward.cost.includes(AMEND_CHECKS_COMMAND), onward.cost);
   });
 
   it("leads with the check where the same stop recurs on its step, and not otherwise", () => {
@@ -790,7 +654,7 @@ describe("a stop, as a person reads it", () => {
 
   it("offers the waiver on each stop with something to go past, as the person's, and on no other", () => {
     const WAIVE = 'dabbler session waive --reason "<why>"';
-    const waivable = new Set(["rejected-thrice", "tests", "verification", "close", "unserved"]);
+    const waivable = new Set(["tests", "verification", "close", "unserved"]);
     for (const [kind, code] of [
       ...KINDS.map((kind) => [kind, null] as const),
       ...CODES.map((code) => ["verification", code] as const),

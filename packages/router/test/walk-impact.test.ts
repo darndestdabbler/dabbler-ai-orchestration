@@ -152,7 +152,6 @@ describe("a session in a solution with no root build files", () => {
           seq: step.instruction?.seq ?? 0,
           stepId: "store",
           status: "done",
-          files: ["modules/persister/src/CsvPersister/Store.cs"],
           testsRun: null,
           notes: "walked",
         }),

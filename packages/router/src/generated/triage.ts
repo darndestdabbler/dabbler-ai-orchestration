@@ -7,7 +7,7 @@
  */
 export type Triage = {
   /**
-   * Whose the stop is. `engine-error`: the engine did the wrong thing and the framework was right to refuse it -- the next attempt can succeed unchanged. `framework-defect`: the framework refused work that should have passed, or could not carry out its own step; the fix is to the framework. `plan-defect`: the plan asked for something the step cannot satisfy as written -- the files or the checks are wrong, and no amount of engine effort fixes that.
+   * Whose the stop is. `engine-error`: the engine did the wrong thing and the framework was right to refuse it -- the next attempt can succeed unchanged. `framework-defect`: the framework refused work that should have passed, or could not carry out its own step; the fix is to the framework. `plan-defect`: the step cannot be done as written, and no amount of engine effort fixes that.
    */
   classification: "engine-error" | "framework-defect" | "plan-defect";
   /**
@@ -37,7 +37,7 @@ export type Triage = {
     unclear: string;
   };
   /**
-   * The MINIMAL change to the plan step that would let the session continue, or null when no amendment would help. Proposing one is not making one.
+   * An older answer's member, asked for and read by nothing: a proposed change to a step's files or checks.
    */
   amendment?: {
     /**

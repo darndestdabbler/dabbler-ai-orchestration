@@ -107,15 +107,15 @@ show session 2's older title. On 3.44.0 and later the skeleton is session 3,
 and every session after it is one number higher than below.
 
 The skeleton: write the six projects, each `.csproj` referencing its siblings, and a
-`global.json` pinning the SDK. **Do not write the solution file:** before the
-step's checks run, the framework writes `<folder>.slnx` listing every project,
+`global.json` pinning the SDK. **Do not write the solution file:** as the
+step is reported, the framework writes `<folder>.slnx` listing every project,
 `Directory.Build.props` and `Directory.Build.targets`, and adds `bin/` and
 `obj/` to `.gitignore`, and it never rewrites them. Add each project you
 create later to the `.slnx` yourself.
 
 Declare the suite in `dabbler.yaml`. A source file's tests are the test file
-named after it, so the framework runs `PersonTests` whenever `Person.cs`
-changes:
+named after it, so a selected run includes `PersonTests` whenever
+`Person.cs` changes:
 
 ```
 testing:
@@ -222,8 +222,6 @@ session creates `version.json` at `0.1.0`.
 
 **You should see:**
 
-- After the step's own check, the framework runs the tests named after what
-  changed: `dotnet test --filter PersonTests`.
 - After the last step, one `next` that reviews, runs the whole suite as the
   run of record (it took under a minute last time, so it runs whole), lands,
   publishes and closes.
@@ -260,11 +258,6 @@ still build against the change, because the solution file lists every project.
 
 ## What to check when something looks wrong
 
-- **A step whose check builds is refused with "the check changed the tree".**
-  The build wrote output nothing ignores. The framework adds `bin/` and
-  `obj/` to `.gitignore` before a step's checks from 3.2.1 on; on an earlier
-  version, add them and name `.gitignore` in the step with
-  `dabbler session plan amend`.
 - **The run of record fails with MSB1011.** More than one project or solution
   file sits at the root. Keep the `.slnx` there alone.
 - **The Solution Explorer says "It fills in once the repository is set up" but

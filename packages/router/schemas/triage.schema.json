@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "the answer `dabbler triage` asks a second provider for",
-  "description": "A stopped session, classified by a provider that is not the working engine's. It is an OPINION and never an act: nothing here is applied by the framework, and an amendment that relaxes a gate is an option a person chooses, recorded as their decision. Validated on arrival; an answer that does not fit is refused rather than repaired, because an adviser that cannot answer in the shape asked for has not been understood.",
+  "description": "A stopped session, classified by a provider that is not the working engine's. It is an OPINION and never an act: nothing here is applied by the framework. Validated on arrival; an answer that does not fit is refused rather than repaired, because an adviser that cannot answer in the shape asked for has not been understood.",
   "type": "object",
   "additionalProperties": false,
   "required": ["classification", "reasoning", "recommendation"],
   "properties": {
     "classification": {
       "enum": ["engine-error", "framework-defect", "plan-defect"],
-      "description": "Whose the stop is. `engine-error`: the engine did the wrong thing and the framework was right to refuse it -- the next attempt can succeed unchanged. `framework-defect`: the framework refused work that should have passed, or could not carry out its own step; the fix is to the framework. `plan-defect`: the plan asked for something the step cannot satisfy as written -- the files or the checks are wrong, and no amount of engine effort fixes that."
+      "description": "Whose the stop is. `engine-error`: the engine did the wrong thing and the framework was right to refuse it -- the next attempt can succeed unchanged. `framework-defect`: the framework refused work that should have passed, or could not carry out its own step; the fix is to the framework. `plan-defect`: the step cannot be done as written, and no amount of engine effort fixes that."
     },
     "reasoning": {
       "type": "string",
@@ -49,7 +49,7 @@
       "type": ["object", "null"],
       "additionalProperties": false,
       "required": ["step_id", "reason", "relaxes_a_gate"],
-      "description": "The MINIMAL change to the plan step that would let the session continue, or null when no amendment would help. Proposing one is not making one.",
+      "description": "An older answer's member, asked for and read by nothing: a proposed change to a step's files or checks.",
       "properties": {
         "step_id": {
           "type": "string",

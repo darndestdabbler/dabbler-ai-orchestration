@@ -73,7 +73,7 @@ All three are under **View > Other Windows**:
   Explorer, because it belongs to no project.
 - **Dabbler Terminal**: the framework's own lines for the session in
   flight, each with its time: the plan, each step it hands the engine, the
-  checks, the review, the tests and the close.
+  review, the tests and the close.
 
 ## Setting up a solution
 
@@ -135,7 +135,7 @@ choose **Start Session**.
 The engine then opens in a tab of its own in the editor area, with its
 first instruction already typed, and nothing else moves. From there the
 session runs without you: the
-framework hands the engine one step at a time, runs the checks and the
+framework hands the engine one step at a time, runs the
 tests, has a model from another provider review the work, commits it and
 closes the session. You watch it in the Work Explorer and the Dabbler
 Terminal. When it closes, Visual Studio shows a bar across the editor,

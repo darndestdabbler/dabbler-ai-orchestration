@@ -14608,6 +14608,13 @@
       "dateTime": "2026-12-24T11:55:03.883000-05:00",
       "task": "Where a `dabbler configure` call names an engine, the authoring model and the Mechanic's model on that call are checked against that engine's list instead of the list of the engine already in force. Where the call names no engine, the check is as today. A refusal writes nothing, neither the engine nor the model. The changelog says so. The reviewers' models, a model left behind by an engine change, and any new setting, flag or question are out of scope.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 442,
+      "dateTime": "2026-12-24T12:08:27.560000-05:00",
+      "task": "A step of a session becomes an id and an ask, and its report is taken as done or blocked with a note. First the session reads this machine's run records and writes down every step report a check or a named test refused, and whether the session's final run would have caught the same failure. Then: a work plan needs no files and no checks for a step, and one that carries them is accepted and they are ignored; a report runs nothing and compares nothing, and is refused only where it answers a question that is not the one outstanding; a blocked step is shown as blocked in the Work Explorer and the next step is handed over, unless the author says no step can follow; the author replaces, splits, joins or reorders its remaining steps with a one-line reason, with no person and no stop. The stop after three refusals of a step, the repair recorded by hand (`session rebaseline`), the refusal of a step file git ignores, and the verb and rules for changing a step's files and checks are removed, and the managed guidance, the docs and the changelog say what a step now is. The build-target rule of a maintenance repository is untouched where it is held before a review round; it is no longer also run at a step. The step hand-off, the instruction file, the answer command, the checks before a round and the final test run are out of scope.",
+      "releasable": false
     }
   ]
 }

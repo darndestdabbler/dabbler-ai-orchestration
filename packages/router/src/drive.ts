@@ -25,8 +25,8 @@
 // changed. One path for every interrupter -- a person, a gate, a finding
 // that arrived mid-step.
 //
-// Bounded twice. A step is refused at most three times before the loop
-// stops, and the engine is invoked at most `driver.max_invocations` times
+// Bounded twice. A plan or a disposition is refused at most three times
+// before the loop stops, and the engine is invoked at most `driver.max_invocations` times
 // per session -- on a seat every invocation is a premium request, and each
 // is reported against the bound as it is spent. A stopped loop closes
 // nothing: the session stays in flight, `run.json` says why, and a re-run
@@ -37,16 +37,7 @@ import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSyn
 import { dirname, join, relative } from "node:path";
 
 import {
-  type CheckRun,
-  checkRunGreen,
   isSetBookkeeping,
-  judgeCheckPrograms,
-  loadSelectionConfig,
-  makeCheck,
-  selectTests,
-  targetedCommand,
-  timeoutFor,
-  execute as executeCheck,
 } from "./checks.ts";
 import { divertOut, teeOutput, writeErr, writeOut } from "./output.ts";
 import {
@@ -101,21 +92,16 @@ import {
   appendSupervision,
   progressResumed,
   renderStop,
-  ACCEPTED_CHECK_WAYS,
-  AMEND_CHECKS_COMMAND,
   readAmendments,
 } from "./driver.ts";
 import { commitSessionTranscript } from "./transcript.ts";
 import { SETTING_AUTHORING_MODEL, SETTING_MECHANIC_MODEL, SETTING_TRANSCRIPT } from "./settings.ts";
 import { namedReviewers, readRawSessionState } from "./sessionState.ts";
 import { repoRootFromSessionsDir } from "./evidence.ts";
-import { approvedContractChange, sessionStartCommit, startPlanText } from "./approvedPlan.ts";
+import { startPlanText } from "./approvedPlan.ts";
 import {
   STATUS_FAIL,
-  STATUS_NOT_APPLICABLE,
-  STATUS_PASS,
   STATUS_UNKNOWN,
-  contractFact,
   factsPath,
 } from "./facts.ts";
 import { type LandFacts, type LandSuiteFact, judgeLandReadiness } from "./land.ts";
@@ -371,7 +357,7 @@ export function landCommitMessage(
 export const SIBLING_REFERENCE =
   "A project reaches a sibling by project reference: in .NET a <ProjectReference> to the sibling's project, with both projects listed in the solution file at the root; " +
   "in Maven a <dependency> on the sibling at ${project.version}, with both modules listed under <modules> in the parent pom.xml and built in one reactor run. " +
-  "A step that writes a project adds it to that root file; where there is none yet, the framework writes the root build files, and ignores what the build writes, before the step's checks run.\n";
+  "A step that writes a project adds it to that root file; where there is none yet, the framework writes the root build files, and ignores what the build writes, when the step is reported.\n";
 
 export function judgeLease(mine: number, onDisk: number): { readonly refusal: string | null } {
   if (onDisk <= mine) return { refusal: null };
@@ -449,7 +435,7 @@ export function redControlsFix(
     "A required deterministic control is not green, so no reviewer was asked:\n\n" +
     `${listed.join("\n\n")}\n\n` +
     "Put it right. An UNKNOWN control is one that did not run, and making it run is the fix. " +
-    "The framework will run every step's checks and ask the verification round again; " +
+    "The framework will ask the verification round again; " +
     "the same control red after this fix stops the session for a person.";
   return { ask, keys };
 }
@@ -460,9 +446,8 @@ export function redControlsFix(
  * carries to the next one. What the stop judged is left as it was written:
  * a red run of record goes back to the run of record, which leaves the
  * waived suite red and runs the ones after it, a verification goes on
- * to the run of record with its verdict what it was, a step refused three
- * times is accepted where it stands, and a close is run again over gates
- * that read the waiver.
+ * to the run of record with its verdict what it was, and a close is run
+ * again over gates that read the waiver.
  */
 export function phasePastWaiver(
   stop: { readonly kind: string; readonly at: string },
@@ -472,7 +457,7 @@ export function phasePastWaiver(
   const waived = waiver?.["stop"] as Row | undefined;
   if (waived === undefined || waived["at"] !== stop.at || waived["kind"] !== stop.kind) return null;
   if (stop.kind === "tests" || stop.kind === "verification") return "run-of-record";
-  if (stop.kind === "close" || stop.kind === "rejected-thrice") return phase;
+  if (stop.kind === "close") return phase;
   if (stop.kind === "unserved") return "close";
   return null;
 }
@@ -812,10 +797,8 @@ export function quietTreeProbeDue(
 /**
  * Whether a report answers the instruction it was handed at all.
  *
- * Read before the tree is: a report about something else cannot be measured
- * against this change set, and reading the tree to say so would be work
- * spent on an answer already known to be the wrong one. `"blocked"` is the
- * engine saying the step cannot be done; `"ok"` sends it on to the files.
+ * The one thing a report is refused for. `"blocked"` is the engine saying the
+ * step cannot be done; `"ok"` is any other answer to the question asked.
  * A spent report is judged as none written; one AHEAD of the instruction,
  * or for another step, is refused as the wrong answer it is.
  */
@@ -854,134 +837,6 @@ export function judgeReportShape(
   return report.status === "blocked" ? "blocked" : "ok";
 }
 
-/**
- * The files a report stands for: the diff itself when it named none
- * (`files_from_diff` with an empty list), its own list otherwise. Listing what
- * changed is the framework's to do; a report that lists files -- flagged or not
- * -- is held to them.
- */
-export function reportedFiles(report: DriverReport, changed: readonly string[]): readonly string[] {
-  return report.files_from_diff === true && report.files_changed.length === 0 ? changed : report.files_changed;
-}
-
-/**
- * Whether the report names exactly what the tree moved.
- *
- * `exists` is the one read, passed in: a named file the tree did not change
- * is a different refusal depending on whether it is there at all.
- */
-export function judgeReportFiles(
-  report: DriverReport,
-  changed: readonly string[],
-  exists: (file: string) => boolean,
-): string[] {
-  const reasons: string[] = [];
-  for (const file of report.files_changed) {
-    if (changed.includes(file)) continue;
-    reasons.push(
-      exists(file)
-        ? refusal(
-            RULE.filesChangedUnchanged,
-            `files_changed names '${file}', which the tree did not change since the last accepted step`,
-          )
-        : refusal(RULE.filesChangedMissingFile, `files_changed names '${file}', which does not exist`),
-    );
-  }
-  for (const file of changed) {
-    if (report.files_changed.includes(file)) continue;
-    // The refusal names the way out, because an engine that cannot see the
-    // edge does not have one: a change made while the loop was stopped -- a
-    // repair somebody did by hand -- belongs to no step, and reporting it
-    // inside one is what this rule refuses. Session 66 met this and folded
-    // the repair into a step it was not part of.
-    reasons.push(
-      refusal(
-        RULE.filesChangedOmits,
-        `files_changed omits '${file}', which the tree changed. If it was repaired while ` +
-          `the run was stopped, it belongs to no step: \`dabbler session rebaseline --path ${file} ` +
-          '--reason "<what was repaired>"` records it and moves the baseline over it alone ' +
-          "-- or, if it is scratch, delete it and leave it out of --files",
-      ),
-    );
-  }
-  return reasons;
-}
-
-/** A step file git ignores and does not track, with the rule that covers it. */
-export interface IgnoredStepFile {
-  readonly file: string;
-  /** `source:line:pattern`, as `git check-ignore -v` names it. */
-  readonly rule: string;
-}
-
-/**
- * The files git ignores and does not track. Tracked files are never in the
- * answer: without `--no-index`, check-ignore does not report them, and a
- * tracked file an ignore rule happens to match is committed like any other.
- * A git that cannot answer refuses nothing; the snapshot is the gate then.
- */
-export function ignoredStepFiles(repoRoot: string, files: readonly string[]): IgnoredStepFile[] {
-  const wanted = [...new Set(files)];
-  if (wanted.length === 0) return [];
-  const answer = runGit(repoRoot, ["check-ignore", "-v", "-z", "--", ...wanted]);
-  if (answer.code !== 0) return [];
-  const fields = answer.stdout.split("\0");
-  const found: IgnoredStepFile[] = [];
-  for (let at = 0; at + 3 < fields.length; at += 4) {
-    const pattern = fields[at + 2] as string;
-    // `-v` reports a path a `!` exception matched too, and that path is not ignored.
-    if (pattern.startsWith("!")) continue;
-    found.push({ file: fields[at + 3] as string, rule: `${fields[at]}:${fields[at + 1]}:${pattern}` });
-  }
-  return found;
-}
-
-/**
- * A step file the land would never commit is refused where it is named. The
- * framework measures a step by a snapshot that leaves ignored files out, so
- * an edit to one is invisible to the report, the review and the land alike,
- * while the step's checks read it from disk and pass.
- */
-export function judgeIgnoredFiles(repoRoot: string, files: readonly string[]): string[] {
-  return ignoredStepFiles(repoRoot, files).map(({ file, rule }) =>
-    refusal(
-      RULE.stepFileIgnored,
-      `'${file}' is ignored by git (${rule}) and not tracked, so the land would never commit it: ` +
-        "name another file, or change the rule",
-    ),
-  );
-}
-
-/**
- * The step files the tree left byte-identical, which is not a refusal.
- *
- * The work can be done and the diff empty -- session 62's managed body,
- * where bootstrap rewrote CLAUDE.md with content identical to
- * what stood. Refusing made the step unanswerable: omitting the file failed
- * a must-include while naming it failed the unchanged rule. A declared file
- * that DID change and is missing from the report is still refused, and the
- * step's checks remain the gate on the work itself.
- *
- * A declared `dir/<Name>.cs` is also satisfied by `dir/<14 digits>_<Name>.cs`:
- * EF Core prefixes the migration it writes with a timestamp no plan can know.
- */
-export function unchangedStepFiles(
-  spec: StepSpec,
-  report: DriverReport,
-  changed: readonly string[],
-): string[] {
-  const touched = [...report.files_changed, ...changed];
-  return spec.files.filter((file) => {
-    const slash = file.lastIndexOf("/") + 1;
-    const dir = file.slice(0, slash);
-    const name = file.slice(slash);
-    return !touched.some(
-      (path) =>
-        path === file ||
-        (name.endsWith(".cs") && path.startsWith(dir) && /^\d{14}_/.test(path.slice(dir.length)) && path.slice(dir.length + 15) === name),
-    );
-  });
-}
 /**
  * The local executor's receipt: the same record the candidate mode writes,
  * from the machine that ran the full check itself. One shape, two executors
@@ -1293,20 +1148,9 @@ const RULE = {
   noReport: "no-report",
   reportSeq: "report-seq",
   reportStep: "report-step",
-  filesChangedUnchanged: "files-changed-unchanged",
-  filesChangedMissingFile: "files-changed-missing-file",
-  filesChangedOmits: "files-changed-omits",
-  /** A step file git ignores and does not track: the land would never commit it. */
-  stepFileIgnored: "step-file-ignored",
-  checkFailed: "check-failed",
-  configMalformed: "config-malformed",
   noWorkPlan: "no-work-plan",
   /** The plan holds its release with no reason. */
   planRelease: "plan-release",
-  /** A check names something this machine cannot spawn. */
-  planCheckProgram: "plan-check-program",
-  /** The step moved the build contract an existing repository is held to. */
-  contractMoved: "contract-moved",
 } as const;
 
 /** One refusal, carrying the name of the rule that refused it. */
@@ -1333,29 +1177,6 @@ function configurationRefusal(error: ConfigError): string {
     `the repository's configuration does not load: ${error.message}. Repair ` +
     `${PROJECT_CONFIG_FILENAME}, or the file the message names`
   );
-}
-
-/**
- * The command that runs the tests named after `changed`, one per suite that
- * declares `select` and owns at least one of them. A declaration that does
- * not parse names nothing here: the controls refuse it before a round.
- */
-export function namedTestCommands(
-  repoRoot: string,
-  config: unknown,
-  changed: readonly string[],
-): Array<{ readonly suite: string; readonly command: string }> {
-  const selection = loadSelectionConfig(config);
-  const suites = loadSuitesChecked(config);
-  if (!selection.ok || !suites.ok) return [];
-  const result = selectTests(repoRoot, changed, selection.config);
-  return suites.suites
-    .filter((suite) => suite.select !== undefined)
-    .map((suite) => ({
-      suite: suite.name,
-      command: targetedCommand(suite.command, result.forSuite(suite.name), suite),
-    }))
-    .filter((entry) => entry.command !== "");
 }
 
 /**
@@ -1401,8 +1222,9 @@ export function reportAcceptedFields(
   seq: number,
   step: string,
   report: DriverReport | null,
+  files: readonly string[] | undefined,
 ): Record<string, unknown> {
-  return { seq, step, files: report?.files_changed, notes: report?.notes };
+  return { seq, step, ...(report?.status === "blocked" ? { status: "blocked" } : {}), files, notes: report?.notes };
 }
 
 /** How a dispute reaches the ledger; the seam a test stands in for. */
@@ -1807,47 +1629,12 @@ export function existingStructureLine(repoRoot: string): string {
 }
 
 /** One step as the loop measures it: a plan step, or a fix round's own. */
-/**
- * The step's declared files under its ask, each read from the tree as the
- * instruction is issued. An author that derives a path from prose and does
- * not know the file is there writes over it, and the step's checks still
- * pass on what it wrote; the mark is the fact it was missing.
- */
-export function stepFilesLine(repoRoot: string, files: readonly string[]): string {
-  if (files.length === 0) return "\n\nThis step declared no files.";
-  const marked = files.map((f) => `${f} (${existsSync(join(repoRoot, f)) ? "exists" : "new"})`);
-  return (
-    `\n\nThis step's declared files: ${marked.join("; ")}. ` +
-    "A file marked exists is already in the tree: read it before you write it, and change it rather than replace it."
-  );
-}
-
 export interface StepSpec {
   readonly id: string;
   readonly ask: string;
-  readonly files: readonly string[];
-  /**
-   * `owner` is the plan step that declared the check, carried where a step
-   * runs checks that are not its own -- the fix round and the synthesised
-   * steps run every plan step's -- so a refusal can say whose check it was.
-   */
-  readonly checks: ReadonlyArray<{ readonly argv: readonly string[]; readonly owner?: string }>;
-  /** A work-plan step is remembered as accepted; a fix step is not a plan step. */
+  /** A work-plan step is remembered as reported; a fix step is not a plan step. */
   readonly fromPlan: boolean;
 }
-
-/**
- * The sentence a failed check of the step in hand ends with: the way past a
- * check that is wrong, and the way out of a step that cannot be done. An
- * engine that diagnosed its own stale check and had no verb in hand
- * cancelled the session instead (2026-10-02); the verb is named where the
- * diagnosis is made. A check an earlier, accepted step declared ends with
- * `ACCEPTED_CHECK_WAYS` instead, because that verb refuses the engine.
- */
-export const CHECK_FAILED_WAYS =
-  "A check that no longer describes its step is amended, not fought: " +
-  `${AMEND_CHECKS_COMMAND}. A step that cannot be done is reported --status blocked, ` +
-  "with the reason in --notes.";
 
 /**
  * Where the tree stood when the plan was accepted, read after the
@@ -1862,149 +1649,6 @@ export function acceptanceMarks(repoRoot: string): { plan_head: string | null; b
     plan_head: head.code === 0 ? head.stdout.trim() : null,
     baseline_tree: snapshotWorktreeTree(repoRoot),
   };
-}
-
-/**
- * The refusal one failed check makes, naming the step that declared it
- * where that is not the step being answered, and the paths it moved where it
- * moved the tree: without them the author cannot tell what to stop writing.
- * Pure: the facts of the run in, the words out.
- */
-export function checkFailedRefusal(
-  stepId: string,
-  check: { readonly argv: readonly string[]; readonly owner?: string },
-  run: { readonly exitCode: number | null; readonly timedOut: boolean; readonly treeMutated: boolean; readonly output: string },
-  moved: readonly string[] = [],
-  kept: string | null = null,
-): string {
-  const earlier = check.owner !== undefined && check.owner !== stepId;
-  const owner = earlier ? ` (declared by step '${check.owner}')` : "";
-  const shown = moved.slice(0, 5).join(", ");
-  const more = moved.length > 5 ? ` and ${moved.length - 5} more` : "";
-  return refusal(
-    RULE.checkFailed,
-    `check failed: ${check.argv.join(" ")} -> ${exitWords(run)}` +
-      owner +
-      (run.treeMutated ? ` (the check changed the tree${shown ? `: ${shown}${more}` : ""})` : "") +
-      outputWords(run.output, kept) +
-      `\n${earlier ? ACCEPTED_CHECK_WAYS : CHECK_FAILED_WAYS}`,
-  );
-}
-
-/** The argv of every check the plan's step `id` declares, or none where it declares no such step. */
-function stepCheckArgvs(plan: DriverWorkPlan, id: string): string[][] {
-  return (plan.steps.find((step) => step.id === id)?.checks ?? []).map((check) => [...check.argv]);
-}
-
-/**
- * The whole output of a failed check, kept under the session's driver
- * folder. A refusal carries only the end of it, and for a build tool the end
- * is often fixed help text with no failing test in it. Answers the
- * repository-relative path, or null where there was nothing to keep or the
- * write failed -- a refusal is still made without it.
- */
-export function keepCheckOutput(repoRoot: string, sessionNumber: number, name: string, output: string): string | null {
-  if (output.trim() === "") return null;
-  const file = join(driverDir(repoRoot, sessionNumber), `${name.replace(/[^A-Za-z0-9._-]+/g, "-")}.log`);
-  try {
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, output);
-  } catch {
-    return null;
-  }
-  return relative(repoRoot, file).split("\\").join("/");
-}
-
-/** The end of a failed run's output, and the file holding all of it. */
-function outputWords(output: string, kept: string | null): string {
-  if (output.trim() === "") return "";
-  return `\n${tail(output)}` + (kept === null ? "" : `\n(the whole output is in ${kept})`);
-}
-
-/**
- * Told as each check starts and as it ends, so a step whose checks take
- * twenty minutes says so as they run rather than all at once after them.
- */
-export interface CheckObserver {
-  started(check: StepSpec["checks"][number], index: number, timeoutSeconds: number): void;
-  ended(check: StepSpec["checks"][number], run: CheckRun, seconds: number): void;
-}
-
-/**
- * A step's checks in order, each against the tree the one before it ended
- * on: a check is judged on what IT changed, so a read-only check after one
- * that wrote a file passes, and `moved` names what the writer wrote.
- */
-export async function runStepChecks(
-  repoRoot: string,
-  stepId: string,
-  checks: StepSpec["checks"],
-  reference: string,
-  config: RouterConfig,
-  observer?: CheckObserver,
-): Promise<{ check: StepSpec["checks"][number]; run: CheckRun; moved: string[] }[]> {
-  const results: { check: StepSpec["checks"][number]; run: CheckRun; moved: string[] }[] = [];
-  let tree = reference;
-  for (const [index, check] of checks.entries()) {
-    const argv = [...check.argv];
-    const declared = makeCheck({ name: `${stepId} check ${index + 1}`, argv, kind: "control" });
-    const timeoutSeconds = timeoutFor(declared, config);
-    observer?.started(check, index, timeoutSeconds);
-    const began = Date.now();
-    const run = await executeCheck(repoRoot, declared, argv.join(" "), {
-      stage: "driver",
-      treeDigest: tree,
-      timeoutSeconds,
-    });
-    observer?.ended(check, run, Math.round((Date.now() - began) / 1000));
-    const after = run.postTreeDigest ?? tree;
-    const moved = run.treeMutated ? (changedPathsBetween(repoRoot, tree, after) ?? []) : [];
-    results.push({ check, run, moved });
-    tree = after;
-  }
-  return results;
-}
-
-/**
- * The build contract, held at the step under `maintenance`: the refusal of
- * a tree whose build files moved against the commit the session started on,
- * naming each file and element,
- * or null where the contract holds or the posture holds none. Run with a
- * step's own checks, so the step that moved a target is the step asked to
- * put it back, rather than the round that finds it.
- */
-export function contractRefusal(
-  repoRoot: string,
-  sessionsDir: string,
-  sessionNumber: number,
-  posture: Posture,
-): string | null {
-  if (posture !== "maintenance") return null;
-  const fact = contractFact(
-    repoRoot,
-    posture,
-    approvedContractChange(repoRoot, sessionsDir, sessionNumber),
-    sessionStartCommit(sessionsDir, sessionNumber),
-  );
-  if (fact.status === STATUS_PASS || fact.status === STATUS_NOT_APPLICABLE) return null;
-  return refusal(
-    RULE.contractMoved,
-    `${fact.detail}\nThis repository is maintained as it is (posture: maintenance), and what it ` +
-      "builds is the next developer's to open in Visual Studio, IntelliJ or Eclipse. Put each element " +
-      "back as it was when the session started. A target change the work needs is the person's to approve: a " +
-      "**Contract change.** paragraph in this session's section of the session plan, committed " +
-      "before the session starts.",
-  );
-}
-
-/**
- * How a check run ended. No exit code without a timeout is a program that
- * never started -- a missing binary, a command line past the ceiling -- and
- * calling that a timeout sent authors looking for a slow test.
- */
-function exitWords(run: { readonly exitCode: number | null; readonly timedOut: boolean }): string {
-  if (run.timedOut) return "exit none (timed out)";
-  return run.exitCode === null ? "exit none (failed to start)" : `exit ${run.exitCode}`;
 }
 
 function clock(): string {
@@ -2277,11 +1921,6 @@ class Driver {
    */
   private currentStep: string | null = null;
   /**
-   * The work-plan step a person waived three refusals of, while this call
-   * has yet to reach it: it is accepted where it stands rather than asked.
-   */
-  private waivedStep: string | null = null;
-  /**
    * Pull mode only: whether the outstanding answer has been judged in this
    * call. One call judges one answer; every later call site in the same
    * call issues rather than reading the same answer twice.
@@ -2484,44 +2123,12 @@ class Driver {
 
   /**
    * An author's answer, taken up: said before it is judged, and the wait
-   * moved off the author at the same moment. Judging can take as long as
-   * the step's checks do, and a record still naming the author said for all
-   * of it that an answer already given was owed.
+   * moved off the author at the same moment, so the record never names the
+   * author for an answer already given.
    */
   private answerTaken(fields: Record<string, unknown>, work: string): void {
     this.log("answer-taken", fields);
     this.setWaiting("job", work);
-  }
-
-  /**
-   * A run the framework makes to judge a step -- a check, a suite's named
-   * tests -- said as it starts and as it ends, and waited on as a job is:
-   * the wait names it with its time limit, so `waiting-on` reads how long
-   * it has run against how long it may.
-   */
-  private checkStarted(fields: Record<string, unknown>, work: string, timeoutSeconds: number): void {
-    this.log("check-started", fields);
-    this.setWaiting("job", work, new Date(Date.now() + timeoutSeconds * 1000).toISOString());
-  }
-
-  /** The end of one, and the wait back on the judging it was part of: a finished check is not what is running. */
-  private checkEnded(fields: { readonly step: string } & Record<string, unknown>, run: CheckRun, seconds: number): void {
-    this.log("check-ended", { ...fields, outcome: checkRunGreen(run) ? "passed" : "failed", seconds });
-    this.setWaiting("job", `judging the report of step ${fields.step}`);
-  }
-
-  /** The observer a step's own checks are run under. */
-  private checkObserver(stepId: string): CheckObserver {
-    const fields = (check: StepSpec["checks"][number]) => ({
-      step: stepId,
-      argv: [...check.argv],
-      ...(check.owner ? { owner: check.owner } : {}),
-    });
-    return {
-      started: (check, _index, timeoutSeconds) =>
-        this.checkStarted(fields(check), `check ${check.argv.join(" ")} of step ${stepId}`, timeoutSeconds),
-      ended: (check, run, seconds) => this.checkEnded(fields(check), run, seconds),
-    };
   }
 
   /**
@@ -3053,7 +2660,7 @@ class Driver {
     // cleared what it was blocked on, but it was never a refusal: the count
     // stands.
     const afterRefusals = existing.stop?.kind === "rejected-thrice";
-    // A person who replaced the remaining steps at this stop left behind the
+    // Steps replaced at this stop left behind the
     // answer owed to a step that is no longer the plan's -- even one whose
     // id a new step reuses -- so the first new step is asked afresh.
     const replacedHere =
@@ -3067,7 +2674,6 @@ class Driver {
     // instead of into it, and what the stop judged stays as it was written.
     const waiver = existing.stop ? waiverOf(this.repoRoot, current, existing.stop.at) : null;
     const past = existing.stop ? phasePastWaiver(existing.stop, waiver, existing.phase) : null;
-    if (past !== null && existing.stop?.kind === "rejected-thrice") this.waivedStep = existing.stop.step_id ?? null;
     this.run = {
       ...existing,
       ...(past !== null ? { phase: past } : {}),
@@ -3162,7 +2768,6 @@ class Driver {
       if (kind === "file") return `${head} --answer-file <path to the JSON you wrote>`;
       return (
         `${head} --step ${stepId} --status done ` +
-        "[--files <every file you created, changed or deleted, comma-separated, repository-relative>] " +
         '--notes "<one line>" [--tests "<the test command you ran>"]'
       );
     };
@@ -3179,7 +2784,7 @@ class Driver {
    * On `run.json` rather than in a phase's local, because a pull call ends
    * between the refusal and the answer to it: a count this process held
    * would start again at zero every time the person's CLI came back, and
-   * "refused three times" would never be reached.
+   * the third refusal of a plan or a disposition would never be reached.
    */
   private get rejections(): number {
     return this.run.rejections ?? 0;
@@ -3225,15 +2830,13 @@ class Driver {
             `Task: ${plan.task}`,
             ...plan.steps.map(
               (step) =>
-                `- ${step.id} -- ${this.run.accepted_steps.includes(step.id) ? "accepted" : "owed"}: ${step.ask}\n` +
-                `  files: ${step.files.length === 0 ? "(none)" : step.files.join(", ")}\n` +
-                `  checks: ${step.checks.map((check) => check.argv.join(" ")).join("; ")}`,
+                `- ${step.id} -- ${this.run.accepted_steps.includes(step.id) ? this.run.blocked_steps?.includes(step.id) ? "blocked" : "done" : "owed"}: ${step.ask}`,
             ),
           ];
     return (
       `A person handed this session over from ${who(before)} to you, ${who(latest)}, from step ` +
       `'${String(latest["fromStep"])}', because: ${String(latest["reason"])}\n` +
-      "You carry it on in a fresh context. The record keeps who did what; a step already accepted is " +
+      "You carry it on in a fresh context. The record keeps who did what; a step already reported is " +
       "not asked for again.\n\n" +
       "--- session plan ---\n" +
       (this.planExcerpt().trim() || "(the plan has no section for this session)") +
@@ -3764,6 +3367,7 @@ class Driver {
       // A call with no answer on disk is a call asking what is owed, in every
       // phase: the same instruction, same seq, and no refusal spent. Judged
       // as an answer, a second `next` while a plan was owed counted one.
+      if (this.rewordedSince(outstanding)) throw new Awaiting(this.issue(this.withPendingRequest(fields)));
       if (!instructionAnswered(this.repoRoot, this.sessionNumber, outstanding)) {
         this.log("instruction-outstanding", { seq: outstanding.seq, step: outstanding.step_id ?? undefined, round: outstanding.round ?? undefined });
         throw new Awaiting(outstanding);
@@ -3772,6 +3376,24 @@ class Driver {
       return outstanding;
     }
     throw new Awaiting(this.issue(this.withPendingRequest(fields)));
+  }
+
+  /**
+   * Whether the step this instruction asks for was given another ask since:
+   * the instruction then asks for what no longer is, unless the author
+   * reported the step after changing it, which answers the new ask.
+   */
+  private rewordedSince(instruction: DriverInstruction): boolean {
+    const askOf = (steps: unknown): unknown =>
+      ((steps as Row | undefined)?.["steps"] as Row[] | undefined)?.find((step) => step["id"] === instruction.step_id)?.["ask"];
+    const report = readReport(this.repoRoot, this.sessionNumber);
+    const reportedAt = report?.seq === instruction.seq ? Date.parse(report.reported_at) : 0;
+    return readAmendments(this.repoRoot, this.sessionNumber).some(
+      (row) =>
+        row["remaining"] === true &&
+        Date.parse(String(row["amended_at"])) > Math.max(Date.parse(instruction.issued_at), reportedAt) &&
+        askOf(row["before"]) !== askOf(row["after"]),
+    );
   }
 
   /** Whether the ledger's instruction is the one this call site issued. */
@@ -3859,34 +3481,18 @@ class Driver {
       `  session_number  ${this.sessionNumber} -- this session's number: it says the file is this session's answer\n` +
       "  task       one paragraph: what this session will do -- it becomes the declaration\n" +
       '  steps       an ordered list; each step is {"id": "<lowercase-slug>", "ask": "<what ' +
-      'to do, in words>", "files": ["<every repository-relative file the step creates or ' +
-      'changes>"], "checks": [{"argv": ["<program>", "<argument>", ...]}]}\n' +
-      "Every step has at least one check, and a check is argv the framework spawns with no " +
-      "shell: exit 0 proves the step. A check may name `dabbler` bare: the folder the shim " +
-      "lives in is first on PATH wherever a session runs, in a terminal the extension opened " +
-      "and under a driver it started. A check runs in a built environment -- PATH, HOME, the " +
-      "toolchain roots, a scratch TEMP -- and sees no credential; a driver job (verification, " +
-      "the run of record, the publish) inherits the shell, so do not assert a credential from " +
-      "a check. A check changes nothing: one that writes a tracked file is refused, so a " +
-      "generator is run as the step's work and the check proves its output is current. " +
-      // A staff member's Word documents were a first script's output: a
-      // document finished by hand no longer matched its script and failed.
-      "A step whose product is a file a person opens in an office program -- .docx, .pptx, " +
-      ".xlsx, .pdf -- is not generated: the author writes the document directly, with the best " +
-      "document tooling it has, and opens or renders it and reads it before reporting the " +
-      "step, and a generator script is written only where the session's plan asks for one. " +
-      "Its check proves the file is there and opens as the archive it is, not that a script " +
-      "reproduces it: `tar -tf <file>` lists a .docx, .pptx or .xlsx on Windows and macOS, " +
-      "whose tar reads zip archives; GNU tar on Linux refuses one, and there " +
-      "`python3 -m zipfile -t <file>` holds. " +
-      "A step whose product is prose still has a mechanical " +
-      "check. Keep steps small, one concern each; the files a step lists are exactly the " +
-      "files it will touch, because its report is measured against them.\n" +
+      'to do, in words>"}\n' +
+      "Keep steps small, one concern each. You are handed one at a time and report each done or " +
+      "blocked; nothing is run at a report. Run what tests you like while you work. " +
+      // A staff member's Word documents were a first script's output.
+      "A file a person opens in an office program -- .docx, .pptx, .xlsx, .pdf -- is not " +
+      "generated: the author writes the document directly, with the best document tooling it has, " +
+      "and opens or renders it and reads it before reporting the step, and a generator script is " +
+      "written only where the session's plan asks for one.\n" +
       "Tests are named after what they test: a source file's tests are the test file named after " +
       "it (CsvSerializer.cs and CsvSerializerTests.cs, checks.ts and checks.test.ts). A new public " +
       "method gets a test named after it in that file, a changed one has its tests updated or " +
-      "confirmed, and a removed one takes its tests with it; the framework runs them after each " +
-      "step's checks.\n" +
+      "confirmed, and a removed one takes its tests with it.\n" +
       SIBLING_REFERENCE +
       existingStructureLine(this.repoRoot) +
       suiteGap(this.repoRoot, this.config()) +
@@ -3900,12 +3506,10 @@ class Driver {
       "need those repositories on disk; a plan for one repository of a many-repository " +
       "solution leaves it out.\n" +
       "Do not include schema_version or recorded_at: the framework stamps them.\n" +
-      // Said here because the sample's engine failed a step three times
-      // rather than change a check it had correctly diagnosed: the verb
-      // existed and nothing in the instruction named it.
-      "Once this plan is accepted, a step's files or checks are changed -- not by editing " +
-      "the record -- with `dabbler session plan amend --step <id> --files <a,b> | " +
-      '--checks-file <path> --reason "<why>"`, which is on the record.'
+      "Once this plan is accepted, the steps not yet reported are changed -- replaced, split, joined " +
+      "or reordered, and never by editing the record -- with `dabbler session plan amend " +
+      `--sessions-dir ${this.sessionsDir} --remaining-file <path to a JSON list of the steps> ` +
+      '--reason "<one line>"`; the steps already reported stay as they are.'
     );
   }
 
@@ -3978,8 +3582,6 @@ class Driver {
         // the file is removed so the next answer is judged afresh.
         const planReasons = [
           ...judgeWorkPlanRelease(plan).map((reason) => refusal(RULE.planRelease, reason)),
-          ...judgeCheckPrograms(plan).map((reason) => refusal(RULE.planCheckProgram, reason)),
-          ...judgeIgnoredFiles(this.repoRoot, plan.steps.flatMap((step) => step.files)),
         ];
         if (planReasons.length === 0) break;
         unlinkSync(planPath(this.repoRoot, this.sessionNumber));
@@ -4091,10 +3693,12 @@ class Driver {
   }
 
   private async phaseSteps(): Promise<void> {
-    const plan = this.requirePlan();
-    for (const step of plan.steps) {
-      if (this.run.accepted_steps.includes(step.id)) continue;
-      await this.runStep({ ...step, fromPlan: true });
+    for (;;) {
+      // Read again each time: the author may have changed what remains.
+      this.plan = null;
+      const step = this.requirePlan().steps.find((candidate) => !this.run.accepted_steps.includes(candidate.id));
+      if (step === undefined) break;
+      await this.runStep({ id: step.id, ask: step.ask, fromPlan: true });
     }
     this.setPhase("preverify");
   }
@@ -4102,15 +3706,15 @@ class Driver {
   private stepAsk(spec: StepSpec, rejected: boolean): string {
     return (
       spec.ask +
-      stepFilesLine(this.repoRoot, spec.files) +
       "\n\nEvery test command you run has a time limit, and a test never starts a build and " +
       "never waits on a process without a timeout." +
-      "\n\nWhen the step is done, report with the answer command. --files may be left out: " +
-      "the framework takes the step's files from what changed. Named, it lists every file " +
-      "you created, changed or deleted in this step and nothing else -- a deleted file is " +
-      "named only where it existed before the step, and a file created and deleted within " +
-      "the step is not named. Use --status blocked only if the step cannot be done, " +
-      "and say why in --notes." +
+      "\n\nWhen the step is done, report with the answer command. Nothing is run at a report: the " +
+      "review reads the whole change after the last step, and the tests run at the end of the session. " +
+      "If the step cannot be done, report --status blocked and say why in --notes: " +
+      (spec.fromPlan
+        ? "it is shown as blocked and the next step is handed over. Add --no-step-can-follow only " +
+          "where no later step can be done either; the session stops then."
+        : "nothing follows a fix, so the session stops for a person.") +
       (rejected
         ? "\n\nThe previous report for this step was refused for the reasons listed under " +
           "`reasons`. Put them right and report again, with THIS instruction's seq."
@@ -4135,7 +3739,7 @@ class Driver {
   private async runSynthesisedStep(id: string, ask: string, then: DriverRun["phase"]): Promise<void> {
     this.run = { ...this.run, pending_step: { id, ask, then } };
     this.save();
-    await this.runStep({ id, ask, files: [], checks: this.allPlanChecks(), fromPlan: false });
+    await this.runStep({ id, ask, fromPlan: false });
     this.run = { ...this.run, pending_step: null };
     this.save();
     if (id !== RUN_OF_RECORD_FIX) {
@@ -4197,124 +3801,42 @@ class Driver {
       ...this.run,
       pending_step: {
         id: "fix-configuration",
-        ask: `${configurationRefusal(error)}; the framework will run every step's checks, verification and the suite again.`,
+        ask: `${configurationRefusal(error)}; the framework will run verification and the suite again.`,
         then,
       },
     };
     this.save();
   }
 
-  /** Ask for a step until its report is accepted, refused three times, or blocked. */
+  /** Ask for a step until a report of it is taken, or the session stops at it. */
   private async runStep(spec: StepSpec): Promise<void> {
     // Cleared on the way out and NOT in a `finally`: a `finally` runs while
     // a `Stop` is still unwinding, so the loop's own handler would read null
     // for every stop raised inside a step -- which is every stop that most
     // wants a step's name on it.
     this.currentStep = spec.id;
-    if (!spec.fromPlan) await this.readPlanChecksOnce();
     await this.askForStep(spec);
     this.currentStep = null;
   }
 
   /**
-   * Every plan step's checks, run once on the tree all of them were accepted
-   * on, before the first fix is asked; each that fails is set aside. A later
-   * accepted step broke it -- three steps checking a working file exists and
-   * a fourth checking it is gone, in the field -- so it says nothing about a
-   * fix, and holding the fix to it was a refusal no tree could answer. Taken
-   * only once every plan step is accepted: a fix asked mid-plan would read a
-   * step not yet done as broken. Nothing writes the tree between the last
-   * accepted step and a fix -- a round and its dispositions change no file,
-   * the run of record writes only what is ignored -- so this tree is the
-   * accepted one. A session with no fix never takes it.
+   * Whether the author changed the remaining steps so that this one is no
+   * longer what is owed: it is gone, it was given another ask, or, with no
+   * answer to it, another step now comes first. The plan is then read again
+   * rather than this step asked for once more.
    */
-  private async readPlanChecksOnce(): Promise<void> {
-    if (Array.isArray(this.run.set_aside_checks)) return;
-    const plan = readWorkPlan(this.repoRoot, this.sessionNumber) ?? this.plan;
-    if (plan === null || !plan.steps.every((step) => this.run.accepted_steps.includes(step.id))) return;
-    let config: RouterConfig;
-    try {
-      config = this.config();
-    } catch (error) {
-      // A malformed configuration is the fix in hand; the reading waits for the next.
-      if (!(error instanceof ConfigError)) throw error;
-      return;
-    }
-    const tree = snapshotWorktreeTree(this.repoRoot);
-    if (tree === null) throw new Stop("engine", "could not snapshot the working tree");
-    this.plan = plan;
-    const checks = this.allPlanChecks();
-    const results = await runStepChecks(this.repoRoot, "reading", checks, tree, config, this.checkObserver("reading"));
-    const failing = results.filter(({ run }) => !checkRunGreen(run)).map(({ check }) => check);
-    const setAside = failing.map((check) => ({
-      owner: String(check.owner),
-      argv: [...check.argv],
-      step_checks: stepCheckArgvs(plan, String(check.owner)),
-    }));
-    this.run = { ...this.run, set_aside_checks: setAside };
-    this.save();
-    for (const entry of setAside) {
-      this.log("check-set-aside", {
-        step: entry.owner,
-        command: entry.argv.join(" "),
-        why: "it was failing on the accepted work before any fix, so no fix is measured against it",
-      });
-    }
-  }
-
-  /**
-   * The step as the plan on disk now declares it, or the spec as issued.
-   *
-   * A step that came FROM the plan is refreshed by id. A step the driver
-   * synthesised has no entry to be amended, but it is measured against
-   * every plan step's checks, and a person may amend an accepted step's
-   * checks while it is in flight -- so its checks are those read again.
-   */
-  private amendedSpec(spec: StepSpec): StepSpec {
-    const plan = readWorkPlan(this.repoRoot, this.sessionNumber);
-    if (plan === null) return spec;
-    if (!spec.fromPlan) {
-      this.plan = plan;
-      return { ...spec, checks: this.allPlanChecks() };
-    }
-    const amended = plan.steps.find((step) => step.id === spec.id);
-    if (amended === undefined) return spec;
-    this.plan = plan;
-    return { ...amended, fromPlan: true };
+  private supersededBy(spec: StepSpec, instruction: DriverInstruction, answered: boolean): boolean {
+    if (!spec.fromPlan) return false;
+    const owed = (readWorkPlan(this.repoRoot, this.sessionNumber)?.steps ?? []).filter(
+      (step) => !this.run.accepted_steps.includes(step.id),
+    );
+    if (!owed.some((step) => step.id === spec.id)) return true;
+    return this.rewordedSince(instruction) || (!answered && owed[0]!.id !== spec.id);
   }
 
   private async askForStep(spec: StepSpec): Promise<void> {
-    // A run accepted before the baseline was taken at acceptance has none.
-    if (this.run.baseline_tree === null) {
-      const tree = snapshotWorktreeTree(this.repoRoot);
-      if (tree === null) throw new Stop("engine", "could not snapshot the working tree");
-      this.run = { ...this.run, baseline_tree: tree };
-      this.save();
-    }
-    if (this.waivedStep !== null && this.waivedStep === spec.id) {
-      this.waivedStep = null;
-      // The waiver let THAT tree past: one that has moved since is asked afresh.
-      const stands = standingWaivers(this.sessionsDir).some(({ row }) => {
-        const stop = row["stop"] as Row;
-        return stop["kind"] === "rejected-thrice" && stop["step_id"] === spec.id;
-      });
-      if (stands) {
-        await this.acceptWaivedStep(this.amendedSpec(spec));
-        return;
-      }
-      this.log("waiver-not-standing", { step: spec.id, why: "the tree moved since the waiver was given; the step is asked afresh" });
-    }
     let reasons: string[] = [];
     for (;;) {
-      // An amendment to THIS step lands here, and nowhere else it could.
-      // `session plan amend` writes the plan and says the next instruction
-      // is measured against the new step; a loop holding the plan it read
-      // when it started made that sentence false in the one mode that
-      // needs it -- an unattended `drive` runs for the whole session in one
-      // process, so a step amended after a refusal was still judged against
-      // the step that was refused, forever. Re-read by id; a step the plan
-      // no longer declares keeps the spec it was issued with.
-      spec = this.amendedSpec(spec);
       const instruction = await this.converse({
         kind: reasons.length > 0 ? "rejection" : "step",
         step_id: spec.id,
@@ -4323,177 +3845,54 @@ class Driver {
         answer_schema: REPORT_SCHEMA,
         answer_command: this.answerCommand("step", spec.id),
       });
-      // Under the push an engine invoked that wrote nothing is the refusal
-      // `judge` makes of it; under the pull `converse` hands an unanswered
-      // instruction out again before it gets here.
       const report = readReport(this.repoRoot, this.sessionNumber);
+      const judged = judgeReportShape(report, instruction, spec);
+      if (this.supersededBy(spec, instruction, !Array.isArray(judged))) return;
       if (report !== null) {
         this.answerTaken(
           { seq: report.seq, step: report.step_id, status: report.status, notes: report.notes },
-          `judging the report of step ${spec.id}`,
+          `taking the report of step ${spec.id}`,
         );
       }
-      const judged = await this.judge(report, instruction, spec);
-      if (judged === "blocked") {
+      if (Array.isArray(judged)) {
+        reasons = judged;
+        this.log("report-rejected", { seq: instruction.seq, step: spec.id, reasons });
+        continue;
+      }
+      // A fix has no next step to carry on to, so a blocked one stops as an
+      // author's own "nothing can follow" does.
+      if (judged === "blocked" && (!spec.fromPlan || report?.no_step_can_follow === true)) {
         throw new Stop(
           "blocked",
           `the engine reported step '${spec.id}' blocked: ${String(report?.notes ?? "")}`,
         );
       }
-      if (judged.length === 0) {
-        const tree = snapshotWorktreeTree(this.repoRoot);
-        if (tree === null) throw new Stop("engine", "could not snapshot the working tree");
-        this.run = {
-          ...this.run,
-          baseline_tree: tree,
-          accepted_steps: spec.fromPlan
-            ? [...this.run.accepted_steps, spec.id]
-            : this.run.accepted_steps,
-        };
-        this.markProgress();
-        this.mechanicCleared();
-        this.setRejections(0);
-        this.log("report-accepted", reportAcceptedFields(instruction.seq, spec.id, report));
-        return;
-      }
-      reasons = judged;
-      this.setRejections(this.rejections + 1);
-      this.log("report-rejected", { seq: instruction.seq, step: spec.id, rejection: this.rejections, reasons });
-      if (this.rejections >= MAX_REJECTIONS) {
-        throw new Stop(
-          "rejected-thrice",
-          `step '${spec.id}' was refused ${MAX_REJECTIONS} times; the last reasons: ` +
-            reasons.join(" | "),
-        );
-      }
+      this.takeReport(spec, instruction.seq, report, judged === "blocked");
+      return;
     }
   }
 
   /**
-   * A step a person waived three refusals of, accepted where it stands. Its
-   * checks are run once more so the row carries each one's real result --
-   * a waiver lets the step past them and never says they passed.
+   * A report taken: nothing is run and nothing is compared. What changed
+   * since the last one is read for the record alone, so a tree git cannot
+   * snapshot leaves the row without its files and never holds the step.
    */
-  private async acceptWaivedStep(spec: StepSpec): Promise<void> {
+  private takeReport(spec: StepSpec, seq: number, report: DriverReport | null, blocked: boolean): void {
+    this.writeRootFiles();
+    const baseline = this.run.baseline_tree;
     const tree = snapshotWorktreeTree(this.repoRoot);
-    if (tree === null) throw new Stop("engine", "could not snapshot the working tree");
-    const checks = (
-      await runStepChecks(this.repoRoot, spec.id, spec.checks, tree, this.config(), this.checkObserver(spec.id))
-    ).map(
-      ({ check, run }) => ({ argv: [...check.argv], green: checkRunGreen(run) }),
-    );
+    const diff = tree === null || baseline === null ? null : changedPathsBetween(this.repoRoot, String(baseline), tree);
+    const files =
+      diff === null ? undefined : stepChangedPaths(diff, repoRelativePath(this.repoRoot, this.sessionsDir));
     this.run = {
       ...this.run,
-      baseline_tree: tree,
-      accepted_steps: spec.fromPlan ? [...this.run.accepted_steps, spec.id] : this.run.accepted_steps,
+      ...(tree === null ? {} : { baseline_tree: tree }),
+      ...(spec.fromPlan ? { accepted_steps: [...this.run.accepted_steps, spec.id] } : {}),
+      ...(spec.fromPlan && blocked ? { blocked_steps: [...(this.run.blocked_steps ?? []), spec.id] } : {}),
     };
     this.markProgress();
-    this.setRejections(0);
-    this.log("report-accepted-waived", { step: spec.id, checks });
-  }
-
-  /** The report's substance against the step: [] accepts, reasons refuse. */
-  private async judge(
-    report: DriverReport | null,
-    instruction: DriverInstruction,
-    spec: StepSpec,
-  ): Promise<string[] | "blocked"> {
-    const shape = judgeReportShape(report, instruction, spec);
-    if (shape !== "ok") return shape;
-    const answered = report as DriverReport;
-
-    // Before the checks, which build: output nothing ignores is a check that
-    // changed the tree it was measuring.
-    this.writeRootFiles();
-    // After the framework's own ignore rules, which can cover a step file
-    // too: a file that became ignored after the plan was accepted is out of
-    // every snapshot, so the diff below cannot see it either way.
-    const ignored = judgeIgnoredFiles(this.repoRoot, [...spec.files, ...answered.files_changed]);
-    if (ignored.length > 0) return ignored;
-    const current = snapshotWorktreeTree(this.repoRoot);
-    if (current === null) throw new Stop("engine", "could not snapshot the working tree");
-    const diff = changedPathsBetween(this.repoRoot, String(this.run.baseline_tree), current);
-    if (diff === null) throw new Stop("engine", "could not diff the working tree against the last accepted step");
-    const changed = stepChangedPaths(diff, repoRelativePath(this.repoRoot, this.sessionsDir));
-    const judged = { ...answered, files_changed: [...reportedFiles(answered, changed)] };
-    const reasons = judgeReportFiles(judged, changed, (file) =>
-      existsSync(join(this.repoRoot, file)),
-    );
-    for (const file of unchangedStepFiles(spec, judged, changed)) {
-      this.log("step-file-unchanged", { step: spec.id, file });
-    }
-    if (reasons.length > 0) return reasons;
-
-    // Read once for this judgement. A step that left it malformed is refused,
-    // so the step that broke the file is the step asked to repair it and
-    // nothing it or the plan still owes is skipped.
-    let config: RouterConfig;
-    try {
-      config = this.config();
-      checkedSuites(config);
-    } catch (error) {
-      if (!(error instanceof ConfigError)) throw error;
-      this.log(RULE.configMalformed, { step: spec.id, reason: error.message });
-      return [refusal(RULE.configMalformed, configurationRefusal(error))];
-    }
-
-    const observer = this.checkObserver(spec.id);
-    for (const [index, { check, run, moved }] of (
-      await runStepChecks(this.repoRoot, spec.id, spec.checks, current, config, observer)
-    ).entries()) {
-      if (checkRunGreen(run)) continue;
-      const kept = keepCheckOutput(this.repoRoot, this.sessionNumber, `check-${spec.id}-${index + 1}`, run.output);
-      reasons.push(checkFailedRefusal(spec.id, check, run, moved, kept));
-    }
-    if (reasons.length === 0) {
-      const contract = contractRefusal(this.repoRoot, this.sessionsDir, this.sessionNumber, postureOf(config));
-      if (contract !== null) {
-        this.log(RULE.contractMoved, { step: spec.id });
-        reasons.push(contract);
-      }
-    }
-    if (reasons.length === 0) reasons.push(...(await this.namedTestRefusals(spec.id, changed, current, config)));
-    return reasons;
-  }
-
-  /**
-   * The tests named after what the step changed, run once its own checks
-   * pass, for every suite that declares how to run a selection. A red run
-   * refuses the report the way a failed check does. A suite without `select`
-   * runs nothing here; the end of the session runs it.
-   */
-  private async namedTestRefusals(
-    stepId: string,
-    changed: readonly string[],
-    tree: string,
-    config: RouterConfig,
-  ): Promise<string[]> {
-    const reasons: string[] = [];
-    for (const { suite, command } of namedTestCommands(this.repoRoot, config, changed)) {
-      const declared = makeCheck({ name: `${stepId} named tests of ${suite}`, command });
-      const timeoutSeconds = timeoutFor(declared, config);
-      const fields = { step: stepId, suite, command };
-      this.checkStarted(fields, `named tests of ${suite} for step ${stepId}`, timeoutSeconds);
-      const began = Date.now();
-      const run = await executeCheck(this.repoRoot, declared, command, {
-        stage: "driver",
-        treeDigest: tree,
-        timeoutSeconds,
-      });
-      this.checkEnded(fields, run, Math.round((Date.now() - began) / 1000));
-      if (!checkRunGreen(run)) {
-        const kept = keepCheckOutput(this.repoRoot, this.sessionNumber, `named-tests-${stepId}-${suite}`, run.output);
-        reasons.push(
-          refusal(
-            RULE.checkFailed,
-            `named tests failed: ${command} -> ${exitWords(run)}` +
-              (run.treeMutated ? " (the run changed the tree)" : "") +
-              outputWords(run.output, kept),
-          ),
-        );
-      }
-    }
-    return reasons;
+    this.mechanicCleared();
+    this.log("report-accepted", reportAcceptedFields(seq, spec.id, report, files));
   }
 
   // --- the tests -------------------------------------------------------------
@@ -4503,25 +3902,10 @@ class Driver {
     return loaded.suites.filter((suite) => suite.expensive);
   }
 
-  /** Every plan step's checks, less those the reading set aside while their step still declares them. */
-  private allPlanChecks(): StepSpec["checks"] {
-    const plan = this.requirePlan();
-    const setAside = this.run.set_aside_checks ?? [];
-    const same = (a: readonly unknown[], b: readonly unknown[]) => JSON.stringify(a) === JSON.stringify(b);
-    return plan.steps.flatMap((step) =>
-      step.checks
-        .filter((check) => !setAside.some((entry) =>
-          entry.owner === step.id && same(entry.argv, check.argv) && same(entry.step_checks, stepCheckArgvs(plan, step.id)),
-        ))
-        .map((check) => ({ ...check, owner: step.id })),
-    );
-  }
-
   /**
    * No targeted suite runs here. Measured over sessions 70-77 a session-wide
    * selection before verification cost 353-625 s per session and twice cost
-   * MORE than the full suite it approximates; the tests named after what a
-   * step changed run with that step instead, and the suites run at the end.
+   * MORE than the full suite it approximates; the suites run at the end.
    * The verifier reviews without writing or running one. The phase name
    * stays so an old record's `preverify` rows and stops still read as what
    * they were.
@@ -4533,11 +3917,11 @@ class Driver {
 
   /**
    * The root build files a solution of several projects needs, written where
-   * absent, and the output its ecosystem's build writes ignored -- before a
-   * step's checks, which build, and before a round, the one moment every path
-   * into one passes. They are part of the tree the round reviews and the land
-   * commits, and the step baseline moves past exactly them, so no step has to
-   * account for what the framework wrote.
+   * absent, and the output its ecosystem's build writes ignored -- as
+   * each step is reported, so the next one has them, and before a round, the
+   * one moment every path into one passes. They are part of the tree the round
+   * reviews and the land commits, and the step baseline moves past exactly
+   * them, so no step's row names what the framework wrote.
    */
   private writeRootFiles(): void {
     const graph = readProjectGraph(this.repoRoot);
@@ -4545,7 +3929,7 @@ class Driver {
     try {
       posture = postureOf(this.config());
     } catch (error) {
-      // A malformed config is the step judgement's to refuse, right after this.
+      // A malformed config is asked for as a fix by the phase that reads it.
       if (!(error instanceof ConfigError)) throw error;
     }
     const written = rootFilesFor(this.repoRoot, graph, posture);
@@ -4770,6 +4154,20 @@ class Driver {
     // stop with no way forward. The close reads the same fact and passes its
     // evidence gates as no change.
     if (sessionChangedNothing(this.sessionsDir)) {
+      const blocked = this.run.blocked_steps ?? [];
+      if (blocked.length > 0) {
+        // Nothing was changed because something was in the way: that is a
+        // person's to clear, never a session with nothing to do. The blocked
+        // steps are owed again, so carrying on asks them afresh.
+        this.run = {
+          ...this.run,
+          accepted_steps: this.run.accepted_steps.filter((id) => !blocked.includes(id)),
+          blocked_steps: [],
+        };
+        this.setPhase("work");
+        this.currentStep = blocked[0]!;
+        throw new Stop("blocked", `the session changed nothing, and was reported blocked at: ${blocked.join(", ")}`);
+      }
       this.log("no-change");
       this.setPhase("close");
       return;
@@ -5254,11 +4652,8 @@ class Driver {
       id: `fix-round-${roundNumber}`,
       ask:
         owed.join("\n\n") +
-        "\n\nMake the fixes. The framework will run every step's checks and another " +
-        "verification round on what you changed; the complete suite follows as the run of record. " +
-        `A check that your fix outgrows is not fought. ${ACCEPTED_CHECK_WAYS}`,
-      files: [],
-      checks: this.allPlanChecks(),
+        "\n\nMake the fixes. The framework will run another verification round; the complete " +
+        "suite follows as the run of record.",
       fromPlan: false,
     });
     // Spent. The next pass through dispositions asks the engine rather than
@@ -5300,7 +4695,7 @@ class Driver {
         await this.runSynthesisedStep(
           RUN_OF_RECORD_FIX,
           `The run of record has nothing to run: ${declared[1]}. The framework will run ` +
-            "every step's checks, verification and the suite again.",
+            "verification and the suite again.",
           "preverify",
         );
         return;
@@ -5397,8 +4792,8 @@ class Driver {
         RUN_OF_RECORD_FIX,
         `The run of record failed: \`${failed?.command || suite.command}\`, the ` +
           `${owed.whole ? "complete" : "targeted"} ${suite.name} suite ` +
-          "against the verified tree. Fix the cause. The framework will run every step's " +
-          "checks, verification and the suite again. Answer with no change only where the " +
+          "against the verified tree. Fix the cause. The framework will run " +
+          "verification and the suite again. Answer with no change only where the " +
           "cause is outside the tree -- a flaky test, a process holding a lock -- and the " +
           "suite runs again without a verification round; the second no-change answer in a " +
           "row stops the run instead.",

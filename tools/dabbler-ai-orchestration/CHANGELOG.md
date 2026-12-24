@@ -14,6 +14,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **A step is reported done or blocked, and nothing is run at it.** The
+  framework used to run a step's own checks and the tests named after what
+  it changed at every report, compare the list of files, and refuse the
+  report on any of them. Now it takes the report. A test failure the author
+  missed is found when the suites run after the review, and costs a fix and
+  another review. A plan that still names files and checks is accepted, and
+  they are read by nothing.
+- **A blocked step no longer stops the session.** It is shown as blocked and
+  the next step is handed over, unless the author says none can follow. A
+  session whose steps were blocked and that changed nothing still stops.
+- **The author changes the steps it has not reported yet**, with a reason
+  and no person: `dabbler session plan amend --remaining-file`. The
+  `--step`, `--files` and `--checks-file` forms are gone.
+- **`dabbler session rebaseline` is gone**, with the stop after three
+  refusals of a step, which are what it was for.
 - **Every review round is of the whole change.** A round after the first
   used to show the reviewer only what had changed since the round before,
   so its verdict rested on an earlier round having read the rest. Every

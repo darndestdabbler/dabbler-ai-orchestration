@@ -250,7 +250,7 @@ describe("the task block a round opens with", () => {
     assert.ok(!block.includes("The author's own boundary.") && !block.includes("The persistence module."), block);
   });
 
-  it("shows a round after a person replaced the remaining steps the steps as amended and why", () => {
+  it("shows a round after the author replaced the remaining steps the steps as amended and why", () => {
     const repo = tempDir();
     seed(repo, { "docs/sessions/session-plan.md": "### Session 1 of 1: First things\n1. Build the widget.\n" });
     const sessionsDir = join(repo, "docs", "sessions");
@@ -268,18 +268,17 @@ describe("the task block a round opens with", () => {
     assert.ok(!buildTaskBlock(sessionsDir, 1, 1, [], null, repo).includes("steps as amended"));
     replaceRemainingSteps(
       repo, 1,
-      { steps: [step("three")], reason: "two was the wrong part", byPerson: true, sessionsDir: "docs/sessions" },
+      { steps: [step("three")], reason: "two was the wrong part", by: "claude-code" },
       "2026-12-09T10:31:00-05:00",
     );
     const block = buildTaskBlock(sessionsDir, 1, 1, [], null, repo);
     assert.ok(
       block.includes(
-        "The steps as amended:\n- one: Do one.\n  files: src/w.ts\n  checks: node -v\n" +
-          "- three: Do three.\n  files: src/w.ts\n  checks: node -v",
+        "The steps as amended:\n- one: Do one.\n- three: Do three.",
       ),
       block,
     );
-    assert.ok(block.includes("Replaced by the operator: two was the wrong part"), block);
+    assert.ok(block.includes("Replaced by claude-code: two was the wrong part"), block);
     assert.ok(block.includes("is still what the work is held to"), block);
   });
 

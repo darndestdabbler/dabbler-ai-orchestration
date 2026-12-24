@@ -85,11 +85,11 @@ export const SHARED_BODY =
   "Four kinds of instruction, and no fifth:\n" +
   "\n" +
   "- **`step`** — work to do. Its `ask` says what; do it, then report with\n" +
-  "  the `answer_command`. `--files` may be left out, and the framework takes\n" +
-  "  the step's files from what changed; named, it lists every file you\n" +
-  "  changed and nothing else.\n" +
-  "- **`rejection`** — the answer was refused, and `reasons` says why. Fix\n" +
-  "  it and answer again; three refusals of one step stop the session. A\n" +
+  "  the `answer_command`: `done`, or `blocked` with why in `--notes`. Nothing\n" +
+  "  is run at a report. After a blocked step the next is handed over, unless\n" +
+  "  you add `--no-step-can-follow`, which stops the session.\n" +
+  "- **`rejection`** — the answer was refused, and `reasons` says why. Answer\n" +
+  "  again; three refusals of a plan or a disposition stop the session. A\n" +
   "  round's findings arrive as one too, and that one is ANSWERED rather\n" +
   "  than fixed: its `ask` says to change no file and to dispose of each.\n" +
   "- **`interrupt`** — the same instruction re-issued because something\n" +
@@ -104,17 +104,19 @@ export const SHARED_BODY =
   "again at once. An answer is taken once, the repeat carries on from where the\n" +
   "framework is, and the framework does not finish a session by itself.\n" +
   "\n" +
+  "**A step is an id and an ask.** Change the ones not yet reported yourself,\n" +
+  "with no person and no stop: `dabbler session plan amend --remaining-file\n" +
+  "<path> --reason \"<why>\"`, a JSON list of `{\"id\", \"ask\"}`.\n" +
+  "\n" +
   "Everything the framework does for itself happens between instructions:\n" +
-  "declaring the work, each step's own checks, cross-provider verification and\n" +
-  "its remediation rounds, the suites as the run of record, the commit, the\n" +
-  "push, and the close. What runs is each step's own checks and the tests named\n" +
-  "after what it changed, then the suites — whole, or the ones the session\n" +
-  "selects where a whole run costs too much, and whole before a release; the\n" +
-  "Primary Reviewer reviews without writing or running one. None of them is\n" +
-  "yours to run or to skip ahead to — the instruction in hand is the whole of\n" +
-  "what is asked, and `dabbler version` says which router this is. A source\n" +
-  "file's tests are the file named after it (`checks.ts`, `checks.test.ts`): a\n" +
-  "new public method gets a test there, a changed one has its tests updated.\n" +
+  "declaring the work, cross-provider verification and its remediation rounds,\n" +
+  "the suites as the run of record, the commit, the push, and the close. The\n" +
+  "suites run once the review is done — whole, or the ones the session selects,\n" +
+  "and whole before a release — so run what tests you like while you work: a\n" +
+  "failure you miss is found only then. `dabbler version` says which router\n" +
+  "this is. A source file's tests are the file named after it (`checks.ts`,\n" +
+  "`checks.test.ts`): a new public method gets a test there, a changed one has\n" +
+  "its tests updated.\n" +
   "\n" +
   "**The framework owns the clock, the state and the sequencing.** An\n" +
   "instruction that names a command is answered by running that command —\n" +
@@ -174,10 +176,8 @@ export const SHARED_BODY =
   "goes for `echo` and for `printf` with a format you did not escape twice.\n" +
   "\n" +
   "**Nothing may touch the working tree between a report and the\n" +
-  "instruction that follows it.** The framework hashes the tree before and\n" +
-  "after a step's checks, and an edit made while one is running refuses the\n" +
-  "report — correctly, because a check run against a tree that moved under\n" +
-  "it proves nothing about either version. Report, then wait for the instruction.\n";
+  "instruction that follows it**: the framework may be reviewing, testing or\n" +
+  "committing the tree. Report, then wait for the instruction.\n";
 
 /**
  * Claude Code reads `CLAUDE.md` only.
@@ -396,8 +396,8 @@ export const DECOMPOSITION_PROMPT =
   "- **Layout:** one `### Session <N>: <title>` heading per session, and its\n" +
   "  steps as a top-level ordered list. Step 1 registers the session and the\n" +
   "  rest are the work. Cross-provider verification, the run of record and\n" +
-  "  the close are the framework's, never steps to plan. The\n" +
-  "  only tests that run before the round are each step's own checks; never\n" +
+  "  the close are the framework's, never steps to plan. The framework\n" +
+  "  runs no test before the round; never\n" +
   "  write a step that says \"run the tests\" without saying which run it\n" +
   "  means.\n" +
   "- A session may declare `Policy: fast` or `Policy: verified` on its own\n" +
@@ -707,8 +707,8 @@ export const PROJECT_CONFIG_HEADER =
 export const PROJECT_CONFIG_TESTING_HEADER =
   "\n" +
   "# Which tests answer for which path, and what proves the suite was green.\n" +
-  "# Nothing runs the selected tests before verification: the tests that run\n" +
-  "# are each step's own checks, and the complete suite is recorded once,\n" +
+  "# Nothing runs the tests before verification: the complete suite is\n" +
+  "# recorded once,\n" +
   "# against the final verified tree. The Primary Reviewer reviews without\n" +
   "# or running one. The selection is what the record NAMES as affected by a\n" +
   "# change, and what `dabbler affected` prints.\n" +

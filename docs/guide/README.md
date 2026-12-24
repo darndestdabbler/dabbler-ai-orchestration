@@ -11,7 +11,7 @@ link to for their proof. To run a session, read
 [schema reference](../schema-reference.md).
 
 - [The rules an AI works inside](discipline.md): one instruction at a time,
-  declared files and checks, the framework measuring the work instead of
+  declared steps, the framework measuring the work instead of
   the report, the gates at the close, and the verbs that are a person's.
 - [Two models from different providers](verification.md): who reviews, what
   the reviewer is sent, findings, fixes and disputes, the cap, and why no

@@ -1022,8 +1022,7 @@ export const GATE_CHECKS: readonly (readonly [string, Predicate])[] = [
  * The driver uses it to rewind. `packageSession` runs the close's gates as
  * its own preconditions, so a publish can be refused for evidence made five
  * phases earlier; before session 138 the driver stayed at `publish` from
- * there, `rebaseline` moved the baseline and explicitly not the phase, and
- * no verb returned a stopped run to verification. Session 137 was recovered
+ * there and no verb returned a stopped run to verification. Session 137 was recovered
  * by hand -- `verify`, both suites, `test-evidence record` twice, commit,
  * push -- which is precisely the set of things the managed body tells an
  * engine are not its to run. Either the framework owns those phases or the

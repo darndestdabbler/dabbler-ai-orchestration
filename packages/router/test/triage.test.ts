@@ -18,7 +18,6 @@ const ANSWER = JSON.stringify({
   classification: "plan-defect",
   reasoning: "The step declares a file its own check forbids, so no report can satisfy both.",
   recommendation: "Amend the step's files and ask for it again.",
-  amendment: { step_id: "widget", files: ["src/widget.py"], reason: "Dropping the file the check forbids is the smallest change that lets it pass.", relaxes_a_gate: false },
 });
 
 const STOP = { kind: "rejected-thrice", reason: "[files-changed-omits] files_changed omits 'src/widget.py', which the tree changed", at: "2026-08-31T12:00:00-04:00", step_id: "widget", class: "deadlock" };
@@ -26,8 +25,8 @@ const STOP = { kind: "rejected-thrice", reason: "[files-changed-omits] files_cha
 describe("what a stop cites", () => {
   it("reads each rule slug once, in the order it first appears, and quotes the driver's own source for it", () => {
     assert.deepEqual(citedRules(["[files-changed-omits] x", "[check-failed] y", "[files-changed-omits] z", "no slug here"]), ["files-changed-omits", "check-failed"]);
-    const source = ruleSourceFor(["files-changed-omits"]);
-    assert.ok(source["files-changed-omits"].includes("RULE.filesChangedOmits") || source["files-changed-omits"].includes("not readable"));
+    const source = ruleSourceFor(["report-step"]);
+    assert.ok(source["report-step"].includes("RULE.reportStep") || source["report-step"].includes("not readable"));
   });
 });
 
@@ -41,7 +40,7 @@ describe("the adviser's brief and answer", () => {
       reasons: [STOP.reason],
       rules: ["files-changed-omits"],
       ruleSource: { "files-changed-omits": "RULE.filesChangedOmits: ..." },
-      step: { id: "widget", ask: "Make widget() return 2.", files: ["src/widget.py"], checks: [] },
+      step: { id: "widget", ask: "Make widget() return 2." },
       transcriptTail: "",
     });
     assert.ok(prompt.includes("[files-changed-omits]") && prompt.includes("RULE.filesChangedOmits"));
@@ -50,7 +49,7 @@ describe("the adviser's brief and answer", () => {
 
   it("reads a JSON answer, fenced or bare, and refuses one that is not JSON or does not fit the shape", () => {
     assert.equal(parseTriageAnswer(ANSWER).classification, "plan-defect");
-    assert.equal(parseTriageAnswer("```json\n" + ANSWER + "\n```").amendment?.step_id, "widget");
+    assert.equal(parseTriageAnswer("```json\n" + ANSWER + "\n```").classification, "plan-defect");
     assert.throws(() => parseTriageAnswer("I think the plan is wrong."), TriageError);
     assert.throws(() => parseTriageAnswer(JSON.stringify({ classification: "nobody-s-fault", reasoning: "x", recommendation: "y" })), TriageError);
   });

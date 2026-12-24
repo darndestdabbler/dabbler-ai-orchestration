@@ -1661,7 +1661,9 @@ export function taskDescriptor(node: TaskNode): RowDescriptor {
   // row with steps under it leaves that to the one of them in hand.
   const steps = workStepNodes(node).length > 0;
   const waiting = node.session.waiting;
-  const inHand = !steps && waiting !== undefined && (row.isOpen || row.state === STEP_STATE_BLOCKED);
+  // A step reported blocked and gone past is blocked too: the one in hand is the last such row.
+  const last = node.session.tasks.filter((task) => task.isOpen || task.state === STEP_STATE_BLOCKED).at(-1);
+  const inHand = !steps && waiting !== undefined && last?.stepId === row.stepId;
   if (inHand) tooltipLines.push("", waiting.says);
   const description = inHand ? waiting.brief : stepStartLabel(row.startedAt);
   return {

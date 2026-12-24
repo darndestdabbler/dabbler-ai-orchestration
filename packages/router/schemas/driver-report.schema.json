@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "driver/report.json (the engine's answer to one step instruction)",
-  "description": "What the engine says it did, under .dabbler/runs/s<N>/driver/report.json. Written only by `dabbler session report`, which shapes the flags into this record, validates it, and replaces the file whole; the engine never writes it by hand, and a file that fails validation on read is refused, never skipped. The verb checks the shape. The driver checks the substance -- that `seq` is the outstanding instruction's, that `step_id` is the step it asked for, that every listed file exists and matches what the tree changed, and that the step's own check passes -- and issues a rejection with the reasons when it does not.",
+  "description": "What the engine says it did, under .dabbler/runs/s<N>/driver/report.json. Written only by `dabbler session report`, which shapes the flags into this record, validates it, and replaces the file whole; the engine never writes it by hand, and a file that fails validation on read is refused, never skipped. The verb checks the shape. The driver takes it where `seq` is the outstanding instruction's and `step_id` is the step it asked for, and issues a rejection where it is not; nothing is run at a report.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,7 +10,6 @@
     "session_number",
     "step_id",
     "status",
-    "files_changed",
     "tests_run",
     "notes",
     "reported_at"
@@ -35,6 +34,10 @@
       "enum": ["done", "blocked"],
       "description": "Two words. `blocked` is the engine saying it could not finish, with `notes` saying why; there is no word for a verdict, because the engine has none to give."
     },
+    "no_step_can_follow": {
+      "type": "boolean",
+      "description": "True when a `blocked` report says that no later step can be done either: the session stops. Otherwise a blocked step is shown as blocked and the next one is handed over."
+    },
     "files_changed": {
       "type": "array",
       "uniqueItems": true,
@@ -43,11 +46,11 @@
         "pattern": "^(?![A-Za-z]:)(?!/)(?![\\s\\S]*(^|/)\\.\\.?(/|$))[^\\\\]+$",
         "description": "Repository-relative, forward slashes, no `.` or `..` segments, never absolute."
       },
-      "description": "Every file the engine created or changed for this step."
+      "description": "An older report's member: the files the engine named. Written and read by nothing."
     },
     "files_from_diff": {
       "type": "boolean",
-      "description": "True when the report named no files. With `files_changed` empty, the driver takes the step's files from the diff since the last accepted step, less what the framework wrote itself; a report that names files is judged on the files it names, flag or no flag."
+      "description": "An older report's member: true when the report named no files. Written and read by nothing."
     },
     "tests_run": {
       "type": ["string", "null"],

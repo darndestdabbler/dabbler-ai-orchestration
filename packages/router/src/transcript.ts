@@ -898,9 +898,9 @@ function renderJobs(jobs: readonly JobReading[], secrets: readonly string[]): st
 }
 
 /**
- * What each step was told, given and checked by, and whether it was
- * accepted, under the commit the session landed. A step's files are those
- * its accepted reports named where the session has an event log, and those
+ * What each step was told and changed, and whether it was reported done or
+ * blocked, under the commit the session landed. A step's files are those
+ * its reports were recorded with where the session has an event log, and those
  * it declared otherwise. The hash is in text whatever the remote, because a
  * link lasts as long as its host and the hash as long as the clone.
  */
@@ -919,12 +919,17 @@ function renderWorkPlan(
   const page = landed && origin !== null && origin.code === 0 ? commitPage(origin.stdout, landed) : null;
   const fileCell = (file: string): string => `<span class="mono">${escapeHtml(file)}</span>`;
   const accepted = new Set(run?.accepted_steps ?? []);
+  const blocked = new Set(run?.blocked_steps ?? []);
+  // An older session's steps carried checks; a step now has none to show.
+  const checked = plan.steps.some((step) => (step.checks ?? []).length > 0);
   const rows = plan.steps.map((step) => [
     escapeHtml(humanizeStepKey(step.id)),
     planMarkdownToHtml(step.ask),
-    (reported.get(step.id) ?? step.files).map(fileCell).join("<br>"),
-    step.checks.map((check) => `<code>${escapeHtml(check.argv.join(" "))}</code>`).join("<br>"),
-    accepted.has(step.id) ? "yes" : "no",
+    (reported.get(step.id) ?? step.files ?? []).map(fileCell).join("<br>"),
+    ...(checked
+      ? [(step.checks ?? []).map((check) => `<code>${escapeHtml((check.argv ?? []).join(" "))}</code>`).join("<br>")]
+      : []),
+    blocked.has(step.id) ? "blocked" : accepted.has(step.id) ? "done" : "no",
   ]);
   const commit = landed
     ? `<p>Landed ${link(page, `<code>${escapeHtml(landed)}</code>`)}.</p>`
@@ -937,7 +942,7 @@ function renderWorkPlan(
     planMarkdownToHtml(plan.task),
     commit,
     declared,
-    table(["Step", "Ask", "Files", "Checks", "Accepted"], rows),
+    table(["Step", "Ask", "Files", ...(checked ? ["Checks"] : []), "Reported"], rows),
     nonGoals === "" ? "" : `<p>Non-goals:</p>\n<ul>${nonGoals}</ul>`,
   ]
     .filter((part) => part !== "")

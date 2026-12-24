@@ -31,9 +31,7 @@ import type {
   DriverReport,
   DriverRun,
   DriverWorkPlan,
-  Triage,
 } from "./generated/index.ts";
-import { judgeCheckPrograms } from "./checks.ts";
 import { MACHINE_DIRNAME, runGit } from "./journal.ts";
 import {
   LedgerError,
@@ -65,23 +63,6 @@ export const RUN_FILENAME = "run.json";
  * was the amended plan would be a bar moved by nobody.
  */
 export const AMENDMENTS_FILENAME = "amendments.jsonl";
-/**
- * Every repair made to the tree while the run was stopped, in order.
- *
- * The state this file exists for is real and had no edge out of it:
- * *halted, being repaired*. A stop is answered by a person, the answer is
- * often a file, and the next report is measured against a tree the
- * framework snapshotted before that file existed -- so the report omits it
- * and is refused, correctly, forever.
- *
- * It is a record rather than a permission. The tree diff is the framework's
- * strongest edge, and moving the baseline by hand is a hole in it; what
- * makes the hole honest is that the paths and the reason are written down
- * where nothing overwrites them, and that the round and the run of record
- * both still bind to a tree this moves -- so a repair after verification is
- * refused by the same machinery as any other post-verification change.
- */
-export const REPAIRS_FILENAME = "repairs.jsonl";
 /**
  * A request to end the running invocation, written by `session interrupt`
  * and consumed by the driver -- the one file here that is a message rather
@@ -234,10 +215,6 @@ export const WAITER_IS_WHAT_IS_RUN =
 
 export function amendmentsPath(repoRoot: string, sessionNumber: number): string {
   return join(driverDir(repoRoot, sessionNumber), AMENDMENTS_FILENAME);
-}
-
-export function repairsPath(repoRoot: string, sessionNumber: number): string {
-  return join(driverDir(repoRoot, sessionNumber), REPAIRS_FILENAME);
 }
 
 export function interruptPath(repoRoot: string, sessionNumber: number): string {
@@ -605,21 +582,6 @@ export function writeRun(repoRoot: string, sessionNumber: number, record: unknow
 
 // --- Amending a step ---------------------------------------------------------
 
-export interface AmendInput {
-  readonly stepId: string;
-  /** The step's files as they should now read, whole. Null leaves them alone. */
-  readonly files: readonly string[] | null;
-  /** The step's checks as they should now read, whole. Null leaves them alone. */
-  readonly checks: readonly { readonly argv: readonly string[] }[] | null;
-  readonly reason: string;
-  /** Who was working when it was amended, as the record from `start` says. */
-  readonly by: string;
-  /** Whether a person asked, rather than an engine: an accepted step's checks are a person's to move. */
-  readonly byPerson: boolean;
-  /** The sessions directory as the person's command names it, for the refusal that prints it. */
-  readonly sessionsDir: string;
-}
-
 /**
  * Every amendment made to this session's plan, oldest first.
  *
@@ -632,68 +594,9 @@ export function readAmendments(repoRoot: string, sessionNumber: number): Row[] {
   return readJsonl(amendmentsPath(repoRoot, sessionNumber), (record) => record);
 }
 
-export function readRepairs(repoRoot: string, sessionNumber: number): Row[] {
-  return readJsonl(repairsPath(repoRoot, sessionNumber), (record) => record);
-}
-
-/** What one repair absorbed, and who says why. */
-export interface RepairInput {
-  readonly reason: string;
-  readonly by: string;
-  readonly paths: readonly string[];
-  readonly baselineTree: string;
-  readonly recordedAt: string;
-}
-
-/**
- * Move the baseline the next report is measured against, and say so.
- *
- * The whole of the mechanism: `run.json`'s `baseline_tree` becomes the tree
- * as it now stands, and a row goes to `repairs.jsonl` naming what that
- * absorbed. Nothing else changes -- not the phase, not the stop, not a
- * verdict, not a gate. The stop the operator is repairing under is still
- * there to be re-run.
- */
-export function recordRepair(
-  repoRoot: string,
-  sessionNumber: number,
-  input: RepairInput,
-): Row {
-  const run = readRun(repoRoot, sessionNumber);
-  if (run === null) {
-    throw new LedgerError(`session ${sessionNumber} was never driven; there is no baseline to move`);
-  }
-  if (!run.stop) {
-    throw new LedgerError(
-      `session ${sessionNumber}'s run has not stopped. A running loop reports work through ` +
-        "its steps, and moving the baseline under one would hide a step's own change from " +
-        "the comparison that judges it",
-    );
-  }
-  const row: Row = {
-    schema_version: DRIVER_SCHEMA_VERSION,
-    session_number: sessionNumber,
-    stop_kind: run.stop.kind,
-    step_id: run.stop.step_id ?? null,
-    reason: input.reason,
-    by: input.by,
-    paths: [...input.paths],
-    from_baseline: run.baseline_tree,
-    to_baseline: input.baselineTree,
-    recorded_at: input.recordedAt,
-  };
-  appendJsonl(repairsPath(repoRoot, sessionNumber), row);
-  writeRun(repoRoot, sessionNumber, {
-    ...run,
-    baseline_tree: input.baselineTree,
-    updated_at: input.recordedAt,
-  });
-  return row;
-}
-
 /**
  * What an engine is told at a verb that is a person's: a forced cancel, a
- * forced close, a held release, an accepted step's checks. One sentence for
+ * forced close, a held release. One sentence for
  * all of them, so the AI is told the same thing wherever it reaches for one,
  * and told what to do instead. Here rather than in session.ts because this
  * module is the one the other imports.
@@ -710,128 +613,22 @@ export function personsVerb(
   );
 }
 
-/**
- * Change what ONE step is measured against.
- *
- * Session 62 asked for exactly this and nothing in the framework could do
- * it: an engine that had correctly diagnosed a step it could not satisfy
- * had no way to say so except by failing three times. So the step's `files`
- * and its `checks` are amendable, with a reason, and the
- * amended plan goes back through `writeWorkPlan` -- an amendment that could
- * write a plan the reader refuses would break the session it meant to save.
- *
- * An accepted step is different in one way and not another. Its report was
- * measured against the step as it stood, and nothing rewrites that -- but
- * its checks are run again against every fix, so a bar still being applied
- * has to be movable by someone. A person may move it: the row says the step
- * had been accepted, and its `before` is what the accepted report was
- * measured against. An engine may not, and is told to hand the proposal to
- * the person. An accepted step's `files` were measured once and nothing
- * measures them again, so they move for nobody.
- *
- * `task` and `releasable` are the declaration, and a step's `id` and `ask`
- * are the work itself -- a session that wants to do different work replans,
- * and replanning is a thing the record can show.
- */
-export function amendPlanStep(
-  repoRoot: string,
-  sessionNumber: number,
-  input: AmendInput,
-  acceptedSteps: readonly string[],
-  amendedAt: string,
-): DriverWorkPlan {
-  const reason = input.reason.trim();
-  if (reason === "") {
-    throw new LedgerError(
-      "an amendment carries a reason; a bar moved for no stated reason is a bar " +
-        "nobody can hold anyone to",
-    );
-  }
-  if (input.files === null && input.checks === null) {
-    throw new LedgerError("an amendment changes the step's files, its checks, or both");
-  }
-  const plan = readWorkPlan(repoRoot, sessionNumber);
-  if (plan === null) {
-    throw new LedgerError(
-      `session ${sessionNumber} has no work plan; there is no step here to amend`,
-    );
-  }
-  const before = plan.steps.find((step) => step.id === input.stepId);
-  if (before === undefined) {
-    throw new LedgerError(
-      `the work plan declares no step '${input.stepId}'; its steps are ` +
-        plan.steps.map((step) => `'${step.id}'`).join(", "),
-    );
-  }
-  const afterAcceptance = acceptedSteps.includes(input.stepId);
-  if (afterAcceptance && input.files !== null) {
-    throw new LedgerError(
-      `step '${input.stepId}' has already been accepted, and its files were measured once, ` +
-        "when it was; nothing measures them again, so they are not amended. Its checks are " +
-        "a person's to amend",
-    );
-  }
-  if (afterAcceptance && !input.byPerson) {
-    throw new LedgerError(
-      personsVerb(
-        "plan amend",
-        `moves the checks of step '${input.stepId}', which was accepted and is measured ` +
-          "again against every fix",
-        `the person runs: dabbler session plan amend --sessions-dir ${input.sessionsDir.replace(/\\/g, "/")} ` +
-          `--step ${input.stepId} --checks-file <path> --reason "<why>"`,
-        "Report the step blocked, with the proposed checks and the reason in --notes",
-      ),
-    );
-  }
-  const after = {
-    ...before,
-    ...(input.files === null ? {} : { files: [...input.files] }),
-    ...(input.checks === null ? {} : { checks: input.checks.map((check) => ({ argv: [...check.argv] })) }),
-  };
-  // The plan phase's own judge: an amendment is not a way around it.
-  const refused = input.checks === null ? [] : judgeCheckPrograms({ steps: [after] });
-  if (refused.length > 0) throw new LedgerError(refused.join("\n"));
-  const amended = writeWorkPlan(repoRoot, sessionNumber, {
-    ...plan,
-    steps: plan.steps.map((step) => (step.id === input.stepId ? after : step)),
-  });
-  appendJsonl(amendmentsPath(repoRoot, sessionNumber), {
-    schema_version: DRIVER_SCHEMA_VERSION,
-    session_number: sessionNumber,
-    step_id: input.stepId,
-    reason,
-    by: input.by,
-    amended_at: amendedAt,
-    ...(afterAcceptance ? { after_acceptance: true } : {}),
-    before: { files: [...before.files], checks: before.checks },
-    after: { files: after.files, checks: after.checks },
-  });
-  return amended;
-}
-
-/** Who replaces a stopped session's remaining steps: a person, and nobody else. */
+/** Who the record names where a person, and not the author, replaced the remaining steps. */
 export const REMAINDER_REPLACED_BY = "the operator";
 
 export interface RemainderInput {
-  /** The steps that replace every step not yet accepted, as the person's file holds them. */
+  /** The steps that replace every step not yet reported, as the file holds them. */
   readonly steps: unknown;
   readonly reason: string;
-  /** Whether a person asked; only a person may, so the row names the operator. */
-  readonly byPerson: boolean;
-  /** The sessions directory as the person's command names it, for the refusal that prints it. */
-  readonly sessionsDir: string;
+  /** Who replaced them: the author working, or the operator. */
+  readonly by: string;
 }
 
 /**
- * Replace every step a stopped session has not yet done.
- *
- * A plan found wrong partway had two ways on: run it to its end, or roll the
- * whole session back. This is the third, and it is a person's: what the
- * session will do next is changing, so an engine drafts the file and the
- * person runs the verb. Accepted steps were measured as they stood and stay
- * where they are; the new steps follow them. Only at a stop in the work
- * phase -- a running loop is asking for a step, and past the work phase
- * there is no remainder left to replace.
+ * Replace every step the session has not yet reported: the author's own list
+ * of what is left, split, joined, reordered or rewritten, with a reason and
+ * no stop. Steps already reported stay where they are and the new ones follow
+ * them. Past the work phase there is no remainder left to replace.
  */
 export function replaceRemainingSteps(
   repoRoot: string,
@@ -839,68 +636,43 @@ export function replaceRemainingSteps(
   input: RemainderInput,
   amendedAt: string,
 ): DriverWorkPlan {
-  if (!input.byPerson) {
-    throw new LedgerError(
-      personsVerb(
-        "plan amend --remaining-file",
-        "replaces the steps this session has not yet done",
-        `the person runs: dabbler session plan amend --sessions-dir ${input.sessionsDir.replace(/\\/g, "/")} ` +
-          '--remaining-file <path> --reason "<why>"',
-        "Write the steps to a file and give the person its path and the reason",
-      ),
-    );
-  }
   const reason = input.reason.trim();
-  if (reason === "") {
-    throw new LedgerError("an amendment carries a reason; steps replaced for no stated reason are steps nobody can hold anyone to");
-  }
+  if (reason === "") throw new LedgerError("the steps are replaced with a reason: say why in one line");
   const run = readRun(repoRoot, sessionNumber);
-  if (run === null || !run.stop) {
-    throw new LedgerError(
-      `session ${sessionNumber} has not stopped. Its remaining steps are replaced at a stop, ` +
-        "while no step is being asked for",
-    );
+  const plan = readWorkPlan(repoRoot, sessionNumber);
+  if (run === null || plan === null) {
+    throw new LedgerError(`session ${sessionNumber} has no work plan; there are no steps here to replace`);
   }
-  if (run.phase !== "work" && run.phase !== "steps") {
+  if (!isWorkPhase(run.phase)) {
     throw new LedgerError(
-      `session ${sessionNumber} stopped in its '${run.phase}' phase, past its steps: there are ` +
+      `session ${sessionNumber} is in its '${run.phase}' phase, not its steps: there are ` +
         "no remaining steps to replace",
     );
   }
-  const plan = readWorkPlan(repoRoot, sessionNumber);
-  if (plan === null) {
-    throw new LedgerError(`session ${sessionNumber} has no work plan; there are no steps here to replace`);
-  }
   if (!Array.isArray(input.steps) || input.steps.length === 0) {
-    throw new LedgerError(
-      'the file holds the steps that replace the remainder: a list of at least one ' +
-        '{"id", "ask", "files", "checks"}',
-    );
+    throw new LedgerError('the file holds the steps that replace the remainder: a list of at least one {"id", "ask"}');
   }
   // The steps alone first, so a refusal names the file's own indices.
   const replacing = validateWorkPlan({ ...plan, steps: input.steps }).steps;
-  const accepted = plan.steps.filter((step) => run.accepted_steps.includes(step.id));
+  const reported = plan.steps.filter((step) => run.accepted_steps.includes(step.id));
   const named = replacing.filter((step) => run.accepted_steps.includes(step.id)).map((step) => `'${step.id}'`);
   if (named.length > 0) {
     throw new LedgerError(
-      `the file names ${named.join(", ")}, already accepted: an accepted step is measured as it ` +
-        "stood and is not replaced. Leave it out, and give a new step another id",
+      `the file names ${named.join(", ")}, already reported: a reported step stays as it is. ` +
+        "Leave it out, and give a new step another id",
     );
   }
-  const refused = judgeCheckPrograms({ steps: replacing });
-  if (refused.length > 0) throw new LedgerError(refused.join("\n"));
   const replaced = plan.steps.filter((step) => !run.accepted_steps.includes(step.id));
-  const amended = writeWorkPlan(repoRoot, sessionNumber, { ...plan, steps: [...accepted, ...replacing] });
+  const amended = writeWorkPlan(repoRoot, sessionNumber, { ...plan, steps: [...reported, ...replacing] });
   appendJsonl(amendmentsPath(repoRoot, sessionNumber), {
     schema_version: DRIVER_SCHEMA_VERSION,
     session_number: sessionNumber,
     step_id: null,
     remaining: true,
     reason,
-    // Not who was working: the engine the session started with did not do this.
-    by: REMAINDER_REPLACED_BY,
+    by: input.by,
     amended_at: amendedAt,
-    stop_at: run.stop.at,
+    stop_at: run.stop?.at ?? null,
     before: { steps: replaced },
     after: { steps: replacing },
   });
@@ -1001,32 +773,13 @@ export function amendRoundCap(
 
 // --- Shaping a report --------------------------------------------------------
 
-/**
- * The paths an engine types, made into the paths the schema admits: trimmed,
- * forward slashes, no leading `./`, no blanks, each once. Anything the
- * schema still refuses after this -- an absolute path, a `..` -- is refused
- * with the schema's own sentence rather than repaired, because a path that
- * needs repairing is a path the engine did not mean.
- */
-export function normalizeChangedFiles(raw: readonly string[]): string[] {
-  const seen = new Set<string>();
-  const files: string[] = [];
-  for (const entry of raw) {
-    const path = entry.trim().replace(/\\/g, "/").replace(/^(\.\/)+/, "");
-    if (!path || seen.has(path)) continue;
-    seen.add(path);
-    files.push(path);
-  }
-  return files;
-}
-
 export interface ReportInput {
   readonly sessionNumber: number;
   readonly seq: number;
   readonly stepId: string;
   readonly status: string;
-  /** Null when the report named none: the driver takes the step's files from the diff. */
-  readonly files: readonly string[] | null;
+  /** The author's word that no later step can be done either. */
+  readonly noStepCanFollow?: boolean;
   readonly testsRun: string | null;
   readonly notes: string;
 }
@@ -1039,8 +792,7 @@ export function shapeReport(input: ReportInput, reportedAt: string): Record<stri
     session_number: input.sessionNumber,
     step_id: input.stepId,
     status: input.status,
-    files_changed: normalizeChangedFiles(input.files ?? []),
-    ...(input.files === null ? { files_from_diff: true } : {}),
+    ...(input.noStepCanFollow ? { no_step_can_follow: true } : {}),
     tests_run: input.testsRun,
     notes: input.notes,
     reported_at: reportedAt,
@@ -1543,22 +1295,6 @@ function cancelChoice(): StopChoice {
 }
 
 /**
- * The verb that changes a step's checks on the record, as a refusal and a
- * stop name it. Here rather than in drive.ts because this module is the
- * one the other imports.
- */
-export const AMEND_CHECKS_COMMAND =
-  'dabbler session plan amend --step <id> --checks-file <path> --reason "<why>"';
-
-/**
- * The way past a check an earlier, accepted step declared: that amendment
- * refuses an engine, so naming the verb to it would send it to a refusal.
- */
-export const ACCEPTED_CHECK_WAYS =
-  "A check an earlier, accepted step declared is the operator's to amend, never the " +
-  "engine's: report the step --status blocked, with the proposed checks and the reason in --notes.";
-
-/**
  * The third way to end a session, beside carrying on and cancelling: back to
  * where it started. A person's, because what a cancel leaves in the tree
  * was how unverified work reached a trunk, and an engine cannot judge that
@@ -1596,9 +1332,6 @@ function waiveChoice(letThrough: string): StopChoice {
   };
 }
 
-const WAIVE_STEP = waiveChoice(
-  "The step is accepted where it stands, and its checks are run once more so its row carries each one's real result. Only a step of the work plan.",
-);
 const WAIVE_TESTS = waiveChoice(
   "The session goes back to the run of record still failed: the failed suite is left red and not run again, every other suite runs, and the close's suite gate reads the waiver instead of refusing.",
 );
@@ -1635,7 +1368,6 @@ const PERSON_REVIEW: StopChoice = {
  */
 export function waiverConsequence(kind: string): string | null {
   const choice = ({
-    "rejected-thrice": WAIVE_STEP,
     tests: WAIVE_TESTS,
     verification: WAIVE_VERIFICATION,
     close: WAIVE_CLOSE,
@@ -1730,10 +1462,8 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
         parts,
         `Read the last rejection's reasons and answer step${parts.step} again`,
         "The step is asked afresh. Nothing already accepted is re-asked, and " +
-          "no provider call is made by asking. A check of the step in hand that was " +
-          `wrong is amended first, not fought: ${AMEND_CHECKS_COMMAND}. ${ACCEPTED_CHECK_WAYS}`,
+          "no provider call is made by asking.",
       ),
-      WAIVE_STEP,
       rollbackChoice(),
       cancelChoice(),
     ],
@@ -2244,33 +1974,8 @@ function choiceLines(choices: readonly StopChoice[]): string {
   return choices.map((choice) => `\n  - ${choice.label}: ${choice.command}\n    ${choice.cost}`).join("");
 }
 
-/**
- * An adviser's proposal to amend a step, as the thing a person would type.
- *
- * The framework applies nothing an adviser proposed, so the stop and the
- * owed row both hand over what would have been applied -- otherwise "Amend
- * step 'widget'" asks somebody to agree to a change nobody has shown them.
- * Pure: the proposal and the sessions directory in, the command out.
- */
-export function renderAmendmentProposal(
-  amendment: NonNullable<Triage["amendment"]>,
-  sessionsDirRel: string,
-): string {
-  const parts = [
-    `dabbler session plan amend --sessions-dir ${sessionsDirRel.replace(/\\/g, "/")}`,
-    `    --step ${amendment.step_id}`,
-  ];
-  if (amendment.files) parts.push(`    --files ${amendment.files.join(",")}`);
-  if (amendment.checks) {
-    parts.push(`    --checks-file <a file holding> ${JSON.stringify(amendment.checks)}`);
-  }
-  parts.push('    --reason "<why>"');
-  return `The proposal, which is yours to make or to refuse:\n${parts.join("\n")}`;
-}
-
 /** The stops a person may authorise going past: each has something to go past. */
 export const WAIVABLE_STOP_KINDS: ReadonlySet<string> = new Set([
-  "rejected-thrice",
   "tests",
   "verification",
   "close",

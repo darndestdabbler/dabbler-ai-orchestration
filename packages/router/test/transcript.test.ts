@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 
 import { transcriptVerb, parseTranscriptArgs } from "../src/cli/transcript.ts";
-import { appendDriverEvent, driverDir, writeRun, writeWorkPlan } from "../src/driver.ts";
+import { appendDriverEvent, driverDir, readRun, writeRun, writeWorkPlan } from "../src/driver.ts";
 import { jobLogPath, jobStatusPath } from "../src/jobs.ts";
 import { appendException, roundsPath } from "../src/ledger.ts";
 import { capture } from "../src/output.ts";
@@ -204,11 +204,22 @@ describe("one session's transcript", () => {
     assert.match(plan, /<p>Render the <strong>plan<\/strong>\.<\/p>/);
     assert.match(
       plan,
-      /<td>Events<\/td><td><p>Write <code>events\.jsonl<\/code>\.<\/p><\/td><td><span class="mono">src\/a\.ts<\/span><br><span class="mono">src\/a\.test\.ts<\/span><\/td><td><code>node --test a<\/code><\/td><td>yes<\/td>/,
+      /<td>Events<\/td><td><p>Write <code>events\.jsonl<\/code>\.<\/p><\/td><td><span class="mono">src\/a\.ts<\/span><br><span class="mono">src\/a\.test\.ts<\/span><\/td><td><code>node --test a<\/code><\/td><td>done<\/td>/,
     );
     assert.match(plan, /<td>Unused step<\/td><td><p>Never reached\.<\/p><\/td>.*<code>npm test<\/code><\/td><td>no<\/td>/);
     assert.match(plan, /<ul><li>Any script on the page<\/li><\/ul>/);
     assert.ok(!html.includes("Steps accepted"), "acceptance is the table's last column");
+  });
+
+  it("says blocked in a blocked step's row, and shows no checks column where no step has one", () => {
+    const root = repoWithASession();
+    writeWorkPlan(root, 5, {
+      schema_version: 1, session_number: 5, task: "Render.", recorded_at: "2026-12-24T09:01:00-05:00",
+      steps: [{ id: "events", ask: "Write it." }],
+    });
+    writeRun(root, 5, { ...readRun(root, 5)!, accepted_steps: ["events"], blocked_steps: ["events"] });
+    const html = render(root);
+    assert.match(html, /<tr><th>Step<\/th><th>Ask<\/th><th>Files<\/th><th>Reported<\/th><\/tr>\s*<tr><td>Events<\/td>.*<td>blocked<\/td><\/tr>/);
   });
 
   it("humanizeStepKey turns kebab and snake case into a sentence word", () => {

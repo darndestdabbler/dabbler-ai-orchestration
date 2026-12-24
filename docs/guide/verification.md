@@ -106,8 +106,7 @@ counts as verified.
 For each blocking finding, the author either fixes it or disputes it. A
 dispute must carry evidence: a reason and at least one file in the
 repository, cited by path and, if it likes, by line range. A dispute made
-of prose alone is refused. A fix is run through every check of the plan
-before the next round is sent.
+of prose alone is refused.
 
 The next round is shown each dispute beside its finding and either upholds
 or withdraws it. All of this happens round after round, without a person,

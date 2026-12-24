@@ -1468,10 +1468,9 @@ export function buildTaskRows(
 /**
  * One row per step of the approved work plan, or none at all.
  *
- * Done is `accepted_steps` and nothing else -- the fact the driver already
- * owns, written when it accepted the report and its checks passed. There is
- * no state here an engine can assert about itself, which is the whole reason
- * the rows were taken off the activity log (D247).
+ * Done is `accepted_steps`, which the driver writes when it takes a report;
+ * one of those reported blocked is in `blocked_steps` too and says so, while
+ * the step after it is the one open.
  *
  * **No start time.** `accepted_steps` is an ordered list of ids and carries
  * no timestamps, and the only per-step history the record has a shape for --
@@ -1501,6 +1500,7 @@ function workStepRows(
   const steps = plan?.steps ?? [];
   if (steps.length === 0) return [];
   const accepted = new Set(run?.accepted_steps ?? []);
+  const blocked = new Set(run?.blocked_steps ?? []);
   // The work phase is the only one in which a step can be the one being
   // worked on; past it, an unaccepted step is one the run never reached.
   const working = session.inFlight && (run?.phase === "plan" || isWorkPhase(run?.phase));
@@ -1510,7 +1510,10 @@ function workStepRows(
     let stateWord = STEP_STATE_PENDING;
     let iconKey: string = STATUS_NOT_STARTED;
     let isOpen = false;
-    if (done) {
+    if (blocked.has(step.id)) {
+      stateWord = STEP_STATE_BLOCKED;
+      iconKey = STATUS_CANCELLED;
+    } else if (done) {
       stateWord = STEP_STATE_DONE;
       iconKey = STATUS_COMPLETE;
     } else if (!seenOpen && session.stopped) {

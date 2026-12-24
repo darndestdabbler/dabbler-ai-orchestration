@@ -1070,7 +1070,7 @@ export function recordProjectPlan(sessionsDir: string, body: string): Entry {
 
 export interface AmendmentOptions {
   readonly sessionNumber: number;
-  /** What moved, in one clause: a step's checks, the round cap, a reopened loop. */
+  /** What moved, in one clause: the remaining steps, the round cap, a reopened loop. */
   readonly what: string;
   readonly reason: string;
   /** Who was working, as the record from `start` says. */

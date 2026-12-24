@@ -44,7 +44,6 @@ import {
   launchDials,
   waiveCard,
   waiveStop,
-  rebaseline,
   migrate,
   plan,
   planAmend,
@@ -71,9 +70,8 @@ const SUMMARY: Record<string, string> = {
   wait: "wait for the instruction owed an answer, print it and exit (run it in the background)",
   drive: "run the next session end to end: the framework drives, the engine answers",
   interrupt: "end the engine's running invocation under a driven session, with a reason",
-  rebaseline: "record a repair made while the run was stopped, and move the baseline",
   report: "answer the driver's outstanding instruction",
-  plan: "record the plan prose in project-work-plan.md; `plan amend` changes a driven step",
+  plan: "record the plan prose in project-work-plan.md; `plan amend` changes the steps still owed",
   "hold-release": "hold this session's release, for a person's reason; it closes as held",
   waive: "take the session past the stop it stands at, once, for a person's reason, on the record; without one, print the card",
   handover: "hand the stopped session in flight to another AI, for a person's reason; the record keeps who began it",
@@ -207,13 +205,6 @@ const OPTIONS: Record<string, readonly string[]> = {
     "                           run.json with the reason, the session stays in flight, and",
     "                           `session drive` re-runs from the phase it reached",
   ],
-  rebaseline: [
-    "  --reason TEXT            required: what was repaired while the loop was halted",
-    "  --path FILE              repeatable: move the baseline over these paths alone;",
-    "                           left out, over the whole tree -- refused while the",
-    "                           stopped step's own files are uncommitted",
-    "  --by WHO                 who made it; defaults to the operator",
-  ],
   report: [
     "  --seq N                  required: the seq of the instruction being answered",
     "  --next                   then stay open while the framework works, and print the",
@@ -223,9 +214,10 @@ const OPTIONS: Record<string, readonly string[]> = {
     "  a step report, when the instruction asked for one:",
     "  --step ID                the step id the instruction named",
     "  --status STATUS          done | blocked",
-    "  --files A,B,...          every file created or changed, repo-relative; leave it",
-    "                           out and the framework takes them from the diff",
+    "  --no-step-can-follow     with blocked: no later step can be done either, so the",
+    "                           session stops; left out, the next step is handed over",
     "  --notes TEXT             one line for the log",
+    "  --files A,B,...          accepted from an older author, and read by nothing",
     "  --tests COMMAND          the test command run, when one was",
     "  a work plan or a disposition, when the instruction asked for one:",
     "  --answer-file PATH       the JSON you wrote, outside the driver's ledger; it",
@@ -236,24 +228,15 @@ const OPTIONS: Record<string, readonly string[]> = {
     "  --body TEXT              the plan prose; mutually exclusive with --body-file",
     "  --body-file PATH         the plan prose, read from a file",
     "",
-    "  `dabbler session plan amend` instead amends ONE not-yet-accepted step of the",
-    "  driven work plan -- what the next instruction for it is measured against.",
-    "  An accepted step's checks, which every later fix is measured against, are",
-    "  amended by a person only; an accepted step's files by nobody:",
-    "  --step ID                the step to amend; required unless --max-rounds is given",
-    "  --files A,B              the step's files as they should now read, whole",
-    "  --checks-file PATH       the step's checks, whole, as JSON: [{\"argv\": [...]}]",
-    "  --max-rounds N           instead of a step: the verification round cap this RUN",
-    "                           verifies under. It is not typeable on `next` or `drive`;",
-    "                           here the change carries a reason and the rounds already",
-    "                           run, and no gate reads it",
-    "  --remaining-file PATH    instead of one step, and only at a stop: the steps that",
-    "                           replace every step not yet accepted, as JSON, each",
-    "                           {\"id\", \"ask\", \"files\", \"checks\"}. A person's verb: an AI",
-    "                           drafts the file, the person runs it",
-    "  --reason TEXT            required: why this is the minimal change. Who was working",
-    "                           is on the record from `session start` and is written",
-    "                           into the row; there is no flag for it",
+    "  `dabbler session plan amend` instead changes the driven work plan, one of:",
+    "  --remaining-file PATH    the steps that replace every step not yet reported, as a",
+    "                           JSON list of {\"id\", \"ask\"}. The author's own, while the",
+    "                           session is in its steps; no stop and no person",
+    "  --max-rounds N           the verification round cap this RUN verifies under. It is",
+    "                           not typeable on `next` or `drive`; here the change carries",
+    "                           a reason and the rounds already run, and no gate reads it",
+    "  --reason TEXT            required, one line: why. Who was working is on the record",
+    "                           from `session start`; there is no flag for it",
   ],
   "hold-release": [
     "  --reason TEXT            required: why this session publishes nothing",
@@ -392,8 +375,6 @@ interface Parsed {
   readonly values: Map<string, string>;
   readonly switches: Set<string>;
   readonly positional: string[];
-  /** Every `--path`, in order: the one flag that repeats. */
-  readonly paths: string[];
 }
 
 /**
@@ -410,7 +391,8 @@ const RETIRED_FLAGS: ReadonlyMap<string, string> = new Map([
           "plan, publishes; a person holds one in flight with `dabbler session hold-release`",
       ] as const,
   ),
-  ["--module", "argument --module: gone -- a session works in the whole solution, and its plan's steps name every file it changes"],
+  ["--module", "argument --module: gone -- a session works in the whole solution"],
+  ["--checks-file", "argument --checks-file: gone -- a step has no checks; nothing is run at a step's report"],
   [
     "--drop-non-goal",
     "argument --drop-non-goal: gone -- a work plan names no non-goals; a session's non-goals are " +
@@ -426,6 +408,7 @@ const SWITCHES = new Set([
   "--mailbox",
   "--merge-origin",
   "--next",
+  "--no-step-can-follow",
   "--rolling-back",
   "--stop",
   "--undo-changes",
@@ -456,7 +439,6 @@ function parseArgs(argv: readonly string[]): Parsed | string {
   const values = new Map<string, string>();
   const switches = new Set<string>();
   const positional: string[] = [];
-  const paths: string[] = [];
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
     if (!token.startsWith("--")) {
@@ -467,9 +449,7 @@ function parseArgs(argv: readonly string[]): Parsed | string {
     const retired = RETIRED_FLAGS.get(equals === -1 ? token : token.slice(0, equals));
     if (retired !== undefined) return retired;
     if (equals !== -1) {
-      const flag = token.slice(0, equals);
-      if (flag === "--path") paths.push(token.slice(equals + 1));
-      else values.set(flag, token.slice(equals + 1));
+      values.set(token.slice(0, equals), token.slice(equals + 1));
       continue;
     }
     if (SWITCHES.has(token)) {
@@ -480,11 +460,10 @@ function parseArgs(argv: readonly string[]): Parsed | string {
     if (next === undefined || next.startsWith("--")) {
       return `argument ${token}: expected one argument`;
     }
-    if (token === "--path") paths.push(next);
-    else values.set(token, next);
+    values.set(token, next);
     index += 1;
   }
-  return { values, switches, positional, paths };
+  return { values, switches, positional };
 }
 
 function integer(raw: string | undefined, flag: string): number | null | string {
@@ -544,51 +523,28 @@ export async function sessionVerb(argv: string[]): Promise<number> {
   }
 
   if (subcommand === "plan" && parsed.positional[0] === "amend") {
-    const stepId = values.get("--step");
     const reason = values.get("--reason");
     const maxRounds = integer(values.get("--max-rounds"), "--max-rounds");
     if (typeof maxRounds === "string") {
       writeErr(`dabbler session plan amend: ${maxRounds}\n`);
       return EXIT_USAGE;
     }
-    // Two amendments, one per call. The cap belongs to the run, not to a
-    // step: one moves what a step is measured against, the other how many
-    // reviews the tree may still have -- and each carries its own reason.
-    if (maxRounds !== null && stepId !== undefined) {
-      writeErr(
-        "dabbler session plan amend: argument --max-rounds: not allowed with argument --step\n",
-      );
-      return EXIT_USAGE;
-    }
+    // Two amendments, one per call, each with its own reason: the cap belongs
+    // to the run, and the remaining steps to the author.
     const remainingFile = values.get("--remaining-file");
-    if (remainingFile !== undefined && (stepId !== undefined || maxRounds !== null)) {
-      writeErr(
-        "dabbler session plan amend: argument --remaining-file: not allowed with argument " +
-          `${stepId !== undefined ? "--step" : "--max-rounds"}\n`,
-      );
+    if (remainingFile !== undefined && maxRounds !== null) {
+      writeErr("dabbler session plan amend: argument --remaining-file: not allowed with argument --max-rounds\n");
       return EXIT_USAGE;
     }
     const missing = [
-      stepId === undefined && maxRounds === null && remainingFile === undefined ? "--step" : null,
+      maxRounds === null && remainingFile === undefined ? "--remaining-file" : null,
       reason === undefined ? "--reason" : null,
     ].filter((flag): flag is string => flag !== null);
     if (missing.length > 0) {
-      // An amendment for no stated reason is a bar moved for nothing -- so
-      // neither is optional.
-      writeErr(
-        `dabbler session plan amend: the following arguments are required: ${missing.join(", ")}
-`,
-      );
+      writeErr(`dabbler session plan amend: the following arguments are required: ${missing.join(", ")}\n`);
       return EXIT_USAGE;
     }
-    const files = values.get("--files");
     return planAmend(sessionsDir, {
-      stepId: stepId ?? null,
-      files:
-        files === undefined
-          ? null
-          : files.split(",").map((entry) => entry.trim()).filter((entry) => entry !== ""),
-      checksFile: values.get("--checks-file") ?? null,
       maxRounds,
       remainingFile: remainingFile ?? null,
       reason: reason as string,
@@ -908,17 +864,6 @@ export async function sessionVerb(argv: string[]): Promise<number> {
     return interrupt(sessionsDir, { reason, sessionNumber, stop: switches.has("--stop") });
   }
 
-  if (subcommand === "rebaseline") {
-    const reason = values.get("--reason");
-    if (reason === undefined) {
-      writeErr(
-        "dabbler session rebaseline: the following arguments are required: --reason\n",
-      );
-      return EXIT_USAGE;
-    }
-    return rebaseline(sessionsDir, { reason, by: values.get("--by") ?? null, sessionNumber, paths: parsed.paths });
-  }
-
   if (subcommand === "report") {
     const answerFile = values.get("--answer-file");
     const required =
@@ -957,8 +902,7 @@ export async function sessionVerb(argv: string[]): Promise<number> {
       seq: seq!,
       stepId: values.get("--step")!,
       status: values.get("--status")!,
-      // Absent: the framework takes the step's files from the diff it computes.
-      files: values.has("--files") ? values.get("--files")!.split(",") : null,
+      noStepCanFollow: switches.has("--no-step-can-follow"),
       testsRun: values.get("--tests") ?? null,
       notes: values.get("--notes")!,
       sessionNumber,

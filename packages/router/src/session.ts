@@ -87,7 +87,6 @@ import {
 import {
   ROUND_REF_NAMESPACE,
   SESSION_PLAN_FILENAME,
-  changedPathsBetween,
   snapshotWorktreeTree,
   planSection,
   pushRoundRefs,
@@ -100,17 +99,14 @@ import {
   DRIVER_SCHEMA_VERSION,
   REPORT_SCHEMA,
   WORK_PLAN_SCHEMA,
-  amendPlanStep,
   amendRoundCap,
   personsVerb,
   dispositionsPath,
   driverDir,
   planPath,
   readInstruction,
-  readRepairs,
   readRun,
   readWorkPlan,
-  recordRepair,
   REMAINDER_REPLACED_BY,
   replaceRemainingSteps,
   WAITER_IS_WHAT_IS_RUN,
@@ -153,7 +149,7 @@ import {
   RELEASE_ENGINE,
   configurationNode,
 } from "./projection.ts";
-import { declaredCommands, isFrameworkInstalledPath, materialPaths, vsToolsRefusal } from "./checks.ts";
+import { declaredCommands, materialPaths, vsToolsRefusal } from "./checks.ts";
 import { frameworkVersions } from "./bootstrap/detect.ts";
 import {
   SET_BOOKKEEPING_COMMIT_BASENAMES,
@@ -177,7 +173,7 @@ import {
 } from "./packaging.ts";
 import { refuseIfResolvingFromSource } from "./resolution.ts";
 import { removeStopGate } from "./bootstrap/index.ts";
-import { dropSessionRecords, isSessionBookkeeping } from "./testEvidence.ts";
+import { dropSessionRecords } from "./testEvidence.ts";
 import {
   type OriginReconciliation,
   nowIso,
@@ -186,7 +182,6 @@ import {
   TRANSCRIPTS_DIRNAME,
   repoRootFor,
   runGit,
-  treeWithPaths,
 } from "./journal.ts";
 import {
   LedgerError,
@@ -2482,7 +2477,7 @@ export interface ReportCliOptions {
   /** A step report: the four flags. Absent when the answer travels by file. */
   readonly stepId?: string | null;
   readonly status?: string | null;
-  readonly files?: readonly string[] | null;
+  readonly noStepCanFollow?: boolean;
   readonly testsRun?: string | null;
   readonly notes?: string | null;
   /** A plan or a disposition: the JSON the engine wrote, validated and copied in. */
@@ -2497,11 +2492,8 @@ export interface ReportCliOptions {
  * step instruction.
  *
  * It shapes the flags into the report record, validates the shape, and
- * replaces `driver/report.json` whole. That is all it judges. Whether the
- * seq is the one outstanding, the step the one asked for, the files the
- * ones the tree changed and the check green is the driver's to decide, in
- * one place, with a rejection carrying the reasons -- a verb that judged
- * half of that would be a second implementation of the rule.
+ * replaces `driver/report.json` whole. Whether the step is the one asked for is
+ * the driver's to decide, in one place, with a rejection carrying the reasons.
  *
  * What it does refuse is a report nobody asked for: no instruction is
  * outstanding, or the one that is asks for a different answer. A report
@@ -2704,7 +2696,7 @@ export function report(sessionsDir: string, options: ReportCliOptions): number {
         seq: options.seq,
         stepId: options.stepId ?? "",
         status: options.status ?? "",
-        files: options.files ?? null,
+        noStepCanFollow: options.noStepCanFollow ?? false,
         testsRun: options.testsRun ?? null,
         notes: options.notes ?? "",
       },
@@ -2721,7 +2713,7 @@ export function report(sessionsDir: string, options: ReportCliOptions): number {
     appendSupervision(repoRoot, target, { event: ANSWER_WRITTEN, seq: written.seq });
     writeOut(
       `report: session ${sessionDisplayNumber(target)} seq ${written.seq} ` +
-        `(${written.step_id}, ${written.status}; ${written.files_changed.length} file(s)) written to ` +
+        `(${written.step_id}, ${written.status}) written to ` +
         `${relative(repoRoot, reportPath(repoRoot, target)).replace(/\\/g, "/")}; ` +
         "the driver validates it next.\n",
     );
@@ -2735,7 +2727,7 @@ export function report(sessionsDir: string, options: ReportCliOptions): number {
   if (instruction.answer_schema === REPORT_SCHEMA) {
     writeErr(
       `report: refused -- instruction ${instruction.seq} asks for a step report; answer ` +
-        "it with --step, --status, --files and --notes, not an answer file.\n",
+        "it with --step, --status and --notes, not an answer file.\n",
     );
     return EXIT_BOUNDARY;
   }
@@ -2954,171 +2946,6 @@ export function interrupt(sessionsDir: string, options: InterruptCliOptions): nu
   return EXIT_OK;
 }
 
-// --- rebaseline --------------------------------------------------------------
-
-export interface RebaselineCliOptions {
-  readonly reason: string;
-  readonly by?: string | null;
-  readonly sessionNumber?: number | null;
-  /** The repair's paths, when it is not the whole tree. */
-  readonly paths?: readonly string[];
-}
-
-/**
- * Report a repair made while the run was stopped, and move the baseline the
- * next report is measured against -- over the paths named, or, with none
- * named, over the whole tree. The whole tree is refused while the stopped
- * step's own files are among what moved: it would record the author's
- * uncommitted work as repaired outside a step, and the step would then be
- * re-reported with nothing in it.
- *
- * There is a state the driven lifecycle reaches and had no edge out of:
- * *halted, being repaired*. A stop is answered by a person; the answer is
- * often a file; and the next report is judged against a tree the framework
- * snapshotted before that file existed -- so the report omits it and is
- * refused, correctly, every time. Session 66 met it and the only way past
- * was for the operator to fold the repair into a step it did not belong to.
- *
- * **What it costs, plainly.** Every accepted report in this framework is
- * measured against a tree the framework snapshotted itself, and that is its
- * strongest edge; this verb moves that tree without a step. So it records
- * rather than merely permits: the paths and the reason go to
- * `repairs.jsonl`, and that row is the whole of it. It asks nobody whether
- * the repair stands: no answer to that would change what the framework does
- * next, and a question whose answer changes nothing is not a decision.
- * What it does NOT do is weaken any judgement
- * downstream -- the standing verification round and the run of record both
- * bind to a tree this moves, so a repair after either is refused by exactly
- * the machinery that refuses any other post-verification change. The hole
- * is in the attribution of work, and only there.
- *
- * Refused while the run is not stopped: a running loop has steps, and a
- * step is how work is reported.
- */
-/**
- * The repair, and only the repair, out of everything that moved since the
- * baseline: not the framework's bookkeeping under the sessions directory
- * or the machine's directory, and not the engine's settings the
- * registration edited -- so a two-file repair lists two paths.
- */
-export function repairedPaths(
-  repoRoot: string,
-  sessionsDir: string,
-  changed: readonly string[],
-): string[] {
-  const setRel = relative(repoRoot, resolve(sessionsDir)).split("\\").join("/");
-  return changed.filter((path) => {
-    const rel = path.split("\\").join("/");
-    return (
-      rel !== ".dabbler" &&
-      !rel.startsWith(".dabbler/") &&
-      !isFrameworkInstalledPath(rel) &&
-      !isSessionBookkeeping(rel, setRel)
-    );
-  });
-}
-
-export function rebaseline(sessionsDir: string, options: RebaselineCliOptions): number {
-  if (!isDirectory(sessionsDir)) {
-    writeErr(`rebaseline: not a directory: ${sessionsDir}\n`);
-    return EXIT_USAGE;
-  }
-  const reason = options.reason.trim();
-  if (reason === "") {
-    writeErr(
-      "rebaseline: refused -- --reason is the whole of what this records; " +
-        "say what was repaired.\n",
-    );
-    return EXIT_USAGE;
-  }
-  const target = resolveTargetSession(sessionsDir, options.sessionNumber ?? null);
-  if (target === null) {
-    writeErr(`rebaseline: refused -- no session has been started under ${sessionsDir}.\n`);
-    return EXIT_BOUNDARY;
-  }
-  const repoRoot = repoRootFromSessionsDir(sessionsDir);
-  const number = sessionDisplayNumber(target);
-
-  let run;
-  try {
-    run = readRun(repoRoot, target);
-  } catch (error) {
-    if (!(error instanceof LedgerError)) throw error;
-    writeErr(`rebaseline: refused -- ${error.message}\n`);
-    return EXIT_BOUNDARY;
-  }
-  if (run === null) {
-    writeErr(
-      `rebaseline: refused -- session ${number} was never driven; a typed session reports ` +
-        "its work by committing it.\n",
-    );
-    return EXIT_BOUNDARY;
-  }
-  if (!run.stop) {
-    writeErr(
-      `rebaseline: refused -- session ${number}'s run has not stopped, so the work belongs ` +
-        "to the step in flight. Report it there; this verb exists for the repairs a person " +
-        "makes while the loop is halted, which no step can carry.\n",
-    );
-    return EXIT_BOUNDARY;
-  }
-
-  const now = snapshotWorktreeTree(repoRoot);
-  if (now === null) {
-    writeErr("rebaseline: refused -- git could not snapshot the working tree.\n");
-    return EXIT_GATE_FAILED;
-  }
-  const changed = run.baseline_tree ? (changedPathsBetween(repoRoot, run.baseline_tree, now) ?? []) : [];
-  const named = (options.paths ?? []).map((path) => path.split("\\").join("/"));
-  let tree: string | null = now;
-  if (named.length === 0) {
-    const stepId = run.stop.step_id ?? null;
-    const stepFiles = readWorkPlan(repoRoot, target)?.steps.find((step) => step.id === stepId)?.files ?? [];
-    const held = changed.filter((path) => stepFiles.includes(path));
-    if (held.length > 0) {
-      writeErr(
-        `rebaseline: refused -- step '${stepId}' has uncommitted changes to ${held.join(", ")}, ` +
-          "which moving the whole baseline would record as repaired outside it. Name the " +
-          'repair instead: `dabbler session rebaseline --path <file> --reason "<what was repaired>"`.\n',
-      );
-      return EXIT_BOUNDARY;
-    }
-  } else if (run.baseline_tree) {
-    const present = named.filter((path) => existsSync(join(repoRoot, path)));
-    const gone = named.filter((path) => !present.includes(path));
-    tree = treeWithPaths(repoRoot, run.baseline_tree, present, gone);
-  }
-  if (tree === null) {
-    writeErr("rebaseline: refused -- git could not move the baseline over the paths named.\n");
-    return EXIT_GATE_FAILED;
-  }
-  const paths = repairedPaths(repoRoot, sessionsDir, named.length > 0 ? named : changed);
-  const by = (options.by ?? "").trim() || "the operator";
-
-  let row;
-  try {
-    row = recordRepair(repoRoot, target, {
-      reason,
-      by,
-      paths,
-      baselineTree: tree,
-      recordedAt: nowIso(),
-    });
-  } catch (error) {
-    if (!(error instanceof LedgerError)) throw error;
-    writeErr(`rebaseline: refused -- ${error.message}\n`);
-    return EXIT_BOUNDARY;
-  }
-
-  writeOut(
-    `rebaseline: session ${number}'s baseline moved to ${tree.slice(0, 12)}; ` +
-      `${paths.length} path(s) recorded as repaired outside a step in repairs.jsonl; ` +
-      "the close reports it. The stop is untouched -- re-run to carry on from it.\n" +
-      `${dumps({ paths: row["paths"], reason })}\n`,
-  );
-  return EXIT_OK;
-}
-
 // --- plan --------------------------------------------------------------------
 
 export interface PlanCliOptions {
@@ -3183,32 +3010,18 @@ export function plan(sessionsDir: string, options: PlanCliOptions): number {
 // --- plan amend --------------------------------------------------------------
 
 export interface PlanAmendCliOptions {
-  /** Null when the amendment moves the round cap rather than a step. */
-  readonly stepId: string | null;
-  readonly files: readonly string[] | null;
-  /** A JSON file holding the step's checks, whole: `[{"argv": [...]}]`. */
-  readonly checksFile: string | null;
-  /**
-   * The verification round cap this run should verify under, when that is
-   * what is being amended. It is not typeable anywhere else.
-   */
+  /** The verification round cap this run should verify under. It is not typeable anywhere else. */
   readonly maxRounds: number | null;
-  /** A JSON file holding the steps that replace every step not yet accepted. */
+  /** A JSON file holding the steps that replace every step not yet reported. */
   readonly remainingFile?: string | null;
   readonly reason: string;
   readonly sessionNumber?: number | null;
 }
 
 /**
- * Amend what one step of the driven plan is measured against, with the
- * reason on the record beside who was working -- an accepted step's checks
- * only when a person is asking.
- *
- * The plan under `.dabbler/runs/` is machine-owned like everything else
- * there, and this is the one writer for it -- which is the point. Session 62
- * had an engine that knew exactly which step's files were wrong and no verb
- * that could change them, so the choice was to fail the step three times or
- * to edit the record by hand. Neither is a change anybody signed.
+ * Change the driven plan with a reason: the steps not yet reported, or the
+ * verification round cap. The plan under `.dabbler/runs/` is machine-owned
+ * like everything else there, and this is the one writer that changes it.
  */
 export function planAmend(sessionsDir: string, options: PlanAmendCliOptions): number {
   if (!isDirectory(sessionsDir)) {
@@ -3223,10 +3036,7 @@ export function planAmend(sessionsDir: string, options: PlanAmendCliOptions): nu
   const repoRoot = repoRootFromSessionsDir(sessionsDir);
   const by = whoIsWorking(sessionsDir, target);
 
-  // The round cap is the one amendable thing that belongs to the RUN rather
-  // than to a step: it is not a bar a step is measured against, it is how
-  // many reviews the tree may still have. Same verb and same reason,
-  // because it is the same kind of change -- and no gate reads either one.
+  // The round cap belongs to the run: how many reviews the tree may still have.
   if (options.maxRounds !== null) {
     try {
       const run = amendRoundCap(
@@ -3254,128 +3064,42 @@ export function planAmend(sessionsDir: string, options: PlanAmendCliOptions): nu
     }
   }
 
-  // The remainder is replaced whole: what the session does next is changing,
-  // so this is a person's, and the accepted steps stay as they were measured.
-  if (options.remainingFile) {
-    let steps: unknown;
-    try {
-      steps = JSON.parse(readFileSync(options.remainingFile, "utf8"));
-    } catch (error) {
-      writeErr(
-        `plan amend: refused -- ${options.remainingFile} could not be read as JSON: ` +
-          `${error instanceof Error ? error.message : String(error)}\n`,
-      );
-      return EXIT_USAGE;
-    }
-    let replaced: string[];
-    let plan;
-    try {
-      const accepted = readRun(repoRoot, target)?.accepted_steps ?? [];
-      replaced = (readWorkPlan(repoRoot, target)?.steps ?? [])
-        .map((step) => step.id)
-        .filter((id) => !accepted.includes(id));
-      plan = replaceRemainingSteps(
-        repoRoot,
-        target,
-        {
-          steps,
-          reason: options.reason,
-          byPerson: personIsPresent(),
-          sessionsDir: relative(repoRoot, sessionsDir) || ".",
-        },
-        nowIso(),
-      );
-    } catch (error) {
-      if (!(error instanceof LedgerError)) throw error;
-      writeErr(`plan amend: refused -- ${error.message}\n`);
-      return EXIT_BOUNDARY;
-    }
-    const added = plan.steps.slice(plan.steps.length - (steps as unknown[]).length).map((step) => step.id);
-    recordAmendment(sessionsDir, {
-      sessionNumber: target,
-      what: `the remaining steps, replaced: ${replaced.join(", ") || "(none)"} -> ${added.join(", ")}`,
-      reason: options.reason.trim(),
-      by: REMAINDER_REPLACED_BY,
-    });
-    writeOut(
-      `plan amend: the remaining steps of session ${sessionDisplayNumber(target)} are now ` +
-        `${added.join(", ")}, replaced by ${REMAINDER_REPLACED_BY}; the next instruction is the first of them, the ` +
-        "accepted steps stay as they were, and both versions are on the record.\n",
-    );
-    return EXIT_OK;
-  }
-
-  let checks: { argv: string[] }[] | null = null;
-  if (options.checksFile !== null) {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(readFileSync(options.checksFile, "utf8"));
-    } catch (error) {
-      writeErr(
-        `plan amend: refused -- ${options.checksFile} could not be read as JSON: ` +
-          `${error instanceof Error ? error.message : String(error)}\n`,
-      );
-      return EXIT_USAGE;
-    }
-    if (!Array.isArray(parsed)) {
-      writeErr(
-        `plan amend: refused -- ${options.checksFile} must hold a list of checks, ` +
-          'each `{"argv": ["<program>", "<argument>", ...]}`.\n',
-      );
-      return EXIT_USAGE;
-    }
-    checks = parsed as { argv: string[] }[];
-  }
-
-  let run;
+  const file = options.remainingFile ?? "";
+  let steps: unknown;
   try {
-    run = readRun(repoRoot, target);
+    steps = JSON.parse(readFileSync(file, "utf8"));
+  } catch (error) {
+    writeErr(
+      `plan amend: refused -- ${file} could not be read as JSON: ` +
+        `${error instanceof Error ? error.message : String(error)}\n`,
+    );
+    return EXIT_USAGE;
+  }
+  const replacedBy = personIsPresent() ? REMAINDER_REPLACED_BY : by;
+  let replaced: string[];
+  let added: string[];
+  try {
+    const reported = readRun(repoRoot, target)?.accepted_steps ?? [];
+    const owed = (all: ReturnType<typeof readWorkPlan>): string[] =>
+      (all?.steps ?? []).map((step) => step.id).filter((id) => !reported.includes(id));
+    replaced = owed(readWorkPlan(repoRoot, target));
+    added = owed(replaceRemainingSteps(repoRoot, target, { steps, reason: options.reason, by: replacedBy }, nowIso()));
   } catch (error) {
     if (!(error instanceof LedgerError)) throw error;
     writeErr(`plan amend: refused -- ${error.message}\n`);
     return EXIT_BOUNDARY;
   }
-
-  const accepted = run?.accepted_steps ?? [];
-  try {
-    amendPlanStep(
-      repoRoot,
-      target,
-      {
-        stepId: options.stepId as string,
-        files: options.files,
-        checks,
-        reason: options.reason,
-        by,
-        byPerson: personIsPresent(),
-        sessionsDir: relative(repoRoot, sessionsDir) || ".",
-      },
-      accepted,
-      nowIso(),
-    );
-  } catch (error) {
-    if (!(error instanceof LedgerError)) throw error;
-    writeErr(`plan amend: refused -- ${error.message}\n`);
-    return EXIT_BOUNDARY;
-  }
-  const afterAcceptance = accepted.includes(options.stepId as string);
-  const moved = [options.files === null ? null : "files", checks === null ? null : "checks"]
-    .filter((part): part is string => part !== null)
-    .join(" and ");
   recordAmendment(sessionsDir, {
     sessionNumber: target,
-    what: `${afterAcceptance ? "accepted step" : "step"} '${String(options.stepId)}': its ${moved}`,
+    what: `the remaining steps, replaced: ${replaced.join(", ") || "(none)"} -> ${added.join(", ")}`,
     reason: options.reason.trim(),
-    by,
+    by: replacedBy,
   });
   writeOut(
-    `plan amend: step '${options.stepId}' of session ${sessionDisplayNumber(target)} amended by ` +
-      `${by}; ` +
-      (afterAcceptance
-        ? "its accepted report stays measured against the checks it was, and the checks every " +
-          "later fix is measured against are the new ones"
-        : "the next instruction for it is measured against the new step") +
-      ", and what changed is on the record.\n",
+    `plan amend: the remaining steps of session ${sessionDisplayNumber(target)} are now ` +
+      `${added.join(", ")}, replaced by ${replacedBy}; the steps already reported stay as they are, and both ` +
+      "versions are on the record. Where the step you were handed is no longer among them, " +
+      "`dabbler session next` hands over the first of them.\n",
   );
   return EXIT_OK;
 }
@@ -3383,32 +3107,12 @@ export function planAmend(sessionsDir: string, options: PlanAmendCliOptions): nu
 // --- close -------------------------------------------------------------------
 
 /**
- * What this session stepped over, one line each, for the close to print:
- * every repair made outside a step and every amendment of the plan, with
- * its reason. Read from `repairs.jsonl` and the activity log and from
- * nothing new, because nothing asks a person about either any more -- the
- * close is where a person reads what happened, so it is where these are
- * said. A session with none yields nothing.
+ * What this session changed of its own plan, one line each with its reason,
+ * for the close to print: every amendment on the activity log. A session with
+ * none yields nothing.
  */
-export function steppedOverLines(
-  repoRoot: string | null,
-  sessionsDir: string,
-  sessionNumber: number,
-): string[] {
-  const lines: string[] = [];
-  if (repoRoot) {
-    for (const row of readRepairs(repoRoot, sessionNumber)) {
-      const paths = Array.isArray(row["paths"]) ? row["paths"].length : 0;
-      lines.push(
-        `close: repaired outside a step: ${String(row["reason"])} ` +
-          `(${String(row["by"])}; ${paths} path(s))`,
-      );
-    }
-  }
-  for (const entry of amendmentEntries(sessionsDir, sessionNumber)) {
-    lines.push(`close: amended ${amendmentLine(entry)}`);
-  }
-  return lines;
+export function steppedOverLines(sessionsDir: string, sessionNumber: number): string[] {
+  return amendmentEntries(sessionsDir, sessionNumber).map((entry) => `close: amended ${amendmentLine(entry)}`);
 }
 
 function localOnly(repoRoot: string): boolean {
@@ -3563,7 +3267,7 @@ export function close(sessionsDir: string, options: CloseCliOptions = {}): numbe
         (exceptions > 0 ? ` with ${exceptions} authorised exception(s)` : "") +
         ".\n",
     );
-    for (const line of steppedOverLines(repoRoot, sessionsDir, current as number)) {
+    for (const line of steppedOverLines(sessionsDir, current as number)) {
       writeOut(`${line}\n`);
     }
     const refusedLater = repoRoot ? releaseRefusesLine(current, verdict, latestRound(repoRoot, current) ?? undefined) : null;
@@ -4735,8 +4439,7 @@ export interface WaiveCliOptions {
 /**
  * Why the standing stop cannot be waived, or null where it can. A stop of
  * any other kind has its own way on, and a waiver cannot make a push or a
- * provider answer; `rejected-thrice` is waivable only on a step of the work
- * plan, because with no plan there is no work to accept.
+ * provider answer.
  */
 function unwaivable(sessionsDir: string, repoRoot: string, current: number, stop: NonNullable<DriverRun["stop"]>): string | null {
   // A release's one waivable stop is a tag on origin whose release the
@@ -4747,11 +4450,6 @@ function unwaivable(sessionsDir: string, repoRoot: string, current: number, stop
   }
   if (!WAIVABLE_STOP_KINDS.has(stop.kind)) {
     return `a '${stop.kind}' stop has nothing to go past; its own ways on are the ones it printed`;
-  }
-  if (stop.kind === "rejected-thrice") {
-    const plan = readWorkPlan(repoRoot, current);
-    const onAStep = plan !== null && plan.steps.some((step) => step.id === stop.step_id);
-    if (!onAStep) return "the refusals were not of a work-plan step, so there is no step's work to accept";
   }
   return null;
 }

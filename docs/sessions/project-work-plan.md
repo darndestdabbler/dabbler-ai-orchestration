@@ -479,7 +479,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 439 | A Google account out of credit pauses for funds, and a Copilot session's cost can be read | no | 2026-12-24 |
 | 440 | An engine and its model are chosen together, and a session in flight keeps its own | no | 2026-12-24 |
 | 441 | A model named with an engine is checked against that engine | no | 2026-12-24 |
-| 442 | A step is reported done or blocked, and nothing is run or refused at it | — | not declared |
+| 442 | A step is reported done or blocked, and nothing is run or refused at it | no | 2026-12-24 |
 | 443 | The build, the lint and the tests run once, after the review passes | — | not declared |
 | 444 | Release 3.48.0 (release: 3.48.0) | — | not declared |
 | 445 | What a person owes is one list, shown in one place | — | not declared |
@@ -4730,3 +4730,9 @@ An engine and its authoring model are kept together. Saving an authoring model i
 **Releasable: no.**
 
 Where a `dabbler configure` call names an engine, the authoring model and the Mechanic's model on that call are checked against that engine's list instead of the list of the engine already in force. Where the call names no engine, the check is as today. A refusal writes nothing, neither the engine nor the model. The changelog says so. The reviewers' models, a model left behind by an engine change, and any new setting, flag or question are out of scope.
+
+### Session 442 — A step is reported done or blocked, and nothing is run or refused at it
+
+**Releasable: no.**
+
+A step of a session becomes an id and an ask, and its report is taken as done or blocked with a note. First the session reads this machine's run records and writes down every step report a check or a named test refused, and whether the session's final run would have caught the same failure. Then: a work plan needs no files and no checks for a step, and one that carries them is accepted and they are ignored; a report runs nothing and compares nothing, and is refused only where it answers a question that is not the one outstanding; a blocked step is shown as blocked in the Work Explorer and the next step is handed over, unless the author says no step can follow; the author replaces, splits, joins or reorders its remaining steps with a one-line reason, with no person and no stop. The stop after three refusals of a step, the repair recorded by hand (`session rebaseline`), the refusal of a step file git ignores, and the verb and rules for changing a step's files and checks are removed, and the managed guidance, the docs and the changelog say what a step now is. The build-target rule of a maintenance repository is untouched where it is held before a review round; it is no longer also run at a step. The step hand-off, the instruction file, the answer command, the checks before a round and the final test run are out of scope.

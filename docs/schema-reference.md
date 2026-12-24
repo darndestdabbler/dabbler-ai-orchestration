@@ -427,7 +427,7 @@ skipped rather than refusing the whole account. That is why `sequence` is
 dense: the loss is visible instead of invisible. Nothing gates on it.
 
 All three answers travel through the one engine verb. A step is answered
-with the flags (`--step --status --files --notes [--tests]`); a plan or a
+with the flags (`--step --status --notes [--no-step-can-follow] [--tests]`); a plan or a
 disposition is answered with `--answer-file <path>`, a JSON file the engine
 writes anywhere *outside* the driver's ledger (`.dabbler/scratch/` is the
 suggested place) carrying the substance only — the verb validates it
@@ -451,15 +451,13 @@ the engine never writes the ledger directly); `done` may name neither, so
 a closed conversation cannot be answered.
 
 **`report.json`** (required: `schema_version`, `seq`, `session_number`,
-`step_id`, `status`, `files_changed`, `tests_run`, `notes`,
-`reported_at`): `status` is `done` \| `blocked` — there is no word for a
-verdict, because the engine has none to give. `files_changed` paths are
-repository-relative with forward slashes, no `.`/`..` segments, never
-absolute; the verb normalises what an engine types (backslashes, a leading
-`./`, blanks, repeats) and the schema refuses what is left. The verb checks
-the **shape**; the driver checks the **substance** (the outstanding seq,
-the step it asked for, the files the tree actually changed, the step's own
-check) and answers with a `rejection` when it disagrees.
+`step_id`, `status`, `tests_run`, `notes`, `reported_at`): `status` is
+`done` \| `blocked` — there is no word for a verdict, because the engine has
+none to give. `no_step_can_follow` beside `blocked` stops the session;
+without it the next step is handed over. The verb checks the **shape**, and
+the driver answers with a `rejection` only where the report answers another
+seq or step than the one outstanding. `files_changed` and `files_from_diff`
+are an older report's, read by nothing.
 
 **`plan.json`** (required: `schema_version`, `session_number`, `task`,
 `steps`, `recorded_at`): the driver declares the session from `task`
@@ -468,11 +466,9 @@ declaration. An ordinary session is declared not releasable; only a release
 session, headed `(release: <version>)`, publishes, and it has no plan. A plan
 answered now that names `release` or `hold_release` is refused; an older
 plan's `release`, `hold_release` and `releasable` are read as recorded and
-ignored. Each step has a unique slug `id`, an
-`ask`, the `files` it expects to touch (a report for the step must list
-each) and `checks` — at least one, each an `argv` spawned with no shell; a
-check is run, never read, and a step with none would be closed on the
-engine's word. The reader refuses a duplicate `id`, which the schema cannot.
+ignored. Each step has a unique slug `id` and an
+`ask`; `files` and `checks` are an older plan's, accepted and read by
+nothing. The reader refuses a duplicate `id`, which the schema cannot.
 
 **`dispositions.json`** (required: `schema_version`, `session_number`,
 `seq`, `round`, `dispositions`, `recorded_at`): one entry per blocking
@@ -578,10 +574,8 @@ comma unless it says otherwise) and quoted where a shell would split them.
 no subset form may still declare **`runs_whole: true`**. The framework does
 not guess a narrowing syntax per ecosystem.
 
-After each step's own checks the framework runs, for every suite that
-declares `select`, the tests named after the files the step changed, and a
-red run refuses the step. A changed source file with no test named after it
-runs `selection.smoke` and is listed for the reviewer. At the end of a
+A changed source file with no test named after it is listed for the
+reviewer. At the end of a
 session a suite runs whole, recorded as `final-full`, unless it declares
 `select`, does not declare **`whole_at_close: true`**, and its last whole
 run in an earlier session took longer than both a minute and 5% of the

@@ -8808,9 +8808,9 @@
     {
       "number": 443,
       "title": "The build, the lint and the tests run once, after the review passes",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T13:20:34.163000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-24T14:18:54.663000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

@@ -207,8 +207,8 @@ answer now asks, and that a `wait` never reaches the engine.
   high` for one and `contextTier: long_context` for the other, and 0.379
   and 0.380 AI credits spent. So short a prompt shows that each choice is
   taken, not what it costs in a session. `dabbler seat-cost` priced neither,
-  before or after: this CLI's usage store is at schema version 11, and the
-  reader has been verified against 6 and 7 only.
+  before or after: this CLI's usage store is at schema version 11, which
+  the reader did not accept that day. It reads versions 6, 7 and 11.
 
 - **The round cap is not typeable on a driving call.** It is
   `verification.settings.max_rounds` in the configuration, and `next` and

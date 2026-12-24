@@ -14587,6 +14587,13 @@
       "what": "step 'refs-line': its files",
       "reason": "The end-to-end walk proves the Refs: text reaches the real commit",
       "by": "claude-code (anthropic, claude-opus-5-6)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 439,
+      "dateTime": "2026-12-24T10:57:54.771000-05:00",
+      "task": "Two faults found at the stop after 436 are fixed. An HTTP 402 from any vendor is read as a spent balance, so the call is not tried again and the session pauses for funds; Google's plain 429 rate limit keeps its retries. Version 11 of the Copilot usage store joins the versions `dabbler seat-cost` accepts. This machine's store was checked first, reading only: 7,310 usage events, no event id held twice, a unique index on session and event id, and no two rows alike among those written before event ids existed, so the plain sum is still the cost and no counting rule is added. Versions nobody has checked, 8 to 10 among them, stay refused. The one sentence in the driving guide that says version 11 cannot be read is corrected, and the changelog says both changes.",
+      "releasable": false
     }
   ]
 }

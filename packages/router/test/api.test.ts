@@ -128,14 +128,14 @@ describe("callModel", () => {
   const providers = (): Record<string, ProviderConfig> =>
     makeConfig()["providers"] as Record<string, ProviderConfig>;
 
-  for (const [vendor, model, error] of [
-    ["openai", "gpt-x", { code: "insufficient_quota", type: "insufficient_quota", message: "You exceeded your current quota." }],
-    ["openai", "gpt-x", { code: "credit_balance_exhausted", message: "Your credit balance is exhausted." }],
-    ["anthropic", "a-haiku", { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." }],
-    ["google", "gemini-x", { code: 429, status: "RESOURCE_EXHAUSTED", message: "Your prepayment credits are depleted. Check your plan and billing details." }],
+  for (const [vendor, model, status, error] of [
+    ["openai", "gpt-x", 429, { code: "insufficient_quota", type: "insufficient_quota", message: "You exceeded your current quota." }],
+    ["openai", "gpt-x", 429, { code: "credit_balance_exhausted", message: "Your credit balance is exhausted." }],
+    ["anthropic", "a-haiku", 400, { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." }],
+    ["google", "gemini-x", 429, { code: 429, status: "RESOURCE_EXHAUSTED", message: "Your prepayment credits are depleted. Check your plan and billing details." }],
+    ["google", "gemini-x", 402, { code: 402, message: "Your prepayment credits are depleted." }],
   ] as const) {
-    it(`does not retry ${vendor}'s funds refusal and names it as funds`, async () => {
-      const status = vendor === "anthropic" ? 400 : 429;
+    it(`does not retry ${vendor}'s HTTP ${status} funds refusal and names it as funds`, async () => {
       const bodies = answerWith([status, { error }]);
       await assert.rejects(
         () => callModel(vendor, model, "s", "u", 100, providers()[vendor] as ProviderConfig),

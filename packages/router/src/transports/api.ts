@@ -108,12 +108,14 @@ export class FundsError extends Error {
 }
 
 /**
- * Whether a vendor's refusal is an exhausted balance, in its own words.
+ * Whether a vendor's refusal is an exhausted balance: HTTP 402 says so
+ * whatever the words, and any other status only in the vendor's own words.
  * Google answers a rate limit and a billing limit alike with 429
  * RESOURCE_EXHAUSTED, so there only words naming billing or depleted credits
  * are funds; its plain rate limit keeps its retries.
  */
 export function isOutOfFunds(status: number, words: string): boolean {
+  if (status === 402) return true;
   if (/insufficient_quota|credit_balance_exhausted|credit balance is too low/i.test(words)) return true;
   return status === 429 && /RESOURCE_EXHAUSTED/.test(words) && /billing|credits are depleted/i.test(words);
 }

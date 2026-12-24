@@ -476,17 +476,19 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 436 | Release 3.47.0 (release: 3.47.0) | yes | 2026-12-23 |
 | 437 | Every review round is of the whole change | no | 2026-12-24 |
 | 438 | The reviewer says whether the work serves the plan, and a plan's references travel | no | 2026-12-24 |
-| 439 | A step is reported done or blocked, and nothing is run or refused at it | — | not declared |
-| 440 | The build, the lint and the tests run once, after the review passes | — | not declared |
-| 441 | Release 3.48.0 (release: 3.48.0) | — | not declared |
-| 442 | What a person owes is one list, shown in one place | — | not declared |
-| 443 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
-| 444 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
-| 445 | A plan changed while a session runs is a card a person approves | — | not declared |
-| 446 | Release 4.0.0 (release: 4.0.0) | — | not declared |
-| 447 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
-| 448 | The ten rules are one file, and every refusal names its rule | — | not declared |
-| 449 | Release 4.1.0 (release: 4.1.0) | — | not declared |
+| 439 | A Google account out of credit pauses for funds, and a Copilot session's cost can be read | no | 2026-12-24 |
+| 440 | An engine and its model are chosen together, and a session in flight keeps its own | — | not declared |
+| 441 | A step is reported done or blocked, and nothing is run or refused at it | — | not declared |
+| 442 | The build, the lint and the tests run once, after the review passes | — | not declared |
+| 443 | Release 3.48.0 (release: 3.48.0) | — | not declared |
+| 444 | What a person owes is one list, shown in one place | — | not declared |
+| 445 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
+| 446 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
+| 447 | A plan changed while a session runs is a card a person approves | — | not declared |
+| 448 | Release 4.0.0 (release: 4.0.0) | — | not declared |
+| 449 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
+| 450 | The ten rules are one file, and every refusal names its rule | — | not declared |
+| 451 | Release 4.1.0 (release: 4.1.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4709,3 +4711,9 @@ The reviewer is told that substantial work serving nothing the plan section asks
 **Amended after acceptance:**
 
 - 2026-12-24 — step 'refs-line': its files: The end-to-end walk proves the Refs: text reaches the real commit (claude-code (anthropic, claude-opus-5-6))
+
+### Session 439 — A Google account out of credit pauses for funds, and a Copilot session's cost can be read
+
+**Releasable: no.**
+
+Two faults found at the stop after 436 are fixed. An HTTP 402 from any vendor is read as a spent balance, so the call is not tried again and the session pauses for funds; Google's plain 429 rate limit keeps its retries. Version 11 of the Copilot usage store joins the versions `dabbler seat-cost` accepts. This machine's store was checked first, reading only: 7,310 usage events, no event id held twice, a unique index on session and event id, and no two rows alike among those written before event ids existed, so the plain sum is still the cost and no counting rule is added. Versions nobody has checked, 8 to 10 among them, stay refused. The one sentence in the driving guide that says version 11 cannot be read is corrected, and the changelog says both changes.

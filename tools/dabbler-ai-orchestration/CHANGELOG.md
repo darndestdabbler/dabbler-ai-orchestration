@@ -40,6 +40,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   commit message, where your tracker can read it. Dabbler does not check
   it.
 
+### Fixed
+
+- **A Google account out of credit pauses the session for funds.** Google
+  can answer with HTTP 402 when a prepaid balance is spent. Dabbler did not
+  know that for a money problem: it tried again, then recorded a review
+  with no verdict. A 402 from any vendor now pauses the session at once and
+  says where to add funds.
+- **`dabbler seat-cost` reads the store newer Copilot CLIs write.** It
+  refused schema version 11, so a session on such a seat had no cost to
+  show.
+
 ### Removed
 
 - **`dabbler verify reanchor`.** It named a stand-in for a round's snapshot

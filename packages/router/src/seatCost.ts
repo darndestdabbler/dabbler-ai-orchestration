@@ -102,9 +102,12 @@ export const STATUSES = [STATUS_MEASURED, STATUS_FLOOR, STATUS_UNMEASURED] as co
  * is refused (unmeasured) rather than assumed compatible -- the columns belong
  * to a private store and can change without notice. Version 7 (Copilot CLI
  * 1.0.83) still carries `assistant_usage_events.session_id` and
- * `total_nano_aiu`, the two columns read.
+ * `total_nano_aiu`, the two columns read. Version 11 carries both, and an
+ * `event_id` that is unique within a session: on a store of 7,310 events none
+ * was held twice, so the plain sum is the cost. Versions 8 to 10 were never
+ * seen, so they stay refused.
  */
-export const SUPPORTED_SCHEMA_VERSIONS: readonly number[] = [6, 7];
+export const SUPPORTED_SCHEMA_VERSIONS: readonly number[] = [6, 7, 11];
 
 const USAGE_TABLE = "assistant_usage_events";
 const SESSIONS_TABLE = "sessions";

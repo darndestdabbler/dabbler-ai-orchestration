@@ -139,10 +139,13 @@ describe("looking at the store before trusting a number out of it", () => {
 
   it("refuses a schema version it has not been verified against", () => {
     // The columns belong to a private store and can change without notice.
-    const [ok, reason] = checkStoreShape(store({ version: 99 }));
-    assert.equal(ok, false);
-    assert.match(String(reason), /schema_version 99/);
-    assert.match(String(reason), /\(6, 7\)/);
+    // 10 sits between two versions that are read, and nobody has checked it.
+    for (const version of [10, 99]) {
+      const [ok, reason] = checkStoreShape(store({ version }));
+      assert.equal(ok, false);
+      assert.match(String(reason), new RegExp(`schema_version ${version} `));
+      assert.match(String(reason), /\(6, 7, 11\)/);
+    }
   });
 
   it("refuses a store that is not there rather than pricing against nothing", () => {
@@ -167,6 +170,18 @@ describe("pricing conversation ids end to end", () => {
     assert.equal(cost.status, STATUS_MEASURED);
     assert.deepEqual(cost.session_ids, ["conv-a"]);
     assert.equal(cost.credits, 1.5);
+  });
+
+  it("sums a version 11 store, whose events carry an id", () => {
+    const path = store({ version: 11 });
+    const db = new DatabaseSync(path);
+    db.exec("ALTER TABLE assistant_usage_events ADD COLUMN event_id TEXT");
+    db.exec("INSERT INTO assistant_usage_events VALUES ('conv-a', 250000000, 'event-1')");
+    db.close();
+    const cost = measureConversations(["conv-a"], { storePath: path });
+    assert.equal(cost.status, STATUS_MEASURED);
+    assert.equal(cost.credits, 1.75);
+    assert.equal(cost.event_count, 3);
   });
 
   it("reports no store as unmeasured rather than as zero", () => {

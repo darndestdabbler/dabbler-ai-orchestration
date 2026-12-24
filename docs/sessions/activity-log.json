@@ -14638,6 +14638,13 @@
       "what": "step 'one-run': its files",
       "reason": "the files the single run after the review changed",
       "by": "claude-code (anthropic, claude-opus-5-6)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 444,
+      "dateTime": "2026-12-24T14:19:15.196000-05:00",
+      "task": "Release 3.48.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

@@ -481,7 +481,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 441 | A model named with an engine is checked against that engine | no | 2026-12-24 |
 | 442 | A step is reported done or blocked, and nothing is run or refused at it | no | 2026-12-24 |
 | 443 | The build, the lint and the tests run once, after the review passes | no | 2026-12-24 |
-| 444 | Release 3.48.0 (release: 3.48.0) | — | not declared |
+| 444 | Release 3.48.0 (release: 3.48.0) | yes | 2026-12-24 |
 | 445 | What a person owes is one list, shown in one place | — | not declared |
 | 446 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
 | 447 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
@@ -4747,3 +4747,9 @@ Run the declared build, type-check and lint commands and then the project's suit
 
 - 2026-12-24 — step 'no-typed-result': its files: The tests and one caller that named the removed command change with it (claude-code (anthropic, claude-opus-5-6))
 - 2026-12-24 — step 'one-run': its files: the files the single run after the review changed (claude-code (anthropic, claude-opus-5-6))
+
+### Session 444 — Release 3.48.0 (release: 3.48.0)
+
+**Releasable: yes.**
+
+Release 3.48.0: the framework packs and publishes what is on the trunk.

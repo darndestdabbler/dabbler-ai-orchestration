@@ -8,5 +8,6 @@
   "dabbler.reviewerTransport": "api",
   "dabbler.reviewerModel": "gemini-4-neon",
   "dabbler.auxiliaryModel": "gpt-6.2-sol",
-  "dabbler.mechanicModel": "claude-fable-5-2"
+  "dabbler.mechanicModel": "claude-fable-5-2",
+  "dabbler.engine": "claude-code"
 }

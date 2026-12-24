@@ -264,6 +264,19 @@ describe("registering a session start", () => {
     assert.equal(next[0]["startCommit"], "c0b2b0dd4cecf78d248ae6a73573caee843bede3");
   });
 
+  it("keeps a session's refs through a later session's start, and drops them where it starts again with none", () => {
+    const { sessionsDir } = makeSessionsDir();
+    const path = join(sessionsDir, "sessions.json");
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code", refs: "REQ-12" });
+    const state = JSON.parse(readFileSync(path, "utf8"));
+    state.sessions[0].status = "complete";
+    writeFileSync(path, JSON.stringify(state), "utf8");
+    const next = registerSessionStart(sessionsDir, 2, { engine: "claude-code", refs: "REQ-13" })["sessions"] as Record<string, unknown>[];
+    assert.deepEqual([next[0]["refs"], next[1]["refs"]], ["REQ-12", "REQ-13"]);
+    const again = registerSessionStart(sessionsDir, 2, { engine: "claude-code" })["sessions"] as Record<string, unknown>[];
+    assert.equal("refs" in again[1], false);
+  });
+
   it("appends a handover and rewrites nothing on the row, and a continuation keeps the author who began it", () => {
     const { sessionsDir } = makeSessionsDir();
     registerSessionStart(sessionsDir, 1, {

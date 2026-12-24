@@ -194,6 +194,9 @@ export function consultBrief(sessionsDir: string, session?: number): string {
     "- Each session is a section headed `### Session <N> of <M>: <Title>`, M being the total, followed by " +
       "`Scope:`, then **Why.**, **What.**, **Non-goals.**, **Tests.** and **Releasable.** paragraphs. Read the last " +
       "section of the plan for the shape.",
+    "- Where a session serves requirements or issues a tracker holds, its section may carry one line beginning `Refs:` " +
+      "that names them, as in `Refs: REQ-12, #340`, all on that line. The framework copies the text onto the session's record and into its " +
+      "commit message, and checks nothing about it. Leave the line out where there is nothing to name.",
     "- A planned session is committed as a plain commit, for a person to review.",
     "",
     "## The licence",

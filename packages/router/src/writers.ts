@@ -340,6 +340,8 @@ function buildSessionsArray(
       // The commit a session started on is that session's anchor: a later
       // registration must not erase where an earlier session began.
       "startCommit",
+      // What its plan section's `Refs:` line said when it started.
+      "refs",
       // Who took a session over from whom is that session's record.
       "handovers",
     ]) {
@@ -406,6 +408,8 @@ export interface RegisterOptions {
   readonly reviewerTransport?: string | null;
   /** The commit the session starts on: the anchor a rollback returns to. Null outside git. */
   readonly startCommit?: string | null;
+  /** The text of the plan section's `Refs:` line, where it has one. */
+  readonly refs?: string | null;
 }
 
 /**
@@ -540,6 +544,8 @@ export function stateAfterStart(
     // This start's, never a restarted row's: a session started again starts
     // on the commit it is started on now.
     record["startCommit"] = options.startCommit ?? null;
+    if (options.refs) record["refs"] = options.refs;
+    else delete record["refs"];
     record["completedAt"] = null;
     // A session handed over keeps its first author: continuing it under the
     // author it was handed to is not a reason to rewrite who began it. A

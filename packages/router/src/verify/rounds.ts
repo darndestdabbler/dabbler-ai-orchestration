@@ -37,7 +37,6 @@ import {
 } from "../agency.ts";
 import {
   loadSelectionConfig,
-  selectTests,
   workingTreeChanges,
 } from "../affected.ts";
 import { sessionStartCommit } from "../approvedPlan.ts";
@@ -123,7 +122,7 @@ import {
 } from "./errors.ts";
 import { EXIT_FUNDS, EXIT_RED_CONTROLS } from "../contracts/exitCodes.ts";
 import { FundsError } from "../transports/api.ts";
-import { type FailedRunOfRecord, buildTaskBlock, planChangeBlock, sliceCodePoints } from "./prompts.ts";
+import { type FailedRunOfRecord, buildTaskBlock, planChangeBlock, reviewerWarnings, sliceCodePoints } from "./prompts.ts";
 import { undisputedBlockingIndices } from "./disputes.ts";
 
 /**
@@ -951,7 +950,7 @@ export async function runRound(
     DEFAULT_READ_BUDGET;
   const selection = loadSelectionConfig(config).config;
   // Shown to the reviewer, never judged here.
-  const untested = selectTests(repoRoot, changed, selection).unknownPaths;
+  const warnings = reviewerWarnings(repoRoot, sessionsDir, current, changed, selection);
   const failedRunOfRecord = await failedRunOfRecordSince(repoRoot, current, priorRounds.at(-1) ?? null);
 
   // A code review round grants no write. The tests phase of spec 3.c.ii is
@@ -1011,7 +1010,7 @@ export async function runRound(
       disputes,
       repoRoot,
       grant,
-      untested,
+      warnings,
       failedRunOfRecord,
       postureOf(config) === "maintenance"
         ? (facts.controls.find((fact) => fact.kind === KIND_CONTRACT) ?? null)

@@ -25,6 +25,10 @@ export type SessionsSessionRecord = {
    * The commit the session started on: HEAD when the start registered it, after any commit the start made of changes it was asked to commit. The anchor a rollback returns to, on the record the land commits and the next clone receives. Null outside a git repository; absent on rows written before it existed, which a rollback reads through the run record or the framework's own commit subjects.
    */
   startCommit?: string | null;
+  /**
+   * The text of the `Refs:` line of the session's plan section when the session started: the requirements or issues it serves. Copied and never read, and written into the session's commit message too. Absent where the section has no such line.
+   */
+  refs?: string;
   completedAt?: string | null;
   orchestrator?: SessionsOrchestratorBlock | null;
   /**

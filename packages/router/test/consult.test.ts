@@ -42,6 +42,7 @@ describe("consultBrief", () => {
     assert.match(brief, /docs\/sessions\/session-plan\.md/);
     assert.match(brief, /docs\/sessions\/project-work-plan\.md/);
     assert.match(brief, /next free number is 3\b/);
+    assert.match(brief, /one line beginning `Refs:`/);
   });
 
   it("names a stopped session's stop kind and its forward exits", () => {

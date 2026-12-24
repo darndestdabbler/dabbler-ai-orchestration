@@ -378,6 +378,25 @@ describe("what a start refuses before a session exists", () => {
     }
   });
 
+  it("copies the plan section's Refs: line onto the session's row, and writes none for a section without one", async () => {
+    const starting = async (plan: string): Promise<Record<string, unknown>> => {
+      const state = stateDir();
+      try {
+        writeFileSync(join(state.sessionsDir, "session-plan.md"), plan, "utf8");
+        const started = await run(() => start(state.sessionsDir, { engine: "claude-code", provider: "anthropic" }));
+        assert.equal(started.code, EXIT_OK, started.err);
+        return sessionOf(state.sessionsDir);
+      } finally {
+        state.restore();
+      }
+    };
+    const plan = "### Session 1 of 2: First\n\nRefs: REQ-12, #340 (partly)  \n\nBuild it.\n\n### Session 2 of 2: Second\n";
+    assert.equal((await starting(plan))["refs"], "REQ-12, #340 (partly)");
+    // Another section's line, and one quoted in a fence, are not this session's.
+    const none = "### Session 1 of 2: First\n\n```\nRefs: REQ-1\n```\n\n### Session 2 of 2: Second\n\nRefs: REQ-13\n";
+    assert.equal("refs" in (await starting(none)), false);
+  });
+
   it("says a start that wrote its record is registered, and which session, under --json, with nothing else on stdout", async () => {
     const state = stateDir();
     try {

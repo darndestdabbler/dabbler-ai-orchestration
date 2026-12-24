@@ -332,15 +332,18 @@ export const COMMIT_SUBJECT_WIDTH = 72;
  * plainly knew how to write one. The title comes from the session's row in
  * sessions.json; where a row has none, the task's first line stands in. A
  * subject that would still run past the width is cut there, because the
- * body carries the whole paragraph anyway.
+ * body carries the whole paragraph anyway. What the plan section's `Refs:`
+ * line said is the body's last line, where a tracker reads it.
  */
 export function landCommitMessage(
   sessionNumber: number,
   title: string | null,
   task: string,
+  refs: string | null = null,
 ): { readonly subject: string; readonly body: string } {
-  const body = task.trim();
-  const named = (title ?? "").trim() || body.split("\n")[0]?.trim() || "driven session";
+  const paragraph = task.trim();
+  const body = refs === null ? paragraph : `${paragraph}\n\nRefs: ${refs}`;
+  const named = (title ?? "").trim() || paragraph.split("\n")[0]?.trim() || "driven session";
   const full = `Session ${sessionNumber}: ${named}`;
   const subject =
     full.length <= COMMIT_SUBJECT_WIDTH
@@ -5501,6 +5504,7 @@ class Driver {
       this.sessionNumber,
       typeof row?.["title"] === "string" ? (row["title"] as string) : null,
       this.requirePlan().task,
+      typeof row?.["refs"] === "string" ? (row["refs"] as string) : null,
     );
     // Tested bytes are the landed bytes, and verified bytes too: judged
     // before anything is added or committed, and refused by name -- the

@@ -475,7 +475,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 435 | The author's effort and context size are chosen, and are what the engine is given | no | 2026-12-23 |
 | 436 | Release 3.47.0 (release: 3.47.0) | yes | 2026-12-23 |
 | 437 | Every review round is of the whole change | no | 2026-12-24 |
-| 438 | The reviewer says whether the work serves the plan, and a plan's references travel | — | not declared |
+| 438 | The reviewer says whether the work serves the plan, and a plan's references travel | no | 2026-12-24 |
 | 439 | A step is reported done or blocked, and nothing is run or refused at it | — | not declared |
 | 440 | The build, the lint and the tests run once, after the review passes | — | not declared |
 | 441 | Release 3.48.0 (release: 3.48.0) | — | not declared |
@@ -4699,3 +4699,13 @@ Release 3.47.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Every verification round is built as round 1 is: the session's whole change, measured from the commit the session started on, with the earlier findings, what the author answered to each, and any judgment. The cost was measured first, on 345 sessions of this machine's records that needed two or more rounds: sized by round 1's own rules, the whole change at round two is 67K characters at the median and 264K at the 95th percentile, against 15K and 50K for what round two was shown, and 1 session in 345 (0.3%) is over the 600K limit, so the session goes ahead. What only a later round needed is then removed: the fix-delta evidence and its phase, the stand-in baseline with `verify reanchor`, and session 431's special case for an empty review on record. The pages and the changelog say what a round is shown.
+
+### Session 438 — The reviewer says whether the work serves the plan, and a plan's references travel
+
+**Releasable: no.**
+
+The reviewer is told that substantial work serving nothing the plan section asks for is a serious finding, where today it is a nit that never changes a verdict. Above the change it is shown at most five one-line warnings, each only where it applies. Two of the five are shown today in some form (code files no test is named after, as a list; the plan changed during the session, as both texts) and one only under the maintenance posture (what the project builds for); the session adds the missing ones and says all five as single lines gathered in one place, which rounds.ts asks for. A plan section's Refs: line is copied, unread, onto the session's row in sessions.json and into the session's commit message, and the consult brief says how to write one.
+
+**Amended after acceptance:**
+
+- 2026-12-24 — step 'refs-line': its files: The end-to-end walk proves the Refs: text reaches the real commit (claude-code (anthropic, claude-opus-5-6))

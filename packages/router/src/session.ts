@@ -89,6 +89,7 @@ import {
   SESSION_PLAN_FILENAME,
   changedPathsBetween,
   snapshotWorktreeTree,
+  planSection,
   pushRoundRefs,
   recordStateWrite,
   repoRootFromSessionsDir,
@@ -732,6 +733,22 @@ export function missingSectionRefusal(sessionsDir: string, sessionNumber: number
     `Add a heading \`### Session ${sessionNumber}: <title>\` with the session's work under it, ` +
     "commit the plan, and start again: a planned session is committed before it starts."
   );
+}
+
+/**
+ * What the `Refs:` line of a session's plan section says, or null where it
+ * has none: the requirements or issues the session serves. Copied and never
+ * read -- the tracker owns what a reference means.
+ */
+export function planRefs(sessionsDir: string, sessionNumber: number): string | null {
+  let text: string;
+  try {
+    text = readFileSync(join(sessionsDir, SESSION_PLAN_FILENAME), "utf8");
+  } catch {
+    return null;
+  }
+  const section = stripFencedBlocks(planSection(text, sessionNumber) ?? "");
+  return /^Refs:[ \t]*(\S.*?)[ \t]*$/m.exec(section)?.[1] ?? null;
 }
 
 // --- start -------------------------------------------------------------------
@@ -1832,6 +1849,7 @@ function startRelease(
     registerSessionStart(sessionsDir, requested, {
       engine: RELEASE_ENGINE,
       totalSessions: options.totalSessions,
+      refs: planRefs(sessionsDir, requested),
       startCommit: headCommit(repoRootFromSessionsDir(sessionsDir)),
     });
   }
@@ -2141,6 +2159,7 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
       effort: identity.effort,
       dials: unstated ? null : dials,
       totalSessions: options.totalSessions,
+      refs: planRefs(sessionsDir, requested),
       ...reviewedBy,
       // After any commit this start made of changes it was asked to commit,
       // so the anchor is the tree the session's own work begins on. Only the

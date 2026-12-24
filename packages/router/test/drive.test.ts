@@ -2822,6 +2822,10 @@ describe("the landed commit's message", () => {
     assert.ok(untitled.subject.startsWith("Session 12: Session 1 authors"));
     assert.ok(untitled.subject.length <= COMMIT_SUBJECT_WIDTH);
     assert.equal(untitled.body, task);
+    // A section's `Refs:` text is the body's own last paragraph.
+    const referred = landCommitMessage(12, null, task, "REQ-12, #340");
+    assert.equal(referred.body, `${task}\n\nRefs: REQ-12, #340`);
+    assert.equal(referred.subject, untitled.subject);
   });
 });
 

@@ -14572,6 +14572,21 @@
       "dateTime": "2026-12-24T04:30:55.561000-05:00",
       "task": "Every verification round is built as round 1 is: the session's whole change, measured from the commit the session started on, with the earlier findings, what the author answered to each, and any judgment. The cost was measured first, on 345 sessions of this machine's records that needed two or more rounds: sized by round 1's own rules, the whole change at round two is 67K characters at the median and 264K at the 95th percentile, against 15K and 50K for what round two was shown, and 1 session in 345 (0.3%) is over the 600K limit, so the session goes ahead. What only a later round needed is then removed: the fix-delta evidence and its phase, the stand-in baseline with `verify reanchor`, and session 431's special case for an empty review on record. The pages and the changelog say what a round is shown.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 438,
+      "dateTime": "2026-12-24T07:14:47.502000-05:00",
+      "task": "The reviewer is told that substantial work serving nothing the plan section asks for is a serious finding, where today it is a nit that never changes a verdict. Above the change it is shown at most five one-line warnings, each only where it applies. Two of the five are shown today in some form (code files no test is named after, as a list; the plan changed during the session, as both texts) and one only under the maintenance posture (what the project builds for); the session adds the missing ones and says all five as single lines gathered in one place, which rounds.ts asks for. A plan section's Refs: line is copied, unread, onto the session's row in sessions.json and into the session's commit message, and the consult brief says how to write one.",
+      "releasable": false
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 438,
+      "dateTime": "2026-12-24T07:18:00.748000-05:00",
+      "what": "step 'refs-line': its files",
+      "reason": "The end-to-end walk proves the Refs: text reaches the real commit",
+      "by": "claude-code (anthropic, claude-opus-5-6)"
     }
   ]
 }

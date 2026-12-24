@@ -22,6 +22,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   round therefore reads more and costs more: on the author's own machine
   the middle one of 345 sessions goes from about 15,000 characters to about
   67,000. A session in progress when you upgrade gets a whole round next.
+- **Work past the plan is a serious finding.** The reviewer used to treat
+  work the plan did not ask for as a minor note, unless the plan's
+  Non-goals named it. Substantial work that serves nothing the plan
+  section asks for now blocks, and the author removes it or rejects the
+  finding with a reason. Tidying and supporting work are not findings.
+- **The reviewer is shown up to five one-line warnings.** Test files or
+  test settings changed; code changed that no test is named after; the
+  plan changed during the session; what the project builds for changed;
+  the project depends on a neighbouring source folder. None of them
+  refuses anything.
+
+### Added
+
+- **A plan section can say what it serves.** A line beginning `Refs:`, as
+  in `Refs: REQ-12, #340`, is copied into the session's record and its
+  commit message, where your tracker can read it. Dabbler does not check
+  it.
 
 ### Removed
 

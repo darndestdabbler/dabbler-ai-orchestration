@@ -14,11 +14,13 @@ import {
   citedEvidenceLines,
   planChangeBlock,
   priorFindingsBlock,
+  reviewerWarnings,
   splitDisputes,
   splitEvidenceRange,
   splitLines,
 } from "../src/verify/prompts.ts";
 import { appendDriverEvent, replaceRemainingSteps, writeRun, writeWorkPlan } from "../src/driver.ts";
+import { loadSelectionConfig } from "../src/checks.ts";
 import { controlFact } from "../src/facts.ts";
 import type { DriverEvent } from "../src/generated/index.ts";
 import { appendDecision, registerSessionStart } from "../src/writers.ts";
@@ -298,6 +300,10 @@ describe("the task block a round opens with", () => {
     const prompt = buildVerificationPrompt(template, buildTaskBlock(sessionsDir, 1, 1, [], null, repo), "code-review", "done");
     assert.match(prompt, /Work the section requires and the work lacks is a blocking \*\*Completeness\*\* finding, whatever the task paragraph says/);
     assert.match(prompt, /Work that the section's \*\*Non-goals\*\* paragraph covers is a blocking finding/);
+    assert.match(prompt, /Substantial work that serves nothing the section asks for\*\* is a blocking finding/);
+    assert.match(prompt, /quotes what the section asks for beside the part of the change that goes past it/);
+    assert.match(prompt, /\*\*Not findings:\*\* supporting work the asked-for work needs [^]*tidying inside the files the work touched/);
+    assert.doesNotMatch(prompt, /It never opens a round by itself, and it never changes the verdict/);
     assert.match(prompt, /Deferral is acceptable only to a later session the plan names/);
     assert.match(prompt, /replaces a boundary — an in-memory database, a stubbed client, a partial seed — ask for evidence that the shipped configuration and the real path are exercised at least once/);
   });
@@ -416,13 +422,13 @@ describe("the task block a round opens with", () => {
     }
   });
 
-  it("names the changed source files no test is named after, and says nothing when every one has a test", () => {
+  it("shows the warnings above the change, a line each, and nothing where none applies", () => {
     const repo = tempDir();
     seed(repo, { "docs/sessions/session-plan.md": "### Session 1 of 1: First things\n1. Build the widget.\n" });
     const sessionsDir = join(repo, "docs", "sessions");
-    const block = buildTaskBlock(sessionsDir, 1, 1, [], null, repo, null, ["src/widget.py"]);
-    assert.ok(block.includes("no test named after them") && block.includes("- src/widget.py"));
-    assert.ok(!buildTaskBlock(sessionsDir, 1, 1, [], null, repo, null, []).includes("no test named after them"));
+    const block = buildTaskBlock(sessionsDir, 1, 1, [], null, repo, null, ["Code files changed that no test is named after: src/widget.py."]);
+    assert.ok(block.includes("#### Warnings") && block.includes("- Code files changed that no test is named after: src/widget.py."));
+    assert.ok(!buildTaskBlock(sessionsDir, 1, 1, [], null, repo, null, []).includes("#### Warnings"));
   });
 
   it("says which run of record failed after the previous round and that the framework asked for the fix, and nothing when none did", () => {
@@ -444,6 +450,86 @@ describe("the task block a round opens with", () => {
     assert.ok(block.includes("`posture: maintenance`") && block.includes("`contract` control: **fail**"), block);
     assert.ok(block.includes("TargetFrameworkVersion at HEAD v4.5.1, in the tree v4.8"));
     assert.ok(!buildTaskBlock(sessionsDir, 1, 1, [], null, repo, null, [], null, null).includes("The build contract"));
+  });
+});
+
+describe("what the reviewer is warned of", () => {
+  const PLAN = "### Session 1 of 1: First things\n1. Build the widget.\n";
+  const PROJECT = (framework: string, extra = "") =>
+    `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>${framework}</TargetFramework></PropertyGroup>${extra}</Project>`;
+  const suite = (glob: string) =>
+    `testing:\n  suites:\n    - name: unit\n      command: npm test\n      covers: [src/]\n      test_roots: [test]\n      test_glob: "${glob}"\n      test_name: "{name}.test.ts"\n`;
+  const selection = loadSelectionConfig({
+    testing: {
+      suites: [{ name: "unit", command: "npm test", covers: ["src/"], test_roots: ["test"], test_glob: "*.test.ts", test_name: "{name}.test.ts" }],
+    },
+  }).config;
+  /** The warnings of a session that began with the files of `before` and now has those of `now`. */
+  const warned = (before: Record<string, string>, now: Record<string, string>, changed: string[]): string[] => {
+    const repo = tempDir();
+    seed(repo, { "docs/sessions/session-plan.md": PLAN, ...now });
+    const held: Record<string, string> = { "docs/sessions/session-plan.md": PLAN, ...before };
+    const restore = gitAnswers([
+      [
+        (args) => args[0] === "show",
+        (args) => {
+          const text = held[String(args[1]).split(":").slice(1).join(":")];
+          return text === undefined ? { code: 128 } : { stdout: text };
+        },
+      ],
+    ]);
+    try {
+      return reviewerWarnings(repo, join(repo, "docs", "sessions"), 1, changed, selection);
+    } finally {
+      restore();
+    }
+  };
+
+  it("is nothing for a change none of the five describes", () => {
+    const same = { "dabbler.yaml": suite("*.test.ts"), "App/App.csproj": PROJECT("net8.0") };
+    const now = { ...same, "dabbler.yaml": "# a comment\n" + suite("*.test.ts"), "src/a.ts": "", "test/a.test.ts": "", "New/New.csproj": PROJECT("net9.0") };
+    assert.deepEqual(warned(same, now, ["dabbler.yaml", "src/a.ts", "New/New.csproj"]), []);
+  });
+
+  it("is test files or test settings that changed, a deleted test among them", () => {
+    assert.deepEqual(
+      warned({ "dabbler.yaml": suite("*.test.ts") }, { "dabbler.yaml": suite("*.spec.ts") }, ["dabbler.yaml", "test/gone.test.ts"]),
+      ["Test files or test settings changed: test/gone.test.ts, dabbler.yaml (the test settings)."],
+    );
+  });
+
+  it("is code files no test is named after", () => {
+    assert.deepEqual(warned({}, { "src/widget.ts": "" }, ["src/widget.ts"]), [
+      "Code files changed that no test is named after: src/widget.ts.",
+    ]);
+  });
+
+  it("is this session's plan section changed during the session, and not another's", () => {
+    const plan = "docs/sessions/session-plan.md";
+    assert.match(warned({}, { [plan]: PLAN + "2. And more.\n" }, [plan]).join("\n"), /^The plan section for this session changed/);
+    assert.deepEqual(warned({}, { [plan]: PLAN + "### Session 2 of 2: Later\n" }, [plan]), []);
+  });
+
+  it("is what a project builds for, and a shared target file added over it", () => {
+    assert.deepEqual(
+      warned(
+        { "App/App.csproj": PROJECT("net8.0") },
+        { "App/App.csproj": PROJECT("net9.0"), "global.json": '{"sdk":{"version":"9.0.100"}}' },
+        ["App/App.csproj", "global.json"],
+      ),
+      [
+        "What the project builds for changed: App/App.csproj: TargetFramework at the start net8.0, in the tree net9.0; " +
+          "global.json: sdk version at the start (absent), in the tree 9.0.100.",
+      ],
+    );
+  });
+
+  it("is a dependency on a source folder beside the repository, and not on a project inside it", () => {
+    const reference = (path: string) => PROJECT("net8.0", `<ItemGroup><ProjectReference Include="${path}" /></ItemGroup>`);
+    assert.deepEqual(warned({}, { "App/App.csproj": reference("..\\..\\billing\\Billing.csproj") }, []), [
+      "The project depends on a neighbouring source folder, not a published package: Billing.csproj (in App/App.csproj).",
+    ]);
+    assert.deepEqual(warned({}, { "App/App.csproj": reference("..\\Core\\Core.csproj") }, []), []);
   });
 });
 

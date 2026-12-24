@@ -46,7 +46,7 @@ const VERIFIED = "VERIFIED\n\nThe widget is real.\n";
 
 const SEED: Record<string, string> = {
   "docs/sessions/session-plan.md":
-    "### Session 1 of 2: The widget\n1. Register.\n2. Make `widget()` return 2.\n" +
+    "### Session 1 of 2: The widget\nRefs: REQ-12, #340\n\n1. Register.\n2. Make `widget()` return 2.\n" +
     "3. Verify; close.\n\n### Session 2 of 2: Later\n1. Polish.\n",
   "dabbler.yaml": "schema_version: 1\n",
   "src/widget.py": "def widget():\n    return 1\n",
@@ -452,6 +452,9 @@ describe("one session, walked from next to done", () => {
     assert.match(readFileSync(join(repo, "src", "widget.py"), "utf8"), /return 3/);
     assert.equal(gitOut(repo, "status", "--porcelain").trim(), "");
     assert.equal(gitOut(repo, "rev-list", "--count", "@{upstream}..HEAD").trim(), "0");
+
+    // The plan section's `Refs:` text went onto the row at the start and from there into the commit.
+    assert.match(gitOut(repo, "log", "-1", "--format=%b", "--grep=^Session 1: "), /\n\nRefs: REQ-12, #340\s*$/);
 
     // The close: the session is complete, and its verdict is on the record.
     const state = readSessionState(sessionsDir);

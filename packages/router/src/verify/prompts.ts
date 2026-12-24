@@ -12,15 +12,20 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { parse as parseYaml } from "yaml";
+
 import { briefing, type AgencyGrant } from "../agency.ts";
 import { readAmendments, readDriverEvents, readWorkPlan } from "../driver.ts";
-import { startPlanText } from "../approvedPlan.ts";
+import { sessionStartCommit, startPlanText } from "../approvedPlan.ts";
+import { type SelectionConfig, namesATest, selectTests } from "../checks.ts";
+import { PROJECT_CONFIG_FILENAME } from "../config.ts";
 import { SESSION_PLAN_FILENAME, planSection, repoRootFromSessionsDir, runGit } from "../evidence.ts";
 import { repoRelativePath } from "../journal.ts";
-import type { ControlFact } from "../facts.ts";
+import { type ContractReading, type ControlFact, compareContracts, isContractFile, readContract } from "../facts.ts";
 import type { DriverEvent } from "../generated/index.ts";
 import type { Row } from "../ledger.ts";
 import { dumps } from "../pythonJson.ts";
+import { SolutionDepsError, buildFilesIn, readBuildFile } from "../solutionDeps.ts";
 import { findingResponse } from "../transcript.ts";
 import { amendmentEntries, amendmentLine, decisionEntries } from "../writers.ts";
 
@@ -596,18 +601,106 @@ export function planChangeBlock(
   ].join("\n");
 }
 
+/** Build files that set a target for every project under them, so one added or deleted moves it. */
+const SHARED_TARGET_FILE = /(^|\/)(directory\.build\.props|global\.json)$/i;
+
+/** The `testing` block of a `dabbler.yaml`, as comparable text; empty where there is none to read. */
+function testSettings(text: string | null): string {
+  try {
+    const parsed: unknown = parseYaml(text ?? "");
+    return JSON.stringify((parsed as Row | null)?.["testing"] ?? null);
+  } catch {
+    return "(does not parse)";
+  }
+}
+
 /**
- * The changed source files no test is named after. Shown, never judged: the
- * reviewer weighs whether what changed is tested, and nothing here refuses.
+ * What the reviewer is warned of, at most five lines, each only where it
+ * applies. A line refuses nothing and the author is not asked to answer it:
+ * it matters where the reviewer makes a finding of it. Five is the cap, so a
+ * new warning replaces one of these.
  */
-export function untestedBlock(untested: readonly string[]): string {
-  if (untested.length === 0) return "";
+export function reviewerWarnings(
+  repoRoot: string,
+  sessionsDir: string,
+  sessionNumber: number,
+  changed: readonly string[],
+  selection: SelectionConfig,
+): string[] {
+  const start = sessionStartCommit(sessionsDir, sessionNumber);
+  const before = (path: string): string | null => {
+    const shown = runGit(repoRoot, ["show", `${start}:${path}`]);
+    return shown.code === 0 ? shown.stdout : null;
+  };
+  const now = (path: string): string | null => {
+    try {
+      return readFileSync(join(repoRoot, path), "utf8");
+    } catch {
+      return null;
+    }
+  };
+  const warnings: string[] = [];
+
+  const tests = changed.filter((path) => namesATest(path, selection));
+  if (
+    changed.includes(PROJECT_CONFIG_FILENAME) &&
+    testSettings(before(PROJECT_CONFIG_FILENAME)) !== testSettings(now(PROJECT_CONFIG_FILENAME))
+  ) {
+    tests.push(`${PROJECT_CONFIG_FILENAME} (the test settings)`);
+  }
+  if (tests.length > 0) warnings.push(`Test files or test settings changed: ${tests.join(", ")}.`);
+
+  const untested = selectTests(repoRoot, changed, selection).unknownPaths;
+  if (untested.length > 0) warnings.push(`Code files changed that no test is named after: ${untested.join(", ")}.`);
+
+  const planAtStart = startPlanText(repoRoot, sessionsDir, sessionNumber);
+  const planNow = now(repoRelativePath(repoRoot, join(sessionsDir, SESSION_PLAN_FILENAME)));
+  if (
+    planAtStart !== null &&
+    planSection(planAtStart, sessionNumber) !== (planNow === null ? null : planSection(planNow, sessionNumber))
+  ) {
+    warnings.push("The plan section for this session changed during the session; both texts are above.");
+  }
+
+  const targets = changed
+    .filter((path) => isContractFile(path) && !/(^|\/)packages\.config$/i.test(path))
+    .flatMap((path) => {
+      const was = before(path);
+      const is = now(path);
+      // A project added or removed is not a project that builds for something else.
+      if ((was === null || is === null) && !SHARED_TARGET_FILE.test(path)) return [];
+      const reading = (text: string | null): ContractReading =>
+        text === null ? { elements: new Map(), error: null } : readContract(path, text);
+      return compareContracts(new Map([[path, reading(was)]]), new Map([[path, reading(is)]]), "the start").failures;
+    });
+  if (targets.length > 0) warnings.push(`What the project builds for changed: ${targets.join("; ")}.`);
+
+  const neighbours = buildFilesIn(repoRoot)
+    .flatMap((path) => {
+      try {
+        return readBuildFile(path, repoRoot);
+      } catch (error) {
+        if (error instanceof SolutionDepsError) return [];
+        throw error;
+      }
+    })
+    .filter((reference) => reference.fromSource)
+    .map((reference) => `${reference.id} (in ${reference.file})`);
+  if (neighbours.length > 0) {
+    warnings.push(`The project depends on a neighbouring source folder, not a published package: ${neighbours.join(", ")}.`);
+  }
+  return warnings;
+}
+
+/** The warnings as the reviewer reads them; nothing where none applies. */
+export function warningsBlock(warnings: readonly string[]): string {
+  if (warnings.length === 0) return "";
   return [
-    "#### Changed source files with no test named after them",
+    "#### Warnings",
     "",
-    "A source file's tests are the test file named after it. These files changed and " +
-      "have none; judge whether what changed in them is tested:",
-    ...untested.map((path) => `- ${path}`),
+    "What the framework noticed about the change. None of these is a finding by itself; " +
+      "judge whether any of them matters here:",
+    ...warnings.map((line) => `- ${line}`),
   ].join("\n");
 }
 
@@ -662,7 +755,7 @@ export function buildTaskBlock(
   disputes: readonly Row[] | null = null,
   repoRoot: string | null = null,
   grant: AgencyGrant | null = null,
-  untested: readonly string[] = [],
+  warnings: readonly string[] = [],
   failedRunOfRecord: FailedRunOfRecord | null = null,
   contract: ControlFact | null = null,
   planChange = "",
@@ -685,8 +778,8 @@ export function buildTaskBlock(
   const decisions = decisionsBlock(sessionsDir, sessionNumber);
   if (decisions) parts.push(decisions);
   if (planChange) parts.push(planChange);
-  const gap = untestedBlock(untested);
-  if (gap) parts.push(gap);
+  const warned = warningsBlock(warnings);
+  if (warned) parts.push(warned);
   const failed = runOfRecordBlock(failedRunOfRecord);
   if (failed) parts.push(failed);
   const held = contractBlock(contract);

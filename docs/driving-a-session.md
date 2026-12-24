@@ -324,9 +324,36 @@ answer now asks, and that a `wait` never reaches the engine.
   section and the task, and holds the work to the section — work its
   **Non-goals** paragraph covers is a blocking finding, work it requires
   and the work lacks is a blocking finding whatever the task paragraph
-  says, and work beyond the task that no non-goal in the section names is
-  a nit. A non-goal the work has to cross is a change to the plan, and a
+  says. A non-goal the work has to cross is a change to the plan, and a
   person decides it by the ways a finding already has.
+
+- **Work past the plan is a serious finding.** Substantial work that
+  serves nothing the section asks for blocks, whether or not a non-goal
+  names it. The finding quotes what the section asks for beside the part
+  of the change that goes past it. Answer it like any other: remove the
+  work, or reject the finding with a reason. Work the asked-for work
+  needs, and tidying inside the files it touched, are not findings.
+
+- **The reviewer is shown at most five warnings.** Each is one line above
+  the change, and is there only where it applies:
+
+  1. test files or the test settings changed;
+  2. code files changed that no test is named after;
+  3. the session's plan section changed during the session;
+  4. what the project builds for changed: its framework, language or
+     platform version;
+  5. the project depends on a neighbouring source folder and not on a
+     published package. This is read from .NET project files.
+
+  A warning refuses nothing, and you are not asked to answer one. It
+  matters only where the reviewer makes a finding of it.
+
+- **A section may name what it serves.** Write one line beginning
+  `Refs:` in the section, as in `Refs: REQ-12, #340`, all on that line.
+  When the session starts, the framework copies the text onto the
+  session's row in `sessions.json`, and at the land it is the last line
+  of the session's commit message. The framework does not read or check
+  it: the tracker does. A section without the line changes nothing.
 
 ## An existing repository
 

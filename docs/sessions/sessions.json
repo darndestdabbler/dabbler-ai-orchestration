@@ -8832,7 +8832,7 @@
     {
       "number": 444,
       "title": "Release 3.48.0 (release: 3.48.0)",
-      "status": "in-progress",
+      "status": "cancelled",
       "startedAt": "2026-12-24T14:19:13.015000-05:00",
       "completedAt": null,
       "orchestrator": {
@@ -8841,7 +8841,10 @@
       },
       "verificationVerdict": null,
       "startCommit": "4d0b8d00430d06b8fa7ffb497a63209b21152153",
-      "frameworkVersion": "3.47.0"
+      "frameworkVersion": "3.47.0",
+      "preCancelStatus": "in-progress",
+      "cancelledReason": "a commit of record files during the release left it owing a review of nothing",
+      "cancelledAt": "2026-12-24T14:24:40-05:00"
     },
     {
       "number": 445,

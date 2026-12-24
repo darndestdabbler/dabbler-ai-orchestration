@@ -14558,6 +14558,13 @@
       "what": "step 'extension-pane': its files",
       "reason": "The pane imports the two rows' commands and the choice's type from the router, so its index exports them; solutionTreeModel.test.ts needed no change",
       "by": "claude-code (anthropic, claude-opus-5-6)"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 436,
+      "dateTime": "2026-12-23T16:06:25.083000-05:00",
+      "task": "Release 3.47.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

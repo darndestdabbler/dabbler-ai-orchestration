@@ -8642,23 +8642,29 @@
         "identityProvenance": "direct"
       },
       "verificationVerdict": "VERIFIED",
-      "startCommit": "e3b24226c917dba52059a744eaefb35adba70a7b",
-      "frameworkVersion": "3.46.0",
       "verification": {
         "rounds": 1,
         "verifierModel": "gemini-4-neon",
         "verifierProvider": "google",
         "transport": "api"
-      }
+      },
+      "frameworkVersion": "3.46.0",
+      "startCommit": "e3b24226c917dba52059a744eaefb35adba70a7b"
     },
     {
       "number": 436,
       "title": "Release 3.47.0 (release: 3.47.0)",
-      "status": "not-started",
-      "startedAt": null,
-      "completedAt": null,
-      "orchestrator": null,
-      "verificationVerdict": null
+      "status": "complete",
+      "startedAt": "2026-12-23T16:06:24.244000-05:00",
+      "completedAt": "2026-12-23T21:05:57.650000-05:00",
+      "orchestrator": {
+        "engine": "framework",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": null,
+      "startCommit": "e1e4609759ec8d66e9465db1841e65b9f6955d8b",
+      "frameworkVersion": "3.46.2",
+      "noChange": true
     },
     {
       "number": 437,

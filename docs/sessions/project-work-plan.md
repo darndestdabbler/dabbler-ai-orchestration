@@ -473,7 +473,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 433 | The Mechanic is not called unless somebody turns it on | no | 2026-12-23 |
 | 434 | A long job, and an unanswered instruction, say how they are going | no | 2026-12-23 |
 | 435 | The author's effort and context size are chosen, and are what the engine is given | no | 2026-12-23 |
-| 436 | Release 3.47.0 (release: 3.47.0) | — | not declared |
+| 436 | Release 3.47.0 (release: 3.47.0) | yes | 2026-12-23 |
 | 437 | Every review round is of the whole change | — | not declared |
 | 438 | The reviewer says whether the work serves the plan, and a plan's references travel | — | not declared |
 | 439 | A step is reported done or blocked, and nothing is run or refused at it | — | not declared |
@@ -4687,3 +4687,9 @@ The author's effort and context size become two choices a person makes where the
 **Amended after acceptance:**
 
 - 2026-12-23 — step 'extension-pane': its files: The pane imports the two rows' commands and the choice's type from the router, so its index exports them; solutionTreeModel.test.ts needed no change (claude-code (anthropic, claude-opus-5-6))
+
+### Session 436 — Release 3.47.0 (release: 3.47.0)
+
+**Releasable: yes.**
+
+Release 3.47.0: the framework packs and publishes what is on the trunk.

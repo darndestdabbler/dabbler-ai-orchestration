@@ -1,0 +1,288 @@
+// The atomic land: the bytes the run of record tested are the bytes that
+// land, and nothing else does.
+//
+// The judgment here is pure -- facts in, a refusal out -- so the land and
+// its tests read one rule. The land asks three things of the tree it is
+// about to commit: that nothing in it moved since the tree a round verified,
+// that every suite it owes has a green run of record taken against exactly
+// this tree, and that nothing it owes went stale.
+
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+import { TRANSCRIPTS_DIRNAME, isSessionRecordPath, runGit } from "./journal.ts";
+import { readRawSessionState } from "./sessionState.ts";
+import { verdictIsAPass } from "./verdict.ts";
+
+export class LandError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LandError";
+  }
+}
+
+// --- Held work -------------------------------------------------------------------
+
+type Row = Readonly<Record<string, unknown>>;
+
+/** One card on a session's row in `sessions.json`. */
+export interface Card {
+  readonly id: string;
+  readonly question: string;
+  readonly plan: string;
+  readonly concern: string;
+  readonly reason: string;
+  readonly where: readonly string[];
+  readonly decision?: { readonly choice: "approve" | "insert"; readonly by: string; readonly at: string; readonly session?: number };
+}
+
+/** The cards open after the latest of a session's rounds: each row that has them carries the whole list. */
+export function roundCards(rounds: readonly Row[]): Record<string, unknown>[] {
+  return (rounds.filter((row) => Array.isArray(row["cards"])).at(-1)?.["cards"] as Record<string, unknown>[] | undefined) ?? [];
+}
+
+/** One failed final run a card leaves to a person: the suite, and when the run was recorded. */
+export interface CardedRun {
+  readonly suite: string;
+  readonly recordedAt: string;
+}
+
+/**
+ * The failed runs on a session's cards. The land and the close let each
+ * through while the tree is the one it ran against: the push is what waits.
+ */
+export function cardedRuns(rounds: readonly Row[]): CardedRun[] {
+  return roundCards(rounds).flatMap((card) => {
+    const run = card["run"] as Row | undefined;
+    return run === undefined ? [] : [{ suite: String(run["suite"]), recordedAt: String(run["recorded_at"]) }];
+  });
+}
+
+/** Those cards as the session's row holds them: named, and with no decision yet. */
+export function cardsForRow(sessionNumber: number, rounds: readonly Row[]): Card[] {
+  return roundCards(rounds).map((card) => ({
+    id: `s${sessionNumber}-r${String(card["round"])}-f${String(card["finding_index"])}`,
+    question: String(card["question"]),
+    plan: String(card["plan"]),
+    concern: String(card["concern"]),
+    reason: String(card["reason"]),
+    where: card["where"] as string[],
+  }));
+}
+
+export interface OpenCard {
+  /** The session that left it. */
+  readonly session: number;
+  readonly card: Card;
+  /** A person owes the decision, or the session it was sent to has not passed yet. */
+  readonly state: "undecided" | "waiting";
+}
+
+/** The cards on a session's row. */
+export function cardsOf(row: Row | undefined): Card[] {
+  return Array.isArray(row?.["cards"]) ? (row["cards"] as Card[]) : [];
+}
+
+/**
+ * Every card of the repository that still holds its push. An approved one
+ * holds nothing. One sent to a session holds until that session has closed
+ * having passed, or a person cancels it, which sets the item aside; a session
+ * that closed without passing, with cards of its own or having changed
+ * nothing, settled nothing, so the card is the person's to decide again.
+ *
+ * `landing` is the session whose own land or close is asking: its review and
+ * its tests are behind it, and it is what pushes the work it was sent.
+ */
+export function openCards(rows: readonly Row[], landing: number | null = null): OpenCard[] {
+  return rows.flatMap((row) =>
+    cardsOf(row).flatMap((card): OpenCard[] => {
+      const open = (state: OpenCard["state"]): OpenCard[] => [{ session: Number(row["number"]), card, state }];
+      if (card.decision === undefined) return open("undecided");
+      if (card.decision.choice === "approve") return [];
+      const sentTo = card.decision.session;
+      if (sentTo === undefined) return open("waiting");
+      const target = rows.find((entry) => Number(entry["number"]) === sentTo);
+      if (target === undefined) return open("undecided");
+      if (target["status"] === "cancelled") return [];
+      const closed = target["status"] === "complete";
+      if ((closed || sentTo === landing) && verdictIsAPass(target["verificationVerdict"])) return [];
+      return open(closed ? "undecided" : "waiting");
+    }),
+  );
+}
+
+/** Why the branch is not pushed, or null when nothing holds it. */
+export function heldBy(rows: readonly Row[], landing: number | null = null): string | null {
+  const open = openCards(rows, landing);
+  if (open.length === 0) return null;
+  const sessions = [...new Set(open.map((item) => item.session))].join(", ");
+  const undecided = open.filter((item) => item.state === "undecided").length;
+  const waiting = open.length - undecided;
+  return [
+    undecided > 0 ? `${undecided} card${undecided === 1 ? "" : "s"} of session ${sessions} wait${undecided === 1 ? "s" : ""} for a person's decision` : "",
+    waiting > 0 ? `${waiting} card${waiting === 1 ? "" : "s"} of session ${sessions} wait${waiting === 1 ? "s" : ""} for the session ${waiting === 1 ? "it was" : "they were"} sent to` : "",
+  ]
+    .filter((part) => part !== "")
+    .join(", and ");
+}
+
+/** Where a card is decided, as every refusal, close and listing says it. */
+export const DECIDE_WHERE =
+  "in the Waiting on You panel of VS Code, or the list of the same name in Visual Studio";
+
+/** The cards a person owes a decision on, of sessions that are over. */
+export function undecidedCards(rows: readonly Row[]): OpenCard[] {
+  const over = new Set(rows.filter((row) => row["status"] !== "in-progress").map((row) => Number(row["number"])));
+  return openCards(rows).filter((item) => item.state === "undecided" && over.has(item.session));
+}
+
+/**
+ * What a person was shown when they were shown these cards: the cards, and the
+ * last commit of anything but the framework's own records. A decision carries
+ * it back, and one made over cards or work that moved since is refused.
+ */
+export function shownMark(repoRoot: string, rows: readonly Row[]): string {
+  const work = runGit(repoRoot, [
+    "log", "-1", "--format=%H", "--", ".", ":(exclude)docs/sessions", `:(exclude)${TRANSCRIPTS_DIRNAME}`,
+  ]).stdout.trim();
+  return createHash("sha256").update(JSON.stringify([work, undecidedCards(rows)])).digest("hex").slice(0, 16);
+}
+
+/** Whether the trunk moves only through a gate that a pushed candidate branch passes. */
+export function gateIsCandidate(repoRoot: string): boolean {
+  try {
+    return /^release:\s*$[\s\S]*?^\s+gate:\s*candidate\s*$/m.test(readFileSync(join(repoRoot, "dabbler.yaml"), "utf8"));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The one question every push of the branch asks first: a held commit is on
+ * the branch, and a push carries all of it.
+ */
+export function heldPush(sessionsDir: string, landing: number | null = null): string | null {
+  return heldForAPerson(sessionsDir, landing) ?? awaitingTheGate(resolve(sessionsDir, "..", ".."), rowsAt(sessionsDir));
+}
+
+/**
+ * Why a person holds the work, or null. What a land asks: where a gate moves
+ * the trunk it pushes a candidate branch, which carries approved work still
+ * waiting for that gate and must not wait for it.
+ */
+export function heldForAPerson(sessionsDir: string, landing: number | null = null): string | null {
+  return heldBy(rowsAt(sessionsDir), landing);
+}
+
+function rowsAt(sessionsDir: string): readonly Row[] {
+  const rows = readRawSessionState(sessionsDir)?.["sessions"];
+  return Array.isArray(rows) ? (rows as Row[]) : [];
+}
+
+/** Approved work that is not on the trunk where a gate moves it, sent up as a candidate or not yet, which a push of this branch would put there past the gate. */
+function awaitingTheGate(repoRoot: string, rows: readonly Row[]): string | null {
+  const waiting = rows.flatMap((row) => {
+    const { approved, sentTo, pushed, committed } = (row["outcome"] ?? {}) as Row;
+    return approved === true && pushed !== true ? [{ session: Number(row["number"]), sentTo, committed: String(committed) }] : [];
+  });
+  if (waiting.length === 0 || !gateIsCandidate(repoRoot)) return null;
+  const missing = (): typeof waiting =>
+    waiting.filter((item) => runGit(repoRoot, ["merge-base", "--is-ancestor", item.committed, "@{u}"]).code !== 0);
+  let left = missing();
+  if (left.length > 0) {
+    // The gate moves the trunk at the remote, which this checkout has not heard of until it asks.
+    runGit(repoRoot, ["fetch", "-q"]);
+    left = missing();
+  }
+  const [first] = left;
+  if (first === undefined) return null;
+  const where = typeof first.sentTo === "string" ? `is at ${first.sentTo}` : "has not gone up as a candidate";
+  return `the approved work of session ${left.map((item) => item.session).join(", ")} ${where}, and the gate has not moved the trunk to it yet`;
+}
+
+// --- Tested bytes are the landed bytes ------------------------------------------
+
+/** One suite the land owes, with its latest run of record and its surface now. */
+export interface LandSuiteFact {
+  readonly name: string;
+  readonly latest: {
+    readonly outcome: string;
+    readonly treeDigest: string;
+    readonly surfaceDigest: string;
+    readonly recordedAt: string;
+  } | null;
+  /** The digest of the suite's covered surfaces now; null when it could not be taken. */
+  readonly surfaceNow: string | null;
+}
+
+export interface LandFacts {
+  /** The whole tree's digest now; null when it could not be taken. */
+  readonly treeNow: string | null;
+  readonly suites: readonly LandSuiteFact[];
+  /**
+   * The paths that moved since the verified tree, the session's bookkeeping
+   * left out; null when there is no verified tree or the diff could not be
+   * taken. Any of them that is not a session record was never reviewed.
+   */
+  readonly moved: readonly string[] | null;
+}
+
+/**
+ * Why the land must not happen, and the phase that cures it. A path that
+ * moved since the verified tree goes back to verification, because what
+ * lands must be what a round saw; a suite's reasons go back to the run of
+ * record.
+ */
+export interface LandRefusal {
+  readonly reason: string;
+  readonly rewindTo: "verify" | "run-of-record";
+}
+
+function namePaths(paths: readonly string[]): string {
+  return paths.slice(0, 8).join(", ") + (paths.length > 8 ? ` (+${paths.length - 8} more)` : "");
+}
+
+/**
+ * Why the land must not happen, or null. Every reason is given, joined,
+ * because a land refused for one reason and refused again for the next is
+ * two trips for one fact.
+ */
+export function judgeLandReadiness(facts: LandFacts): LandRefusal | null {
+  const reasons: string[] = [];
+  if (facts.treeNow === null) {
+    return { reason: "the tree could not be digested (failing closed)", rewindTo: "run-of-record" };
+  }
+  const unverified = (facts.moved ?? []).filter((path) => !isSessionRecordPath(path));
+  if (unverified.length > 0) {
+    reasons.push(`moved since the verified tree, and never reviewed: ${namePaths(unverified)}`);
+  }
+  const movedText =
+    facts.moved === null
+      ? "the paths that moved could not be measured"
+      : facts.moved.length === 0
+        ? "no path could be named"
+        : namePaths(facts.moved);
+  for (const suite of facts.suites) {
+    if (suite.latest === null) {
+      reasons.push(`${suite.name} has no run of record`);
+      continue;
+    }
+    // A targeted run of record that selected nothing ran nothing, and is not red.
+    if (suite.latest.outcome !== "passed" && suite.latest.outcome !== "none-selected") {
+      reasons.push(`${suite.name}'s run of record is ${suite.latest.outcome}, not green`);
+      continue;
+    }
+    if (suite.surfaceNow !== null && suite.latest.surfaceDigest !== suite.surfaceNow) {
+      reasons.push(`${suite.name} is stale: its covered surfaces changed after its run of record`);
+      continue;
+    }
+    if (suite.latest.treeDigest !== facts.treeNow) {
+      reasons.push(
+        `the tree moved after ${suite.name}'s run of record (recorded ${suite.latest.recordedAt || "at an unknown time"}): ${movedText}`,
+      );
+    }
+  }
+  if (reasons.length === 0) return null;
+  return { reason: reasons.join("; "), rewindTo: unverified.length > 0 ? "verify" : "run-of-record" };
+}

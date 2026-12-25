@@ -70,8 +70,9 @@ namespace Dabbler.VisualStudio.Core
         [JsonProperty("id")]
         public string Id { get; private set; } = "";
 
+        /// <summary>The session it concerns, or null where it is the repository's and no session's.</summary>
         [JsonProperty("sessionNumber")]
-        public int SessionNumber { get; private set; }
+        public int? SessionNumber { get; private set; }
 
         /// <summary>What is owed, in one plain sentence.</summary>
         [JsonProperty("sentence")]
@@ -104,7 +105,7 @@ namespace Dabbler.VisualStudio.Core
         public bool HasWays => Ways.Count > 0;
 
         /// <summary>Which session it concerns and when it began, on this machine's clock.</summary>
-        public string Description => $"session {SessionNumber}, since {Since.ToLocalTime():g}";
+        public string Description => $"{(SessionNumber == null ? "" : $"session {SessionNumber}, ")}since {Since.ToLocalTime():g}";
 
         /// <summary>The item as a screen reader says it.</summary>
         public override string ToString() => $"{Sentence} {Description}";
@@ -153,6 +154,14 @@ namespace Dabbler.VisualStudio.Core
         /// <summary>What choosing it does.</summary>
         [JsonProperty("cost")]
         public string Cost { get; private set; } = "";
+
+        /// <summary>What to ask the person where the choice needs their reason, or null where it needs none.</summary>
+        [JsonProperty("reason")]
+        public string? ReasonPrompt { get; private set; }
+
+        /// <summary>The reason they gave when the decisions were last applied.</summary>
+        [JsonIgnore]
+        public string? Reason { get; internal set; }
 
         [JsonIgnore]
         public bool IsPicked
@@ -263,6 +272,23 @@ namespace Dabbler.VisualStudio.Core
         public string Decided => $"{cards.Count(card => card.Picked != null)} of {cards.Count} decided";
 
         /// <summary>
+        /// Asks for the reason each picked choice needs, through
+        /// <paramref name="ask"/>. False, so nothing is applied, where one is
+        /// dismissed or left empty.
+        /// </summary>
+        public bool AskReasons(Func<string, string?> ask)
+        {
+            foreach (var choice in cards.Select(card => card.Picked).OfType<OwedChoice>())
+            {
+                if (choice.ReasonPrompt == null) continue;
+                var given = ask(choice.ReasonPrompt)?.Trim();
+                if (string.IsNullOrEmpty(given)) return false;
+                choice.Reason = given;
+            }
+            return true;
+        }
+
+        /// <summary>
         /// The decided cards as the bundled script reads them, or null while
         /// none is. <paramref name="preview"/> asks what would happen and changes nothing.
         /// </summary>
@@ -274,7 +300,9 @@ namespace Dabbler.VisualStudio.Core
             {
                 repoRoot = repositoryRoot,
                 asOf = decided[0].AsOf,
-                decisions = decided.Select(card => new { card = card.Id, choice = card.Picked!.Id }),
+                decisions = decided.Select(card => card.Picked!.Reason == null
+                    ? (object)new { card = card.Id, choice = card.Picked.Id }
+                    : new { card = card.Id, choice = card.Picked.Id, reason = card.Picked.Reason }),
                 preview,
             });
         }

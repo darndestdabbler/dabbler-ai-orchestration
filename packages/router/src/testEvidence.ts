@@ -1208,6 +1208,7 @@ export function evaluateFreshness(
         : freshnessVerdict(suite, {
             ...facts,
             wholeAtClose: runsWholeAtClose(suite, records, sessionSeconds, inFlight).whole,
+            session: inFlight,
           }),
     );
   }
@@ -1238,6 +1239,11 @@ export interface FreshnessFacts {
    * decided it. Absent means whole.
    */
   readonly wholeAtClose?: boolean;
+  /**
+   * The session in flight. A targeted run is the tests one session's changes
+   * select, so another session's never stands in for this one's.
+   */
+  readonly session?: number | null;
 }
 
 /**
@@ -1265,7 +1271,9 @@ export function freshnessVerdict(suite: SuiteSpec, facts: FreshnessFacts): Fresh
     return verdict(false, "could not digest the covered surfaces (failing closed)");
   }
   const mine = records.filter(
-    (row) => row.suite === suite.name && row.stage === stage,
+    (row) =>
+      row.suite === suite.name && row.stage === stage &&
+      (stage === STAGE_FINAL_FULL || facts.session == null || row.sessionNumber === facts.session),
   );
   if (mine.length === 0) {
     const targeted = records.filter(

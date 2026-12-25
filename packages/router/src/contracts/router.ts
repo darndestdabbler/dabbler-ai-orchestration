@@ -221,7 +221,8 @@ export type CardChoice = "approve" | "insert";
 
 /** A person's decisions, made in an editor's panel. No command takes one. */
 export interface SessionDecideOptions extends RepositoryTarget {
-  readonly decisions: readonly { readonly card: string; readonly choice: CardChoice }[];
+  /** Each with the person's reason where the choice shown asks for one; without it the choice is refused. */
+  readonly decisions: readonly { readonly card: string; readonly choice: CardChoice; readonly reason?: string }[];
   /** The mark the cards were shown with; one that no longer holds is refused. */
   readonly asOf: string;
 }

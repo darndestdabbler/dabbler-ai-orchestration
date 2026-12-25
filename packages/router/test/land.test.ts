@@ -2,10 +2,22 @@
 // bytes, from facts alone.
 
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { type LandFacts, heldBy, judgeLandReadiness, openCards } from "../src/land.ts";
+import {
+  type LandFacts,
+  type OutsideCommit,
+  heldBy,
+  judgeLandReadiness,
+  lookForOutsideCommits,
+  openCards,
+  openOutsideCommits,
+  outsideCommitsBase,
+  outsideCommitsAfterRollback,
+} from "../src/land.ts";
 import { stepChangedPaths } from "../src/drive.ts";
+import { gitAnswers, seed, tempDir } from "./support/answers.ts";
 
 const GREEN = { outcome: "passed", treeDigest: "tree-a", surfaceDigest: "surface-a", recordedAt: "2026-09-07T00:00:00Z" };
 
@@ -88,5 +100,100 @@ describe("held work", () => {
     assert.deepEqual(to({ status: "cancelled" }), []);
     assert.deepEqual(to({ status: "complete", verificationVerdict: "ISSUES_FOUND" }), ["undecided"]);
     assert.deepEqual(to({ status: "complete", verificationVerdict: null, noChange: true }), ["undecided"]);
+  });
+});
+
+describe("commits made outside a session", () => {
+  const found = (commit: string, decision?: OutsideCommit["decision"]): OutsideCommit => ({
+    commit, by: "Pat", at: "2026-12-24T09:00:00-05:00", subject: `Commit ${commit}`, files: ["src/a.ts"], ...(decision ? { decision } : {}),
+  });
+  const logged = (commit: string, files: string[], trailer = ""): string =>
+    `\x1e${commit}\x1fPat\x1f2026-12-24T09:00:00-05:00\x1fCommit ${commit}\x1fCommit ${commit}\n${trailer}\x1f\n\n${files.join("\n")}\n`;
+  const look = (log: { code?: number; stdout?: string; stderr?: string }, before: Parameters<typeof lookForOutsideCommits>[2]) => {
+    const restore = gitAnswers([[(args) => args.includes("log") && args.includes("old..head"), log], [["cat-file", "-e"], {}]]);
+    try {
+      return lookForOutsideCommits("/repo", "/repo/docs/sessions", before, "head");
+    } finally {
+      restore();
+    }
+  };
+
+  it("are those with no trailer that change a file outside the sessions root and the records, added to the ones known", () => {
+    const stdout = [
+      logged("theirs", ["src/a.ts", "docs/sessions/session-plan.md"]),
+      logged("ours", ["src/b.ts"], "\nDabbler-Commit: framework\n"),
+      logged("plan", ["docs/sessions/session-plan.md"]),
+      logged("page", ["docs/transcripts/session-001.html"]),
+      logged("merge", []),
+      logged("prose", ["docs/notes.md"]),
+    ].join("");
+    const looked = look({ stdout }, { lookedAt: "old", commits: [found("known")] });
+    assert.equal(looked.record.lookedAt, "head");
+    assert.deepEqual(looked.record.commits.map((item) => item.commit), ["known", "theirs", "prose"]);
+    assert.deepEqual(looked.record.commits[1], { ...found("theirs"), files: ["src/a.ts", "docs/sessions/session-plan.md"] });
+  });
+
+  it("are none at the first look, which only sets the mark, and are read again at the next where git could not read them", () => {
+    assert.deepEqual(look({ code: 1 }, null).record, { lookedAt: "head", commits: [] });
+    const lost = look({ code: 128, stderr: "fatal: bad object old" }, { lookedAt: "old", commits: [found("known")] });
+    assert.deepEqual([lost.record.lookedAt, lost.record.commits.length, lost.unread], ["old", 1, "fatal: bad object old"]);
+  });
+
+  it("are looked for from the oldest framework commit where history no longer holds the mark, and not at all in a shallow clone", () => {
+    const before = { lookedAt: "gone", commits: [found("known")] };
+    const at = (shallow: string) => {
+      const restore = gitAnswers([
+        [(args) => args.includes("gone..head"), { code: 128, stderr: "fatal: bad object gone" }],
+        [["cat-file", "-e"], { code: 1 }],
+        [["rev-parse", "--is-shallow-repository"], { stdout: shallow }],
+        [["rev-list"], { stdout: "ours\nlater\n" }],
+        [(args) => args.includes("ours..head"), { stdout: logged("theirs", ["src/a.ts"]) }],
+      ]);
+      try {
+        return lookForOutsideCommits("/repo", "/repo/docs/sessions", before, "head");
+      } finally {
+        restore();
+      }
+    };
+    assert.deepEqual(at("false"), { record: { lookedAt: "head", commits: [found("known"), found("theirs")] }, unread: null });
+    assert.equal(at("true").record, before);
+    assert.match(at("true").unread ?? "", /--unshallow/);
+  });
+
+  it("wait for a person until approved, and for a session they were sent to only until it ends", () => {
+    const sent = found("a", { choice: "insert", by: "Pat", at: "t", session: 4 });
+    const waits = (item: OutsideCommit, ...sessions: Record<string, unknown>[]) =>
+      openOutsideCommits({ sessions, outsideCommits: { lookedAt: "x", commits: [item] } }).map((open) => open.waits);
+    assert.deepEqual(waits(found("a")), ["person"]);
+    assert.deepEqual(waits(found("a", { choice: "approve", by: "Pat", at: "t", reason: "A typo." })), []);
+    assert.deepEqual(waits(sent, { number: 4, status: "in-progress", verificationVerdict: "VERIFIED" }), ["session"]);
+    assert.deepEqual(waits(sent, { number: 4, status: "complete", verificationVerdict: "VERIFIED" }), []);
+    // Ended without a pass, or cancelled: the commit is on the branch all the same.
+    assert.deepEqual(waits(sent, { number: 4, status: "complete", verificationVerdict: "LEFT_TO_A_PERSON" }), ["person"]);
+    assert.deepEqual(waits(sent, { number: 4, status: "cancelled" }), ["person"]);
+    assert.deepEqual(openOutsideCommits(null), []);
+  });
+
+  it("are reviewed from the commit before the oldest one sent to the session, and no other session is", () => {
+    const repo = tempDir("outside-base-");
+    const sent = { choice: "insert", by: "Pat", at: "t", session: 4 } as const;
+    const commits = [found("a", { choice: "approve", by: "Pat", at: "t", reason: "r" }), found("b", sent), found("c", sent)];
+    seed(repo, { "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions: [], outsideCommits: { lookedAt: "c", commits } }) });
+    const restore = gitAnswers([[["rev-parse", "--verify", "-q", "b^"], { stdout: "before-b" }]]);
+    try {
+      assert.equal(outsideCommitsBase(repo, join(repo, "docs", "sessions"), 4), "before-b");
+      assert.equal(outsideCommitsBase(repo, join(repo, "docs", "sessions"), 5), null);
+    } finally {
+      restore();
+    }
+  });
+
+  it("keep their approvals through a rollback, which drops the ones it undid and a session it took out of the plan", () => {
+    const approved = found("a", { choice: "approve", by: "Pat", at: "t", reason: "A typo." });
+    const sent = found("b", { choice: "insert", by: "Pat", at: "t", session: 4 });
+    const before = { lookedAt: "x", commits: [approved, sent, found("undone")] };
+    const after = outsideCommitsAfterRollback(before, { lookedAt: "w", commits: [found("b")] }, new Set(["undone"]), "new");
+    assert.deepEqual(after, { lookedAt: "new", commits: [approved, found("b")] });
+    assert.deepEqual(outsideCommitsAfterRollback(before, before, new Set(["undone"]), "new").commits, [approved, sent]);
   });
 });

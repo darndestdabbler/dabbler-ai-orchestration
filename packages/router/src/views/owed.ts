@@ -1,7 +1,7 @@
 // What a person owes, as one list for every interface that shows it.
 //
-// An item is a card a person decides -- one a closed session left, or an edit
-// of a running session's plan -- or a stop
+// An item is a card a person decides -- one a closed session left, an edit of
+// a running session's plan, or the commits made outside a session -- or a stop
 // standing over the session in flight, in the words `renderStop` gives it: the sentence, the ways on and what each costs are
 // that rendering's and are not written again here. This module adds only what
 // an interface needs to run a way on -- its argv, the blanks a person fills
@@ -13,7 +13,7 @@ import { shlexSplit } from "../checks.ts";
 import { finalRunHasStarted, readRun, renderStop, type StopChoice } from "../driver.ts";
 import type { Owed, OwedBlank, OwedCard, OwedItem, OwedWay } from "../generated/owed.ts";
 import { proposedPlanChange, shownMark } from "../approvedPlan.ts";
-import { DECIDE_WHERE, undecidedCards } from "../land.ts";
+import { DECIDE_WHERE, OUTSIDE_COMMITS_ITEM, undecidedCards, undecidedOutsideCommits } from "../land.ts";
 import { LedgerError } from "../ledger.ts";
 import { sessionDisplayNumber } from "../progress.ts";
 import { readRawSessionState } from "../sessionState.ts";
@@ -138,10 +138,13 @@ const bothTexts = (approved: string, proposed: string): string[] => [
   "## As last approved", quoted(approved), "## As edited", quoted(proposed),
 ];
 
+const rowsOf = (state: Record<string, unknown> | null): Record<string, unknown>[] =>
+  Array.isArray(state?.["sessions"]) ? (state["sessions"] as Record<string, unknown>[]) : [];
+
 /** The edit of a running session's plan section that nobody has approved, as an item, or null where there is none. */
 function proposedPlan(repository: SessionsRepository): OwedItem | null {
-  const state = readRawSessionState(repository.sessionsDir)?.["sessions"];
-  const rows = Array.isArray(state) ? (state as Record<string, unknown>[]) : [];
+  const state = readRawSessionState(repository.sessionsDir);
+  const rows = rowsOf(state);
   const proposal = proposedPlanChange(repository.root, rows);
   if (proposal === null) return null;
   const { session, id, approved, proposed } = proposal;
@@ -152,7 +155,7 @@ function proposedPlan(repository: SessionsRepository): OwedItem | null {
     if (!(error instanceof LedgerError)) throw error;
   }
   const late = finalRunHasStarted(repository.root, session, phase);
-  const asOf = shownMark(repository.root, rows);
+  const asOf = shownMark(repository.root, { ...state });
   const since = statSync(repository.planPath, { throwIfNoEntry: false })?.mtime.toISOString() ?? "not recorded";
   const sentence = `Approve the change to the plan of session ${sessionDisplayNumber(session)}?`;
   const facts = [
@@ -192,11 +195,11 @@ function authorWords(row: Record<string, unknown>): string {
 
 /** The cards of a repository's closed sessions that a person has yet to decide. */
 function decisions(repository: SessionsRepository): OwedItem[] {
-  const state = readRawSessionState(repository.sessionsDir)?.["sessions"];
-  const rows = Array.isArray(state) ? (state as Record<string, unknown>[]) : [];
+  const state = readRawSessionState(repository.sessionsDir);
+  const rows = rowsOf(state);
   const undecided = undecidedCards(rows);
   if (undecided.length === 0) return [];
-  const asOf = shownMark(repository.root, rows);
+  const asOf = shownMark(repository.root, { ...state });
   return undecided.map(({ session, card }): OwedItem => {
     const row = rows.find((entry) => entry["number"] === session) ?? {};
     const since = String(row["completedAt"] ?? row["cancelledAt"] ?? row["startedAt"] ?? "not recorded");
@@ -238,18 +241,77 @@ function decisions(repository: SessionsRepository): OwedItem[] {
   });
 }
 
+/** The commits made outside a session that nobody has decided on, as the repository's one item, or null where there are none. */
+function outsideCommits(repository: SessionsRepository): OwedItem | null {
+  const state = readRawSessionState(repository.sessionsDir);
+  const commits = undecidedOutsideCommits(state);
+  if (commits.length === 0) return null;
+  const one = commits.length === 1;
+  const running = rowsOf(state).find((row) => row["status"] === "in-progress");
+  const sentence = `Keep ${one ? "1 commit" : `${commits.length} commits`} made outside a session, which no review has read?`;
+  const choices: OwedCard["choices"] = [
+    {
+      id: "approve",
+      title: "Approve",
+      cost: `Keep ${one ? "it" : "them"} unreviewed. You are asked why, and the record says that you let ${one ? "it" : "them"} through.`,
+      reason: `Why ${one ? "this commit" : "these commits"} may stay without a review. It is recorded with your name.`,
+    },
+    // The plan is not added to while a session runs.
+    ...(running !== undefined ? [] : [{
+      id: "insert" as const,
+      title: "Insert session",
+      cost: `Have a session of its own, inserted next in the plan, review ${one ? "it" : "them"}. Nothing is released until that session passes.`,
+    }]),
+  ];
+  const facts = [
+    `${one ? "This commit was" : "These commits were"} made by hand or by an AI outside a session, so no review read ${one ? "it" : "them"} and no session's tests ran on ${one ? "it" : "them"}. Sessions go on meanwhile; a release does not start until this is decided.`,
+    ...(running === undefined ? [] : [`Session ${sessionDisplayNumber(Number(running["number"]))} is running, so approving is all that can be decided until it has closed.`]),
+  ];
+  const listed = commits.map((item) => {
+    const sent = item.decision?.session;
+    return [
+      `- **${item.subject}** (\`${item.commit.slice(0, 7)}\`), by ${item.by}, ${item.at.slice(0, 16).replace("T", " ")}` +
+        (sent === undefined ? "" : `. Sent before to session ${sessionDisplayNumber(sent)}, which ended without passing`),
+      ...item.files.map((file) => `  - \`${file}\``),
+    ].join("\n");
+  }).join("\n");
+  return {
+    id: `${repository.root}/card/${OUTSIDE_COMMITS_ITEM}`,
+    repositoryRoot: repository.root,
+    sessionNumber: null,
+    kind: "card",
+    sentence,
+    since: commits[0]!.at,
+    detail: `${facts.join("\n\n")}\n\n${listed}\n\nDecide it ${DECIDE_WHERE}. No command decides it.`,
+    page: `${[
+      `# ${sentence}`,
+      repository.label,
+      ...facts,
+      "## The commits",
+      listed,
+      "## Your choices",
+      ...choices.map((choice) => `- **${choice.title}.** ${choice.cost}`),
+      `Choose ${DECIDE_WHERE}, then Apply.`,
+    ].join("\n\n")}\n`,
+    ways: [],
+    card: { id: OUTSIDE_COMMITS_ITEM, asOf: shownMark(repository.root, { ...state }), choices },
+  };
+}
+
 /** Everything a person owes in `repositories`, in the order they were given. */
 export function owedView(repositories: readonly SessionsRepository[]): Owed {
   const cards = repositories.flatMap((repository) => {
     const proposal = proposedPlan(repository);
-    return [...(proposal === null ? [] : [proposal]), ...decisions(repository)];
+    const outside = outsideCommits(repository);
+    return [...(proposal === null ? [] : [proposal]), ...decisions(repository), ...(outside === null ? [] : [outside])];
   });
   const blocked = repositories.map(blockedWork).filter((item): item is OwedItem => item !== null);
   const all = [...cards, ...blocked];
   const sessions = new Set(all.map((item) => `${item.repositoryRoot}/${item.sessionNumber}`));
+  const session = sessions.size === 1 ? all[0]!.sessionNumber : null;
   return {
     schemaVersion: 1,
-    title: sessions.size === 1 ? `Waiting on You: Session ${sessionDisplayNumber(all[0]!.sessionNumber)}` : "Waiting on You",
+    title: session === null ? "Waiting on You" : `Waiting on You: Session ${sessionDisplayNumber(session)}`,
     count: all.length,
     groups: [
       { id: "decisions", title: "Decisions", items: cards },

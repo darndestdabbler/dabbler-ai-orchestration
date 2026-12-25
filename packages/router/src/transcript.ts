@@ -34,7 +34,7 @@ import { dirname, join } from "node:path";
 import { driverDir, readDriverEvents, readRun, readWorkPlan } from "./driver.ts";
 import { SESSION_PLAN_FILENAME, planSection } from "./evidence.ts";
 import { jobLogPath, jobStatusPath, jobsDir } from "./jobs.ts";
-import { TRANSCRIPTS_DIRNAME, runGit } from "./journal.ts";
+import { TRANSCRIPTS_DIRNAME, commitAsFramework, runGit } from "./journal.ts";
 import { ROW_PERSON_REVIEW, ROW_REMEDIATED_AT_CAP, readExceptions, readRounds } from "./ledger.ts";
 import { redact } from "./packaging.ts";
 import { STATUS_CANCELLED, sessionAuthors, sessionDisplayNumber } from "./progress.ts";
@@ -1239,7 +1239,7 @@ export function commitSessionTranscript(
     const added = runGit(repoRoot, ["add", "--", path]);
     const committed =
       added.code === 0
-        ? runGit(repoRoot, ["commit", "-m", `Transcript for session ${sessionDisplayNumber(sessionNumber)}`, "--", path])
+        ? commitAsFramework(repoRoot, `Transcript for session ${sessionDisplayNumber(sessionNumber)}`, [path])
         : added;
     if (committed.code !== 0) return { outcome: "uncommitted", path, why: committed.stderr.trim() };
     return { outcome: "committed", path };

@@ -27,7 +27,8 @@ export type OwedNode =
 export interface PickedDecisions {
   readonly repository: SessionsRepository;
   readonly asOf: string;
-  readonly decisions: readonly { readonly card: string; readonly choice: CardChoice }[];
+  /** `asks` is what to ask the person before the choice is taken, where it needs their reason. */
+  readonly decisions: readonly { readonly card: string; readonly choice: CardChoice; readonly asks?: string }[];
 }
 
 /** The part of a TreeView the list speaks for. */
@@ -127,7 +128,7 @@ export class OwedTreeProvider
       const picked = item.card?.choices.find((choice) => choice.id === this.pickOf(item))?.title;
       row.description =
         (item.card === undefined ? "" : `${picked ?? "undecided"}, `) +
-        `since ${sinceWords(item.since)}${this.owed.count > 1 ? `, session ${item.sessionNumber}` : ""}`;
+        `since ${sinceWords(item.since)}${this.owed.count > 1 && item.sessionNumber !== null ? `, session ${item.sessionNumber}` : ""}`;
       row.tooltip = new vscode.MarkdownString(item.detail);
       row.iconPath =
         item.card === undefined
@@ -181,7 +182,12 @@ export class OwedTreeProvider
       const cards = this.items().filter((item) => item.repositoryRoot === repository.root && this.pickOf(item) !== undefined);
       const asOf = cards[0]?.card?.asOf;
       if (asOf === undefined) return [];
-      return [{ repository, asOf, decisions: cards.map((item) => ({ card: item.card!.id, choice: this.pickOf(item)! })) }];
+      const decisions = cards.map((item) => {
+        const choice = this.pickOf(item)!;
+        const asks = item.card!.choices.find((each) => each.id === choice)?.reason;
+        return { card: item.card!.id, choice, ...(asks === undefined ? {} : { asks }) };
+      });
+      return [{ repository, asOf, decisions }];
     });
   }
 
@@ -197,7 +203,8 @@ export class OwedTreeProvider
 
   /** Where an item's page is opened from; it is a markdown file by its name. */
   public pageUri(item: OwedItem): vscode.Uri {
-    return vscode.Uri.from({ scheme: OWED_PAGE_SCHEME, path: `/Session ${item.sessionNumber}.md`, query: item.id });
+    const name = item.sessionNumber === null ? "Commits made outside a session" : `Session ${item.sessionNumber}`;
+    return vscode.Uri.from({ scheme: OWED_PAGE_SCHEME, path: `/${name}.md`, query: item.id });
   }
 
   /** Where one of a plan change's two texts is opened from, for the editor's own comparison. */

@@ -30,7 +30,7 @@ import { readRecords, releaseTestsHold } from "./testEvidence.ts";
 import { materialWorktreeChanges, previewPaths } from "./gates.ts";
 import { nowIso, platformNewlines } from "./journal.ts";
 import { proposedPlanChange } from "./approvedPlan.ts";
-import { type Card, cardsForRow, cardsOf, heldBy } from "./land.ts";
+import { type Card, type OutsideCommits, cardsForRow, cardsOf, heldBy, outsideCommitsOf } from "./land.ts";
 import { readRounds } from "./ledger.ts";
 import {
   KIND_TASK_DECLARATION,
@@ -419,6 +419,8 @@ export interface RegisterOptions {
   readonly startCommit?: string | null;
   /** The text of the plan section's `Refs:` line, where it has one. */
   readonly refs?: string | null;
+  /** The commits made outside a session, where this start looked for them. */
+  readonly outsideCommits?: OutsideCommits | null;
 }
 
 /**
@@ -601,6 +603,8 @@ export function stateAfterStart(
 
   const state: Record<string, unknown> = { schemaVersion: SCHEMA_VERSION, sessions };
   if (raw && "forceClosed" in raw) state["forceClosed"] = raw["forceClosed"];
+  const outside = options.outsideCommits ?? outsideCommitsOf(raw);
+  if (outside !== null) state["outsideCommits"] = outside;
   return state;
 }
 
@@ -763,6 +767,14 @@ export function flipStateToClosed(
   };
   if (forced) state["forceClosed"] = true;
   else if (raw && "forceClosed" in raw) state["forceClosed"] = raw["forceClosed"];
+  const outside = outsideCommitsOf(raw);
+  if (outside !== null) {
+    // Everything a reviewed session landed was in that review. What was committed
+    // before it started was not, so a mark its start could not move stays.
+    const started = newSessions.find((row) => row["number"] === current)?.["startCommit"];
+    const reviewedTo = verdict === null || started !== outside.lookedAt ? null : options.work?.committed;
+    state["outsideCommits"] = { ...outside, lookedAt: reviewedTo ?? outside.lookedAt };
+  }
   validateAndWriteState(sessionsDir, state);
   return state;
 }
@@ -776,7 +788,7 @@ export function onDiskState(raw: Record<string, unknown>): Record<string, unknow
     .filter(isRecord)
     .map((session) => ({ ...session }));
   const state: Record<string, unknown> = { schemaVersion: SCHEMA_VERSION, sessions };
-  for (const key of ["forceClosed", "nextOrchestrator"]) {
+  for (const key of ["forceClosed", "nextOrchestrator", "outsideCommits"]) {
     if (key in raw) state[key] = raw[key];
   }
   return state;

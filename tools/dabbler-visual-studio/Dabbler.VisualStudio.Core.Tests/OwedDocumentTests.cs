@@ -154,6 +154,24 @@ namespace Dabbler.VisualStudio.Core.Tests
         }
 
         [Fact]
+        public void AskReasons_sends_the_reason_a_choice_needs_and_applies_nothing_without_one()
+        {
+            var list = new OwedList();
+            list.Show(OwedDocument.Parse(
+                "{\"schemaVersion\":1,\"groups\":[{\"title\":\"Decisions\",\"items\":[{\"sessionNumber\":null,\"card\":{\"id\":\"outside-commits\",\"asOf\":\"m1\",\"choices\":[{\"id\":\"approve\",\"title\":\"Approve\",\"reason\":\"Why?\"}]}}]}]}"));
+            var item = list.Groups[0].Items[0];
+            Assert.StartsWith("since ", item.Description);
+            Assert.True(list.AskReasons(_ => throw new InvalidOperationException("nothing is picked")));
+
+            item.Card!.Choices[0].IsPicked = true;
+            Assert.False(list.AskReasons(_ => "  "));
+            Assert.True(list.AskReasons(prompt => prompt == "Why?" ? " A typo. " : null));
+            Assert.Equal(
+                "{\"repoRoot\":\"C:/repo\",\"asOf\":\"m1\",\"decisions\":[{\"card\":\"outside-commits\",\"choice\":\"approve\",\"reason\":\"A typo.\"}],\"preview\":false}",
+                list.Request("C:/repo", preview: false));
+        }
+
+        [Fact]
         public void Show_keeps_a_pick_only_while_the_card_is_as_it_was_shown()
         {
             var list = new OwedList();

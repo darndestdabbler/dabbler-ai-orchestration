@@ -17,7 +17,10 @@ export type OwedItem = {
    */
   id: string;
   repositoryRoot: string;
-  sessionNumber: number;
+  /**
+   * The session it concerns; null where it is the repository's and no session's.
+   */
+  sessionNumber: number | null;
   /**
    * Which stop it is: its code where it has one, and its kind where it does not. `card` for a decision.
    */
@@ -59,7 +62,7 @@ export type OwedItem = {
 };
 
 /**
- * Present on a decision alone. An interface takes the choices of the cards a person decided to the router's in-process `session.decide`, with `asOf`, in one call; no command takes them.
+ * Present on a decision alone: a card a session left, a change to a running session's plan, or the commits made outside a session. An interface takes the choices of the cards a person decided to the router's in-process `session.decide`, with `asOf`, in one call; no command takes them.
  */
 export type OwedCard = {
   /**
@@ -77,6 +80,10 @@ export type OwedCard = {
      * What choosing it does.
      */
     cost: string;
+    /**
+     * Present where the choice needs the person's reason: what to ask them. It goes back with the choice, and without one the choice is refused.
+     */
+    reason?: string;
   }>;
 };
 

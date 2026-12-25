@@ -6,7 +6,7 @@
 // them is an operating problem, and carries no number.
 
 export const RULES = {
-  1: "A session starts from a plan section a person wrote, in a folder with no uncommitted work.",
+  1: "A session starts from a plan section a person wrote, in a folder with no uncommitted work. Code changes happen in a session, and what no session committed has not been reviewed.",
   2: "The reviewer comes from a different AI company than the author, and the reviewer you chose is never swapped for another.",
   3: "Nothing is pushed until the reviewer has explicitly passed the whole change, including whether the work serves the plan.",
   4: "Every serious finding is fixed or rejected with evidence, and a third company's model settles a rejection the reviewer does not accept, without changing the plan.",

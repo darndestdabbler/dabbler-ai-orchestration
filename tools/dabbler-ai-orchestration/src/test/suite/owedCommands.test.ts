@@ -121,6 +121,20 @@ suite("owedCommands: applying a person's decisions", () => {
     }
   });
 
+  test("a choice that needs a reason asks for it first, and an empty one applies nothing", async () => {
+    const asked = [{ repository, asOf: "mark", decisions: [{ card: "outside-commits", choice: "approve" as const, asks: "Why?" }] }];
+    for (const typed of ["  ", " A typo. "]) {
+      const { did, ui } = fakeUi({ typed, confirm: true });
+      const fake = fakeRouter(0, "Approved.");
+      await applyDecisions(list(asked), fake.router.session, ui);
+      assert.deepStrictEqual(did.slice(0, 2), typed.trim() === "" ? ["ask"] : ["ask", "confirm"]);
+      assert.deepStrictEqual(
+        fake.decideOptions.map(({ decisions }) => decisions),
+        typed.trim() === "" ? [] : [[{ card: "outside-commits", choice: "approve", reason: "A typo." }]],
+      );
+    }
+  });
+
   test("nothing picked asks nothing, and a refusal is said before anything is confirmed", async () => {
     const none = fakeUi();
     await applyDecisions(list([]), fakeRouter(0).router.session, none.ui);

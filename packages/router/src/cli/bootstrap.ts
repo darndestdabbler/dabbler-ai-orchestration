@@ -28,7 +28,7 @@ import { freshnessWarnings } from "../discovery.ts";
 import { checkWorkingTreeClean } from "../gates.ts";
 import { SESSIONS_DIRNAME, SESSION_PLAN_FILENAME, ensureRoundRefspecs, repoRootFor, sessionsDirFor } from "../evidence.ts";
 import { heldPush } from "../land.ts";
-import { haveCommonHistory, reconcileWithOrigin, remoteDefaultBranch, repoRelativePath, runGit } from "../journal.ts";
+import { commitAsFramework, haveCommonHistory, reconcileWithOrigin, remoteDefaultBranch, repoRelativePath, runGit } from "../journal.ts";
 import { originHoldsWorkRefusal } from "../session.ts";
 import { PROJECT_CONFIG_FILENAME } from "../config.ts";
 import { STATUS_IN_PROGRESS } from "../progress.ts";
@@ -696,7 +696,7 @@ function commitStartingPoint(projectDir: string): string {
   const added = runGit(root, ["add", "-A", "--", scope]);
   if (added.code !== 0) return `could not commit the starting point (${added.stderr.trim() || "git add failed"})`;
   if (runGit(root, ["diff", "--cached", "--quiet", "--", scope]).code === 0) return "";
-  const committed = runGit(root, ["commit", "-q", "-m", "Starting point", "--", scope]);
+  const committed = commitAsFramework(root, "Starting point", [scope]);
   return committed.code === 0
     ? "committed the files already in the folder as the project's starting point."
     : `could not commit the starting point (${committed.stderr.trim() || "git commit failed"})`;
@@ -956,13 +956,11 @@ function commitOwnScaffold(
   if (runGit(root, ["diff", "--cached", "--quiet", "--", ...relative]).code === 0) {
     return { committed: false, reason: "" };
   }
-  const committed = runGit(root, [
-    "commit",
-    "-m",
+  const committed = commitAsFramework(
+    root,
     "Set up Dabbler\n\nWritten and committed by `dabbler bootstrap`: the managed guidance, the\nignore rule for the router's machine state, the project's own declaration,\nand the two setup sessions. Session 1 is refused while these sit\nuncommitted, so the command that wrote them commits them.",
-    "--",
-    ...relative,
-  ]);
+    relative,
+  );
   if (committed.code !== 0) {
     return {
       committed: false,

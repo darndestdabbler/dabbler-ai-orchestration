@@ -130,6 +130,7 @@ import { SolutionDepsError, placeMember } from "./solutionDeps.ts";
 import { tryWriteProjection } from "./projection.ts";
 import {
   changedPathsBetween,
+  commitAsFramework,
   headBranch,
   nowIso,
   repoRelativePath,
@@ -308,7 +309,7 @@ export const COMMIT_SUBJECT_WIDTH = 72;
  * sessions.json; where a row has none, the task's first line stands in. A
  * subject that would still run past the width is cut there, because the
  * body carries the whole paragraph anyway. What the plan section's `Refs:`
- * line said is the body's last line, where a tracker reads it.
+ * line said ends the body, where a tracker reads it.
  */
 export function landCommitMessage(
   sessionNumber: number,
@@ -4337,9 +4338,7 @@ class Driver {
     // each is said as it starts, so neither is a silence in the land.
     this.log("committing", { subject: message.subject });
     runGit(this.repoRoot, ["add", "-A", "--", "."]);
-    // Two `-m`s: git joins them with the blank line a subject and a body
-    // are separated by, and quotes nothing on the way.
-    const committed = runGit(this.repoRoot, ["commit", "-m", message.subject, "-m", message.body]);
+    const committed = commitAsFramework(this.repoRoot, `${message.subject}\n\n${message.body}`);
     if (committed.code !== 0) {
       // git says "nothing to commit" on stdout and exits 1; that is a session
       // whose work is already committed, which is not a failure to land.

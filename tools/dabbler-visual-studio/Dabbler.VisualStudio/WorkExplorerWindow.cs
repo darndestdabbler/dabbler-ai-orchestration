@@ -107,12 +107,12 @@ namespace Dabbler.VisualStudio
         private void OnOwedPageChosen(object sender, OwedItem item)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            if (item.Change == null)
+            if (item.Change == null || !(item.SessionNumber is int session))
             {
                 Dabbler.Session?.Show(item.Sentence, item.Page);
                 return;
             }
-            Dabbler.JoinableTaskFactory.RunAsync(() => new CompareWithStart(Dabbler).ComparePlanAsync(item.SessionNumber, item.Change))
+            Dabbler.JoinableTaskFactory.RunAsync(() => new CompareWithStart(Dabbler).ComparePlanAsync(session, item.Change))
                 .FileAndForget("dabbler/work-explorer/compare-plan");
         }
 
@@ -120,7 +120,7 @@ namespace Dabbler.VisualStudio
         {
             var root = repositoryRoot;
             if (root == null) return;
-            var row = OwedActions.RowOf(tree.Roots, chosen.Item.SessionNumber);
+            var row = chosen.Item.SessionNumber is int session ? OwedActions.RowOf(tree.Roots, session) : null;
             Dabbler.JoinableTaskFactory.RunAsync(() => new OwedActions(Dabbler).TakeAsync(root, row, chosen.Item, chosen.Way))
                 .FileAndForget("dabbler/work-explorer/way-on");
         }

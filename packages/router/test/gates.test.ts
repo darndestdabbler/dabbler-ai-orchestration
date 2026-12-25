@@ -2,6 +2,8 @@
 // judge takes what a reader would have returned and answers the row. The
 // readers themselves are exercised in walk-git-states.test.ts.
 import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import {
@@ -571,6 +573,14 @@ describe("a session that changed nothing: the judge over its facts", () => {
       assert.equal(after({ stdout: "docs/sessions/session-plan.md\0" }), false);
       assert.equal(after({ code: 128, stderr: "fatal: bad object" }), false);
       assert.equal(after({ stdout: records }, { code: 1 }), false);
+      // One sent commits to review has them to review, though it changes nothing.
+      const statePath = join(sessionsDir, "sessions.json");
+      const state = JSON.parse(readFileSync(statePath, "utf8")) as Record<string, unknown>;
+      const decision = { choice: "insert", by: "Pat", at: "t", session: 1 };
+      state["outsideCommits"] = { lookedAt: "c", commits: [{ commit: "c", by: "Lee", at: "t", subject: "s", files: ["src/a.ts"], decision }] };
+      writeFileSync(statePath, JSON.stringify(state), "utf8");
+      cleanRepoAnswers(repo, [[["rev-parse", "--verify", "-q", "c^"], { stdout: "b" }]]);
+      assert.equal(sessionChangedNothing(sessionsDir), false);
     } finally {
       restore();
     }

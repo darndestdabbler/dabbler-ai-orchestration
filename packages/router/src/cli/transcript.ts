@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { repoRootFor, resolveSessionsDir, SessionsRootNotFoundError } from "../evidence.ts";
-import { TRANSCRIPTS_DIRNAME, runGit } from "../journal.ts";
+import { TRANSCRIPTS_DIRNAME, commitAsFramework, runGit } from "../journal.ts";
 import {
   renderSessionTranscript,
   sessionTranscriptName,
@@ -166,7 +166,7 @@ function run(argv: string[]): number {
     parsed.from === parsed.to
       ? `Transcript for session ${parsed.from}`
       : `Transcripts for sessions ${parsed.from}-${parsed.to}`;
-  const committed = runGit(root, ["commit", "-m", subject, "--", ...written]);
+  const committed = commitAsFramework(root, subject, written);
   if (committed.code !== 0) {
     writeErr(`transcript: refused -- git commit failed: ${committed.stderr.trim()}\n`);
     return EXIT_REFUSED;

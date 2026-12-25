@@ -12,6 +12,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Code committed outside a session is yours to decide.** A session start
+  now lists the commits no session made, and goes on. They are one item in the
+  **Waiting on You** list, in VS Code and in Visual Studio, naming each commit,
+  who made it and its files. **Approve** asks for your reason and records it
+  with your name. **Insert session** has a session of its own review them. A
+  release waits until they are decided. Commits made before your first start on
+  this version are not listed.
+
 ### Removed
 
 - **The Mechanic.** It has been off by default since 3.47.0, and none of the
@@ -37,6 +47,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Report this stop to Dabbler calls no model.** The report's Problem and
   Suggested fix sections are yours to write. They used to be drafted from the
   Mechanic's log and checked by the Primary Reviewer.
+
+- **Every commit Dabbler makes says so.** Its message ends with
+  `Dabbler-Commit: framework`.
+
+- **A rollback undoes landed sessions in one commit** that lists what it undid,
+  where it used to add one revert for each.
 
 - **Files changed after a session's commit go back to review.** They are read
   by the reviewer like any other change. A release session, which has no

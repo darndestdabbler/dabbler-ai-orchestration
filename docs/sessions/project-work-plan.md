@@ -493,7 +493,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 453 | A Microsoft reviewer's prompt is held to Microsoft's window, and a window on an older extension says to reload | no | 2026-12-25 |
 | 454 | The Mechanic's code, and two features nothing uses, are deleted | no | 2026-12-25 |
 | 455 | The ten rules are one file, and every refusal names its rule | no | 2026-12-25 |
-| 456 | Code committed outside a session is an item a person decides | — | not declared |
+| 456 | Code committed outside a session is an item a person decides | no | 2026-12-25 |
 | 457 | Release 4.1.0 (release: 4.1.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
@@ -4824,3 +4824,9 @@ Delete the Mechanic -- its launch, attempts, log, brief, settings, terminal line
 **Releasable: no.**
 
 Write the ten rules and the five warnings to docs/rules.md, make every policy stop and refusal in the router say which rule it serves with that rule's sentence, add one lint check that fails on a stop or refusal with no rule number (unless it is a listed operating problem) and on a number the file does not have, and say in docs/rules.md and AGENTS.md what adding a rule needs. A refusal that serves none of the ten is removed or brought to the operator.
+
+### Session 456 — Code committed outside a session is an item a person decides
+
+**Releasable: no.**
+
+Make code committed outside a session visible as one item a person decides. Every commit the framework makes on a branch carries one trailer line. A session start reads the commits since the last one looked at, and lists each that has no trailer and changes a file outside the sessions root and the session records; it refuses nothing. All of them not yet decided are one item in the decisions group of the owed list, belonging to the repository and to no session. A person approves it with a reason, recorded with their name, or sends it to a session inserted next in the plan, whose review starts before the oldest of those commits. A release refuses while the item is open. Rule 1 and the managed body say that code changes happen in a session.

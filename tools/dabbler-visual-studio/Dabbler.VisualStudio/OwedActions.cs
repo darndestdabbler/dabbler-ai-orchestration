@@ -85,11 +85,13 @@ namespace Dabbler.VisualStudio
 
         /// <summary>
         /// Acts on every card the developer decided in <paramref name="owed"/>,
-        /// once they have read the router's statement of what will happen.
+        /// once they have given the reasons those choices need and read the
+        /// router's statement of what will happen.
         /// </summary>
         public async Task ApplyAsync(string repositoryRoot, OwedList owed)
         {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync();
+            if (!owed.AskReasons(prompt => ActionDialog.AskText(prompt))) return;
             var preview = owed.Request(repositoryRoot, preview: true);
             var request = owed.Request(repositoryRoot, preview: false);
             if (preview == null || request == null)

@@ -52,7 +52,11 @@
           "description": "Stable while the item stands and unique across the whole list."
         },
         "repositoryRoot": { "type": "string", "minLength": 1 },
-        "sessionNumber": { "type": "integer", "minimum": 1 },
+        "sessionNumber": {
+          "type": ["integer", "null"],
+          "minimum": 1,
+          "description": "The session it concerns; null where it is the repository's and no session's."
+        },
         "kind": {
           "type": "string",
           "minLength": 1,
@@ -96,7 +100,7 @@
     },
     "card": {
       "type": "object",
-      "description": "Present on a decision alone. An interface takes the choices of the cards a person decided to the router's in-process `session.decide`, with `asOf`, in one call; no command takes them.",
+      "description": "Present on a decision alone: a card a session left, a change to a running session's plan, or the commits made outside a session. An interface takes the choices of the cards a person decided to the router's in-process `session.decide`, with `asOf`, in one call; no command takes them.",
       "required": ["id", "asOf", "choices"],
       "additionalProperties": false,
       "properties": {
@@ -112,7 +116,8 @@
             "properties": {
               "id": { "enum": ["approve", "insert"] },
               "title": { "type": "string", "minLength": 1 },
-              "cost": { "type": "string", "minLength": 1, "description": "What choosing it does." }
+              "cost": { "type": "string", "minLength": 1, "description": "What choosing it does." },
+              "reason": { "type": "string", "minLength": 1, "description": "Present where the choice needs the person's reason: what to ask them. It goes back with the choice, and without one the choice is refused." }
             }
           }
         }

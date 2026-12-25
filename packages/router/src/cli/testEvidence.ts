@@ -36,6 +36,7 @@ import {
 } from "../affected.ts";
 import { readSessionState } from "../progress.ts";
 import { writeErr, writeOut } from "./output.ts";
+import { outsideCommitsBase } from "../land.ts";
 import { underRule } from "../rules.ts";
 
 /** The stages a run of record is taken at; any other is history the record still reads. */
@@ -155,7 +156,8 @@ async function runSuite(argv: readonly string[]): Promise<number> {
     // hand rather than by the caller.
     const selecting = Date.now();
     const declared = loadSelectionConfig(loadConfig());
-    const changed = workingTreeChanges(root, null);
+    const current = currentSessionNumber(sessionsDir);
+    const changed = workingTreeChanges(root, current === null ? null : outsideCommitsBase(root, sessionsDir, current));
     if (!declared.ok || changed === null) {
       writeErr(
         `test_evidence: no ${suite.name} selection can be made: ` +

@@ -11,7 +11,7 @@
 // router's own statement of what will happen before it acts.
 
 import * as vscode from "vscode";
-import type { OwedItem, Router, SessionNode } from "dabbler-ai-router";
+import type { OwedItem, Router, SessionDecideOptions, SessionNode } from "dabbler-ai-router";
 import type { OwedNode, OwedTreeProvider } from "../providers/OwedTreeProvider";
 import { launchDriver } from "../router/driveProcess";
 import { productionRouter } from "../router/host";
@@ -154,19 +154,26 @@ export async function takeWay(node: WayNode, owed: Pick<OwedTreeProvider, "repos
   if (ask) await askTheAi(row, ui);
 }
 
-/** Act on every card the person decided, once they have read what will happen. */
+/** Act on every card the person decided, once they have given the reasons those choices need and read what will happen. */
 export async function applyDecisions(
   owed: Pick<OwedTreeProvider, "picked" | "refresh">,
   session: Pick<Router["session"], "decide" | "decidePreview">,
-  ui: Pick<OwedUi, "confirm" | "during" | "say">,
+  ui: Pick<OwedUi, "ask" | "confirm" | "during" | "say">,
 ): Promise<void> {
-  const requests = owed.picked().map(({ repository, asOf, decisions }) => ({
-    label: repository.label,
-    options: { repoRoot: repository.root, sessionsDir: repository.sessionsDir, asOf, decisions },
-  }));
-  if (requests.length === 0) {
+  const picked = owed.picked();
+  if (picked.length === 0) {
     ui.say("No card is decided yet. Pick Approve or Insert session under one, then Apply.", false);
     return;
+  }
+  const requests: { label: string; options: SessionDecideOptions }[] = [];
+  for (const { repository, asOf, decisions } of picked) {
+    const given: SessionDecideOptions["decisions"][number][] = [];
+    for (const { card, choice, asks } of decisions) {
+      const reason = asks === undefined ? undefined : (await ui.ask("Your reason", asks))?.trim();
+      if (asks !== undefined && !reason) return;
+      given.push({ card, choice, ...(reason === undefined ? {} : { reason }) });
+    }
+    requests.push({ label: repository.label, options: { repoRoot: repository.root, sessionsDir: repository.sessionsDir, asOf, decisions: given } });
   }
   const named = (label: string, words: string): string => (requests.length > 1 ? `${label}: ${words}` : words);
   const statements: string[] = [];

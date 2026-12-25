@@ -205,6 +205,22 @@ function stripNewlines(text: string): string {
   return text.slice(start, end);
 }
 
+// --- The framework's own commits ----------------------------------------------
+
+/** The line every commit the framework makes on a branch carries: one without it was made outside a session. */
+export const FRAMEWORK_TRAILER = "Dabbler-Commit: framework";
+
+/** `message` with the framework's trailer, beside a trailer that ends it already or in a paragraph of its own. */
+export function asFrameworkMessage(message: string): string {
+  const text = message.trimEnd();
+  return `${text}${/\n\n[\w-]+: [^\n]*$/.test(text) ? "\n" : "\n\n"}${FRAMEWORK_TRAILER}`;
+}
+
+/** Commit what is staged, or only `paths`, as the framework: every commit it makes on a branch is made here. */
+export function commitAsFramework(repoRoot: string, message: string, paths: readonly string[] = []): GitResult {
+  return runGit(repoRoot, ["commit", "-m", asFrameworkMessage(message), ...(paths.length > 0 ? ["--", ...paths] : [])]);
+}
+
 /** The git toplevel holding `path`, or null outside a repository. */
 export function repoRootFor(path: string): string | null {
   const result = runGit(path, ["rev-parse", "--show-toplevel"]);
@@ -428,7 +444,7 @@ export function reconcileWithOrigin(
     "-X",
     "ours",
     "-m",
-    `Merge ${remote}, which shares no history with this branch`,
+    asFrameworkMessage(`Merge ${remote}, which shares no history with this branch`),
     remote,
   ]);
   if (merged.code !== 0) {

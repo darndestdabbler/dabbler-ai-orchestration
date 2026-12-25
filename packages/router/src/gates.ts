@@ -85,7 +85,7 @@ import {
 } from "./testEvidence.ts";
 import { controlSuites } from "./facts.ts";
 import { planMovedSinceReview, withoutOwnPlanEdit } from "./approvedPlan.ts";
-import { cardedRuns, heldPush } from "./land.ts";
+import { cardedRuns, heldPush, outsideCommitsBase } from "./land.ts";
 import { SESSION_VERDICTS } from "./verdict.ts";
 import { type RuleNumber, underRule } from "./rules.ts";
 
@@ -1013,6 +1013,8 @@ export function readNoChangeFacts(sessionsDir: string): NoChangeFacts {
   }
   const planHead = readRun(root, current)?.plan_head ?? null;
   if (rounds !== 0 || planHead === null) return { ...none, rounds, planHead };
+  // Commits it was sent to review are its work, whether or not it changes them.
+  if (outsideCommitsBase(root, sessionsDir, current) !== null) return { ...none, rounds, planHead };
   const committed = committedWork(root, planHead, sessionsDir);
   if (committed === null || committed.length > 0) return { rounds, planHead, committed, empty: false };
   return { rounds, planHead, committed, empty: addsNothing(materialWorktreeChanges(sessionsDir)) };

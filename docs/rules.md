@@ -6,7 +6,8 @@ the rule's sentence. How the ten were chosen is in
 [rules-in-plain-language.md](design/rules-in-plain-language.md).
 
 1. **Planned.** A session starts from a plan section a person wrote, in a
-   folder with no uncommitted work.
+   folder with no uncommitted work. Code changes happen in a session, and what
+   no session committed has not been reviewed.
 2. **Independent.** The reviewer comes from a different AI company than the
    author, and the reviewer you chose is never swapped for another.
 3. **Reviewed whole.** Nothing is pushed until the reviewer has explicitly

@@ -703,7 +703,7 @@ to say what went wrong.
 number and its sentence:
 
 ```
-start: refused -- You can't start a session while there are new or changed files that haven't been committed: notes.md. Next: commit them, or undo the changes (copy anything you want to keep outside the repository first). (rule 1: A session starts from a plan section a person wrote, in a folder with no uncommitted work.)
+start: refused -- You can't start a session while there are new or changed files that haven't been committed: notes.md. Next: commit them, or undo the changes (copy anything you want to keep outside the repository first). (rule 1: A session starts from a plan section a person wrote, in a folder with no uncommitted work. Code changes happen in a session, and what no session committed has not been reviewed.)
 ```
 
 One with no number, like the `[report-step]` above, is no rule's: an answer
@@ -1081,9 +1081,10 @@ stop halts the framework's *loop*, not work already in flight.
 
 **What is waiting on you is one list.** It holds the stops below, and the
 [cards](#work-beyond-the-plan-that-the-author-wants-to-keep) of work a
-finished session left for you to decide. In VS Code it is a panel below the
-Work Explorer, *Waiting on You*, there only while something is and counted
-on the extension's icon; in Visual Studio it is above the Work Explorer's
+finished session left for you to decide, and the
+[commits made outside a session](#commits-made-outside-a-session). In VS Code
+it is a panel below the Work Explorer, *Waiting on You*, there only while
+something is and counted on the extension's icon; in Visual Studio it is above the Work Explorer's
 tree. `dabbler view owed` prints it, and `dabbler status` carries it as
 `owed`. An item says what is owed and since when, shows the detail on hover,
 and opens the whole of it: in VS Code by clicking it, in Visual Studio with
@@ -1300,7 +1301,7 @@ session in flight is cancelled with the reason marked `rollback:`, which is
 the write every loop and waiter reads at its next boundary and ends on; the
 repository goes back to the commit session N started on -- recorded on its
 row as `startCommit` when it was started -- by reverting every commit since
-it, newest first, and pushing, so pushed history is never rewritten (a
+it, in one commit that lists them, and pushing, so pushed history is never rewritten (a
 hard reset and a clean of untracked files where nothing was committed;
 ignored files stay); the run record of every undone session is moved aside
 the way a start moves a reused number's, their test runs leave the record,
@@ -1760,6 +1761,46 @@ happen. A session an older version stopped at one of them carries on with
 Older records keep what they say. A session closed `REMEDIATED_AT_CAP` is
 still shown as "ended at the cap, unreviewed", and one a person signed as
 "reviewed by a person", with their name.
+
+### Commits made outside a session
+
+A review reads what a session changed. Code you or an AI commit between
+sessions has been through none, so the framework says so instead of letting it
+pass unseen. Each commit the framework makes ends with the line
+`Dabbler-Commit: framework`. At `session start` it reads the commits since the
+last start, and lists each one that has no such line and changes a file outside
+`docs/sessions/` and the session records. A commit that changes only documents
+elsewhere is listed like any other.
+
+**No start is refused, and nobody is stopped.** The start prints how many it
+found and goes on. All of them together are one item under *Decisions* in the
+**Waiting on You** list, which belongs to the repository and to no session. It
+names each commit, who made it, its subject and its files, and later ones join
+it until you decide. Pick one, then **Apply**:
+
+- **Approve.** They stay as they are. You are asked why, and `sessions.json`
+  records your name, your reason and each commit. You can do this while a
+  session runs too.
+- **Insert session.** One section that names the commits goes next in the
+  session plan. That session's review starts from the commit before the oldest
+  of them, so the reviewer reads them as part of the whole change, with
+  everything committed since. It is reviewed and tested even where it changes
+  nothing. If it closes without passing, or you cancel it, the commits come
+  back to you.
+
+**A release refuses while the item is open**, and while a session it was sent
+to has yet to pass.
+
+A merge made by hand is listed for the files it left unlike both sides, such as
+a conflict somebody resolved. Where git cannot read the commits, as in a shallow
+clone, the start says so and goes on, the next start reads them again, and a
+release refuses until they have been read.
+
+What it does not look at: commits made before the first start on version 4.1.0
+or later, and changes you had the framework commit with `--commit-changes`,
+which were your decision already. A commit made while a session runs is in that
+session's review. This notices drift; it does not stop somebody who writes the
+line by hand.
 
 ## The end
 

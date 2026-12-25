@@ -13,7 +13,7 @@ import { describe, it } from "node:test";
 
 import { capture } from "../src/output.ts";
 import { sessionVerb } from "../src/cli/session.ts";
-import { platformNewlines } from "../src/journal.ts";
+import { asFrameworkMessage, platformNewlines } from "../src/journal.ts";
 import { checkPublishedWhenReleasable } from "../src/gates.ts";
 import { appendAdvice, appendPackaging, readExceptions } from "../src/ledger.ts";
 import {
@@ -64,6 +64,7 @@ import {
   judgeCancellation,
   judgeRestoration,
   cardsSection,
+  decideCards,
   insertSession,
   judgeCardsAtStart,
   judgeStartBoundary,
@@ -92,6 +93,8 @@ import {
   defectReport,
   type SequenceFacts,
 } from "../src/session.ts";
+import { shownMark } from "../src/approvedPlan.ts";
+import { OUTSIDE_COMMITS_ITEM, type OutsideCommits } from "../src/land.ts";
 import { underRule } from "../src/rules.ts";
 import { dispositionsPath, loopPath, planPath, readInstruction, readReport, writeInstruction, writeRun, writeWorkPlan } from "../src/driver.ts";
 import {
@@ -479,7 +482,7 @@ describe("what a start refuses before a session exists", () => {
       assert.equal(started.code, EXIT_OK, started.err);
       assert.ok(calls.some((args) => args.join(" ") === "add -- src/widget.py notes.txt"), JSON.stringify(calls));
       // Session 1's are what the project began from, and the commit says so.
-      assert.ok(calls.some((args) => args[0] === "commit" && String(args[2]) === "Starting point"));
+      assert.ok(calls.some((args) => args[0] === "commit" && String(args[2]) === asFrameworkMessage("Starting point")));
       assert.ok(calls.some((args) => args[0] === "push"));
       assert.equal(sessionOf(state.sessionsDir)["status"], "in-progress");
     } finally {
@@ -1599,7 +1602,7 @@ describe("cancelling and restoring through the verb", () => {
       const THREE = ["activity-log.json", "project-work-plan.md", "sessions.json"];
       const commit = calls.find((args) => args[0] === "commit");
       assert.ok(commit, JSON.stringify(calls));
-      assert.equal(commit[commit.indexOf("-m") + 1], "Cancel session 1 of sessions");
+      assert.equal(commit[commit.indexOf("-m") + 1], asFrameworkMessage("Cancel session 1 of sessions"));
       // By pathspec, so nothing else staged rides along.
       assert.deepEqual(named(commit), THREE);
       assert.deepEqual(named(calls.find((args) => args[0] === "add")!), THREE);
@@ -1640,7 +1643,7 @@ describe("cancelling and restoring through the verb", () => {
       assert.match(page, /CANCELLED/);
       assert.match(page, /the publish failed/);
       const commits = calls.filter((args) => args[0] === "commit");
-      assert.equal(commits.at(-1)![commits.at(-1)!.indexOf("-m") + 1], "Transcript for session 001");
+      assert.equal(commits.at(-1)![commits.at(-1)!.indexOf("-m") + 1], asFrameworkMessage("Transcript for session 001"));
       assert.deepEqual(commits.at(-1)!.slice(-1), ["docs/transcripts/session-001.html"]);
     } finally {
       restoreGit();
@@ -2680,6 +2683,115 @@ describe("a session inserted for the cards a person sent to one", () => {
     assert.equal(title, "Settle what session 1 left to a person");
     for (const said of ["Keep the export?", "And this?", "The page lists orders.", "Nobody asked.", "Staff did.", "src/a.ts:1-9", "Pat"]) assert.ok(body.includes(said), said);
     assert.doesNotMatch(body, /^###/m);
+  });
+});
+
+describe("a person's decision on the commits made outside a session", () => {
+  const AT = "2026-12-24T09:00:00-05:00";
+  const commits = ["aaaaaaaaa", "bbbbbbbbb"].map((commit) => ({ commit, by: "Lee", at: AT, subject: `Fix ${commit[0]}`, files: [`src/${commit[0]}.ts`] }));
+  const card = { id: "s1-r1-f0", question: "Keep it?", plan: "", concern: "Nobody asked.", reason: "Staff did.", where: ["src/a.ts"] };
+  const planText = "# Plan\n\n### Session 1 of 3: First\n\n### Session 2 of 3: Second\n\n### Session 3 of 3: Release 1.0.0 (release: 1.0.0)\n";
+
+  function at(second: string, first: Record<string, unknown> = {}) {
+    const repo = tempDir("outside-");
+    const sessionsDir = join(repo, "docs", "sessions");
+    seed(repo, {
+      "docs/sessions/session-plan.md": planText,
+      "docs/sessions/sessions.json": JSON.stringify({
+        schemaVersion: 5,
+        sessions: [
+          { number: 1, title: "First", status: "complete", ...first },
+          { number: 2, title: "Second", status: second },
+          { number: 3, title: "Release 1.0.0", status: "not-started" },
+        ],
+        outsideCommits: { lookedAt: "x", commits },
+      }),
+    });
+    const committed: string[] = [];
+    const restore = cleanRepoAnswers(repo, [
+      [["config", "user.name"], { stdout: "Pat" }],
+      [["log", "-1", "--format=%H"], { stdout: "work" }],
+      [["show"], { stdout: planText }],
+      [["status", "--porcelain", "--"], (args) => ({ stdout: args.some((arg) => arg.endsWith("sessions.json")) ? " M x" : "" })],
+      [["commit"], (args) => (committed.push(args[2]!.split("\n")[0]!), {})],
+    ]);
+    const state = () => JSON.parse(readFileSync(join(sessionsDir, "sessions.json"), "utf8")) as { sessions: Record<string, unknown>[]; outsideCommits: OutsideCommits };
+    const decide = (choice: "approve" | "insert", reason?: string, others: { card: string; choice: "approve" | "insert" }[] = []) =>
+      decideCards(sessionsDir, {
+        asOf: shownMark(repo, state()),
+        decisions: [...others, { card: OUTSIDE_COMMITS_ITEM, choice, ...(reason === undefined ? {} : { reason }) }],
+      });
+    return { sessionsDir, committed, restore, state, decide, plan: () => readFileSync(join(sessionsDir, "session-plan.md"), "utf8") };
+  }
+
+  it("approves them all with a reason, by name, and without one does nothing", () => {
+    const on = at("not-started");
+    try {
+      const refused = on.decide("approve", "  ");
+      assert.notEqual(refused.exitCode, EXIT_OK);
+      assert.match(refused.says, /needs your reason/);
+      const done = on.decide("approve", "Four typos.");
+      assert.equal(done.exitCode, EXIT_OK, done.says);
+      const decisions = on.state().outsideCommits.commits.map((item) => item.decision);
+      assert.deepEqual(decisions.map((decision) => [decision?.choice, decision?.by, decision?.reason]), Array(2).fill(["approve", "Pat", "Four typos."]));
+      assert.deepEqual(on.committed, ["Pat let 2 commits made outside a session through"]);
+      assert.equal(on.plan(), planText);
+      assert.match(on.decide("approve", "Again.").says, /no commit made outside a session is undecided/);
+    } finally {
+      on.restore();
+    }
+  });
+
+  it("sends them to one session, inserted next, that names each of them", () => {
+    const on = at("not-started");
+    try {
+      const done = on.decide("insert");
+      assert.deepEqual([done.exitCode, done.inserted], [EXIT_OK, 2], done.says);
+      assert.deepEqual(on.plan().match(/^### .*$/gm), [
+        "### Session 1 of 4: First",
+        "### Session 2 of 4: Review 2 commits made outside a session",
+        "### Session 3 of 4: Second",
+        "### Session 4 of 4: Release 1.0.0 (release: 1.0.0)",
+      ]);
+      for (const said of ["`aaaaaaa` Fix a, by Lee", "`src/b.ts`", "Pat"]) assert.ok(on.plan().includes(said), said);
+      assert.deepEqual(on.state().outsideCommits.commits.map((item) => item.decision?.session), [2, 2]);
+      assert.deepEqual(on.state().sessions.map((row) => [row["number"], row["title"]]), [
+        [1, "First"], [2, "Review 2 commits made outside a session"], [3, "Second"], [4, "Release 1.0.0"],
+      ]);
+    } finally {
+      on.restore();
+    }
+  });
+
+  it("while a session runs takes an approval, which that session's commit carries, and inserts nothing", () => {
+    const on = at("in-progress");
+    try {
+      assert.match(on.decide("insert").says, /only between sessions/);
+      assert.equal(on.plan(), planText);
+      assert.equal(on.decide("approve", "A typo.").exitCode, EXIT_OK);
+      assert.equal(on.state().outsideCommits.commits[0]!.decision?.reason, "A typo.");
+      assert.deepEqual(on.committed, []);
+    } finally {
+      on.restore();
+    }
+  });
+
+  it("is taken with the cards decided beside it, each sent to its own session", () => {
+    const on = at("not-started", { verificationVerdict: "LEFT_TO_A_PERSON", cards: [card] });
+    try {
+      // An unknown card is refused before the commits are decided.
+      assert.match(on.decide("approve", "A typo.", [{ card: "none", choice: "approve" }]).says, /no undecided card is called none/);
+      assert.equal(on.state().outsideCommits.commits[0]!.decision, undefined);
+      const done = on.decide("insert", undefined, [{ card: card.id, choice: "insert" }]);
+      assert.equal(done.exitCode, EXIT_OK, done.says);
+      const { sessions, outsideCommits } = on.state();
+      const titled = (number: unknown) => sessions.find((row) => row["number"] === number)?.["title"];
+      assert.equal(titled(outsideCommits.commits[0]!.decision?.session), "Review 2 commits made outside a session");
+      const sent = (sessions[0]!["cards"] as { decision: { session: number } }[])[0]!.decision.session;
+      assert.equal(titled(sent), "Settle what session 1 left to a person");
+    } finally {
+      on.restore();
+    }
   });
 });
 

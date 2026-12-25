@@ -65,7 +65,7 @@ import {
 import { AUTHOR_DIALS, BUILT_IN_ENGINES, DIAL_WORDS, dialCost } from "../engines.ts";
 import { sessionsDirFor } from "../evidence.ts";
 import { heldPush } from "../land.ts";
-import { repoRootFor, runGit } from "../journal.ts";
+import { commitAsFramework, repoRootFor, runGit } from "../journal.ts";
 import { readRawSessionState } from "../sessionState.ts";
 import { authorDials, configuredModelRefusal } from "../session.ts";
 import {
@@ -899,7 +899,7 @@ function commitChoice(repoRoot: string, keys: readonly string[]): string | null 
   const added = runGit(repoRoot, ["add", "--", path]);
   const committed =
     added.code === 0
-      ? runGit(repoRoot, ["commit", "-m", `Configure ${keys.join(", ")}`, "--", path])
+      ? commitAsFramework(repoRoot, `Configure ${keys.join(", ")}`, [path])
       : added;
   if (committed.code !== 0) {
     return `${path} was not committed (${firstLine(committed.stderr || committed.stdout)}); the next Start offers to commit and push it`;

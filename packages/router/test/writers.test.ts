@@ -593,6 +593,22 @@ describe("what a session's row says of its work", () => {
     assert.equal((rows(sessionsDir)[1]["outcome"] as Record<string, unknown>)["passed"], true);
   });
 
+  it("keeps the commits made outside a session, and moves the mark only to what a reviewed session landed", () => {
+    const { sessionsDir } = makeSessionsDir();
+    const outside = () => JSON.parse(readFileSync(join(sessionsDir, "sessions.json"), "utf8")).outsideCommits;
+    const commits = [{ commit: "c1", by: "Pat", at: "2026-12-24T09:00:00-05:00", subject: "Fix a typo", files: ["src/a.ts"] }];
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", startCommit: "c1", outsideCommits: { lookedAt: "c1", commits } });
+    flipStateToClosed(sessionsDir, { verdict: "VERIFIED", work: { committed: "c2", pushed: true } });
+    assert.deepEqual(outside(), { lookedAt: "c2", commits });
+    start(sessionsDir, 2);
+    flipStateToClosed(sessionsDir, { work: { committed: "c3", pushed: true } });
+    assert.deepEqual(outside(), { lookedAt: "c2", commits }, "no review, so what it holds is still to be looked at");
+    // Its start could not read what came before it, and its review did not either.
+    registerSessionStart(sessionsDir, 3, { engine: "claude-code", provider: "anthropic", startCommit: "c4", outsideCommits: { lookedAt: "c2", commits } });
+    flipStateToClosed(sessionsDir, { verdict: "VERIFIED", work: { committed: "c5", pushed: true } });
+    assert.deepEqual(outside(), { lookedAt: "c2", commits });
+  });
+
   it("drops a card a later round withdrew", () => {
     const { repo, sessionsDir } = makeSessionsDir();
     start(sessionsDir);

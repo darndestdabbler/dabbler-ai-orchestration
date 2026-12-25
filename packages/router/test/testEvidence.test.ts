@@ -315,6 +315,9 @@ describe("whether a suite runs whole at the end of a session", () => {
     assert.equal(freshnessVerdict(UNIT, { ...facts, records: [targeted], wholeAtClose: false }).passed, true);
     assert.equal(freshnessVerdict(UNIT, { ...facts, records: [record({ treeDigest: "t1" })], wholeAtClose: false }).passed, false);
     assert.equal(freshnessVerdict(UNIT, { ...facts, records: [targeted], wholeAtClose: true }).passed, false);
+    // Another session's targeted run chose its tests from that session's changes.
+    const of = (session: number) => freshnessVerdict(UNIT, { ...facts, records: [{ ...targeted, sessionNumber: 8 }], wholeAtClose: false, session });
+    assert.deepEqual([of(8).passed, of(9).passed], [true, false]);
     // A targeted run of record that selected nothing ran nothing, and satisfies the gate over the same tree.
     const nothing = record({ stage: "final-targeted", outcome: "none-selected", command: "", treeDigest: "t1" });
     assert.equal(freshnessVerdict(UNIT, { ...facts, records: [nothing], wholeAtClose: false }).passed, true);

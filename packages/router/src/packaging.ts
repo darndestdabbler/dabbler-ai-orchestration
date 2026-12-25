@@ -22,7 +22,7 @@ import { childEnv, isSetBookkeeping, replaceAll, spawnSyncProgram, substitute } 
 import { type RouterConfig, loadConfig } from "./config.ts";
 import { GATE_PUBLISHED_WHEN_RELEASABLE, type GateResult, runGates, sessionChangedNothing } from "./gates.ts";
 import { refuseIfResolvingFromSource } from "./resolution.ts";
-import { repoRelativePath, repoRootFor, runGit, snapshotWorktreeTree } from "./journal.ts";
+import { commitAsFramework, repoRelativePath, repoRootFor, runGit, snapshotWorktreeTree } from "./journal.ts";
 import {
   OUTCOME_FAILED,
   OUTCOME_PUBLISHED,
@@ -1302,7 +1302,7 @@ export function stampRelease(root: string, version: string, date: string): strin
   const paths = [...written.map((file) => file.path), ...stampOwn()];
   const added = runGit(root, ["add", "--", ...paths]);
   if (added.code !== 0) return failed(`git add failed: ${added.stderr.trim()}`);
-  const committed = runGit(root, ["commit", "-m", `Stamp ${version}`, "--", ...paths]);
+  const committed = commitAsFramework(root, `Stamp ${version}`, paths);
   if (committed.code !== 0) return failed(`git commit failed: ${(committed.stderr || committed.stdout).trim()}`, true);
   if (runGit(root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]).code !== 0) return null;
   const pushed = runGit(root, ["push"]);

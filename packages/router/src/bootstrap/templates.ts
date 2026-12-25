@@ -157,8 +157,8 @@ export const SHARED_BODY =
   "  a VS Code terminal has it on `PATH`; anywhere else run `node \"<extension\n" +
   "  dir>/dist/dabbler.cjs\" <verb>`. \"command not found\" is PATH, not keys.\n" +
   "- `cancel`, `rollback` and `close` are a person's, never yours: asked for one, say the person does it from the Work Explorer or with `dabbler session cancel` / `rollback` in a terminal, and report a step blocked only for work you cannot do.\n" +
-  "- A fix no session covers is a session's own work: insert a session into\n" +
-  "  the session plan and make the fix there, never outside a session.\n" +
+  "- Code changes happen in a session: insert one into the plan for a fix\n" +
+  "  none covers. What no session committed is unreviewed, and is listed.\n" +
   "- **Keep what a project is**: its target framework or JDK, its project\n" +
   "  format, its build tool and its test framework, exactly as found -- above\n" +
   "  all under `posture: maintenance`. A new file in a non-SDK `.csproj` is\n" +

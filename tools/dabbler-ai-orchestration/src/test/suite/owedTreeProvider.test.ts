@@ -97,6 +97,29 @@ suite("OwedTreeProvider", () => {
     provider.dispose();
   });
 
+  test("the commits made outside a session are a row that names no session, and approving them asks for a reason", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "owed-outside-"));
+    const sessionsDir = path.join(root, "docs", "sessions");
+    fs.mkdirSync(sessionsDir, { recursive: true });
+    fs.writeFileSync(path.join(sessionsDir, "sessions.json"), JSON.stringify({
+      schemaVersion: 5,
+      sessions: [{ number: 7, title: "Build", status: "complete", startedAt: AT, completedAt: AT, cards: [{ id: "a", question: "Keep a?", plan: "p", concern: "c", reason: "r", where: [] }] }],
+      outsideCommits: { lookedAt: "x", commits: [{ commit: "abcdef012", by: "Pat", at: AT, subject: "Fix a typo", files: ["src/a.ts"] }] },
+    }));
+    const provider = new OwedTreeProvider(async () => [makeRepository({ root, sessionsDir, sessions: [makeSession({ number: 7, status: "complete" })] })]);
+    await provider.refresh();
+    const [card, outside] = provider.getChildren(provider.getChildren()[0]);
+    assert.match(String(provider.getTreeItem(card).description), /session 7/);
+    assert.doesNotMatch(String(provider.getTreeItem(outside).description), /session/);
+    assert.ok(outside.kind === "item");
+    assert.match(provider.pageUri(outside.item).path, /Commits made outside a session/);
+    provider.pick(outside.item, "approve");
+    const [decision] = provider.picked()[0].decisions;
+    assert.strictEqual(decision.card, "outside-commits");
+    assert.match(decision.asks ?? "", /without a review/);
+    provider.dispose();
+  });
+
   test("a plan change opens the approved and the proposed text side by side", async () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "owed-change-"));
     const sessionsDir = path.join(root, "docs", "sessions");

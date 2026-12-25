@@ -25,7 +25,7 @@ import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { workingTreeChanges } from "./affected.ts";
 import { SESSION_PLAN_FILENAME, hashBytes, planSection, sessionsDirFor, withPlanSection } from "./evidence.ts";
 import { TRANSCRIPTS_DIRNAME, nowIso, platformNewlines, repoRelativePath, runGit } from "./journal.ts";
-import { undecidedCards } from "./land.ts";
+import { undecidedCards, undecidedOutsideCommits } from "./land.ts";
 import {
   LIFECYCLE_WRITTEN_FILES,
   atomicWriteJsonIndented,
@@ -737,16 +737,18 @@ export function proposedPlanChange(repoRoot: string, rows: readonly Readonly<Rec
 }
 
 /**
- * What a person was shown when they were shown these cards: the cards, the
- * proposed change to a running session's plan, and the last commit of
+ * What a person was shown when they were shown what `state` leaves to them:
+ * the cards, the commits made outside a session, the proposed change to a
+ * running session's plan, and the last commit of
  * anything but the framework's own records. A decision carries it back, and
  * one made over anything that moved since is refused.
  */
-export function shownMark(repoRoot: string, rows: readonly Readonly<Record<string, unknown>>[]): string {
+export function shownMark(repoRoot: string, state: Readonly<Record<string, unknown>>): string {
+  const rows = Array.isArray(state["sessions"]) ? (state["sessions"] as Record<string, unknown>[]) : [];
   const work = runGit(repoRoot, [
     "log", "-1", "--format=%H", "--", ".", ":(exclude)docs/sessions", `:(exclude)${TRANSCRIPTS_DIRNAME}`,
   ]).stdout.trim();
-  return createHash("sha256").update(JSON.stringify([work, undecidedCards(rows), proposedPlanChange(repoRoot, rows)])).digest("hex").slice(0, 16);
+  return createHash("sha256").update(JSON.stringify([work, undecidedCards(rows), proposedPlanChange(repoRoot, rows), undecidedOutsideCommits(state)])).digest("hex").slice(0, 16);
 }
 
 /** A plan section's mark: what a round records of the text it was held to. */

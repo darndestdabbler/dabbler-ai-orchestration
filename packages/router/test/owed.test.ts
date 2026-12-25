@@ -199,3 +199,40 @@ describe("an edit of a running session's plan", () => {
     }
   });
 });
+
+describe("commits made outside a session", () => {
+  const commit = (id: string, decision?: Record<string, unknown>) => ({
+    commit: `${id}00000000`, by: "Pat", at: AT, subject: `Fix ${id}`, files: [`src/${id}.ts`], ...(decision ? { decision } : {}),
+  });
+  function repository(status: string, ...commits: unknown[]): string {
+    const root = tempDir("owed-outside-");
+    seed(root, {
+      "docs/sessions/session-plan.md": PLAN,
+      "docs/sessions/sessions.json": JSON.stringify({
+        schemaVersion: 5,
+        sessions: [{ number: 1, title: "Build", status }],
+        outsideCommits: { lookedAt: "x", commits },
+      }),
+    });
+    return root;
+  }
+
+  it("are one item of the repository's, naming each undecided one, and approving it asks for a reason", async () => {
+    const approved = commit("old", { choice: "approve", by: "Pat", at: AT, reason: "A typo." });
+    const owed = await owedIn(repository("not-started", approved, commit("a"), commit("b")));
+    assert.equal(schemaFailure(owed, loadSchemaFile("owed.schema.json"), "the list"), null);
+    assert.deepEqual([owed.title, owed.count], ["Waiting on You", 1]);
+    const item = owed.groups[0]!.items[0]!;
+    assert.deepEqual([item.sessionNumber, item.ways], [null, []]);
+    for (const said of ["Fix a", "a000000", "src/a.ts", "Fix b", "by Pat"]) assert.ok(item.page.includes(said), said);
+    assert.ok(!item.page.includes("Fix old"));
+    assert.deepEqual(item.card!.choices.map((choice) => [choice.id, choice.reason !== undefined]), [["approve", true], ["insert", false]]);
+  });
+
+  it("can only be approved while a session runs", async () => {
+    const owed = await owedIn(repository("in-progress", commit("a")));
+    const item = owed.groups[0]!.items.find((each) => each.sessionNumber === null)!;
+    assert.deepEqual(item.card!.choices.map((choice) => choice.id), ["approve"]);
+    assert.match(item.detail, /Session 001 is running/);
+  });
+});

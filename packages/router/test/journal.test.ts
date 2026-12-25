@@ -5,7 +5,9 @@ import { basename, dirname, join } from "node:path";
 import { describe, it } from "node:test";
 
 import {
+  asFrameworkMessage,
   canonicalPath,
+  commitAsFramework,
   hiddenSpawn,
   TRANSCRIPTS_DIRNAME,
   isSessionRecordPath,
@@ -14,7 +16,7 @@ import {
   repoRelativePath,
   snapshotWorktreeTree,
 } from "../src/journal.ts";
-import { tempDir } from "./support/answers.ts";
+import { gitAnswers, tempDir } from "./support/answers.ts";
 
 describe("snapshotting a tree git refused to read", () => {
   it("repeats a refusal that did not last, and stops repeating a refusal that did", () => {
@@ -96,6 +98,21 @@ describe("the line-ending seam", () => {
     const expected = process.platform === "win32" ? "a\r\nb\r\n" : "a\nb\n";
     assert.equal(platformNewlines("a\nb\n"), expected);
     assert.equal(platformNewlines(platformNewlines("a\n")), platformNewlines("a\n"));
+  });
+});
+
+describe("the framework's own commits", () => {
+  it("carry one trailer line, in a paragraph of its own or beside the trailer that ends the message", () => {
+    assert.equal(asFrameworkMessage("Close session 4 of sessions"), "Close session 4 of sessions\n\nDabbler-Commit: framework");
+    assert.equal(asFrameworkMessage("Session 4: Add\n\nWhy.\n\nRefs: #12"), "Session 4: Add\n\nWhy.\n\nRefs: #12\nDabbler-Commit: framework");
+    const calls: string[][] = [];
+    const restore = gitAnswers([[["commit"], (args) => (calls.push([...args]), {})]]);
+    try {
+      commitAsFramework("repo", "Configure engine", [".vscode/settings.json"]);
+    } finally {
+      restore();
+    }
+    assert.deepEqual(calls, [["commit", "-m", "Configure engine\n\nDabbler-Commit: framework", "--", ".vscode/settings.json"]]);
   });
 });
 

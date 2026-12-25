@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { isSessionRecordPath, runGit } from "./journal.ts";
+import { FRAMEWORK_TRAILER, isSessionRecordPath, repoRelativePath, runGit } from "./journal.ts";
 import { readRawSessionState } from "./sessionState.ts";
 import { verdictIsAPass } from "./verdict.ts";
 
@@ -188,6 +188,137 @@ function awaitingTheGate(repoRoot: string, rows: readonly Row[]): string | null 
   if (first === undefined) return null;
   const where = typeof first.sentTo === "string" ? `is at ${first.sentTo}` : "has not gone up as a candidate";
   return `the approved work of session ${left.map((item) => item.session).join(", ")} ${where}, and the gate has not moved the trunk to it yet`;
+}
+
+// --- Commits made outside a session ----------------------------------------------
+
+/** One commit no session made, as `sessions.json` holds it. */
+export interface OutsideCommit {
+  readonly commit: string;
+  readonly by: string;
+  readonly at: string;
+  readonly subject: string;
+  readonly files: readonly string[];
+  readonly decision?: NonNullable<Card["decision"]> & { readonly reason?: string };
+}
+
+/** The repository's own record of them: the last commit a start has looked at, and each it found, oldest first. */
+export interface OutsideCommits {
+  readonly lookedAt: string;
+  readonly commits: readonly OutsideCommit[];
+}
+
+/** That record as the state holds it, or null before the first start that looked. */
+export function outsideCommitsOf(state: Row | null): OutsideCommits | null {
+  return (state?.["outsideCommits"] as OutsideCommits | undefined) ?? null;
+}
+
+/** Git's own name for a tree with nothing in it: what comes before a history's first commit. */
+const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+/** What the one item they make is called where a card's name goes. */
+export const OUTSIDE_COMMITS_ITEM = "outside-commits";
+
+/**
+ * Those that still wait: for a person, or for the session they were sent to.
+ * One sent to a session that did not pass, or was cancelled, is the person's
+ * again, because the commit is on the branch whatever became of that session.
+ */
+export function openOutsideCommits(state: Row | null): { readonly item: OutsideCommit; readonly waits: "person" | "session" }[] {
+  const rows = Array.isArray(state?.["sessions"]) ? (state["sessions"] as Row[]) : [];
+  return (outsideCommitsOf(state)?.commits ?? []).flatMap((item) => {
+    if (item.decision === undefined) return [{ item, waits: "person" as const }];
+    if (item.decision.choice === "approve") return [];
+    const target = rows.find((row) => row["number"] === item.decision?.session);
+    if (target?.["status"] === "complete" && verdictIsAPass(target["verificationVerdict"])) return [];
+    const over = target === undefined || target["status"] === "complete" || target["status"] === "cancelled";
+    return [{ item, waits: over ? ("person" as const) : ("session" as const) }];
+  });
+}
+
+/** Those a person has yet to decide, which are one item. */
+export function undecidedOutsideCommits(state: Row | null): OutsideCommit[] {
+  return openOutsideCommits(state).filter((open) => open.waits === "person").map((open) => open.item);
+}
+
+/**
+ * What the review of a session sent such commits starts from: the commit
+ * before the oldest of them, so that they are part of the whole change. Null
+ * for a session that was sent none.
+ */
+export function outsideCommitsBase(repoRoot: string, sessionsDir: string, sessionNumber: number): string | null {
+  const oldest = outsideCommitsOf(readRawSessionState(sessionsDir))?.commits.find((item) => item.decision?.session === sessionNumber);
+  if (oldest === undefined) return null;
+  const parent = runGit(repoRoot, ["rev-parse", "--verify", "-q", `${oldest.commit}^`]);
+  return parent.code === 0 ? parent.stdout.trim() : EMPTY_TREE;
+}
+
+/**
+ * The record with every commit from the one last looked at to `lookedAt` that carries no
+ * framework trailer and changes a file outside the sessions root and the
+ * session records. With no record yet it only sets the mark: what was
+ * committed before that is not asked about.
+ *
+ * What git cannot read is said in `unread`, and the mark stays where it was, so
+ * the next start reads the same commits. A mark that rewritten history no
+ * longer holds is replaced by the oldest framework commit there is: that lists
+ * some commits twice over rather than any not at all.
+ */
+export function lookForOutsideCommits(
+  repoRoot: string,
+  sessionsDir: string,
+  before: OutsideCommits | null,
+  lookedAt: string,
+): { readonly record: OutsideCommits; readonly unread: string | null } {
+  if (before === null) return { record: { lookedAt, commits: [] }, unread: null };
+  if (before.lookedAt === lookedAt) return { record: before, unread: null };
+  const since = (mark: string) => runGit(repoRoot, [
+    // A rename is both its paths, so code moved into the sessions root is still seen.
+    // A merge is the files it left unlike every parent, which is where its own edits are.
+    "-c", "core.quotepath=false", "log", "--reverse", "--topo-order", "--name-only", "--no-renames", "-c",
+    "--format=%x1e%H%x1f%an%x1f%aI%x1f%s%x1f%B%x1f", `${mark}..${lookedAt}`,
+  ]);
+  let log = since(before.lookedAt);
+  if (log.code !== 0 && runGit(repoRoot, ["cat-file", "-e", `${before.lookedAt}^{commit}`]).code !== 0) {
+    if (runGit(repoRoot, ["rev-parse", "--is-shallow-repository"]).stdout.trim() === "true") {
+      return { record: before, unread: "this is a shallow clone; run `git fetch --unshallow`" };
+    }
+    const ours = runGit(repoRoot, ["rev-list", "--reverse", "--topo-order", "--fixed-strings", `--grep=${FRAMEWORK_TRAILER}`, lookedAt]);
+    const oldest = ours.code === 0 ? ours.stdout.split("\n")[0]!.trim() : "";
+    if (oldest !== "") log = since(oldest);
+  }
+  if (log.code !== 0) return { record: before, unread: log.stderr.trim() || "git gave no reason" };
+  const root = `${repoRelativePath(repoRoot, sessionsDir)}/`;
+  const found = log.stdout.split("\x1e").slice(1).flatMap((entry): OutsideCommit[] => {
+    const [commit = "", by = "", at = "", subject = "", message = "", names = ""] = entry.split("\x1f");
+    if (message.split("\n").some((line) => line.trim() === FRAMEWORK_TRAILER)) return [];
+    const files = names.split("\n").filter((name) => name !== "");
+    if (files.every((file) => file.startsWith(root) || isSessionRecordPath(file))) return [];
+    return [{ commit, by, at, subject: subject || "(no subject)", files }];
+  });
+  const known = new Set(before.commits.map((item) => item.commit));
+  return { record: { lookedAt, commits: [...before.commits, ...found.filter((item) => !known.has(item.commit))] }, unread: null };
+}
+
+/**
+ * The record after a rollback: without the commits it undid, with every
+ * approval kept, and with a commit sent to a session only where the plan the
+ * rollback restored has that session. `lookedAt` is the mark it leaves.
+ */
+export function outsideCommitsAfterRollback(
+  before: OutsideCommits,
+  restored: OutsideCommits | null,
+  undone: ReadonlySet<string>,
+  lookedAt: string,
+): OutsideCommits {
+  return {
+    lookedAt,
+    commits: before.commits.filter((item) => !undone.has(item.commit)).map((item) => {
+      if (item.decision?.choice !== "insert") return item;
+      const { decision: _decision, ...undecided } = item;
+      return restored?.commits.find((other) => other.commit === item.commit) ?? undecided;
+    }),
+  };
 }
 
 // --- Tested bytes are the landed bytes ------------------------------------------

@@ -34,7 +34,7 @@ import { resetForTests as resetRouter } from "../src/route.ts";
 import { resetForTests as resetRuntimeMode } from "../src/runtimeMode.ts";
 import { createInProcessRouter } from "../src/inProcess.ts";
 import { bootstrapVerb } from "../src/cli/bootstrap.ts";
-import { heldForAPerson, heldPush } from "../src/land.ts";
+import { heldForAPerson, heldPush, lookForOutsideCommits } from "../src/land.ts";
 import { shownMark } from "../src/approvedPlan.ts";
 import { owedView } from "../src/views/owed.ts";
 import { workExplorerRepository } from "../src/views/workExplorer.ts";
@@ -43,6 +43,7 @@ import { EXIT_OK, EXIT_USAGE, RELEASE_ENGINE, cancel, declare, holdRelease, inte
 import { readRecords } from "../src/testEvidence.ts";
 import { amendmentEntries, readTaskDeclaration } from "../src/writers.ts";
 import { makeConfig, seed, setProviderKeys, tempDir } from "./support/answers.ts";
+import { OfflineTransport } from "../src/transports/offline.ts";
 import { settleJobs, useInProcessJobs } from "./support/inProcessJobs.ts";
 import { git, gitOut, makeRepo, makeSandbox } from "./support/repo.ts";
 
@@ -392,7 +393,7 @@ describe("one session, walked from next to done", () => {
     assert.equal(gitOut(repo, "rev-list", "--count", "@{upstream}..HEAD").trim(), "0");
 
     // The plan section's `Refs:` text went onto the row at the start and from there into the commit.
-    assert.match(gitOut(repo, "log", "-1", "--format=%b", "--grep=^Session 1: "), /\n\nRefs: REQ-12, #340\s*$/);
+    assert.match(gitOut(repo, "log", "-1", "--format=%b", "--grep=^Session 1: "), /\n\nRefs: REQ-12, #340\nDabbler-Commit: framework\s*$/);
 
     // The close: the session is complete, and its verdict is on the record.
     const state = readSessionState(sessionsDir);
@@ -2141,9 +2142,11 @@ describe("a session rolled back to where it started", () => {
     assert.match(done.stderr, /2 commit\(s\) were reverted and pushed/);
     assert.deepEqual(gitOut(repo, "log", "--format=%s", `${landed}..HEAD`).trim().split("\n"), [
       "Roll back to the start of session 1 of sessions",
-      'Revert "Session 1: The widget"',
-      'Revert "Session 1: The widget, again"',
+      "Undo everything since session 1 started",
     ]);
+    const undo = gitOut(repo, "log", "-1", "--format=%b", "HEAD~1");
+    assert.match(undo, /^- \w+ Session 1: The widget, again\n- \w+ Session 1: The widget\n/);
+    assert.match(undo, /^Dabbler-Commit: framework$/m);
     // The tree the reverts leave is the start commit's, and it is on origin.
     assert.equal(gitOut(repo, "rev-parse", "HEAD~1^{tree}").trim(), gitOut(repo, "rev-parse", `${anchor}^{tree}`).trim());
     assert.equal(gitOut(repo, "rev-parse", "origin/main").trim(), gitOut(repo, "rev-parse", "HEAD").trim());
@@ -2211,8 +2214,7 @@ describe("a session rolled back to where it started", () => {
     // else; the tree they leave is the seed's, and origin has it.
     const log = gitOut(repo, "log", "--format=%s", `${closed}..HEAD`).trim().split("\n");
     assert.equal(log[0], "Roll back to the start of session 1 of sessions");
-    assert.equal(log.length, 4, log.join(" | "));
-    assert.ok(log.slice(1).every((subject) => subject.startsWith('Revert "')), log.join(" | "));
+    assert.deepEqual(log.slice(1), ["Undo everything since session 1 started"]);
     assert.equal(gitOut(repo, "rev-parse", "HEAD~1^{tree}").trim(), gitOut(repo, "rev-parse", `${seed}^{tree}`).trim());
     assert.equal(gitOut(repo, "rev-parse", "origin/main").trim(), gitOut(repo, "rev-parse", "HEAD").trim());
     assert.equal(readFileSync(join(repo, "src", "widget.py"), "utf8"), "def widget():\n    return 1\n");
@@ -2558,7 +2560,7 @@ describe("a person's decisions on held work", () => {
     };
   }
   const head = (repo: string) => gitOut(repo, "rev-parse", "HEAD").trim();
-  const mark = (at: { repo: string; rows: () => Array<Record<string, unknown>> }) => shownMark(at.repo, at.rows());
+  const mark = (at: { repo: string; rows: () => Array<Record<string, unknown>> }) => shownMark(at.repo, { sessions: at.rows() });
 
   const BEYOND =
     "ISSUES FOUND\n\n- **Issue 1:** the widget also prints its value\n  - **Category:** Beyond the plan\n  - **Severity:** Major\n" +
@@ -2708,7 +2710,7 @@ describe("a person's decisions on held work", () => {
     assert.equal(gitOut(repo, "status", "--porcelain").trim(), "");
 
     const decided = await createInProcessRouter().session.decide({
-      repoRoot: repo, sessionsDir, asOf: shownMark(repo, [row()]),
+      repoRoot: repo, sessionsDir, asOf: shownMark(repo, { sessions: [row()] }),
       decisions: cards.map((entry) => ({ card: String(entry["id"]), choice: "approve" as const })),
     });
     assert.ok(decided.ok && decided.value.pushed, JSON.stringify(decided));
@@ -2934,6 +2936,100 @@ describe("a person's decisions on held work", () => {
       [1, "The widget", "complete"], [2, "Settle what session 1 left to a person", "not-started"], [3, "Later", "not-started"],
     ]);
     assert.equal(detectOutOfBandWrite(at.sessionsDir, at.repo, { requireRecord: true }), null);
+  });
+
+  for (const choice of ["approve", "insert"] as const) {
+    it(`lists a commit made by hand between two sessions, and ${choice === "approve" ? "records who approved it and why" : "has the session it is sent to review it"}, before any release`, async (t) => {
+      setProviderKeys();
+      resetRouter();
+      resetRuntimeMode();
+      const plan = SEED["docs/sessions/session-plan.md"]!.replace(/of 2/g, "of 3") + "\n### Session 3 of 3: Release 1.0.0 (release: 1.0.0)\n";
+      const repo = makeRepo({ ...SEED, "docs/sessions/session-plan.md": plan }, { origin: true });
+      const sessionsDir = join(repo, "docs", "sessions");
+      configure([VERIFIED, VERIFIED, VERIFIED]);
+      const begin = async () => {
+        const started = await capture(() => Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })));
+        return { code: started.value, said: started.stdout + started.stderr };
+      };
+      const clean = () => assert.equal(gitOut(repo, "status", "--porcelain").trim(), "");
+      const recorded = () => (readRawSessionState(sessionsDir)?.["outsideCommits"] as { commits: Record<string, any>[] }).commits;
+
+      await begun(sessionsDir);
+      await drive(repo, sessionsDir, 1, "def widget():\n    return 2\n");
+      seed(repo, { "src/helper.py": "def helper():\n    return 1\n" });
+      git(repo, "add", "src/helper.py");
+      git(repo, "commit", "-q", "-m", "A helper, by hand");
+      const byHand = head(repo);
+
+      const second = await begin();
+      assert.equal(second.code, EXIT_OK, second.said);
+      assert.match(second.said, /1 commit was made outside a session/);
+      await drive(repo, sessionsDir, 2, WIDGET_V3);
+      clean();
+      assert.deepEqual(recorded().map((row) => [row["commit"], row["subject"], row["files"]]), [[byHand, "A helper, by hand", ["src/helper.py"]]]);
+
+      const early = await begin();
+      assert.notEqual(early.code, EXIT_OK);
+      assert.match(early.said, /not been reviewed[\s\S]*rule 10/);
+      const [item, ...rest] = owedNow(repo, sessionsDir);
+      assert.equal(rest.length, 0);
+      assert.equal(item!.sessionNumber, null);
+      const decided = await createInProcessRouter().session.decide({
+        repoRoot: repo, sessionsDir, asOf: item!.card!.asOf,
+        decisions: [{ card: item!.card!.id, choice, ...(choice === "approve" ? { reason: "A one-line helper I read." } : {}) }],
+      });
+      assert.ok(decided.ok, JSON.stringify(decided));
+      clean();
+      if (choice === "approve") {
+        assert.equal(recorded()[0]!["decision"].reason, "A one-line helper I read.");
+        assert.ok(recorded()[0]!["decision"].by);
+      } else {
+        assert.match(planOf(repo), new RegExp(`### Session 3 of 4: [^\\n]*outside a session[\\s\\S]*${byHand.slice(0, 7)}[\\s\\S]*### Session 4 of 4: Release`));
+        const third = await begin();
+        assert.equal(third.code, EXIT_OK, third.said);
+        // It changes nothing itself, and what the reviewer reads starts before the commit.
+        const asked = t.mock.method(OfflineTransport.prototype, "dispatch").mock;
+        await drive(repo, sessionsDir, 3, WIDGET_V3);
+        assert.equal(asked.callCount(), 1);
+        const prompt = asked.calls[0]!.arguments[0].user_message;
+        assert.match(prompt, /^\+def helper\(\):$/m);
+        assert.match(prompt, /^\+ {4}return 3$/m);
+        // Session 2 ran every suite whole over these very files, so those runs stand.
+        assert.equal(readDriverEvents(repo, 3).filter((row) => row.event === "run-of-record-standing").length, 2);
+        clean();
+      }
+      // The release is no longer held for it; what stops it here is that this repository publishes nothing.
+      const release = await begin();
+      assert.doesNotMatch(release.said, /outside a session/);
+      assert.equal(owedView([workExplorerRepository(repo, buildProjection(sessionsDir) as never)]).count, 0);
+    });
+  }
+
+  it("lists a merge made by hand for what its resolution changed, and not one that only joins two sides", () => {
+    const repo = makeRepo(SEED);
+    const sessionsDir = join(repo, "docs", "sessions");
+    const mark = head(repo);
+    const side = (branch: string, path: string, theirs: string, ours: string): void => {
+      git(repo, "checkout", "-q", "-b", branch);
+      seed(repo, { [path]: theirs });
+      git(repo, "add", "."); git(repo, "commit", "-q", "-m", `On ${branch}`);
+      git(repo, "checkout", "-q", "main");
+      seed(repo, { "src/widget.py": ours });
+      git(repo, "commit", "-q", "-am", `Beside ${branch}`);
+    };
+    side("one", "src/one.py", "one = 1\n", "def widget():\n    return 4\n");
+    git(repo, "merge", "-q", "--no-edit", "one");
+    const joined = head(repo);
+    side("two", "src/widget.py", "def widget():\n    return 5\n", "def widget():\n    return 6\n");
+    assert.throws(() => git(repo, "merge", "-q", "--no-edit", "two"));
+    seed(repo, { "src/widget.py": "def widget():\n    return 7\n" });
+    git(repo, "commit", "-q", "-am", "Merge two by hand");
+    const { record, unread } = lookForOutsideCommits(repo, sessionsDir, { lookedAt: mark, commits: [] }, head(repo));
+    assert.equal(unread, null);
+    assert.equal(record.commits.length, 5);
+    assert.ok(!record.commits.some((item) => item.commit === joined));
+    assert.deepEqual(record.commits.at(-1)!.files, ["src/widget.py"]);
+    assert.equal(record.commits.at(-1)!.subject, "Merge two by hand");
   });
 
   it("does nothing where the work or the cards moved since they were shown, or no card is named", async () => {

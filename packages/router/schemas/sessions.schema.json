@@ -23,6 +23,43 @@
     "nextOrchestrator": {
       "type": ["object", "null"],
       "description": "Recommendation for the next session, written at close."
+    },
+    "outsideCommits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lookedAt", "commits"],
+      "description": "The commits no session made, which no review has read. The repository's and no session's. Absent until the first start that looked for them.",
+      "properties": {
+        "lookedAt": { "type": "string", "minLength": 1, "description": "The last commit looked at: a start reads those after it." },
+        "commits": {
+          "type": "array",
+          "description": "Each commit found, oldest first. A decided one stays, as the record of who let it through or where it was sent.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["commit", "by", "at", "subject", "files"],
+            "properties": {
+              "commit": { "type": "string", "minLength": 1 },
+              "by": { "type": "string", "description": "Its author, as git has it." },
+              "at": { "type": "string" },
+              "subject": { "type": "string", "minLength": 1 },
+              "files": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "decision": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["choice", "by", "at"],
+                "properties": {
+                  "choice": { "enum": ["approve", "insert"] },
+                  "by": { "type": "string", "minLength": 1, "description": "The person who decided, by name." },
+                  "at": { "type": "string", "minLength": 1 },
+                  "reason": { "type": "string", "minLength": 1, "description": "Why the commit may stay unreviewed. On an approval alone." },
+                  "session": { "type": "integer", "minimum": 1, "description": "The session that reviews it." }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {

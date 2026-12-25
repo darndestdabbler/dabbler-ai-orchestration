@@ -991,7 +991,7 @@ describe("a release stamping its own version", () => {
         readFileSync(join(sandbox.repo, "docs", "CHANGELOG.md"), "utf8"),
         /## \[Unreleased\]\n\n## \[1\.3\.0\] — 2026-11-29\n\n### Added\n\n- A thing\./,
       );
-      const stamps = () => sandbox.calls.filter((args) => args[0] === "commit" && args.includes("Stamp 1.3.0"));
+      const stamps = () => sandbox.calls.filter((args) => args[0] === "commit" && args[2]!.startsWith("Stamp 1.3.0\n"));
       assert.equal(stamps().length, 1);
       assert.ok(sandbox.calls.some((args) => args[0] === "push"));
 

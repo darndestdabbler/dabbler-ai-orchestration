@@ -253,4 +253,42 @@ export type Sessions = {
    * Recommendation for the next session, written at close.
    */
   nextOrchestrator?: Record<string, unknown> | null;
+  /**
+   * The commits no session made, which no review has read. The repository's and no session's. Absent until the first start that looked for them.
+   */
+  outsideCommits?: {
+    /**
+     * The last commit looked at: a start reads those after it.
+     */
+    lookedAt: string;
+    /**
+     * Each commit found, oldest first. A decided one stays, as the record of who let it through or where it was sent.
+     */
+    commits: Array<{
+      commit: string;
+      /**
+       * Its author, as git has it.
+       */
+      by: string;
+      at: string;
+      subject: string;
+      files: string[];
+      decision?: {
+        choice: "approve" | "insert";
+        /**
+         * The person who decided, by name.
+         */
+        by: string;
+        at: string;
+        /**
+         * Why the commit may stay unreviewed. On an approval alone.
+         */
+        reason?: string;
+        /**
+         * The session that reviews it.
+         */
+        session?: number;
+      };
+    }>;
+  };
 };

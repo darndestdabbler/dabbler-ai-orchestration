@@ -116,7 +116,7 @@ import {
   sessionVerdict,
 } from "../verdict.ts";
 import { buildVerificationPrompt } from "../verifyjob.ts";
-import { DECIDE_WHERE, roundCards } from "../land.ts";
+import { DECIDE_WHERE, outsideCommitsBase, roundCards } from "../land.ts";
 import { readDispositions } from "../driver.ts";
 import { runInWords } from "../testEvidence.ts";
 import { appendChangeLogBlock, recordSessionVerification } from "../writers.ts";
@@ -760,7 +760,7 @@ export async function runRound(
 
   // Not HEAD: a commit made between two rounds would take its work out of
   // every round after it.
-  const start = sessionStartCommit(sessionsDir, current);
+  const start = outsideCommitsBase(repoRoot, sessionsDir, current) ?? sessionStartCommit(sessionsDir, current);
   let evidence: string;
   try {
     evidence = assembleEvidence(repoRoot, start);

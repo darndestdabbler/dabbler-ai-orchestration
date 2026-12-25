@@ -305,6 +305,15 @@ session, next in the plan, and the work is pushed when that session passes. No
 other session starts while a card is undecided. See
 [driving-a-session.md](driving-a-session.md#work-beyond-the-plan-that-the-author-wants-to-keep).
 
+### If code was committed outside a session
+
+No review has read it. The next `session start` says how many such commits it
+found and goes on, and they become one item in the **Waiting on You** panel.
+**Approve** asks for your reason and records it with your name; **Insert
+session** has a session of its own review them. A release waits until you have
+decided. See
+[driving-a-session.md](driving-a-session.md#commits-made-outside-a-session).
+
 ### If you want to change the plan while the session runs
 
 Edit the session's section of `docs/sessions/session-plan.md`. A card in the

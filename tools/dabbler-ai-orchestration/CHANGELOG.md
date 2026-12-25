@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [4.0.0] — 2026-12-25
+
 ### Added
 
 - **What is waiting on you is one list, in one place.** A **Waiting on You**

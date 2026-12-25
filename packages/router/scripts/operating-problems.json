@@ -1,0 +1,166 @@
+[
+  {
+    "why": "It passes on the words of a refusal made elsewhere, which name their own rule where one applies.",
+    "says": [
+      "${error.message}",
+      "error.message : String(error)",
+      "refuse(error.message",
+      "refuseStart(error.message",
+      "refused -- ${words}",
+      "refused -- ${message}",
+      "refused -- ${why}",
+      "refused -- ${line}",
+      "refused -- ${switched}",
+      "refused -- ${refusal}",
+      "refuseStart(refused, ",
+      "refuseStart(refusedByCards, ",
+      "refuseStart(impossible, ",
+      "${use.refusal}",
+      "`${refusal}\\n`",
+      "gate(s) failed",
+      "true, switched)",
+      "the evidence for the earlier",
+      "the run has already been sent back to",
+      "the release could not be declared",
+      "the declaration was refused",
+      "the verification call could not be completed",
+      "dabbler verify refused (exit",
+      "the packaging run did not publish",
+      "the close refused: "
+    ]
+  },
+  {
+    "why": "Another process or session holds this folder.",
+    "says": [
+      "lifecycle lock",
+      "lease.refusal",
+      "is still in ",
+      "is being driven ",
+      "an answer command is already running",
+      "another took it as this one started",
+      "a loop is driving session"
+    ]
+  },
+  {
+    "why": "A tool, a key, a setting, an account or a job did not work.",
+    "says": [
+      "new Stop(\"engine\"",
+      "refused the model this session was registered",
+      "the work plan asks for repository",
+      "new Stop(\"funds\"",
+      "options.stopKind,",
+      "could not be recorded (exit",
+      "GEMINI_RETIRED",
+      "${toolchain}",
+      "the packaging block in dabbler.yaml cannot be read",
+      "declares no packaging block",
+      "the release version is not settled",
+      "${agreed.reason}",
+      "is not set in the ",
+      "the pack names ",
+      "pack succeeded and produced no file",
+      "the pack produced its artifacts and"
+    ]
+  },
+  {
+    "why": "Git could not read, write or push what was asked of it.",
+    "says": [
+      "new Stop(\"land\", refusal)",
+      "and could not be read`",
+      "new Stop(\"verification\", held",
+      "git commit failed",
+      "no candidate can be pushed",
+      "the candidate push was refused",
+      "no gate receipt can be written",
+      "HEAD is detached",
+      "the pull was refused",
+      "cannot tell whether",
+      "originHoldsWorkRefusal",
+      "could not ask origin",
+      "could not be made",
+      "could not read",
+      "could not diff",
+      "could not be kept on a",
+      "could not be restored",
+      "could not be removed",
+      "could not be reverted",
+      "is not in this branch's history",
+      "started on is not on record",
+      "the working tree could not be read",
+      "nothing went up: the push",
+      "ot inside a git repository"
+    ]
+  },
+  {
+    "why": "An answer is missing, cannot be read, or is for another instruction.",
+    "says": [
+      "RULE.noReport",
+      "RULE.reportSeq",
+      "RULE.reportStep",
+      "RULE.noWorkPlan",
+      "was never answered, and instruction",
+      "the outstanding instruction is",
+      "the answer names seq",
+      "instruction.seq} asks for ",
+      "names no answer this verb writes",
+      "the answer file does not say whose it is",
+      "could not be read as JSON",
+      "is not recorded for ",
+      "does not exist in ",
+      "--reason is what the engine reads next",
+      "cannot both be given"
+    ]
+  },
+  {
+    "why": "There is nothing there to act on.",
+    "says": [
+      "no session is in flight",
+      "no session has been started",
+      "nothing is in flight",
+      "nothingToAnswer",
+      "advances a session and does not start",
+      "no instruction is outstanding",
+      "says the session is over",
+      "was never driven",
+      "drive completed and the session is closed",
+      "already carries a session ",
+      "there is nothing to restore",
+      "there is no session record here",
+      "on record.`",
+      "a rollback returns to the start of a ",
+      "there is nothing to roll back",
+      "stands at no stop",
+      "is not stopped"
+    ]
+  },
+  {
+    "why": "What a person was shown has moved, or a decision is missing a part.",
+    "says": [
+      "changed since these were shown",
+      "changed since this was shown",
+      "the repository moved since the facts were read",
+      "the session plan pulled from origin",
+      "no card was decided",
+      "NO_NAME",
+      "has changes nobody has committed, and this decision writes to it",
+      "is all that can be decided until it has closed",
+      "has started, so this change waits"
+    ]
+  },
+  {
+    "why": "The author said the work cannot be done, or a person asked for the stop.",
+    "says": ["new Stop(\"blocked\"", "blocked: ${String(report?.notes", "new Stop(\"interrupted\""]
+  },
+  {
+    "why": "A person's own limit on what the older drive loop may spend.",
+    "says": ["driver.max_invocations"]
+  },
+  {
+    "why": "Not a refusal: a packaging run that passed, in the shape a refused one has.",
+    "says": ["true, \"\", gates", "dry run: every gate passed"]
+  },
+  {
+    "why": "A command a person runs about this machine or repository, with no session in it.",
+    "files": ["cli/auth.ts", "cli/bootstrap.ts", "cli/transcript.ts"]
+  }
+]

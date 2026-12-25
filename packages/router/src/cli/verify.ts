@@ -1,8 +1,8 @@
 // `dabbler verify …` -- the cross-provider verification loop's command line.
 //
-// Four commands share one entry point: the bare round, `dispute`, `prepare`
-// and `step`. The ones that ended the loop at the cap are refused by name,
-// each with what a person does now, because "invalid choice" would read like
+// Three commands share one entry point: the bare round, `dispute` and `step
+// guard-commit`. The ones that are gone are refused by name, each with what
+// is done now, because "invalid choice" would read like
 // an oversight rather than a decision.
 
 import { SessionsRootNotFoundError, resolveSessionsDir } from "../evidence.ts";
@@ -13,15 +13,8 @@ import {
 } from "../verify/errors.ts";
 import { DECIDE_WHERE } from "../land.ts";
 import { recordDispute } from "../verify/disputes.ts";
-import { runPrepare } from "../verify/prepare.ts";
 import { runRound } from "../verify/rounds.ts";
-import {
-  runStepAmend,
-  runStepClose,
-  runStepGuardCommit,
-  runStepOpen,
-  runStepStatus,
-} from "../verify/steps.ts";
+import { runStepGuardCommit } from "../verify/steps.ts";
 import { writeErr, writeOut } from "./output.ts";
 
 /** `--flag value`, `--flag=value`, repeatable flags, and the bare switches. */
@@ -32,7 +25,7 @@ interface Parsed {
   readonly positional: string[];
 }
 
-const REPEATABLE = new Set(["--evidence", "--add-file"]);
+const REPEATABLE = new Set(["--evidence"]);
 const SWITCHES = new Set(["-h", "--help"]);
 
 /**
@@ -113,8 +106,7 @@ function usage(): string {
   return [
     "usage: dabbler verify [--sessions-dir DIR] [--transport T]",
     "       dabbler verify dispute --round N --finding F --grounds TEXT --evidence PATH",
-    "       dabbler verify prepare [--claims FILE]",
-    "       dabbler verify step <open|close|status|amend|guard-commit>",
+    "       dabbler verify step guard-commit",
     "",
     "one cross-provider verification round; the loop continues on re-invocation",
     "",
@@ -197,31 +189,6 @@ async function disputeMain(argv: readonly string[]): Promise<number> {
   }).exit;
 }
 
-async function prepareMain(argv: readonly string[]): Promise<number> {
-  // There is no --change-id flag, and this is the message that says so:
-  // "unrecognized arguments" would read like an oversight.
-  for (const token of argv) {
-    if (token === "--change-id" || token.startsWith("--change-id=")) {
-      writeErr(
-        "verify prepare: refused -- there is no --change-id option. " +
-          "The change-id is derived from the reviewed tree; a supplied " +
-          "value is refused rather than honoured.\n",
-      );
-      return EXIT_USAGE;
-    }
-  }
-  const parsed = parseArgs(argv, [SESSIONS_DIR, "--claims"]);
-  if (typeof parsed === "string") {
-    writeErr(`dabbler verify prepare: ${parsed}\n`);
-    return EXIT_USAGE;
-  }
-  const resolved = resolvedSessions("verify prepare", parsed);
-  if ("code" in resolved) return resolved.code;
-  return runPrepare(resolved.dir, {
-    claimsPath: parsed.values.get("--claims") ?? null,
-  });
-}
-
 /** What a card is, and what deciding it does: the end of every sentence below. */
 const DECIDE =
   `Decide it ${DECIDE_WHERE}: Approve keeps the work, and Insert session has a new session work on it and be reviewed.`;
@@ -239,6 +206,7 @@ const REMOVED: ReadonlyMap<string, string> = new Map([
       `its finding, and one nobody could judge is on a card. ${DECIDE}`,
   ],
   ["judge", `a dispute the Auxiliary Reviewer could not judge is on a card. ${DECIDE}`],
+  ["prepare", "there is nothing to prepare. The framework assembles what the reviewer reads when it makes a round."],
   [
     "waive",
     `what no review accepted is on a card. ${DECIDE} Where a session is stopped because no review can be made, ` +
@@ -250,64 +218,19 @@ const MAX_ROUNDS_GONE =
   "argument --max-rounds: gone -- a session gets the rounds `verification.settings.max_rounds` says, three unless " +
   `it says otherwise. What is open after the last is on a card. ${DECIDE}`;
 
-const STEP_VERBS = ["open", "close", "status", "amend", "guard-commit"];
-
-async function stepMain(argv: readonly string[]): Promise<number> {
-  const [verb, ...rest] = argv;
-  if (verb === undefined || !STEP_VERBS.includes(verb)) {
+/** Only the commit guard is left: the framework hands a session's steps out one at a time and takes the reports. */
+function stepMain(argv: readonly string[]): number {
+  const [verb] = argv;
+  if (verb === "guard-commit") return runStepGuardCommit();
+  if (verb !== undefined && ["open", "close", "status", "amend"].includes(verb)) {
     writeErr(
-      `dabbler verify step: invalid choice ${verb === undefined ? "" : `'${verb}'`}` +
-        ` (choose from ${STEP_VERBS.map((name) => `'${name}'`).join(", ")})\n`,
+      `dabbler verify step ${verb}: gone -- the framework hands out a session's steps and takes their reports. ` +
+        "`dabbler status` says which one is owed.\n",
     );
     return EXIT_USAGE;
   }
-  if (verb === "guard-commit") return runStepGuardCommit();
-
-  // Per step verb, as argparse declares them: only `open` takes `--step`
-  // and only `amend` takes `--add-file` and `--reason`. One shared list
-  // would make `--s` ambiguous under `amend`, where Python resolves it.
-  const parsed = parseArgs(rest, [
-    SESSIONS_DIR,
-    ...(verb === "open" ? ["--step"] : []),
-    ...(verb === "amend" ? ["--add-file", "--reason"] : []),
-  ]);
-  if (typeof parsed === "string") {
-    writeErr(`dabbler verify step ${verb}: ${parsed}\n`);
-    return EXIT_USAGE;
-  }
-  const resolved = resolvedSessions(`verify step ${verb}`, parsed);
-  if ("code" in resolved) return resolved.code;
-
-  if (verb === "open") {
-    const stepId = parsed.values.get("--step");
-    if (stepId === undefined) {
-      writeErr(
-        "dabbler verify step open: the following arguments are required: --step\n",
-      );
-      return EXIT_USAGE;
-    }
-    return runStepOpen(resolved.dir, stepId);
-  }
-  if (verb === "close") return runStepClose(resolved.dir);
-  if (verb === "amend") {
-    const reason = parsed.values.get("--reason");
-    if (reason === undefined) {
-      writeErr(
-        "dabbler verify step amend: the following arguments are required: --reason\n",
-      );
-      return EXIT_USAGE;
-    }
-    const addFiles = parsed.repeated.get("--add-file") ?? [];
-    if (addFiles.length === 0) {
-      writeErr(
-        "verify step amend: refused -- an amendment must carry the " +
-          "change it makes. Name the path(s) with --add-file.\n",
-      );
-      return EXIT_USAGE;
-    }
-    return runStepAmend(resolved.dir, { reason, addedFiles: addFiles });
-  }
-  return runStepStatus(resolved.dir);
+  writeErr(`dabbler verify step: invalid choice ${verb === undefined ? "" : `'${verb}'`} (choose from 'guard-commit')\n`);
+  return EXIT_USAGE;
 }
 
 export async function verifyVerb(argv: string[]): Promise<number> {
@@ -318,7 +241,6 @@ export async function verifyVerb(argv: string[]): Promise<number> {
     writeErr(`dabbler verify ${first}: gone -- ${removed}\n`);
     return EXIT_USAGE;
   }
-  if (first === "prepare") return prepareMain(rest);
   if (first === "step") return stepMain(rest);
 
   if (argv.some((token) => token === "--max-rounds" || token.startsWith("--max-rounds="))) {

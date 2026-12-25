@@ -1,41 +1,26 @@
-// The step commands' deterministic pass and the commit guard: what a step
-// owes before it closes, judged from the declarations and the change set.
+// The commit guard the pre-commit hook runs, and the step verbs that are gone.
 // A seeded directory stands in for the checkout; git answers from a table.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { RouterConfig } from "../src/config.ts";
-import { EXIT_BLOCKING } from "../src/contracts/exitCodes.ts";
+import { verifyVerb } from "../src/cli/verify.ts";
+import { EXIT_BLOCKING, EXIT_USAGE } from "../src/contracts/exitCodes.ts";
 import { writeRun, writeWorkPlan } from "../src/driver.ts";
 import { capture } from "../src/output.ts";
 import { EXIT_OK } from "../src/session.ts";
-import { runStepGuardCommit, stepDeterministicFacts } from "../src/verify/steps.ts";
+import { runStepGuardCommit } from "../src/verify/steps.ts";
 import { gitAnswers, seed, tempDir } from "./support/answers.ts";
 
-const CONFIG = {
-  testing: {
-    suites: [{ name: "unit", command: "python -m pytest", covers: ["src/"], expensive: true, test_roots: ["tests"], test_glob: "test_*.py" }],
-  },
-} as unknown as RouterConfig;
-
-describe("a step's deterministic facts", () => {
-  it("refuses to run on declarations it cannot read, naming every error", () => {
-    const broken = { testing: { suites: {}, controls: "no" } } as unknown as RouterConfig;
-    const facts = stepDeterministicFacts(tempDir(), broken, ["src/a.py"]);
-    assert.deepEqual(facts.controls, []);
-    assert.ok(facts.errors.includes("testing.suites must be a list") && facts.errors.includes("testing.controls must be a list"));
-  });
-
-  it("records each undeclared control as not applicable, and a suite whose tests the step's paths reach nothing of as not applicable too", () => {
-    const repo = tempDir();
-    seed(repo, { "docs/notes.md": "x\n", "tests/test_a.py": "x\n" });
-    const facts = stepDeterministicFacts(repo, CONFIG, ["docs/notes.md"]);
-    assert.deepEqual(facts.errors, []);
-    const rows = facts.controls.map((fact) => [fact.kind, fact.status]);
-    assert.deepEqual(rows.slice(0, 4), [["compile", "not_applicable"], ["typecheck", "not_applicable"], ["lint", "not_applicable"], ["analyzer", "not_applicable"]]);
-    const tests = facts.controls.find((fact) => fact.kind === "tests");
-    assert.equal(tests?.status, "not_applicable");
-    assert.match(String(tests?.detail), /this step's paths map to no test/);
+describe("the verify verbs that are gone", () => {
+  it("are refused by name, each with what is done now", async () => {
+    for (const verb of ["open", "close", "status", "amend"]) {
+      const refused = await capture(() => verifyVerb(["step", verb]));
+      assert.equal(refused.value, EXIT_USAGE);
+      assert.match(refused.stderr, new RegExp(`verify step ${verb}: gone -- .*dabbler status`));
+    }
+    const prepare = await capture(() => verifyVerb(["prepare", "--claims", "c.json"]));
+    assert.equal(prepare.value, EXIT_USAGE);
+    assert.match(prepare.stderr, /verify prepare: gone --/);
   });
 });
 

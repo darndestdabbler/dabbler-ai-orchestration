@@ -9,8 +9,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { mechanicModeOrDefault } from "../config.ts";
-import { mechanicMemoPath } from "../drive.ts";
 import { STEP_STATE_BLOCKED } from "../progress.ts";
 import {
   ACTIVITY_LOG_FILENAME,
@@ -383,9 +381,8 @@ export function handoverReason(sessionNumber: number): ActionReason {
 export function reportStopConfirmation(sessionNumber: number): ActionConfirmation {
   return {
     title:
-      `Write a report of session ${threeDigits(sessionNumber)}'s stop for Dabbler's maintainers? This is one provider call: the Primary ` +
-      "Reviewer reads the report's two short passages for anything of your repository's. The report opens for you " +
-      "to read; nothing is sent.",
+      `Write a report of session ${threeDigits(sessionNumber)}'s stop for Dabbler's maintainers? It says where the stop is in the framework, ` +
+      "and opens for you to finish. Nothing is sent.",
     detail: null,
     accept: "Write the report",
     keep: null,
@@ -546,17 +543,6 @@ export const SESSION_ACTIONS: SessionAction[] = [
     group: 904,
     when: () => true,
     does: (repository, session) => runs([...dabbler(repository, "consult"), "--session", String(session.number)]),
-  },
-  {
-    id: "dabbler.openMechanic",
-    label: "Open a Mechanic",
-    group: 906,
-    // The session a Mechanic would diagnose: the one in flight, stopped or
-    // not, and only where the Mechanic is on.
-    when: (repository, session) =>
-      repository.mechanicOn === true &&
-      repository.currentSession === session.number && session.status === "in-progress",
-    does: (repository) => runs([...dabbler(repository, "consult"), "--mechanic"]),
   },
   {
     id: "dabbler.checkStop",
@@ -1285,16 +1271,6 @@ function sessionTooltip(node: SessionNode): string {
   } else if (session.tasks.length > 0) {
     const done = session.tasks.filter((t) => t.iconKey === "complete").length;
     lines.push("", `${done}/${session.tasks.length} tasks done`);
-  }
-  // A stop the Mechanic worked and handed back: its memo is what the person
-  // reads next, so it is where they are already looking.
-  const memo = node.repository.mechanicMemo ?? null;
-  if (
-    memo !== null &&
-    node.repository.currentSession === session.number &&
-    session.waiting?.owner === "person"
-  ) {
-    lines.push("", "**The Mechanic's memo**", "", memo);
   }
   return lines.join("\n");
 }
@@ -2027,13 +2003,6 @@ export interface SessionsRepository {
    * of the Explorer's own.
    */
   uncollected?: string | null;
-  /**
-   * The memo the Mechanic left on the session in flight, or null where it
-   * left none. Optional for the reason `activity` is.
-   */
-  mechanicMemo?: string | null;
-  /** Whether this repository or this machine turned the Mechanic on: `unattended` or `attended`. */
-  mechanicOn?: boolean;
   orchestrator: OrchestratorInfo | null;
   /**
    * The progress reading's sessions, with tasks populated on the in-flight
@@ -2067,16 +2036,6 @@ export function hasSessionsRoot(root: string): boolean {
   return fs.existsSync(path.join(dir, STATE_FILENAME)) || fs.existsSync(path.join(dir, SESSION_PLAN_FILENAME));
 }
 
-/** The Mechanic's memo on this session, where the router says it leaves one; null where there is none. */
-export function readMechanicMemo(root: string, sessionNumber: number): string | null {
-  try {
-    const memo = fs.readFileSync(path.join(root, mechanicMemoPath(sessionNumber)), "utf8").trim();
-    return memo === "" ? null : memo;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * The repository at *root*, from its progress reading -- or from none, where
  * the reading failed: a failed reading is not a fresh repository, so every
@@ -2105,8 +2064,6 @@ export function workExplorerRepository(
     possiblyStalled: p ? p.repository.possiblyStalled : false,
     activity: currentActivity(root),
     uncollected: uncollectedWords(root),
-    mechanicMemo: p?.repository.currentSession != null ? readMechanicMemo(root, p.repository.currentSession) : null,
-    mechanicOn: mechanicModeOrDefault(root) !== "off",
     forceClosed: p ? p.repository.forceClosed : false,
     schemaVersionOnDisk: p ? p.repository.schemaVersionOnDisk : null,
     // "ledger" is what a row with no reading claims, so the never-run copy

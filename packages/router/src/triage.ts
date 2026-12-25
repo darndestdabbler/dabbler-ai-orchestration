@@ -17,11 +17,6 @@
 // caller decides what to do with the answer, and where that decision relaxes
 // anything the framework checks, a person makes it on the record.
 //
-// Where the Mechanic has requested an exception (`mechanic-log.md`), the
-// request is read with the stop and checked: a within-rules path or "none
-// found", whether its account matches the record, and whether a person who
-// was not there could follow it.
-//
 // The exclusion is the same one verification runs under: the orchestrator's
 // effective provider, resolved by `identity` from the record rather than
 // trusted from a label, is excluded at the call, and asserted again here
@@ -42,7 +37,7 @@ import {
 } from "./driver.ts";
 import { repoRootFromSessionsDir } from "./evidence.ts";
 import { resolveSessionOrchestratorIdentity } from "./identity.ts";
-import { appendAdvice, readExceptionRequest } from "./ledger.ts";
+import { appendAdvice } from "./ledger.ts";
 import { readSessionState } from "./progress.ts";
 import { PACKAGE_ROOT } from "./paths.ts";
 import { DispatchError, NoCandidateError, RouterError, route } from "./route.ts";
@@ -98,8 +93,6 @@ export interface TriageArtifacts {
   /** The step the plan declares, if the stop is on one. */
   readonly step: { id: string; ask: string } | null;
   readonly transcriptTail: string;
-  /** The Mechanic's standing request for an exception, verbatim, or null. */
-  readonly request?: string | null;
 }
 
 /** `[report-seq] ...` -- the rule a refusal opens with. */
@@ -164,7 +157,7 @@ export function ruleSourceFor(slugs: readonly string[]): Record<string, string> 
 }
 
 /** What the record holds about this stop, gathered and nothing more. */
-export function collectArtifacts(repoRoot: string, sessionNumber: number, sessionsDir: string): TriageArtifacts {
+export function collectArtifacts(repoRoot: string, sessionNumber: number): TriageArtifacts {
   const instruction = readInstruction(repoRoot, sessionNumber);
   const run = readRun(repoRoot, sessionNumber);
   const reasons = instruction?.reasons ?? [];
@@ -185,7 +178,6 @@ export function collectArtifacts(repoRoot: string, sessionNumber: number, sessio
         ? null
         : { id: declared.id, ask: declared.ask },
     transcriptTail: transcriptTail(repoRoot, sessionNumber, run?.invocations ?? 0),
-    request: run?.stop ? readExceptionRequest(sessionsDir, sessionNumber, run.stop.at) : null,
   };
 }
 
@@ -225,23 +217,8 @@ const ASK =
   "\n" +
   "Nothing you say is applied by the framework: a person decides.";
 
-/**
- * What is asked more where a Mechanic has requested an exception: a check of
- * the request, never a verdict on it. The person decides; this is advice.
- */
-const ASK_OF_A_REQUEST =
-  "A request for an exception to the rule that stopped the session stands, in the Mechanic's words, " +
-  "below. Check it, and add three members to your JSON object:\n" +
-  '"within_rules": the exact commands that would clear the stop WITHIN the rules, or exactly "none found". ' +
-  "It is never your verdict on the request: finding no alternative is not agreeing with it.\n" +
-  '"account": {"matches": true|false, "differences": "<where the request\'s account of the stop differs ' +
-  'from the record above, or empty>"}\n' +
-  '"plain": {"followable": true|false, "unclear": "<what a person who was not there could not follow, ' +
-  'or empty>"}';
-
 export function buildTriagePrompt(artifacts: TriageArtifacts): string {
-  const request = artifacts.request ?? null;
-  const parts: string[] = [ASK, ...(request === null ? [] : ["", ASK_OF_A_REQUEST]), "", "--- the stop ---"];
+  const parts: string[] = [ASK, "", "--- the stop ---"];
   const stop = artifacts.run?.stop ?? null;
   parts.push(
     stop === null
@@ -273,7 +250,6 @@ export function buildTriagePrompt(artifacts: TriageArtifacts): string {
   parts.push(artifacts.report === null ? "(none)" : jsonBlock(artifacts.report));
   parts.push("", "--- the tail of the engine's transcript ---");
   parts.push(artifacts.transcriptTail.trim() === "" ? "(none)" : artifacts.transcriptTail);
-  if (request !== null) parts.push("", "--- the request for an exception, from mechanic-log.md ---", request);
   return parts.join("\n");
 }
 
@@ -291,7 +267,7 @@ function jsonBlock(value: unknown): string {
  * needed removing would be content this call did not ask for. What is
  * inside the fence is taken exactly as written and validated as it stands.
  */
-export function parseTriageAnswer(content: string, request = false): Triage {
+export function parseTriageAnswer(content: string): Triage {
   let text = content.trim();
   if (text.startsWith("```")) {
     const firstBreak = text.indexOf("\n");
@@ -309,14 +285,7 @@ export function parseTriageAnswer(content: string, request = false): Triage {
   }
   const failure = schemaFailure(parsed, loadSchemaFile(TRIAGE_SCHEMA), "triage answer");
   if (failure) throw new TriageError(failure);
-  const answer = parsed as Triage;
-  if (request) {
-    const missing = (["within_rules", "account", "plain"] as const).filter((member) => answer[member] === undefined);
-    if (missing.length > 0) {
-      throw new TriageError(`a request for an exception stands, and the answer omits ${missing.join(", ")}`);
-    }
-  }
-  return answer;
+  return parsed as Triage;
 }
 
 export interface TriageOutcome {
@@ -353,7 +322,7 @@ export async function triage(
     throw new TriageError(`no session is in flight under ${sessionsDir}; there is nothing to triage`);
   }
   const identity = resolveSessionOrchestratorIdentity(sessionsDir, sessionNumber);
-  const artifacts = collectArtifacts(repoRoot, sessionNumber, sessionsDir);
+  const artifacts = collectArtifacts(repoRoot, sessionNumber);
   if (artifacts.run === null) {
     throw new TriageError(
       `session ${sessionNumber} has no run record; there is no stop here to classify`,
@@ -418,7 +387,7 @@ export async function triage(
   let outcome: TriageOutcome;
   try {
     outcome = {
-      answer: parseTriageAnswer(result.content, artifacts.request !== null),
+      answer: parseTriageAnswer(result.content),
       adviser: { model: result.model_name, provider: result.provider },
       excluded,
       simulated: result.metadata["simulated"] === true,

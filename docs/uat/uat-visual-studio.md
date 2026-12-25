@@ -1,5 +1,9 @@
 # UAT: the Visual Studio extension
 
+The walks below are kept as they were seen. Where one mentions the
+Mechanic, that feature has since been removed: no menu, row or stop names
+it now.
+
 What this page covers: installing the Visual Studio extension built from
 `tools/dabbler-visual-studio/`, proving it reaches the router with
 **Tools > Dabbler: Version**, the sentence it shows when Node is missing,
@@ -1814,18 +1818,16 @@ this session.
 ### The walk, for a person
 
 1. On a machine whose Copilot seat has been read, choose the Copilot
-   engine. Set the Mechanic Model to `claude-fable-5-1`, the API's
+   engine. Set the Authoring Model to `claude-fable-5-1`, the API's
    spelling, where the seat lists `claude-fable-5.1`.
-2. Look at the Configuration window. **Expect** the Mechanic Model row to
-   read *"claude-fable-5-1 · ... — not listed by copilot ⚠"*. If the
-   Authoring Model is spelled the same way, **expect** its row to say so
-   too. Neither row shows `()`.
-3. On a session in flight, choose **Open a Mechanic**. **Expect** a
-   message that names the Mechanic Model row and `dabbler configure
-   --mechanic-model`, and no Engine tab.
-4. Set the Mechanic Model to `claude-fable-5.1` on its row, and choose
-   **Open a Mechanic** again. **Expect** a Copilot tab that starts on
-   that model.
+2. Look at the Configuration window. **Expect** the Authoring Model row to
+   read *"claude-fable-5-1 · ... — not listed by copilot ⚠"*, and no row to
+   show `()`.
+3. On a planned session, choose **Start Session**. **Expect** a message
+   that names the Authoring Model, and no Engine tab.
+4. Set the Authoring Model to `claude-fable-5.1` on its row, and choose
+   **Start Session** again. **Expect** a Copilot tab that starts on that
+   model.
 
 ## 16. The engine tab and the picker names
 

@@ -52,7 +52,6 @@ import { resolve } from "node:path";
 import {
   ConfigError,
   ENGINE_SOURCE_SETTINGS,
-  MECHANIC_MODES,
   VALID_TRANSPORTS,
   explainReviewingTransport,
   explainAuthoringModel,
@@ -116,7 +115,6 @@ function usage(): string {
     "                         [--reviewer-transport T] [--authoring-model M]",
     "                         [--authoring-effort E] [--authoring-context-size S]",
     "                         [--reviewer-model M] [--auxiliary-model M]",
-    "                         [--mechanic MODE] [--mechanic-model M]",
     "                         [--credential PROVIDER=NAME]",
     `                         [${MINE_FLAG}] [--repo-root PATH | ${NO_REPO_FLAG}]`,
     "",
@@ -158,14 +156,6 @@ function usage(): string {
     "                          model from the authoring vendor is accepted with",
     "                          a warning: review is cross-vendor, so a session",
     "                          with that author would not start",
-    "  --mechanic MODE         unattended | attended | off; whether the framework",
-    "                          calls in the Mechanic on a stop without you",
-    "                          (unattended), only names it among a stop's",
-    "                          ways on (attended), or not at all (off, the",
-    "                          default)",
-    "  --mechanic-model M      the model the Mechanic is launched on, on the",
-    "                          authoring engine's CLI; never the Primary",
-    "                          Reviewer's. Unset, it is the authoring model",
     "  --auxiliary-model M     the model that adjudicates a disputed finding,",
     "                          named as the auxiliary role's own transport lists",
     "                          it. Checked by the same rule; the round excludes",
@@ -227,8 +217,6 @@ const WORDS: Record<string, string> = {
   engine: "engine",
   reviewerModel: "Primary Reviewer's model",
   auxiliaryModel: "Auxiliary Reviewer's model",
-  mechanic: "Mechanic delegation",
-  mechanicModel: "Mechanic Model",
 };
 
 /** Every choice a person makes here, by the name `configure` knows it by. */
@@ -240,9 +228,7 @@ type ChoiceKey =
   | "authoringContextSize"
   | "engine"
   | "reviewerModel"
-  | "auxiliaryModel"
-  | "mechanic"
-  | "mechanicModel";
+  | "auxiliaryModel";
 
 /** The two choices the machine keeps as a role's selection rather than as a field of its own. */
 const ROLE_OF_CHOICE: Partial<Record<ChoiceKey, string>> = {
@@ -272,8 +258,6 @@ function machineHolds(held: Partial<Preferences>, key: ChoiceKey): string | null
   if (key === "authoringModel") return held.authoring_model ?? null;
   if (key === "authoringEffort") return held.authoring_effort ?? null;
   if (key === "authoringContextSize") return held.authoring_context_size ?? null;
-  if (key === "mechanic") return held.mechanic ?? null;
-  if (key === "mechanicModel") return held.mechanic_model ?? null;
   return held.engine ?? null;
 }
 
@@ -318,10 +302,6 @@ export interface ConfigureOptions {
   readonly reviewerModel?: string;
   /** The Auxiliary Reviewer's model: the third voice at a disputed impasse. */
   readonly auxiliaryModel?: string;
-  /** Whether the framework may call in the Mechanic: unattended, attended or off. */
-  readonly mechanic?: string;
-  /** The model the Mechanic is launched on, on the authoring engine's CLI; empty clears it. */
-  readonly mechanicModel?: string;
   /**
    * Keep the vehicle and the authoring model as THIS PERSON's default.
    *
@@ -578,8 +558,7 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
   // which has anything to do with what the engine may be launched on. The
   // undeclared role is the whole enumeration in the order the transport
   // listed it, which is what "a model this machine could author with" means.
-  // The Mechanic runs on the authoring engine's CLI, so its model is checked
-  // against the same list. An engine this call names is the one that will run
+  // An engine this call names is the one that will run
   // the model, so its list is the one read; the engine in force is read where
   // the call names none.
   const namedEngine = options.engine?.trim() || null;
@@ -616,32 +595,6 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
       const checked = engineListRefusal(wanted);
       if ("refusal" in checked) return { ...empty, refusal: checked.refusal };
       named["authoringModel"] = checked.modelId;
-    }
-  }
-  if (options.mechanic !== undefined) {
-    const mode = options.mechanic.trim().toLowerCase();
-    if (mode !== "" && !(MECHANIC_MODES as readonly string[]).includes(mode)) {
-      return { ...empty, refusal: `'${options.mechanic}' is not a Mechanic delegation. It is one of: ${MECHANIC_MODES.join(", ")}.` };
-    }
-    named["mechanic"] = mode;
-  }
-  if (options.mechanicModel !== undefined) {
-    const wanted = options.mechanicModel.trim();
-    if (wanted === "") named["mechanicModel"] = "";
-    else {
-      const checked = engineListRefusal(wanted);
-      if ("refusal" in checked) return { ...empty, refusal: checked.refusal };
-      // The Mechanic is never the Primary Reviewer: its fix is that reviewer's to review.
-      const primary = named["reviewerModel"] ?? explainRoleModel(ROLE_PRIMARY_REVIEWER, options.repoRoot).transport;
-      if (primary !== "" && normalizeModelToken(primary) === normalizeModelToken(checked.modelId)) {
-        return {
-          ...empty,
-          refusal:
-            `'${checked.modelId}' is the Primary Reviewer's model, and the Mechanic is never the Primary ` +
-            "Reviewer: the fix it makes is that reviewer's to review. Choose a different model.",
-        };
-      }
-      named["mechanicModel"] = checked.modelId;
     }
   }
   // **Where the three checkout-level settings land.**
@@ -780,7 +733,7 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
     if (options.mine === true) return keepOnMachine();
     Object.assign(choice, { [key]: value });
     if (value === "" || machineHolds(held, key) !== null) return;
-    if ((key === "authoringModel" || key === "mechanicModel") && !besideItsEngine()) {
+    if (key === "authoringModel" && !besideItsEngine()) {
       unseededModel = [key, value];
       return;
     }
@@ -821,8 +774,6 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
   // there is no second name for a model to be translated into on the way to
   // the file, which is the round trip `aliasFor` and `modelIdOf` existed for.
   if (named["reviewerModel"] !== undefined) settle("reviewerModel", named["reviewerModel"]);
-  if (named["mechanic"] !== undefined) settle("mechanic", named["mechanic"]);
-  if (named["mechanicModel"] !== undefined) settle("mechanicModel", named["mechanicModel"]);
   if (named["auxiliaryModel"] !== undefined) settle("auxiliaryModel", named["auxiliaryModel"]);
   const preferenceLines: string[] = [];
   const launched = authorDials(
@@ -996,8 +947,6 @@ export function parseConfigureArgs(argv: readonly string[]): ConfigureOptions | 
     "--authoring-context-size",
     "--reviewer-model",
     "--auxiliary-model",
-    "--mechanic",
-    "--mechanic-model",
     "--credential",
     "--repo-root",
   ];
@@ -1050,10 +999,6 @@ export function parseConfigureArgs(argv: readonly string[]): ConfigureOptions | 
       : {}),
     ...(values.has("--auxiliary-model")
       ? { auxiliaryModel: values.get("--auxiliary-model") as string }
-      : {}),
-    ...(values.has("--mechanic") ? { mechanic: values.get("--mechanic") as string } : {}),
-    ...(values.has("--mechanic-model")
-      ? { mechanicModel: values.get("--mechanic-model") as string }
       : {}),
     ...(values.has("--credential")
       ? { credential: values.get("--credential") as string }

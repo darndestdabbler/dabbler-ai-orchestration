@@ -21,7 +21,7 @@ import { resolve } from "node:path";
 
 import { AUTHOR_DIALS, DIAL_WORDS, ENGINE_DEFAULT, dialCost, dialValues } from "../engines.ts";
 import { authorDials, listedDials } from "../session.ts";
-import { ConfigError, explainAuthorDial, explainMechanic, explainMechanicModel, type TransportReading } from "../config.ts";
+import { explainAuthorDial } from "../config.ts";
 import { repoRootFor } from "../journal.ts";
 import { configurationNode } from "../projection.ts";
 import { configurationContext, configurationView, settableRows, type ProjectionConfiguration } from "../views/configuration.ts";
@@ -322,33 +322,6 @@ export function authorDialLines(command: "options" | "explain", repoRoot: string
   });
 }
 
-/**
- * The Mechanic's delegation and its model, each with the layer that decided
- * it. A model no layer names is the authoring model's reading, and said so.
- */
-export function mechanicExplainLines(repoRoot: string): string[] {
-  const lines: string[] = [];
-  const reading = (label: string, read: () => TransportReading, unset: string): void => {
-    try {
-      const value = read();
-      lines.push(`${label}: ${value.transport || "nothing chosen"} (decided by ${value.decidedBy ?? unset})`);
-      value.layers.forEach((layer, index) => {
-        lines.push(`  ${index === 0 ? "decides" : "shadowed"}: ${layer.source} = ${layer.value}`);
-      });
-    } catch (error) {
-      if (!(error instanceof ConfigError)) throw error;
-      lines.push(`${label}: refused -- ${error.message}`);
-    }
-  };
-  reading("Mechanic", () => explainMechanic(repoRoot), "the built-in default");
-  reading(
-    "Mechanic Model",
-    () => explainMechanicModel(repoRoot),
-    "nobody -- the authoring model is unset too, so the engine's own default runs",
-  );
-  return lines;
-}
-
 export async function configurationVerb(argv: string[]): Promise<number> {
   if (argv.length === 0 || argv.includes("-h") || argv.includes("--help")) {
     writeOut(usage());
@@ -387,7 +360,7 @@ export async function configurationVerb(argv: string[]): Promise<number> {
     // Absolute, because every command a choice names carries it.
     const at = resolve(repoRoot);
     const config = reading as ProjectionConfiguration;
-    const view = configurationView(at, config, { ...configurationContext(at, config), everyRow: true });
+    const view = configurationView(at, config, configurationContext(at, config));
     writeOut(`${JSON.stringify({ schemaVersion: 1, rows: settableRows(view) }, null, 2)}\n`);
     return EXIT_OK;
   }
@@ -395,7 +368,7 @@ export async function configurationVerb(argv: string[]): Promise<number> {
   writeOut(
     command === "options"
       ? `${renderOptions(configuration)}${authorDialLines("options", repoRoot, configuration).join("\n")}\n`
-      : `${renderExplain(configuration)}${[...authorDialLines("explain", repoRoot, configuration), ...mechanicExplainLines(repoRoot)].join("\n")}\n`,
+      : `${renderExplain(configuration)}${authorDialLines("explain", repoRoot, configuration).join("\n")}\n`,
   );
   return EXIT_OK;
 }

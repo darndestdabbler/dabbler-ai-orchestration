@@ -21,7 +21,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { loadConfig, mechanicModeOrDefault, verificationRoundCap } from "./config.ts";
+import { loadConfig, verificationRoundCap } from "./config.ts";
 import {
   ACTIVITY_LOG_FILENAME,
   SESSION_PLAN_FILENAME,
@@ -1377,7 +1377,7 @@ export function buildTaskRows(
     // stderr and the terminal cannot word it differently -- and so the
     // command it names is the mode's, which a sentence written here once
     // got wrong for every pulled session.
-    const words = renderStop(driverStop, { ...driverRun, mechanic: mechanicModeOrDefault(repoRoot) });
+    const words = renderStop(driverStop, driverRun);
     const openIndex = phases.findIndex((phase) => phase.doneAt === null);
     if (openIndex >= 0) {
       phases[openIndex] = {
@@ -1475,8 +1475,7 @@ export function buildTaskRows(
  * the step after it is the one open.
  *
  * **No start time.** `accepted_steps` is an ordered list of ids and carries
- * no timestamps, and the only per-step history the record has a shape for --
- * `step-execution.jsonl` -- has a writer that nothing calls. A row here
+ * no timestamps, and no record keeps a per-step history. A row here
  * says done, open or pending, and does not invent a clock the record does
  * not keep.
  *

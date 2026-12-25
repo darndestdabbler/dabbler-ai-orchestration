@@ -24,7 +24,6 @@ import {
 export {
   ENUMERATION_WORDS,
   MACHINE_DEFAULT_MEANS,
-  MECHANIC_MODES,
   REVIEWER_HELP,
   ROLE_COMMANDS,
   ROLE_HELP,
@@ -325,7 +324,6 @@ export function childrenOf(node: SolutionNode, p: Projection, context: SolutionC
     case "configVehicle":
     case "configRole":
     case "configDial":
-    case "configMechanic":
     case "configCredential":
       return configurationChildren(node, p.configuration ?? {}, context);
     case "externalGroup":
@@ -596,7 +594,6 @@ export function descriptorFor(
     case "configParticipant":
     case "configVehicle":
     case "configDial":
-    case "configMechanic":
     case "configRole":
     case "configKeys":
     case "configCredential":

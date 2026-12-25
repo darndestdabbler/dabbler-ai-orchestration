@@ -21,11 +21,6 @@ namespace Dabbler.VisualStudio.Core.Tests
                 new[] { "session", "launch", "--for", "consult", "--engine", "claude-code", "--model", "claude-opus-5-5", "--sessions-dir", @"D:\R\docs\sessions", "--session", "7" },
                 EngineLaunch.Arguments(consult, "claude-code", "claude-opus-5-5"));
 
-            var mechanic = Action(ActionIds.OpenMechanic, "dabbler", "consult", "--mechanic", "--sessions-dir", @"D:\R\docs\sessions");
-            Assert.Equal(
-                new[] { "session", "launch", "--for", "mechanic", "--engine", "codex", "--sessions-dir", @"D:\R\docs\sessions" },
-                EngineLaunch.Arguments(mechanic, "codex", null));
-
             // Continue Session runs the start Start Session runs, so its engine is a session's.
             var resume = Action(ActionIds.ContinueSession, "dabbler", "session", "start", "--sessions-dir", @"D:\R\docs\sessions");
             Assert.Equal(
@@ -40,14 +35,14 @@ namespace Dabbler.VisualStudio.Core.Tests
         {
             var launch = EngineLaunch.Parse(
                 "{\n  \"program\": \"codex\",\n  \"args\": [],\n  \"cwd\": \"D:\\\\R\",\n  \"env\": { \"DABBLER_ENGINE_PLACE\": \"1\" },\n" +
-                "  \"title\": \"Mechanic — Codex — R\",\n  \"typed\": \"Run `dabbler consult --mechanic`.\"\n}\n");
+                "  \"title\": \"Consult — Codex — R\",\n  \"typed\": \"Run `dabbler consult`.\"\n}\n");
 
             Assert.Equal("codex", launch.Program);
             Assert.Empty(launch.Args);
             Assert.Equal(@"D:\R", launch.Cwd);
             Assert.Equal("1", launch.Env["DABBLER_ENGINE_PLACE"]);
-            Assert.Equal("Mechanic — Codex — R", launch.Title);
-            Assert.Equal("Run `dabbler consult --mechanic`.", launch.Typed);
+            Assert.Equal("Consult — Codex — R", launch.Title);
+            Assert.Equal("Run `dabbler consult`.", launch.Typed);
             Assert.Throws<FormatException>(() => EngineLaunch.Parse("{\"args\":[]}"));
         }
     }

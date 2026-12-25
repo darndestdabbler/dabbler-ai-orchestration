@@ -19,7 +19,7 @@ export type Triage = {
    */
   recommendation: string;
   /**
-   * Asked where a request for an exception stands: the exact commands that would clear the stop within the rules, or exactly `none found`. Never a verdict on the request -- finding no alternative is not agreeing with it.
+   * Asked by routers before 4.1.0, where a request for an exception stood, and declared so that their advice still reads: the exact commands that would clear the stop within the rules, or exactly `none found`. Never a verdict on the request -- finding no alternative is not agreeing with it.
    */
   within_rules?: string;
   /**

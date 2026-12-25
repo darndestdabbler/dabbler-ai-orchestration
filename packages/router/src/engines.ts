@@ -70,12 +70,6 @@ export interface EngineInvocation {
    * because the most recent one can be somebody else's.
    */
   readonly resumeId: string | null;
-  /**
-   * What the engine is told in place of `enginePrompt(instructionPath)`: a
-   * fresh conversation brought in for something other than answering the
-   * instruction -- the Mechanic, briefed on a stop.
-   */
-  readonly prompt?: string;
   /** Aborted by the driver to end the invocation; the reason is the interrupt's. */
   readonly signal: AbortSignal;
   /**
@@ -411,8 +405,8 @@ export function dialCost(dial: AuthorDial, value: string): string | null {
   return more ? "turns take longer and cost more" : null;
 }
 
-/** What an engine's CLI is opened for: a session's author, a consult, or a Mechanic. */
-export const LAUNCH_PURPOSES = ["session", "consult", "mechanic"] as const;
+/** What an engine's CLI is opened for: a session's author, or a consult. */
+export const LAUNCH_PURPOSES = ["session", "consult"] as const;
 export type LaunchPurpose = (typeof LAUNCH_PURPOSES)[number];
 
 export interface LaunchRequest {
@@ -425,9 +419,7 @@ export interface LaunchRequest {
    * list is unread or is the alias floor, which refuses nothing.
    */
   readonly listed?: readonly string[];
-  /** The row `model` was chosen on, which a refusal names: the Mechanic Model's, or the Authoring Model's. */
-  readonly modelRow?: "authoring" | "mechanic";
-  /** The effort and context size in use, for a session's author; a consult's or a Mechanic's launch carries neither. */
+  /** The effort and context size in use, for a session's author; a consult's launch carries neither. */
   readonly dials?: DialsInUse;
   /** The session a consult is about, when it is about one. */
   readonly session?: number;
@@ -483,11 +475,6 @@ export function consultSentence(sessionsRel = "docs/sessions", session?: number)
   );
 }
 
-/** A Mechanic is briefed with `dabbler consult --mechanic`, in a CLI of its own. */
-export function mechanicSentence(sessionsRel = "docs/sessions"): string {
-  return `Run \`dabbler consult --sessions-dir ${sessionsRel} --mechanic\` and do what the brief it prints says.`;
-}
-
 /**
  * The launch line for an engine's own CLI, or the refusal when there is none.
  *
@@ -506,11 +493,9 @@ export function launchLine(request: LaunchRequest): EngineLaunch | string {
   // Refused here rather than by the CLI in front of the person, in a tab
   // that then has to be told the model and the opening sentence again.
   if (wanted !== "" && !engineListsModel(request.engine, request.listed ?? [], wanted)) {
-    const [row, flag] =
-      request.modelRow === "mechanic" ? ["Mechanic Model", "--mechanic-model"] : ["Authoring Model", "--authoring-model"];
     return (
-      `${row} is set to '${wanted}', which ${cli.label} does not list. ` +
-      `\`dabbler configure ${flag} <id>\` changes it, and \`dabbler configuration options\` lists what ` +
+      `Authoring Model is set to '${wanted}', which ${cli.label} does not list. ` +
+      `\`dabbler configure --authoring-model <id>\` changes it, and \`dabbler configuration options\` lists what ` +
       "this machine may choose. Nothing was opened."
     );
   }
@@ -522,15 +507,11 @@ export function launchLine(request: LaunchRequest): EngineLaunch | string {
   const sentence =
     request.purpose === "session"
       ? openingSentence(sessionsRel)
-      : request.purpose === "consult"
-        ? consultSentence(sessionsRel, request.session)
-        : mechanicSentence(sessionsRel);
+      : consultSentence(sessionsRel, request.session);
   const title =
     request.purpose === "session"
       ? cli.label
-      : request.purpose === "consult"
-        ? `Consult — ${cli.label} — ${repository}${request.session === undefined ? "" : ` (session ${request.session})`}`
-        : `Mechanic — ${cli.label} — ${repository}`;
+      : `Consult — ${cli.label} — ${repository}${request.session === undefined ? "" : ` (session ${request.session})`}`;
   const modelArgs = cli.modelFlag !== null && wanted !== "" ? [cli.modelFlag, wanted] : [];
   return {
     program,
@@ -831,8 +812,7 @@ export function engineShape(engine: string, model: string | null, dials: DialsIn
         render: (line) => line,
         sessionId: () => null,
         // An unknown `--model` is refused before any billed call, and the
-        // driver reads no exit code to learn that: a Mechanic called in on
-        // a model the seat does not list ended as "no change, no memo".
+        // driver reads no exit code to learn that.
         refusedModel: copilotRefusedModel,
         // The seat reports no conversation id, so its own `events.jsonl`
         // cannot be tied to the invocation this process just made -- and the
@@ -1332,7 +1312,7 @@ function spawnOrFail(
 // --- The adapters ------------------------------------------------------------
 
 export interface BuiltInEngineOptions {
-  /** The author's effort and context size in use; absent for a Mechanic. */
+  /** The author's effort and context size in use. */
   readonly dials?: DialsInUse;
   /** Stands in for the CLI, for a test that speaks its protocol. */
   readonly program?: string;
@@ -1355,7 +1335,7 @@ export function builtInEngine(
   return {
     name: engine,
     invoke(invocation: EngineInvocation): Promise<EngineOutcome> {
-      const prompt = invocation.prompt ?? enginePrompt(invocation.instructionPath);
+      const prompt = enginePrompt(invocation.instructionPath);
       const argv = [program, ...leading, ...shape.argv({ resumeId: invocation.resumeId }, prompt)];
       const spawned = spawnOrFail(argv, invocation, shape.input === "stdin" ? "pipe" : "ignore");
       if (typeof spawned === "string") return Promise.resolve({ exitCode: null, error: spawned });

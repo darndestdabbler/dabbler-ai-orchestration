@@ -46,7 +46,7 @@ The index is [docs/guide/](docs/guide/README.md).
 - [The rules an AI works inside](docs/guide/discipline.md)
 - [Two models from different providers](docs/guide/verification.md)
 - [What is written down, and where](docs/guide/the-record.md)
-- [Consult with AI, and the Mechanic](docs/guide/consult-and-mechanic.md)
+- [Consult with AI, and stops](docs/guide/consult-and-mechanic.md)
 - [The Configuration](docs/guide/configuration.md)
 
 The reference is [Driving a session](docs/driving-a-session.md): how a

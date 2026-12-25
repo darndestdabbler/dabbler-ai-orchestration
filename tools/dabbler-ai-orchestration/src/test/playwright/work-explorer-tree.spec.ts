@@ -163,8 +163,7 @@ test("a work step's row moves on the driver/run.json watcher, not the 30-second 
   // expectFileIcon settles within five seconds, against a fallback poll on
   // a thirty-second period: the poll cannot have served it, so the row
   // moved because the watcher saw driver/run.json change. accepted_steps is
-  // what workStepRows folds as done -- step-execution.jsonl is written by
-  // nothing that reaches this row's state any more.
+  // what workStepRows folds as done.
   writeDriverRun(workspace, 3, { phase: "steps", acceptedSteps: ["build-the-widget"] });
   await expectFileIcon(treeRow(pane, "Build the widget"), "done.svg");
   await expectFileIcon(treeRow(pane, "Smooth the edges"), "in-progress.svg");

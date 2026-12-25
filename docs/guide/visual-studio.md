@@ -266,7 +266,7 @@ Right-click the session's row:
   again.
 - **Consult with AI**, **Stop Session** and **Cancel Session** are there
   too, as in VS Code. See
-  [Consult with AI, and the Mechanic](consult-and-mechanic.md).
+  [Consult with AI, and stops](consult-and-mechanic.md).
 
 **After you stop a session yourself**, with **Stop Session**, the bar
 says *"... paused (interrupted) — <your reason>. The engine or you act

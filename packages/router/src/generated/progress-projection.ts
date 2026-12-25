@@ -106,7 +106,7 @@ export type ProgressProjectionExposure = {
 };
 
 /**
- * One step of an in-flight session's approved plan, folded with its execution record. Identity and order are the plan's; state and iconKey come from step-execution.jsonl.
+ * One step of an in-flight session's work plan. Identity and order are the plan's; state and iconKey come from the steps the driver's run says were accepted.
  */
 export type ProgressProjectionTask = {
   position: number;

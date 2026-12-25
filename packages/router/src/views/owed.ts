@@ -10,7 +10,6 @@
 import { statSync } from "node:fs";
 
 import { shlexSplit } from "../checks.ts";
-import { mechanicModeOrDefault } from "../config.ts";
 import { finalRunHasStarted, readRun, renderStop, type StopChoice } from "../driver.ts";
 import type { Owed, OwedBlank, OwedCard, OwedItem, OwedWay } from "../generated/owed.ts";
 import { proposedPlanChange, shownMark } from "../approvedPlan.ts";
@@ -36,7 +35,6 @@ const ACTIONS: ReadonlyArray<readonly [command: string, action: string]> = [
   ["dabbler session rollback", "dabblerSessionSets.rollback"],
   ["dabbler session waive", "dabbler.reviewException"],
   ["dabbler session defect-report", "dabbler.reportStop"],
-  ["dabbler consult --mechanic", "dabbler.openMechanic"],
   ["dabbler triage", "dabbler.checkStop"],
 ];
 
@@ -74,7 +72,7 @@ function blockedWork(repository: SessionsRepository): OwedItem | null {
   }
   const stop = run?.stop ?? null;
   if (run === null || stop === null) return null;
-  const words = renderStop(stop, { ...run, mechanic: mechanicModeOrDefault(repository.root) });
+  const words = renderStop(stop, run);
   const offered = new Set(offeredSessionActions(repository, session).map((action) => action.id));
   const ways = words.choices.map((choice) => wayOf(choice, offered));
   const kind = stop.code ?? stop.kind;
@@ -83,7 +81,6 @@ function blockedWork(repository: SessionsRepository): OwedItem | null {
     `${repository.label}, since ${stop.at.slice(0, 16).replace("T", " ")}`,
     words.happened,
     `${words.ended} ${words.next}`,
-    ...(repository.mechanicMemo ? ["## The Mechanic's memo", repository.mechanicMemo] : []),
     "## Ways on",
     ...words.choices.map((choice, at) => `${at + 1}. **${choice.label}**\n\n   \`${choice.command}\`\n\n   ${choice.cost}`),
   ].join("\n\n");

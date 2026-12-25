@@ -28,9 +28,6 @@ import {
   explainEngine,
   explainAuthorDial,
   explainAuthoringModel,
-  explainMechanic,
-  explainMechanicModel,
-  mechanicModeOrDefault,
   explainReviewingTransport,
   explainRoleModel,
   explainTranscript,
@@ -60,8 +57,6 @@ import {
   SETTINGS_RELPATH,
   SETTING_AUTHORING_MODEL,
   SETTING_ENGINE,
-  SETTING_MECHANIC,
-  SETTING_MECHANIC_MODEL,
   SETTING_TRANSCRIPT,
   SETTING_REVIEWER_MODEL,
   SETTING_REVIEWER_TRANSPORT,
@@ -848,58 +843,6 @@ describe("the engine and a reviewer's model, read through the layers", () => {
       writePreferences({ engine: "" });
       writePreferences({ role: "reviewer", selected: "" });
     }
-  });
-});
-
-describe("the Mechanic and its model, read through the layers", () => {
-  it("are this checkout's, then this machine's, then off and the Authoring Model", () => {
-    const mine = tempDir("mechanic-mine-");
-    const other = tempDir("mechanic-other-");
-    try {
-      // Nobody chose: no Mechanic is called in or named.
-      writeSettings(other, { [SETTING_AUTHORING_MODEL]: "claude-sonnet-5-5" });
-      assert.equal(explainMechanic(other).transport, "off");
-      assert.equal(explainMechanic(other).decidedBy, null);
-      assert.equal(explainMechanicModel(other).transport, "claude-sonnet-5-5");
-
-      writePreferences({ mechanic: "attended", mechanicModel: "claude-opus-5-5" });
-      assert.equal(explainMechanic(other).transport, "attended");
-      writeSettings(other, { [SETTING_MECHANIC]: "unattended" });
-      assert.equal(explainMechanic(other).transport, "unattended");
-      assert.equal(explainMechanicModel(other).transport, "claude-opus-5-5");
-      assert.equal(keptIn(explainMechanicModel(other)), "machine");
-
-      writeSettings(mine, { [SETTING_MECHANIC]: "off", [SETTING_MECHANIC_MODEL]: "claude-fable-5-1" });
-      assert.equal(explainMechanic(mine).transport, "off");
-      assert.equal(keptIn(explainMechanic(mine)), "checkout");
-      assert.equal(explainMechanicModel(mine).transport, "claude-fable-5-1");
-      assert.equal(mechanicModeOrDefault(mine), "off");
-
-      writeSettings(mine, { [SETTING_MECHANIC]: "sometimes" });
-      assert.throws(() => explainMechanic(mine), /dabbler.mechanic.*must be one of/);
-      // A surface that only words a stop reads a value it cannot use as the default.
-      assert.equal(mechanicModeOrDefault(mine), "off");
-    } finally {
-      writePreferences({ mechanic: "", mechanicModel: "" });
-    }
-  });
-
-  it("refuses a Mechanic Model that is the session's Primary Model, naming the setting", () => {
-    const root = tempDir("mechanic-primary-");
-    writeSettings(root, { [SETTING_MECHANIC_MODEL]: "gpt-5.6-sol" });
-    assert.throws(() => explainMechanicModel(root, "gpt-5.6-sol"), /Primary Model.*dabbler.mechanicModel/);
-    assert.equal(explainMechanicModel(root, "claude-opus-5-5").transport, "gpt-5.6-sol");
-  });
-
-  it("takes the session's own model before a saved authoring model", () => {
-    const root = tempDir("mechanic-session-");
-    writeSettings(root, { [SETTING_AUTHORING_MODEL]: "claude-opus-5-5" });
-    assert.equal(explainMechanicModel(root, null, "gpt-5.6-sol").transport, "gpt-5.6-sol");
-    // No session model: the saved authoring model, as before.
-    assert.equal(explainMechanicModel(root, null, null).transport, "claude-opus-5-5");
-    // A chosen Mechanic Model still outranks both.
-    writeSettings(root, { [SETTING_AUTHORING_MODEL]: "claude-opus-5-5", [SETTING_MECHANIC_MODEL]: "claude-fable-5-1" });
-    assert.equal(explainMechanicModel(root, null, "gpt-5.6-sol").transport, "claude-fable-5-1");
   });
 });
 

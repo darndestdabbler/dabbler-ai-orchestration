@@ -347,10 +347,6 @@ export interface ConfigureOptions extends Omit<RepositoryTarget, "repoRoot"> {
    * selection it excludes stops that round rather than being substituted.
    */
   readonly auxiliaryModel?: string;
-  /** Whether the framework may call in the Mechanic: unattended, attended or off. */
-  readonly mechanic?: string;
-  /** The model the Mechanic is launched on; an empty value clears it. */
-  readonly mechanicModel?: string;
   /**
    * Keep the vehicle and the authoring model as THIS PERSON's default,
    * in the user-level preferences, rather than in this checkout's committed
@@ -360,18 +356,9 @@ export interface ConfigureOptions extends Omit<RepositoryTarget, "repoRoot"> {
   readonly mine?: boolean;
 }
 
-export interface VerifyStepOptions extends RepositoryTarget {
-  readonly step?: string;
-  readonly addFile?: readonly string[];
-  readonly reason?: string;
-}
-
 /**
- * `verify prepare` and `verify step guard-commit` are deliberately absent.
- * Both exist on the command line; neither is extension-facing -- `prepare`
- * is the critique pipeline's default-off entry point and decides nothing,
- * and `guard-commit` is a pre-commit hook that takes no arguments and is
- * invoked by the hook `bootstrap` writes. This interface is what the
+ * `verify step guard-commit` is deliberately absent. It exists on the command
+ * line and is not extension-facing: it takes no arguments and is invoked by the hook `bootstrap` writes. This interface is what the
  * extension calls, and every member of it costs a signature the other side
  * must implement (session 24 measured that at +178 lines).
  */
@@ -379,10 +366,6 @@ export interface VerifyVerbs {
   /** One round of cross-provider verification. There is no skip. */
   round(options: VerifyRoundOptions): Promise<RouterResult<RouterText>>;
   dispute(options: VerifyDisputeOptions): Promise<RouterResult<RouterText>>;
-  stepOpen(options: VerifyStepOptions): Promise<RouterResult<RouterText>>;
-  stepClose(options: VerifyStepOptions): Promise<RouterResult<RouterText>>;
-  stepStatus(options: VerifyStepOptions): Promise<RouterResult<RouterText>>;
-  stepAmend(options: VerifyStepOptions): Promise<RouterResult<RouterText>>;
 }
 
 export interface BootstrapOptions {

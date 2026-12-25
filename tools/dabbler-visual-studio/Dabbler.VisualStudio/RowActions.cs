@@ -5,7 +5,7 @@ namespace Dabbler.VisualStudio
 {
     /// <summary>
     /// Runs the action a developer chose on a Work Explorer row, by what it
-    /// does: a file it opens, the session, consult or Mechanic it starts, or
+    /// does: a file it opens, the session or consult it starts, or
     /// a person's verb on a session.
     /// The Work Explorer offers no other action (see WorkExplorerNode.Actions).
     /// </summary>
@@ -48,7 +48,6 @@ namespace Dabbler.VisualStudio
                     await new LifecycleActions(package).RollbackAsync(repositoryRoot, node.Actions, action);
                     return;
                 case ActionIds.ConsultWithAi:
-                case ActionIds.OpenMechanic:
                     await new EngineTab(package).OpenAsync(repositoryRoot, action);
                     return;
             }

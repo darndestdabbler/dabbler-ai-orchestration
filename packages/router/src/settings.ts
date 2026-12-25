@@ -64,11 +64,6 @@ export const SETTING_AUTHORING_EFFORT = "dabbler.authoringEffort";
 export const SETTING_AUTHORING_CONTEXT_SIZE = "dabbler.authoringContextSize";
 export const SETTING_REVIEWER_MODEL = "dabbler.reviewerModel";
 export const SETTING_AUXILIARY_MODEL = "dabbler.auxiliaryModel";
-/** Whether the framework may call in the Mechanic: `unattended`, `attended` or `off`. */
-export const SETTING_MECHANIC = "dabbler.mechanic";
-/** The model the Mechanic is launched on, on the authoring engine CLI; unset, the Authoring Model. */
-export const SETTING_MECHANIC_MODEL = "dabbler.mechanicModel";
-
 /**
  * What a session's committed transcript carries: `off`, `outline` or `full`.
  *
@@ -115,8 +110,6 @@ export const CONFIGURE_KEYS = [
   SETTING_AUTHORING_CONTEXT_SIZE,
   SETTING_REVIEWER_MODEL,
   SETTING_AUXILIARY_MODEL,
-  SETTING_MECHANIC,
-  SETTING_MECHANIC_MODEL,
   SETTING_CREDENTIAL_ANTHROPIC,
   SETTING_CREDENTIAL_OPENAI,
   SETTING_CREDENTIAL_GOOGLE,
@@ -194,13 +187,28 @@ export function readSettings(root: string): SettingsReading {
   return { path, present: true, values, malformed: null };
 }
 
+/** Settings that were read once and are read by nothing now. */
+const RETIRED_SETTINGS = ["dabbler.mechanic", "dabbler.mechanicModel"] as const;
+
+/** The retired settings this checkout's file still names. */
+export function retiredSettings(root: string): string[] {
+  let parsed: unknown;
+  try {
+    parsed = parse(readFileSync(settingsPath(root), "utf8"), [], { allowTrailingComma: true });
+  } catch {
+    return [];
+  }
+  if (typeof parsed !== "object" || parsed === null) return [];
+  return RETIRED_SETTINGS.filter((key) => key in parsed);
+}
+
 /** One setting's value in this checkout, or null where the file is silent. */
 export function settingValue(root: string, key: SettingKey): string | null {
   return readSettings(root).values[key] ?? null;
 }
 
 /**
- * What a settings file says once the keys `configure` writes are taken out,
+ * What a settings file says once the keys `configure` writes, and the retired ones, are taken out,
  * as bytes to digest: null where it says nothing else, so a file holding only
  * those keys is the same as no file. The values are what is kept, so comments
  * and layout do not count: writing a key can move both. A file that does not
@@ -210,7 +218,8 @@ export function settingsWithoutChoices(bytes: Buffer): Buffer | null {
   const errors: ParseError[] = [];
   const parsed: unknown = parse(bytes.toString("utf8"), errors, { allowTrailingComma: true });
   if (errors.length > 0 || typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return bytes;
-  const kept = Object.entries(parsed).filter(([key]) => !(CONFIGURE_KEYS as readonly string[]).includes(key));
+  const leftOut: readonly string[] = [...CONFIGURE_KEYS, ...RETIRED_SETTINGS];
+  const kept = Object.entries(parsed).filter(([key]) => !leftOut.includes(key));
   return kept.length === 0 ? null : Buffer.from(JSON.stringify(kept), "utf8");
 }
 

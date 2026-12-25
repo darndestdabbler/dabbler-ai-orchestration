@@ -38,7 +38,6 @@ import {
   runCheckStop,
   runReportStop,
   runConsultWithAi,
-  runOpenMechanic,
   runOpenTranscript,
   runReviewException,
   runStartSession,
@@ -54,7 +53,6 @@ import {
   KEEP_AS_MACHINE_DEFAULT,
   setAsMyDefault,
   setAuthorDial,
-  setMechanic,
   setReviewerTransport,
   setRoleModel,
   type ConfigurationUi,
@@ -275,7 +273,7 @@ suite("cancel/restore flows", () => {
     assert.strictEqual(await runRollbackSessionFlow(STOPPED, ui, router, actions), true);
     assert.strictEqual(seen.length, 1, "one dialog");
     assert.deepStrictEqual(seen[0].buttons, ["Report, Then Roll Back", "Roll Back", "Keep"]);
-    assert.match(seen[0].detail, /one provider call, and nothing is sent/);
+    assert.match(seen[0].detail, /if you choose\. Nothing is sent/);
     assert.deepStrictEqual(calls, ["rollback --dry-run", "defect-report", `rollback --as-of ${FACTS.head}`]);
     assert.strictEqual(reported[0].rollingBack, true);
     assert.deepStrictEqual(opened, ["s3-x.md"]);
@@ -1000,25 +998,6 @@ suite("Start opens the person's own CLI", () => {
     assert.strictEqual(refused.terminals.length, 0);
   });
 
-  test("Open a Mechanic opens a terminal of its own on the Mechanic Model, briefed with --mechanic", async () => {
-    const claude = ENGINES[0];
-    const offeredFirst: string[] = [];
-    const run = driveUi({
-      configurationFor: () => ({ authoring: { engine: claude.engine, declaredAtStart: false, chosen: { model: "opus" } } }),
-      askModel: async (_root, _choice, chosen, purpose) => {
-        offeredFirst.push(chosen, String(purpose));
-        return chosen;
-      },
-    });
-    assert.strictEqual(await runOpenMechanic(makeRepository(), run.ui, () => "sonnet"), true);
-    assert.deepStrictEqual(offeredFirst, ["sonnet", "Open a Mechanic"]);
-    assert.strictEqual(run.terminals.length, 1);
-    const [cli] = run.terminals;
-    assert.match(cli.name, /^Mechanic/);
-    assert.ok(cli.args.includes("sonnet"), cli.args.join(" "));
-    assert.ok(cli.args.some((arg) => /dabbler consult --sessions-dir docs\/sessions --mechanic/.test(arg)), cli.args.join(" "));
-  });
-
   test("Check this stop says it is one provider call before it runs, and runs triage only on a yes", async () => {
     const commands: string[] = [];
     const asked: string[] = [];
@@ -1050,7 +1029,7 @@ suite("Start opens the person's own CLI", () => {
     assert.match(shown.errors[0], /nothing to go past/);
   });
 
-  test("Report this stop says it is one provider call, opens the report, and copies and browses only on the person's say-so", async () => {
+  test("Report this stop asks first, opens the report, and copies and browses only on the person's say-so", async () => {
     const root = makeTempDir("report-stop-");
     try {
       writeFileTree(root, { ".dabbler/reports/s2-x.md": "# Dabbler defect report\n" });
@@ -1069,8 +1048,7 @@ suite("Start opens the person's own CLI", () => {
       const declined = fakeRouter(0, said, written);
       const no = driveUi({ confirm: async (message) => { asked.push(message); return false; } });
       assert.strictEqual(await runReportStop(makeRepository({ root, currentSession: 2 }), no.ui, declined.router, actions), false);
-      assert.match(asked[0], /This is one provider call/);
-      assert.match(asked[0], /nothing is sent/);
+      assert.match(asked[0], /nothing is sent/i);
       assert.ok(!declined.asked.includes("session defect-report"));
       // Accepted, then not sent: the report opens and nothing is copied.
       const kept = fakeRouter(0, said, written);
@@ -1100,64 +1078,6 @@ suite("Start opens the person's own CLI", () => {
       assert.strictEqual(opened.length, 1);
       assert.match(opened[0].page.split("\\").join("/"), /docs\/transcripts\/session-007\.html$/);
       assert.strictEqual(opened[0].fragment, "exceptions");
-    } finally {
-      rmrf(root);
-    }
-  });
-
-  test("Open a Mechanic on a Copilot session in flight offers the model it declared, and refuses nothing", async () => {
-    // The row REPORTS the declared model and the repository names none of its
-    // own: Start's question would refuse here, and its way on is a row that
-    // refuses every change while the session is in flight.
-    const offeredFirst: string[] = [];
-    const run = driveUi({
-      configured: () => { throw new Error("Start's question is not this command's"); },
-      configurationFor: () => ({
-        engines: { chosen: null },
-        authoring: { engine: "copilot", declaredAtStart: true, chosen: { model: "gpt-5-6-luna" } },
-      }),
-      askModel: async (_root, choice, chosen) => {
-        offeredFirst.push(choice.engine, chosen);
-        return chosen;
-      },
-    });
-    assert.strictEqual(await runOpenMechanic(makeRepository(), run.ui, () => null), true);
-    assert.deepStrictEqual(offeredFirst, ["copilot", "gpt-5-6-luna"]);
-    assert.deepStrictEqual(run.refusals, []);
-    assert.deepStrictEqual(run.errors, []);
-    assert.strictEqual(run.terminals.length, 1);
-    assert.strictEqual(run.terminals[0].program, "copilot");
-    assert.ok(run.terminals[0].args.includes("gpt-5-6-luna"), run.terminals[0].args.join(" "));
-  });
-
-  test("Open a Mechanic on a release in flight opens on the configured engine", async () => {
-    // A release registers the engine `framework`, which no CLI runs: the
-    // reading falls through to the repository's own engine, not the one the
-    // session before it ran on.
-    const root = makeTempDir("mechanic-release-");
-    try {
-      writeFileTree(root, {
-        "docs/sessions/sessions.json": JSON.stringify({
-          schemaVersion: 5,
-          sessions: [
-            { number: 1, status: "complete", orchestrator: { engine: "copilot", model: "gpt-5.6-sol", provider: "openai" } },
-            { number: 2, status: "in-progress", orchestrator: { engine: "framework" } },
-          ],
-        }),
-        ".vscode/settings.json": JSON.stringify({ "dabbler.engine": "claude-code", "dabbler.authoringModel": "sonnet" }),
-      });
-      const offered: string[] = [];
-      const run = driveUi({
-        askModel: async (_root, choice, chosen) => {
-          offered.push(choice.engine, chosen);
-          return chosen;
-        },
-      });
-      assert.strictEqual(await runOpenMechanic(makeRepository({ root }), run.ui, () => null), true, run.errors.join("\n"));
-      assert.deepStrictEqual(offered, ["claude-code", "sonnet"]);
-      assert.deepStrictEqual(run.errors, []);
-      assert.strictEqual(run.terminals.length, 1);
-      assert.strictEqual(run.terminals[0].program, "claude");
     } finally {
       rmrf(root);
     }
@@ -2086,32 +2006,6 @@ suite("the Configuration section's model pick", () => {
     ]);
   });
 
-  test("sets the Mechanic Model from the authoring engine's list, the Authoring Model's first", async () => {
-    const projection = {
-      solution: { name: "r", title: "r", multi: false, implicit: true, moduleCount: 1 },
-      modules: [],
-      configuration: {
-        authoring: {
-          role: "authoring",
-          provider: "anthropic",
-          chosen: null,
-          candidates: [model({ model: "claude-opus-5", provider: "anthropic" })],
-          excludes: [],
-          fellThrough: false,
-        },
-      },
-    } as unknown as Projection;
-    const { ui, offered } = capturingUi(true);
-    const { router, configureOptions } = fakeRouter(0, "written");
-    await setRoleModel(router, { node: { kind: "configRole", role: "mechanic" }, projection }, "mechanic", () => undefined, ui);
-    assert.deepStrictEqual(
-      offered.map((item) => item.label),
-      ["same as Authoring Model", "claude-opus-5"],
-    );
-    // Taking the first clears the Mechanic's own choice.
-    assert.deepStrictEqual(configureOptions, [{ repoRoot: "D:/ws", mechanicModel: "" }]);
-  });
-
   test("sets the author's effort from the engine's levels, the higher ones with their cost", async () => {
     const { ui, offered } = capturingUi(true);
     const { router, configureOptions } = fakeRouter(0, "written");
@@ -2124,17 +2018,6 @@ suite("the Configuration section's model pick", () => {
     );
     assert.match(offered.find((item) => item.label === "high")?.description ?? "", /longer and cost more/);
     assert.deepStrictEqual(configureOptions, [{ repoRoot: "D:/ws", authoringEffort: "" }]);
-  });
-
-  test("sets the Mechanic delegation from its three modes", async () => {
-    const { ui, offered } = capturingUi(true);
-    const { router, configureOptions } = fakeRouter(0, "written");
-    await setMechanic(router, () => undefined, ui);
-    assert.deepStrictEqual(
-      offered.map((item) => item.label),
-      ["unattended", "attended", "off"],
-    );
-    assert.deepStrictEqual(configureOptions, [{ repoRoot: "D:/ws", mechanic: "unattended" }]);
   });
 
   test("reports the authoring model of a session in flight instead of offering to change it", async () => {

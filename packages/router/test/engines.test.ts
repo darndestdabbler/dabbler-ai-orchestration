@@ -327,7 +327,7 @@ describe("launchLine", () => {
   const repoRoot = join("D:", "repos", "csv-app");
 
   it("carries the model and the sentence where each engine takes them, for each purpose", () => {
-    const sentences = { session: /dabbler session next --sessions-dir docs\/sessions/, consult: /dabbler consult --sessions-dir docs\/sessions --session 7/, mechanic: /--mechanic/ };
+    const sentences = { session: /dabbler session next --sessions-dir docs\/sessions/, consult: /dabbler consult --sessions-dir docs\/sessions --session 7/ };
     for (const purpose of LAUNCH_PURPOSES) {
       const request = { purpose, repoRoot, session: 7 };
       const claude = launchLine({ ...request, engine: "claude-code", model: "claude-opus-5-20260901" });
@@ -362,7 +362,7 @@ describe("launchLine", () => {
       }
       assert.equal(claude.program, "claude");
       assert.equal(claude.typed, null);
-      assert.match(copilot.title, purpose === "session" ? /^GitHub Copilot$/ : purpose === "consult" ? /^Consult — GitHub Copilot — csv-app \(session 7\)$/ : /^Mechanic — GitHub Copilot — csv-app$/);
+      assert.match(copilot.title, purpose === "session" ? /^GitHub Copilot$/ : /^Consult — GitHub Copilot — csv-app \(session 7\)$/);
     }
   });
 
@@ -376,13 +376,10 @@ describe("launchLine", () => {
 
   it("refuses a model the engine's list does not name, naming the row, and an empty list refuses nothing", () => {
     const listed = ["claude-opus-5.5", "claude-fable-5.1"];
-    const mechanic = launchLine({ purpose: "mechanic", engine: "copilot", model: "claude-fable-5-1", listed, modelRow: "mechanic", repoRoot });
-    assert.equal(typeof mechanic, "string");
-    assert.match(String(mechanic), /^Mechanic Model is set to 'claude-fable-5-1', which GitHub Copilot does not list\..*dabbler configure --mechanic-model.*Nothing was opened\.$/);
     for (const purpose of ["session", "consult"] as const) {
-      assert.match(String(launchLine({ purpose, engine: "copilot", model: "claude-opus-5-5", listed, repoRoot })), /^Authoring Model is set to .*--authoring-model/);
+      assert.match(String(launchLine({ purpose, engine: "copilot", model: "claude-opus-5-5", listed, repoRoot })), /^Authoring Model is set to 'claude-opus-5-5', which GitHub Copilot does not list\..*dabbler configure --authoring-model.*Nothing was opened\.$/);
     }
-    assert.notEqual(typeof launchLine({ purpose: "mechanic", engine: "copilot", model: "claude-fable-5.1", listed, repoRoot }), "string");
+    assert.notEqual(typeof launchLine({ purpose: "consult", engine: "copilot", model: "claude-fable-5.1", listed, repoRoot }), "string");
     assert.notEqual(typeof launchLine({ purpose: "session", engine: "copilot", model: "claude-fable-5-1", listed: [], repoRoot }), "string");
   });
 });
@@ -398,7 +395,7 @@ describe("the author's effort and context size", () => {
     assert.deepEqual(dialArgs("copilot", { effort: null }), []);
   });
 
-  it("reaches the author's launch, by hand and unattended, and never a consult's or a Mechanic's", () => {
+  it("reaches the author's launch, by hand and unattended, and never a consult's", () => {
     const dials = { effort: "high", contextSize: "long_context" };
     const args = (purpose: (typeof LAUNCH_PURPOSES)[number], engine: string): string => {
       const line = launchLine({ purpose, engine, model: "m", dials, repoRoot: tempDir("dial-launch-") });
@@ -407,7 +404,7 @@ describe("the author's effort and context size", () => {
     };
     assert.match(args("session", "claude-code"), /^--model m --effort high /);
     assert.match(args("session", "copilot"), /^--model m --reasoning-effort high --context long_context /);
-    for (const purpose of ["consult", "mechanic"] as const) assert.doesNotMatch(args(purpose, "copilot"), /high|long_context/);
+    assert.doesNotMatch(args("consult", "copilot"), /high|long_context/);
     const shape = engineShape("claude-code", "m", dials);
     if (typeof shape === "string") throw new Error(shape);
     assert.match(shape.argv({ resumeId: null }, "p").join(" "), /--model m --effort high$/);
@@ -544,19 +541,6 @@ describe("driving a built-in engine", () => {
       assert.ok(
         second.some((entry) => entry.display === "result: error_during_execution in 5 ms, $0.0123"),
       );
-    } finally {
-      clearFakeEnv();
-    }
-  });
-
-  it("tells a fresh conversation the prompt it is given, in place of the instruction sentence", async () => {
-    const { engine, seenPath } = fakeClaude();
-    if (typeof engine === "string") throw new Error(engine);
-    try {
-      await engine.invoke(invocation({ first: true, prompt: "Read the Mechanic brief and unblock the session." }, []));
-      const seen = JSON.parse(readFileSync(seenPath, "utf8")) as { argv: string[]; prompt: string };
-      assert.equal(seen.prompt, "Read the Mechanic brief and unblock the session.");
-      assert.ok(!seen.argv.includes("--resume"));
     } finally {
       clearFakeEnv();
     }

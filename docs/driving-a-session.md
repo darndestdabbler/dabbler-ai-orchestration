@@ -193,8 +193,8 @@ answer now asks, and that a `wait` never reaches the engine.
   `--effort` and `--context-size` on the start, then the checkout's
   settings file, then the machine's default. `dabbler configure
   --authoring-effort <level>` and `--authoring-context-size <size>` write
-  them. They reach the author's CLI and no other: a reviewer, a consult and
-  a Mechanic run as they did. From `high` up, and with `long_context`,
+  them. They reach the author's CLI and no other: a reviewer and a
+  consult run as they did. From `high` up, and with `long_context`,
   turns take longer and cost more.
 
   | Engine, as measured on 2026-12-23 | Effort | Context size |
@@ -709,8 +709,7 @@ the next step is handed over. The review still holds the change to the whole
 of the session's plan section, so work left undone is a finding there.
 The session stops where the author adds `--no-step-can-follow`, where a fix
 is blocked, and where steps were blocked and nothing at all was changed. Once the person has cleared what was
-in the way, `dabbler session next` asks the step afresh under a new seq. A
-Mechanic's fix resumes it the same way.
+in the way, `dabbler session next` asks the step afresh under a new seq.
 
 The same shape carries the Primary Reviewer's findings. When a round is blocking
 you are asked for a **disposition** per finding — `fix`, or `reject` with
@@ -1193,7 +1192,7 @@ proves the tree.** That run is bound to the whole tree, not only to what
 the suite `covers`: change any file after it and the release runs the
 suite whole. The framework's own record of its sessions is left out, and
 the choices `dabbler configure` writes — the engine, the models, the
-vehicles, the Mechanic and the credential names —
+vehicles and the credential names —
 in `.vscode/settings.json` do not count either. Choosing a model just
 before a release runs nothing again. Any other setting in that file does
 count, and a file that does not parse counts whole.
@@ -1313,8 +1312,7 @@ rollback it then runs carries `--as-of <HEAD>`, the commit those facts were
 read at: a repository that moved while the dialog was open is refused
 rather than rolled back on facts it no longer states. A stop is reported
 before it is rolled back, never after: the rollback moves aside the run
-record a report is read from, and the tracked file the Mechanic's lines for
-the maintainers are in goes back with everything else. At a terminal, run
+record a report is read from. At a terminal, run
 `dabbler session defect-report --rolling-back` first, which says in the
 report that you chose to roll back and nothing else of it; where a stop
 stands, the Work Explorer's dialog offers Report, Then Roll Back, which
@@ -1362,54 +1360,35 @@ because an unpublished release is not closed as one. `session close
 --force` is not this: it abandons a whole plan, and a single gate is passed
 with `dabbler session waive`.
 
-**An exception is requested, checked and authorised -- by three roles, each
-in its own words.** Most stops that end here are real blockers, not anyone
+**An exception is checked and authorised -- by two roles, each in its own
+words.** Most stops that end here are real blockers, not anyone
 trying to cheat, and what must not happen is a person handed something that
 makes no sense. So what you read before typing a reason is assembled by the
 framework from parts it does not paraphrase:
 
-- **The Mechanic requests, where one is turned on.** It is retired and off
-  by default; with none, no request is written, and the card says so and is
-  otherwise the same. Where the wall is a rule and no fix within the
-  rules clears it, the Mechanic does not work around it: it asks, with its
-  `mechanic-log.md` entry carrying more lines -- **Stop at** (the stop's own
-  timestamp, so the request is of that stop and no later one),
-  **Rule in the way** (the rule's own words, from the stop),
-  **Why it is wrong here**, **What going
-  past it lets through**, **What was tried within the rules**, and two
-  lines for the framework's maintainers, **Problem for the maintainers** and
-  **Fix for the maintainers**, which name nothing of the repository. Its
-  **Deterministic fix** line is the framework change the exception argues
-  for. Called in unattended, it writes the request, says so in its memo and
-  hands back: going past a stop is never its to do.
 - **An adviser checks, when you ask.** `dabbler triage` (*Check this stop* in
   the Work Explorer, which says first that it is one provider call, and is:
   an answer that does not fit is refused, not asked again) has a
-  provider that is not the author's read the record and the request, and
-  answer three more things: the path within the rules, as the exact commands
-  or "none found" -- which is never agreement with the request; whether the
-  request's account of the stop matches the record, and what differs; and
-  whether a person who was not there could follow it. The answer is kept as
+  provider that is not the author's read the record, and say whose problem
+  the stop is and what it recommends. The answer is kept as
   an advice row in the run's `exceptions.jsonl`, the adviser named; advice
-  authorises nothing and no gate reads it. A path it names is tried rather
-  than argued: the Mechanic runs it and adds what happened to its entry. A
+  authorises nothing and no gate reads it. A
   second opinion is `dabbler triage --provider <the first adviser's>`, run
   when you want one. Nothing runs a check on its own, and a stop that keeps
   coming back on the same step leads its ways on with the offer.
 - **You authorise.** `dabbler session waive` with no `--reason` (*Review
   exception* in the Work Explorer) prints the card and changes nothing: the
-  rule and what was unmet, from the record; the request, in the Mechanic's
-  words; the advice, in the adviser's words, leading with a within-rules path
-  where one was named; and what the record will say once you authorise. Where
+  rule and what was unmet, from the record; the advice, in the
+  adviser's words; and what the record will say once you authorise. Where
   no check was run the card says "no independent check was run", and where
   the adviser could not be reached, or answered in a shape that could not be
   used, it says so -- none of these refuses you. Then
   `dabbler session waive --reason "<why>"` is the decision, on the record.
 
 A consult opened to help you decide reads what you read: with a stop
-standing, `dabbler consult` says whether an exception has been requested,
-checked or authorised, and names `mechanic-log.md` and the run's
-`exceptions.jsonl`. A session closed past one carries a mark with the count
+standing, `dabbler consult` says whether an exception has been checked or
+authorised, and names the run's `exceptions.jsonl`. A session closed past one
+carries a mark with the count
 in the Work Explorer, and *Open Transcript at its Exceptions* opens its page
 at the section that says what was unmet, who authorised going on, and why.
 
@@ -1426,33 +1405,18 @@ the last stop session N met.) It writes one markdown file under
 `.dabbler/reports/` and prints its path, and it has four sections. **Where**
 holds only values the framework owns: the router's and the extension's
 versions, the engine, the vehicles, the platform, and the stop's kind, code,
-phase and rule. **Problem** and **Suggested fix** are the Mechanic's two
-lines for the maintainers, from its request, written in the framework's
-terms. **Example** is yours to write or to leave empty. The stop's reason,
-the engine's notes, the request's other lines and the advice are never in
-it, and neither is the reason you gave `session waive`: they are about your
+phase and rule. **Problem** and **Suggested fix** are yours to write, in
+the framework's terms, and **Example** is yours to write or to leave empty.
+The stop's reason, the engine's notes and the advice are never in it, and
+neither is the reason you gave `session waive`: they are about your
 repository, and they stay in its record.
 
-Before either drafted line goes in, the framework removes every code snippet
-that is not a `dabbler` command. It replaces what it recognises as your
-repository's -- tracked paths and their folders, the repository's name, its
-modules, projects and step ids, URLs and hosts that are not the
-framework's, email addresses, credentials -- with numbered placeholders
-such as `<file-1>`. Then the Primary Reviewer is sent those two passages
-and nothing else, and names any phrase that is still yours; each one is
-replaced the same way, and nothing is rewritten. The key, placeholder to
-original, sits beside the report: it is yours to keep and never to send.
-Where no reviewer can be reached, or no request stands, the two sections
-are left for you to write, and any draft stays in a separate file beside
-the report. Drafted prose that nobody checked never goes into the report.
-
-Writing it is one provider call, made when you ask and not before. Sending
-it is yours: the last line names the `bugs` address in the installed
+Writing it calls no model. Sending it is yours: the last line names
+the `bugs` address in the installed
 extension's own manifest, and the Work Explorer copies the report and opens
 that address only when you say so. The framework makes no network call with
-a report, and nothing in configuration can make it. The replacement and the
-check do not catch everything, so read the report before you send it -- it
-is short so that you can.
+a report, and nothing in configuration can make it. Nothing checks the words
+you add, so read the report before you send it.
 
 **A cancelled session ends its loop.** The loop reads the ledger at every
 phase boundary, while it waits for an answer, while a job runs, and again
@@ -1575,52 +1539,6 @@ other AI is called first. Hand over when the *author* is the problem: the
 work is plain and this AI cannot get it right. Where the *framework* is in
 the way, such as a rule that misfires, **Consult with AI** helps you decide,
 and `session waive` goes past a stop that has a rule to go past.
-
-**The Mechanic is retired.** It was a fresh AI the framework called in at a
-stop before the stop became yours. In the run records of this framework's
-own author it never cleared one, so it is off unless a repository or a
-machine turns it on, and a later release removes it. Off, no stop names it
-and neither extension shows it. A choice of `unattended` or `attended` made
-before still holds; `dabbler configure --mechanic off` ends it. The rest of
-this section is about a repository that keeps it on.
-
-**When the framework calls the Mechanic by itself.** With the Mechanic
-set to `unattended` (`dabbler configure --mechanic unattended`), the
-framework calls a Mechanic at
-a stop before the stop becomes yours, and never at a stop only you can
-decide: a request to judge a dispute early, a dispute at the round limit,
-or a step reported blocked at the step where you stopped the session.
-Those come straight to you, and the loop log says why. Where no Mechanic
-Model is chosen, the Mechanic runs on the model the session was started
-on, which its engine has already accepted. An engine that ends at once,
-changing nothing and writing no memo, spends none of the session's two
-attempts; the stop says so and names `dabbler configure --mechanic-model`.
-An attempt that only wrote its `mechanic-log.md` entry is a diagnosis,
-not a fix: the entry is kept, the stop comes to you with the memo, and
-nothing is run again on its account. That log is not an uncommitted
-change before the work is declared, and the session's land commits it.
-Where an attempt is undone, the transcript names the files it touched,
-with the lines added and removed in each; the diff itself stays in the
-session's log on this machine.
-
-While it works, VS Code opens a terminal named `Mechanic — session <N> —
-<repository>`, in the place the Dabbler terminal's setting puts terminals.
-It doesn't take the focus. It shows what the Mechanic does, as the engine
-puts it in readable form, and the loop log's line when each attempt is
-called. The terminal is read-only, and you can't type to the Mechanic
-there. Its last line says how the attempt ended: the fix was taken
-(`mechanic-fixed`), the attempt was undone and why (`mechanic-undone`),
-or the stop came back to you (`mechanic-handed-back`,
-`mechanic-not-started`). It stays open so you can read it, and a second
-attempt in the same session uses the same terminal. If you opened it
-after the Mechanic began, it shows everything from the start. It closes
-when the session ends. To talk to a Mechanic yourself, set it to
-`attended` (`dabbler configure --mechanic attended`) and open one from
-the stop.
-
-Attended or not, a Mechanic changes nothing outside the working tree: no
-user or machine environment variable, no global git configuration, no
-install. A change it thinks the machine needs is written for you to make.
 
 ### What closes a finding
 

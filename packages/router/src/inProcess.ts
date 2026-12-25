@@ -69,7 +69,6 @@ import {
   type SessionDefectReportOptions,
   type VerifyDisputeOptions,
   type VerifyRoundOptions,
-  type VerifyStepOptions,
   type VerifyVerbs,
 } from "./contracts/router.ts";
 import type { ApprovedPlan } from "./generated/approved-plan.ts";
@@ -423,30 +422,7 @@ export class InProcessRouter implements Router {
       for (const path of o.evidence) args.push("--evidence", path);
       return this.text("verify", args, o.repoRoot);
     },
-    stepOpen: (o: VerifyStepOptions) => this.step("open", o),
-    stepClose: (o: VerifyStepOptions) => this.step("close", o),
-    stepStatus: (o: VerifyStepOptions) => this.step("status", o),
-    stepAmend: (o: VerifyStepOptions) => this.step("amend", o),
   };
-
-  /**
-   * `verify step <verb>`. Each step verb declares a different set of flags
-   * and refuses one it does not, so the options are filtered by verb here
-   * rather than sent whole: `--step` belongs to `open`, `--add-file` and
-   * `--reason` to `amend`, and neither belongs to `close` or `status`.
-   */
-  private step(
-    verb: string,
-    o: VerifyStepOptions,
-  ): Promise<RouterResult<RouterText>> {
-    const args = ["step", verb, ...targetArgs(o)];
-    if (verb === "open") optional(args, "--step", o.step);
-    if (verb === "amend") {
-      for (const path of o.addFile ?? []) args.push("--add-file", path);
-      optional(args, "--reason", o.reason);
-    }
-    return this.text("verify", args, o.repoRoot);
-  }
 
   // --- the record, read as values ---------------------------------------------
 
@@ -593,9 +569,6 @@ export class InProcessRouter implements Router {
     if (o.authoringContextSize !== undefined) args.push("--authoring-context-size", o.authoringContextSize);
     optional(args, "--reviewer-model", o.reviewerModel);
     optional(args, "--auxiliary-model", o.auxiliaryModel);
-    optional(args, "--mechanic", o.mechanic);
-    // Passed even when empty: an empty Mechanic Model is the clear.
-    if (o.mechanicModel !== undefined) args.push("--mechanic-model", o.mechanicModel);
     if (o.mine === true) args.push(MINE_FLAG);
     return this.text("configure", args, o.repoRoot ?? homedir());
   }

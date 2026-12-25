@@ -169,25 +169,25 @@ export type DriverRun = {
     at: string;
   }[];
   /**
-   * Fixes a Mechanic made after the land, each taken as an intervention and sent back to verify so it is reviewed and landed like any change. Kept whole, not capped: the close lists every one.
+   * Changes made after the land, each taken as an intervention and sent back to verify so it is reviewed and landed like any change. Kept whole, not capped: the close lists every one.
    */
   interventions?: {
     at: string;
     /**
-     * The phase after the land the fix was found in.
+     * The phase after the land the change was found in.
      */
     phase: string;
     /**
-     * The heading of the fix's entry in the mechanic log.
+     * What changed, in one line.
      */
     reason: string;
     /**
-     * The paths the fix moved.
+     * The paths that changed.
      */
     files: string[];
   }[];
   /**
-   * Every time the framework called in the Mechanic without the person, oldest first. At most one per stop and two per session; kept whole, so the budget is read off the record.
+   * Written by routers before 4.1.0, which could call in another AI on a stop. Nothing writes it or acts on it now; it is declared so that an earlier run still reads.
    */
   mechanic_attempts?: Array<{
     at: string;

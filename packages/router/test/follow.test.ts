@@ -34,7 +34,7 @@ suite("follow: followedPaths", () => {
     const at = slash(root);
     assert.ok(paths.includes(`${at}/docs/sessions/sessions.json`));
     assert.ok(paths.includes(`${at}/.dabbler/runs/s3/driver/run.json`));
-    assert.ok(paths.includes(`${at}/.dabbler/runs/s3/step-execution.jsonl`));
+    assert.ok(paths.includes(`${at}/.dabbler/runs/s3/rounds.jsonl`));
     assert.ok(!paths.some((p) => p.includes("/s10/")));
     assert.ok(!paths.some((p) => p.startsWith(`${slash(user)}/`)));
     assert.ok(followedPaths("configuration", [root]).map(slash).includes(`${slash(user)}/preferences.json`));

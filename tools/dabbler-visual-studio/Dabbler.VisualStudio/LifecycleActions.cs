@@ -21,7 +21,7 @@ namespace Dabbler.VisualStudio
         // A close runs the gates, and the run of record behind them can be long.
         private static readonly TimeSpan CloseLimit = TimeSpan.FromHours(1);
 
-        // A report or a check of a stop is one provider call.
+        // A check of a stop is one provider call; a report makes none and is quick.
         private static readonly TimeSpan ReportLimit = TimeSpan.FromMinutes(15);
 
         // A rollback reverts, commits and pushes.
@@ -178,7 +178,7 @@ namespace Dabbler.VisualStudio
         /// </summary>
         internal async Task<ReportOutcome?> WriteReportAsync(string repositoryRoot, WorkExplorerAction reportStop, bool rollingBack)
         {
-            var result = await RunRouterAsync(repositoryRoot, StopReport.Arguments(reportStop, rollingBack), ReportLimit, "Writing the report of the stop: one provider call");
+            var result = await RunRouterAsync(repositoryRoot, StopReport.Arguments(reportStop, rollingBack), ReportLimit, "Writing the report of the stop");
             if (result == null) return null;
             if (!result.Succeeded) return new ReportOutcome(null, result.Words);
             try

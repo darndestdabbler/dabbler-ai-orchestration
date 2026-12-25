@@ -174,7 +174,7 @@
       }
     },
     "task": {
-      "description": "One step of an in-flight session's approved plan, folded with its execution record. Identity and order are the plan's; state and iconKey come from step-execution.jsonl.",
+      "description": "One step of an in-flight session's work plan. Identity and order are the plan's; state and iconKey come from the steps the driver's run says were accepted.",
       "type": "object",
       "required": ["position", "stepId", "intent", "state", "iconKey", "isOpen", "startedAt"],
       "additionalProperties": false,

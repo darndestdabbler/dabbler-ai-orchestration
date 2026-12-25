@@ -75,10 +75,7 @@ import {
   stepChangedPaths,
   existingStructureLine,
   rootFilesFor,
-  judgeIntervention,
   interventionsClosing,
-  mechanicHandsBack,
-  setMechanicLauncher,
   setAuxiliaryDispatch,
   noLoopMessage,
   reviveLoop,
@@ -124,8 +121,7 @@ import { SERVED_WAIT_SECONDS } from "../src/packaging.ts";
 import type { DriverInstruction, DriverReport } from "../src/generated/index.ts";
 import { gitAnswers, makeAnsweredSandbox, seed, tempDir } from "./support/answers.ts";
 import { recordHandover, registerSessionStart } from "../src/writers.ts";
-import { SETTING_AUTHORING_MODEL, SETTING_MECHANIC, SETTING_TRANSCRIPT, writeSettings } from "../src/settings.ts";
-import { report as reportStep } from "../src/session.ts";
+import { SETTING_TRANSCRIPT, writeSettings } from "../src/settings.ts";
 const INSTRUCTION = {
   schema_version: 1,
   seq: 4,
@@ -751,135 +747,6 @@ describe("an author's request to have a dispute judged", () => {
   });
 });
 
-describe("the Mechanic, called in without the person", () => {
-  it("hands back a funds wait, an interrupt, an unreachable provider, a release past its publish, and a spent budget without calling one", () => {
-    const stop = { kind: "verification", reason: "the round failed" };
-    const attempt = (outcome: "open" | "cleared" | "failed", reason = "an earlier stop") => ({
-      at: "2026-10-21T10:00:00-04:00", kind: "verification", reason, phase: "verify", model: null, before_tree: "abc", outcome,
-    });
-    assert.equal(mechanicHandsBack(stop, "unattended", false, []), null);
-    assert.match(String(mechanicHandsBack({ kind: "funds", reason: "no balance" }, "unattended", false, [])), /funds/);
-    assert.match(String(mechanicHandsBack({ kind: "interrupted", reason: "stop" }, "unattended", false, [])), /asked/);
-    // A retry, not an edit, is what recovers an unreachable provider.
-    assert.match(
-      String(mechanicHandsBack({ ...stop, code: "provider-unreachable" }, "unattended", false, [])),
-      /unreachable provider is retried/,
-    );
-    assert.match(String(mechanicHandsBack(stop, "unattended", true, [])), /release/);
-    // A refused publish is the one release stop a Mechanic is called in on, to diagnose.
-    assert.equal(mechanicHandsBack({ kind: "publish", reason: "401" }, "unattended", true, []), null);
-    assert.match(String(mechanicHandsBack(stop, "attended", false, [])), /'attended'/);
-    assert.match(String(mechanicHandsBack(stop, "unattended", false, [attempt("open")])), /never calls a Mechanic/);
-    assert.match(String(mechanicHandsBack(stop, "unattended", false, [attempt("failed", "the round failed")])), /one attempt/);
-    assert.match(
-      String(mechanicHandsBack(stop, "unattended", false, [attempt("cleared"), attempt("cleared", "another")])),
-      /spent its 2 attempts/,
-    );
-  });
-
-  it("hands a stop only a person can decide back", () => {
-    const blocked = { kind: "blocked", reason: "asked to cancel", step_id: "two" };
-    assert.match(
-      String(mechanicHandsBack(blocked, "unattended", false, [], { kind: "interrupted", step_id: "two" })),
-      /a person stopped the session at this step/,
-    );
-    // A step accepted since the person's stop: the block is the author's, and the Mechanic is called.
-    assert.equal(mechanicHandsBack(blocked, "unattended", false, [], { kind: "interrupted", step_id: "one" }), null);
-    // Two stops that name no step are not known to be at the same one.
-    assert.equal(
-      mechanicHandsBack({ ...blocked, step_id: null }, "unattended", false, [], { kind: "interrupted", step_id: null }),
-      null,
-    );
-  });
-
-  it("an engine that ends at once spends no attempt", async () => {
-    const { repo, sessionsDir } = makeAnsweredSandbox();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5-5" });
-    // A saved Authoring Model the session was not started on: the session's own is the one launched.
-    writeSettings(repo, { [SETTING_MECHANIC]: "unattended", [SETTING_AUTHORING_MODEL]: "gpt-5.6-sol" });
-    writeWorkPlan(repo, 1, {
-      schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it." }],
-      recorded_at: "2026-12-10T10:00:00-05:00",
-    });
-    writeRun(repo, 1, {
-      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
-      invocations: 0, max_invocations: 24, accepted_steps: [], baseline_tree: null,
-      stop: null, lease_epoch: 1,
-      started_at: "2026-12-10T10:00:00-05:00", updated_at: "2026-12-10T10:00:00-05:00",
-    });
-    const step = JSON.parse((await capture(() => sessionNext(sessionsDir, {}))).stdout) as DriverInstruction;
-    const blocked = await capture(() =>
-      Promise.resolve(
-        reportStep(sessionsDir, { seq: step.seq, stepId: "one", status: "blocked", noStepCanFollow: true, testsRun: null, notes: "cannot" }),
-      ),
-    );
-    assert.equal(blocked.value, 0, blocked.stderr);
-    const launched: Array<string | null> = [];
-    const unset = setMechanicLauncher((_engine, model) => {
-      launched.push(model);
-      return { name: "stand-in-mechanic", invoke: () => Promise.resolve({ exitCode: 0 }) };
-    });
-    try {
-      const stopped = await capture(() => sessionNext(sessionsDir, {}));
-      const run = readRun(repo, 1)!;
-      assert.deepEqual(launched, ["claude-sonnet-5-5"]);
-      assert.equal(run.stop?.kind, "blocked", stopped.stderr);
-      assert.equal(run.mechanic_attempts?.length ?? 0, 0);
-      assert.match(stopped.stderr, /ended at once[\s\S]*dabbler configure --mechanic-model/);
-      assert.ok(readDriverEvents(repo, 1).some((event) => event["event"] === "mechanic-not-started"));
-    } finally {
-      unset();
-    }
-  });
-
-  it("keeps the readable form of each line beside the raw log", async () => {
-    const { repo, sessionsDir } = makeAnsweredSandbox();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5-5" });
-    writeSettings(repo, { [SETTING_MECHANIC]: "unattended" });
-    writeWorkPlan(repo, 1, {
-      schema_version: 1, session_number: 1, task: "Make the widget real.",
-      steps: [{ id: "one", ask: "Make it." }],
-      recorded_at: "2026-12-10T10:00:00-05:00",
-    });
-    writeRun(repo, 1, {
-      schema_version: 1, session_number: 1, engine: "cli", phase: "work", seq: 2,
-      invocations: 0, max_invocations: 24, accepted_steps: [], baseline_tree: null,
-      stop: null, lease_epoch: 1,
-      started_at: "2026-12-10T10:00:00-05:00", updated_at: "2026-12-10T10:00:00-05:00",
-    });
-    const step = JSON.parse((await capture(() => sessionNext(sessionsDir, {}))).stdout) as DriverInstruction;
-    await capture(() =>
-      Promise.resolve(
-        reportStep(sessionsDir, { seq: step.seq, stepId: "one", status: "blocked", noStepCanFollow: true, testsRun: null, notes: "cannot" }),
-      ),
-    );
-    const unset = setMechanicLauncher(() => ({
-      name: "stand-in-mechanic",
-      invoke: (invocation) => {
-        invocation.emit('{"type":"assistant"}', "engine: reading the stop");
-        invocation.emit('{"type":"thinking"}', null);
-        invocation.emit("plain words");
-        return Promise.resolve({ exitCode: 0 });
-      },
-    }));
-    try {
-      await capture(() => sessionNext(sessionsDir, {}));
-      const called = readDriverEvents(repo, 1).find((event) => event["event"] === "mechanic-called");
-      const fields = called?.["fields"] as Record<string, unknown> | undefined;
-      assert.equal(fields?.["lines"], ".dabbler/runs/s1/driver/mechanic-1.txt");
-      const driver = join(repo, ".dabbler", "runs", "s1", "driver");
-      assert.equal(
-        readFileSync(join(driver, "mechanic-1.log"), "utf8"),
-        '{"type":"assistant"}\n{"type":"thinking"}\nplain words\n',
-      );
-      assert.equal(readFileSync(join(driver, "mechanic-1.txt"), "utf8"), "engine: reading the stop\nplain words\n");
-    } finally {
-      unset();
-    }
-  });
-});
-
 describe("when an outstanding instruction is recorded as overdue", () => {
   it("is nothing before the threshold, once per multiple past it, and never the same multiple twice", () => {
     const issued = Date.parse("2026-09-15T10:00:00Z");
@@ -1456,36 +1323,14 @@ describe("a session whose remaining steps its author replaced", () => {
   });
 });
 
-describe("judgeIntervention", () => {
-  it("takes a fix after the land by its newest log entry, and refuses one with no entry", () => {
-    const log =
-      "# Mechanic log\n\n```markdown\n## Session <N> -- <the stop>\n```\n\n" +
-      "## Session 7 -- SQLite has no JPA dialect\n\n- **Diagnosis:** ...\n\n" +
-      "## Session 7 -- the plan now names H2\n";
-    const landed = "# Mechanic log\n\n## Session 7 -- SQLite has no JPA dialect\n";
-    assert.deepEqual(
-      judgeIntervention(["docs/sessions/session-plan.md", "docs/sessions/mechanic-log.md"], "docs/sessions", log, landed),
-      { reason: "Session 7 -- the plan now names H2" },
-    );
-    const noEntry = judgeIntervention(["pom.xml"], "docs/sessions", log, landed);
-    assert.ok("refusal" in noEntry && /docs\/sessions\/mechanic-log\.md/.test(noEntry.refusal));
-    // An entry the landed log already carries, edited, is not a new one.
-    const edited = judgeIntervention(["docs/sessions/mechanic-log.md"], "docs/sessions", `${landed}\n- **Diagnosis:** more\n`, landed);
-    assert.ok("refusal" in edited);
-    // The fenced shape is documentation, never an entry.
-    const onlyShape = judgeIntervention(["docs/sessions/mechanic-log.md"], "docs/sessions", "```\n## Session <N>\n```\n", null);
-    assert.ok("refusal" in onlyShape);
-  });
-});
-
 describe("interventionsClosing", () => {
-  it("names every fix the close took, and says nothing when it took none", () => {
+  it("names every change the close took, and says nothing when it took none", () => {
     assert.equal(interventionsClosing("7", undefined), "");
     const closing = interventionsClosing("7", [
-      { at: "2026-10-21T12:00:00-04:00", phase: "publish", reason: "Session 7 -- the plan now names H2", files: ["pom.xml", "docs/sessions/mechanic-log.md"] },
+      { at: "2026-10-21T12:00:00-04:00", phase: "publish", reason: "changed after the land: pom.xml", files: ["pom.xml"] },
     ]);
     assert.match(closing, /session 7 closed after 1 intervention\(s\)/);
-    assert.match(closing, /Session 7 -- the plan now names H2 \(in 'publish': pom\.xml, docs\/sessions\/mechanic-log\.md\)/);
+    assert.match(closing, /changed after the land: pom\.xml \(in 'publish': pom\.xml\)/);
   });
 });
 

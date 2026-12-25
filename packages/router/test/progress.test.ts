@@ -418,8 +418,7 @@ describe("the task rows", () => {
     assert.equal(rows[4]["isOpen"], true);
     // The step's own words, which is what a reader wants the row to say.
     assert.equal(rows[3]["intent"], "Build the widget.");
-    // No invented clock: `accepted_steps` carries no timestamps and
-    // `step-execution.jsonl` has a writer nothing calls.
+    // No invented clock: `accepted_steps` carries no timestamps.
     assert.equal(rows[3]["startedAt"], null);
     assert.equal(rows[4]["startedAt"], null);
 

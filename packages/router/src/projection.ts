@@ -470,8 +470,7 @@ export const RELEASE_ENGINE = "framework";
 /**
  * The orchestrator as the ledger records it: the engine that is running this
  * session and the model it declared at `session start`. A release is run by no
- * AI, so its author is the newest earlier session's, which is who a Mechanic
- * on it is launched as when nothing is configured.
+ * AI, so its author is the newest earlier session's.
  *
  * Read rather than resolved. Nothing here picks an authoring model, because
  * nothing in this framework does: a person names it when they register the

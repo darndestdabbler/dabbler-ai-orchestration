@@ -52,8 +52,8 @@ namespace Dabbler.VisualStudio.Core
         }
 
         /// <summary>
-        /// The `dabbler session launch` arguments for a row's Start Session,
-        /// Consult with AI or Open a Mechanic: its purpose, the engine and
+        /// The `dabbler session launch` arguments for a row's Start Session
+        /// or Consult with AI: its purpose, the engine and
         /// model, and the sessions root and session the row's own command names.
         /// </summary>
         public static IReadOnlyList<string> Arguments(WorkExplorerAction action, string engine, string? model)
@@ -65,7 +65,6 @@ namespace Dabbler.VisualStudio.Core
                 case ActionIds.StartSession:
                 case ActionIds.ContinueSession: purpose = "session"; break;
                 case ActionIds.ConsultWithAi: purpose = "consult"; break;
-                case ActionIds.OpenMechanic: purpose = "mechanic"; break;
                 default: throw new ArgumentException($"{action.Title} opens no engine.", nameof(action));
             }
             var args = new List<string> { "session", "launch", "--for", purpose, "--engine", engine };

@@ -120,8 +120,8 @@ export { ENUMERATION_CLI_ALIASES } from "./projection.ts";
 // one Claude Code's exit code cannot protect: it exits 0 when it rejects a
 // --model and carries on with something else.
 export { preflightRefusedModel } from "./engines.ts";
-// How an engine's own CLI is started for a person -- for a session, a consult
-// or a Mechanic -- so every interface opens the same program the same way
+// How an engine's own CLI is started for a person -- for a session or a
+// consult -- so every interface opens the same program the same way
 // and none of them writes the rule again. It starts nothing.
 export { dialsInUse, launchDials } from "./session.ts";
 export { launchLine, type AuthorDial, type EngineLaunch, type LaunchPurpose, type LaunchRequest } from "./engines.ts";
@@ -133,11 +133,6 @@ export { COMMIT_CHANGES_FLAG, MERGE_ORIGIN_FLAG, STARTING_POINT, UNDO_CHANGES_FL
 export { releaseSessionToStart } from "./session.ts";
 // Resume Session restarts the loop only when no heartbeat says one is driving.
 export { loopAlive } from "./drive.ts";
-// The Mechanic's delegation and model, each with the layer that decided it,
-// and where it leaves its memo: the Configuration rows and the stopped
-// session's tooltip read them through the router's one rule.
-export { explainMechanic, explainMechanicModel } from "./config.ts";
-export { mechanicMemoPath } from "./drive.ts";
 // Whether a waiter has read what a session is waiting on: the Dabbler
 // terminal says the wait, and the reading belongs to the router that
 // defines the beacon.
@@ -192,8 +187,6 @@ export {
   forTerminal,
   layout,
   liveRunPath,
-  MechanicLines,
-  mechanicCalledNow,
   paint,
   renderSpans,
   routerLine,
@@ -202,7 +195,6 @@ export {
   watcherLookMs,
   whoActs,
   type Activity,
-  type MechanicLinesOptions,
   type RouterLine,
   type Span,
   type TerminalFormat,
@@ -273,7 +265,6 @@ export {
   KEEP_AS_MACHINE_DEFAULT,
   LAUNCHABLE_ENGINES,
   MACHINE_DEFAULT_MEANS,
-  MECHANIC_MODES,
   REVIEWER_HELP,
   ROLE_COMMANDS,
   ROLE_HELP,
@@ -287,10 +278,8 @@ export {
   configurationView,
   keepAsMachineDefaultAction,
   configureScope,
-  mechanicChoicesOf,
   modelChoiceWords,
   readConfiguration,
-  SAME_AS_AUTHORING,
   settableRows,
   providerRelationWord,
   whoseChoice,

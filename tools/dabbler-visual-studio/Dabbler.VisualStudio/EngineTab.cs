@@ -14,8 +14,8 @@ using Task = System.Threading.Tasks.Task;
 namespace Dabbler.VisualStudio
 {
     /// <summary>
-    /// Opens an engine's own CLI for a session that just registered, a
-    /// consult, or a Mechanic: as an Engine tab of Visual Studio's, or as a
+    /// Opens an engine's own CLI for a session that just registered, or
+    /// a consult: as an Engine tab of Visual Studio's, or as a
     /// tab in the Dabbler window of Windows Terminal, as the option says.
     /// What to start is `dabbler session launch`'s to say.
     /// </summary>
@@ -69,11 +69,10 @@ namespace Dabbler.VisualStudio
                 return;
             }
             await TaskScheduler.Default;
-            var model = action.Id == ActionIds.OpenMechanic ? choice.MechanicModel ?? choice.AuthoringModel : choice.AuthoringModel;
             EngineLaunch launch;
             try
             {
-                launch = EngineLaunch.Parse(router.Run(repositoryRoot, EngineLaunch.Arguments(action, choice.Engine, model)));
+                launch = EngineLaunch.Parse(router.Run(repositoryRoot, EngineLaunch.Arguments(action, choice.Engine, choice.AuthoringModel)));
             }
             catch (RouterFailure failure)
             {

@@ -14708,6 +14708,13 @@
       "dateTime": "2026-12-25T08:51:44.536000-05:00",
       "task": "Hold a prompt sent to a Microsoft model through the Copilot seat to Microsoft's own window instead of the 200,000-token default, and make a VS Code window still running an older build of the extension say to reload rather than call a sound record unreadable. The window is read from the seat's own model list, which bills nothing: provider_defaults gains a microsoft entry with max_context_tokens and nothing else, and the comments saying the seat reads none of that block are corrected. In the extension, the shared launcher says which build it runs; where that is not this window's own build, a session record the window cannot read is shown as Reload this window with both versions, and otherwise it is shown as unreadable, as today. How a prompt is sized, narrowed or refused does not change, and no record changes.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 454,
+      "dateTime": "2026-12-25T09:33:31.838000-05:00",
+      "task": "Delete the Mechanic -- its launch, attempts, log, brief, settings, terminal lines, extension surfaces and tests -- and the two verification features nothing calls, `verify step` (open, close, status, amend) and `verify prepare`, with their records and tests. A checkout or machine that still names `dabbler.mechanic` or `dabbler.mechanicModel` starts as usual and is told once at session start that the setting is retired; nothing is read from it. `verify step guard-commit` stays: it is not one of the unused verbs, because the pre-commit hook in every bootstrapped repository runs it, and a hook naming a missing verb would refuse every commit there. A tree that moves after the land still goes back to verify and is reviewed, with no log entry asked for. Existing Mechanic logs and transcript pages are left as they are, and records that carry Mechanic rows still read. The report gives what the records since 3.47.0 show and the router's source lines, exit codes and tests before session 433 and now.",
+      "releasable": false
     }
   ]
 }

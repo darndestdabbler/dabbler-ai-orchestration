@@ -491,7 +491,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 451 | A plan changed while a session runs is a card a person approves | no | 2026-12-25 |
 | 452 | Release 4.0.0 (release: 4.0.0) | yes | 2026-12-25 |
 | 453 | A Microsoft reviewer's prompt is held to Microsoft's window, and a window on an older extension says to reload | no | 2026-12-25 |
-| 454 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
+| 454 | The Mechanic's code, and two features nothing uses, are deleted | no | 2026-12-25 |
 | 455 | The ten rules are one file, and every refusal names its rule | — | not declared |
 | 456 | Code committed outside a session is an item a person decides | — | not declared |
 | 457 | Release 4.1.0 (release: 4.1.0) | — | not declared |
@@ -4812,3 +4812,9 @@ Release 4.0.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 Hold a prompt sent to a Microsoft model through the Copilot seat to Microsoft's own window instead of the 200,000-token default, and make a VS Code window still running an older build of the extension say to reload rather than call a sound record unreadable. The window is read from the seat's own model list, which bills nothing: provider_defaults gains a microsoft entry with max_context_tokens and nothing else, and the comments saying the seat reads none of that block are corrected. In the extension, the shared launcher says which build it runs; where that is not this window's own build, a session record the window cannot read is shown as Reload this window with both versions, and otherwise it is shown as unreadable, as today. How a prompt is sized, narrowed or refused does not change, and no record changes.
+
+### Session 454 — The Mechanic's code, and two features nothing uses, are deleted
+
+**Releasable: no.**
+
+Delete the Mechanic -- its launch, attempts, log, brief, settings, terminal lines, extension surfaces and tests -- and the two verification features nothing calls, `verify step` (open, close, status, amend) and `verify prepare`, with their records and tests. A checkout or machine that still names `dabbler.mechanic` or `dabbler.mechanicModel` starts as usual and is told once at session start that the setting is retired; nothing is read from it. `verify step guard-commit` stays: it is not one of the unused verbs, because the pre-commit hook in every bootstrapped repository runs it, and a hook naming a missing verb would refuse every commit there. A tree that moves after the land still goes back to verify and is reviewed, with no log entry asked for. Existing Mechanic logs and transcript pages are left as they are, and records that carry Mechanic rows still read. The report gives what the records since 3.47.0 show and the router's source lines, exit codes and tests before session 433 and now.

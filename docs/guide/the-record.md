@@ -19,7 +19,7 @@ The sessions root is `docs/sessions/` by default.
 | `decisions-log.md` | Every decision, with who made it and why. | Rendered by the framework from `activity-log.json`. A hand edit is overwritten. |
 | `project-work-plan.md` | The plan prose recorded for the project. | Rendered by the framework from `activity-log.json`. |
 | `change-log.md` | One block per session's review: the verdict, the reviewer and the provider it excluded, the rounds, and any work that landed unreviewed. | Appended by the framework. |
-| `mechanic-log.md` | What the Mechanic found and fixed when it was called in on a stop. | The Mechanic, in the same change as its fix. |
+| `mechanic-log.md` | Only in a repository that had it: what the Mechanic, a feature since removed, did about a stop. Nothing writes it now. | Nobody now. |
 
 A decision's content comes from whoever made it: the person, the authoring
 AI, a reviewer, or the framework. The decisions log records which.

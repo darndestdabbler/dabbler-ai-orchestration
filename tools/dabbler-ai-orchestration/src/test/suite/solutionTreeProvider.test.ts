@@ -449,11 +449,11 @@ const FIXTURES: Array<{
   return [
     { from: "a solution of two projects", projection: multi, context: {} },
     { from: "a repository with no build files", projection: single, context: {} },
-    { from: "a repository with the Mechanic off", projection: single, context: { mechanic: "off" } },
-    ...[{ effort: DIAL }, { effort: DIAL, contextSize: DIAL }].flatMap((dials) => [
-      { from: "an engine that takes an effort", projection: single, context: { dials } },
-      { from: "an engine that takes an effort, the Mechanic off", projection: single, context: { dials, mechanic: "off" } },
-    ]),
+    ...[{ effort: DIAL }, { effort: DIAL, contextSize: DIAL }].map((dials) => ({
+      from: "an engine that takes an effort",
+      projection: single,
+      context: { dials },
+    })),
   ];
 })();
 
@@ -521,9 +521,8 @@ suite("the Solution Explorer: every row that acts has a menu", () => {
         .sort();
     for (const participant of [
       "authoring",
-      "authoring;mechanic",
       "authoring;effort",
-      "authoring;effort;contextSize;mechanic",
+      "authoring;effort;contextSize",
       "reviewing",
     ]) {
       const parent = rows.find(
@@ -543,16 +542,6 @@ suite("the Solution Explorer: every row that acts has a menu", () => {
             `and the leaves beneath it carry ${command}`,
         );
       }
-    }
-  });
-
-  test("no row and no menu names the Mechanic where it is off", () => {
-    const rows = everyRow().filter((row) => row.context.mechanic === "off");
-    assert.ok(rows.some((row) => row.row.contextValue === "dabblerConfigParticipant;authoring"));
-    for (const { row } of rows) {
-      assert.doesNotMatch(`${row.id} ${row.label}`, /mechanic/i);
-      const menu = entries.filter((entry) => whenHolds(entry.when ?? "", VIEW, row.contextValue ?? ""));
-      assert.ok(!menu.some((entry) => /mechanic/i.test(entry.command ?? "")), `${row.label} offers a Mechanic action`);
     }
   });
 

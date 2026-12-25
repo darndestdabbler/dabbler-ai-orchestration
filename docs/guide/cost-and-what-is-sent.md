@@ -14,24 +14,17 @@ a reviewer is sent.
 | --- | --- | --- |
 | The authoring engine, which does the work | A person, with **Start Session** | The Authoring Model |
 | Each review round | The framework, after the work and after each fix | The Primary Model |
-| The unattended Mechanic | The framework, on a stop, only when the Mechanic's delegation is set to `unattended`. It is retired and off by default | The Mechanic Model, on the authoring engine |
-| A Mechanic opened from the menu | A person, only where the Mechanic is on | The Mechanic Model, on the authoring engine |
 | **Check this stop** (`dabbler triage`) | A person | A reviewer outside the author's provider |
 | A judgment of a dispute | The framework, when the reviewer keeps a finding the author disputes, or the author asks | The Auxiliary Model |
 | **Consult with AI** | A person | The model the person picks, on the authoring engine |
 
 The framework starts only the review rounds and the judgment of a dispute by
-itself, and the unattended
-Mechanic where a repository or a machine turned it on. The unattended Mechanic is limited to one attempt
-per stop, two per session and twenty minutes each (see
-[Consult with AI, and the Mechanic](consult-and-mechanic.md)).
+itself.
 
-**A release session calls no model in the ordinary case.** No engine, no
+**A release session calls no model.** No engine, no
 model and no reviewer is asked for when it starts, and it has no step and
 no review round: the framework runs the whole suites, the publish and the
-close. The one exception is a refused publish where the Mechanic is on: with its
-delegation at `unattended`, the framework calls the Mechanic in once to
-diagnose it, and undoes anything it changes.
+close.
 
 ## What a session costs
 
@@ -44,9 +37,7 @@ plans' monthly limits.
 the models chosen. With a top-tier frontier model on both sides, expect
 dozens of dollars a session, and now and then a session past a hundred.
 
-**A release session** costs nothing in model calls, unless its publish is
-refused and a Mechanic that was turned on is called in to diagnose it, as
-above.
+**A release session** costs nothing in model calls.
 
 ## Prices move, so watch them
 
@@ -82,17 +73,13 @@ November 2026. It is one person's experience, not a price list.
 
 ## What moves the cost
 
-- **The model for each role.** The Authoring Model, the Primary Model, the
-  Auxiliary Model and the Mechanic Model are each chosen in
+- **The model for each role.** The Authoring Model, the Primary Model and the
+  Auxiliary Model are each chosen in
   [the Configuration](configuration.md), or with `dabbler configure
   --reviewer-model <id>` and `--auxiliary-model <id>` for the reviewers.
 - **The round cap.** A session is reviewed for at most three rounds unless
   the repository's configuration sets `verification.settings.max_rounds`.
   Every round is one more call to the Primary Model.
-- **The Mechanic's delegation.** `off`, the default, costs nothing. At
-  `unattended` the framework may call the Mechanic in by itself, up to twice
-  a session; `attended` leaves it to you. `dabbler configure --mechanic off`
-  ends either.
 - **The size of the change.** Every round is sent the whole change, so a
   large change costs more to review, and each later round costs about what
   the first did.

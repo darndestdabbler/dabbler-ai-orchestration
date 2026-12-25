@@ -647,7 +647,7 @@ describe("a stop, as a person reads it", () => {
     const again = renderStop(stop as never, { ...context, stop_history: [{ ...stop, at: "2026-11-11T09:00:00-05:00" }, { ...stop }] });
     const offered = again.choices.find((choice) => choice.command === REPORT);
     assert.ok(offered !== undefined, again.ways);
-    assert.match(offered.cost, /One provider call\..*nothing is sent/);
+    assert.match(offered.cost, /Nothing is sent/);
     const once = renderStop(stop as never, { ...context, stop_history: [{ ...stop }] });
     assert.ok(!once.choices.some((choice) => choice.command === REPORT), once.ways);
   });
@@ -714,7 +714,7 @@ describe("a stop, as a person reads it", () => {
     ]) {
       for (const engine of ["cli", "claude-code"]) {
         const stop = { kind, code, reason: "the widget is load-bearing", step_id: "widget" };
-        for (const choice of renderStop(stop as never, { session_number: 7, phase: "verify", engine, mechanic: "attended" }).choices) {
+        for (const choice of renderStop(stop as never, { session_number: 7, phase: "verify", engine }).choices) {
           commands.add(choice.command);
         }
       }
@@ -762,7 +762,7 @@ describe("a stop, as a person reads it", () => {
     for (const kind of KINDS.filter((kind) => kind !== "funds")) {
       for (const engine of ["cli", "claude-code"]) {
         const stop = { kind, reason: "the widget is load-bearing", step_id: "widget" };
-        const words = renderStop(stop, { session_number: 7, phase: "verify", engine, mechanic: "attended" });
+        const words = renderStop(stop, { session_number: 7, phase: "verify", engine });
         const label = `${kind}/${engine}`;
         assert.equal(words.headline, `Session 007 paused (${kind})`, label);
         // The stop's own words open the sentence: a toast shows only the
@@ -789,10 +789,6 @@ describe("a stop, as a person reads it", () => {
         // Ending it is always on the table, and never the recommendation.
         assert.match(commands, /session cancel/, label);
         assert.doesNotMatch(words.choices[0]!.command, /session cancel/, label);
-        // Where it is on, every stop names the Mechanic, and ahead of ending it.
-        const mechanicAt = words.choices.findIndex((choice) => choice.command === "dabbler consult --mechanic");
-        const cancelAt = words.choices.findIndex((choice) => /session cancel/.test(choice.command));
-        assert.ok(mechanicAt !== -1 && mechanicAt < cancelAt, label);
         assert.doesNotMatch(words.text, /working on|is working|fixing it|STOPPED/, label);
         assert.doesNotMatch(words.text, /deadlock/i, label);
         for (const part of [words.headline, words.happened, words.ended, words.next]) {
@@ -800,15 +796,6 @@ describe("a stop, as a person reads it", () => {
         }
       }
     }
-  });
-
-  it("names no Mechanic among the ways on when the Mechanic is off, or no mode is told", () => {
-    const stop = { kind: "verification" as const, reason: "The provider could not be reached.", at: "2026-10-21T12:00:00-04:00" };
-    const commands = (mechanic?: string) =>
-      renderStop(stop, { session_number: 7, phase: "verify", engine: "cli", mechanic }).choices.map((choice) => choice.command);
-    assert.ok(!commands("off").includes("dabbler consult --mechanic"));
-    assert.ok(!commands().includes("dabbler consult --mechanic"));
-    assert.ok(commands("attended").includes("dabbler consult --mechanic"));
   });
 
   it("reads a funds stop as a wait, with carrying on its one way and no ending offered", () => {

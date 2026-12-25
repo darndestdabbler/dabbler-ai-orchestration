@@ -124,6 +124,8 @@ describe("what a settings file says without configure's choices", () => {
     assert.notEqual(without('{ "a": 1 }'), without('{ "a": 2 }'));
     assert.notEqual(without('{ "dabbler.transcript": "full" }'), without('{ "dabbler.transcript": "off" }'));
     assert.equal(without('{ "dabbler.engine": "copilot" }'), null);
+    // Deleting a retired key, as a start asks, leaves a finished run standing.
+    assert.equal(without('{ "dabbler.mechanicModel": "m", "a": 1 }'), without('{ "a": 1 }'));
     assert.equal(without("{}"), null);
   });
 

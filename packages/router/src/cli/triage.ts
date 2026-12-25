@@ -30,10 +30,8 @@ function usage(): string {
     "",
     "Ask a provider that is not the working engine's to classify a stopped session:",
     "engine-error, framework-defect or plan-defect, with one",
-    "recommendation. Where a request for an exception stands in mechanic-log.md it",
-    "checks that too: a within-rules path or \"none found\", whether its account",
-    "matches the record, and whether it is plain. The answer is kept as an advice",
-    "row in the run's exceptions.jsonl; it authorises nothing.",
+    "recommendation. The answer is kept as an advice row in the run's",
+    "exceptions.jsonl; it authorises nothing.",
     "",
     "options:",
     "  -h, --help            show this help message and exit",
@@ -137,9 +135,6 @@ export async function triageVerb(argv: string[]): Promise<number> {
           classification: outcome.answer.classification,
           reasoning: outcome.answer.reasoning,
           recommendation: outcome.answer.recommendation,
-          within_rules: outcome.answer.within_rules ?? null,
-          account: outcome.answer.account ?? null,
-          plain: outcome.answer.plain ?? null,
           adviser: outcome.adviser,
           excluded: outcome.excluded,
           simulated: outcome.simulated,
@@ -159,16 +154,6 @@ export async function triageVerb(argv: string[]): Promise<number> {
     "",
   ];
   lines.push(`  recommendation: ${outcome.answer.recommendation}`, "");
-  const { within_rules: path, account, plain } = outcome.answer;
-  if (path !== undefined) {
-    lines.push(
-      "  the request for an exception, checked:",
-      `  within the rules: ${path}`,
-      `  its account of the stop: ${account?.matches ? "matches the record" : `differs from the record: ${account?.differences ?? ""}`}`,
-      `  plain to a person who was not there: ${plain?.followable ? "yes" : `no: ${plain?.unclear ?? ""}`}`,
-      "",
-    );
-  }
   writeOut(lines.join("\n"));
   return EXIT_OK;
 }

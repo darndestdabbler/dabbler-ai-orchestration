@@ -1087,8 +1087,6 @@ export interface StopContext {
   readonly phase: string;
   /** The adapter the run names. `cli` is the pull: the framework invokes no engine. */
   readonly engine?: string;
-  /** The Mechanic's delegation in force: only `unattended` and `attended` name a Mechanic among the ways on. */
-  readonly mechanic?: string;
   /** The run's stops so far: one that recurs on its step leads its ways on with the check. */
   readonly stop_history?: readonly {
     readonly kind: string;
@@ -1279,27 +1277,13 @@ export function waiverConsequence(kind: string): string | null {
 }
 
 /**
- * Opening a Mechanic: what a developer does when stuck -- another instance,
- * with a fresh context, told to get things going again. A way on from every
- * stop, ahead of ending it; the brief it reads says what it may touch.
- */
-const MECHANIC_CHOICE: StopChoice = {
-  label: "Open a Mechanic -- a fresh AI instance, at least as capable as the author, that diagnoses and recommends",
-  cost:
-    "One conversation on the model you pick. It acts only when you agree, makes the smallest fix " +
-    "that lets the session carry on, and records it in the mechanic log for the reviewer to judge.",
-  command: "dabbler consult --mechanic",
-};
-
-/**
  * An independent check of a stop that keeps coming back: asked for, never
  * run by the framework, and advice that never gates the person.
  */
 const CHECK_CHOICE: StopChoice = {
   label: "Check this stop -- it has stopped this step before: a provider that is not the author's reads the record and says whose it is",
   cost:
-    "One provider call. It is advice only: it names a way within the rules where it finds one, is kept in " +
-    "the run's exceptions.jsonl, and refuses nothing.",
+    "One provider call. It is advice only: it is kept in the run's exceptions.jsonl, and refuses nothing.",
   command: "dabbler triage",
 };
 
@@ -1310,8 +1294,8 @@ const CHECK_CHOICE: StopChoice = {
 const REPORT_CHOICE: StopChoice = {
   label: "Report this stop to Dabbler -- if the framework is the wall, a short report for its maintainers",
   cost:
-    "One provider call. It writes a file under .dabbler/reports/ for you to read and send yourself; what it " +
-    "recognises as this repository's is replaced, it may not catch everything, and nothing is sent.",
+    "It writes a file under .dabbler/reports/ saying where the stop is in the framework, for you to finish and " +
+    "send yourself. Nothing is sent.",
   command: "dabbler session defect-report",
 };
 
@@ -1763,20 +1747,7 @@ export function renderStop(stop: StopRecord, run: StopContext): StopRendering {
     step: stop.step_id ? ` '${stop.step_id}'` : "",
     session: run.session_number,
   });
-  // Where the Mechanic is on, every stop's ways on name it, ahead of ending
-  // the session where ending it is one: stated here once rather than in every
-  // situation.
-  // The wait for funds is not a stop and keeps its one way: nothing in the
-  // tree can pay for a round. Off, or with no mode told, it is named nowhere.
-  const ending = new Set([cancelChoice().command, rollbackChoice().command]);
-  const endAt = moves.findIndex((choice) => ending.has(choice.command));
-  const offered =
-    stop.kind === "funds" || (run.mechanic ?? "off") === "off"
-      ? moves
-      : endAt === -1
-        ? [...moves, MECHANIC_CHOICE]
-        : [...moves.slice(0, endAt), MECHANIC_CHOICE, ...moves.slice(endAt)];
-  const choices = stop.kind !== "funds" && recurs(stop, run) ? [CHECK_CHOICE, ...offered, REPORT_CHOICE] : offered;
+  const choices = stop.kind !== "funds" && recurs(stop, run) ? [CHECK_CHOICE, ...moves, REPORT_CHOICE] : moves;
   const next = actorSentence(
     actor,
     resume,

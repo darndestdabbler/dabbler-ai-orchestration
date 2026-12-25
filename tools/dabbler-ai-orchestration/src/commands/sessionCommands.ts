@@ -34,7 +34,6 @@ import {
   launchDials,
   launchLine,
   type LaunchPurpose,
-  mechanicChoicesOf,
   modelChoiceWords,
   preflightRefusedModel,
   releaseSessionToStart,
@@ -562,22 +561,6 @@ export function consultTerminalFor(
   session?: number,
 ): EngineTerminal | string {
   return terminalFor(repository, choice, model, "consult", session);
-}
-
-/** How the model box is titled when a person opens a Mechanic. */
-export const MECHANIC_PURPOSE = "Open a Mechanic";
-
-/**
- * The CLI Open a Mechanic opens: Start's construction, briefed with
- * `dabbler consult --mechanic`, in a terminal of its own -- never the
- * author's live session, which the Mechanic would be talking over.
- */
-export function mechanicTerminalFor(
-  repository: SessionsRepository,
-  choice: EngineChoice,
-  model: string,
-): EngineTerminal | string {
-  return terminalFor(repository, choice, model, "mechanic");
 }
 
 export interface SessionRunUi {
@@ -1265,8 +1248,8 @@ const REPORT_STOP_ACTIONS: ReportStopActions = {
 };
 
 /**
- * Report this stop to Dabbler: `dabbler session defect-report`, said first to
- * be one provider call. The report opens for reading; only when the person
+ * Report this stop to Dabbler: `dabbler session defect-report`, asked
+ * first. The report opens for reading; only when the person
  * says so is it copied and the address its manifest names opened in their
  * browser. Nothing is sent by anybody but them.
  */
@@ -1340,55 +1323,6 @@ export async function runOpenTranscript(
 }
 
 /**
- * Open a Mechanic: the authoring engine's CLI, briefed to diagnose and fix
- * what stopped the session. The Mechanic Model is offered first and any
- * other of that engine's models may be taken; the same two refusals as
- * Start apply, so a model the CLI would refuse opens nothing.
- *
- * The engine and model are the session's own, as `session start` declared
- * them, and never Start's: it is offered only on a session in flight, where
- * the Authoring Model row REPORTS that session's model and refuses a change,
- * so Start's refusal for want of one would be a dead end every time.
- */
-export async function runOpenMechanic(
-  repository: SessionsRepository,
-  ui: SessionRunUi,
-  mechanicModel: (root: string) => string | null = (root) => mechanicChoicesOf(root).mechanicModel,
-): Promise<boolean> {
-  const authoring = (
-    (ui.configurationFor ?? solutionConfiguration)(repository.root, {}) as {
-      authoring?: { engine?: string | null; chosen?: { model?: string } | null };
-    } | null
-  )?.authoring;
-  const picked = ENGINES.find((choice) => choice.engine === authoring?.engine);
-  if (picked === undefined) {
-    ui.showErrorMessage("No session in flight names an engine to open a Mechanic on, so nothing was opened.");
-    return false;
-  }
-  const model = await ui.askModel(
-    repository.root,
-    picked,
-    mechanicModel(repository.root) ?? authoring?.chosen?.model ?? "",
-    MECHANIC_PURPOSE,
-  );
-  if (model === undefined) return false;
-  const impossible =
-    engineModelRefusal(repository, picked, model) ??
-    (await engineRefusesModel(ui, picked, model));
-  if (impossible !== null) {
-    ui.showErrorMessage(impossible);
-    return false;
-  }
-  const terminal = mechanicTerminalFor(repository, picked, model);
-  if (typeof terminal === "string") {
-    ui.showErrorMessage(terminal);
-    return false;
-  }
-  ui.openTerminal(terminal);
-  return true;
-}
-
-/**
  * Close the session, and show the gate rows.
  *
  * No decision is asked because none exists: the gates decide, and a refusal
@@ -1454,11 +1388,6 @@ export function registerSessionCommands(
       const repository = repositoryOf(arg);
       if (!repository) return;
       await runConsultWithAi(repository, ui, asSessionNode(arg)?.session.number);
-    }),
-    vscode.commands.registerCommand("dabbler.openMechanic", async (arg: unknown) => {
-      const repository = repositoryOf(arg);
-      if (!repository) return;
-      await runOpenMechanic(repository, ui);
     }),
     vscode.commands.registerCommand("dabbler.checkStop", async (arg: unknown) => {
       const repository = repositoryOf(arg);

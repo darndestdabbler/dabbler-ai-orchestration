@@ -6,7 +6,6 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { appendWorkerResult, quarantineDir, writeReviewRun } from "../src/critique.ts";
 import { platformNewlines } from "../src/journal.ts";
 import {
   LedgerError,
@@ -16,16 +15,11 @@ import {
   appendAdvice,
   appendException,
   readAdvice,
-  readExceptionRequest,
   readExceptions,
   waiverOf,
   appendPackaging,
   appendRound,
-  closedStepIds,
-  lastClosedTree,
   nextRoundNumber,
-  openStep,
-  openStepIn,
   parseJsonlText,
   readJsonl,
   readRounds,
@@ -35,7 +29,6 @@ import {
 } from "../src/ledger.ts";
 import { dumps } from "../src/pythonJson.ts";
 import { VERSION } from "../src/version.ts";
-import { existsSync } from "node:fs";
 import { gitAnswers, tempDir } from "./support/answers.ts";
 
 const ROUND = {
@@ -206,28 +199,6 @@ describe("appending to the ledger", () => {
     assert.throws(() => appendAdvice(repo, 1, { ...advice, advice: false }), LedgerError);
   });
 
-  it("reads the request for an exception to this stop from the mechanic log, verbatim, and no other stop's", () => {
-    const sessionsDir = tempDir();
-    const AT = "2026-11-11T10:00:00-05:00";
-    assert.equal(readExceptionRequest(sessionsDir, 4, AT), null);
-    writeFileSync(
-      join(sessionsDir, "mechanic-log.md"),
-      [
-        "# Mechanic log", "", "```markdown", "## Session <N> -- the stop", "- **Rule in the way:** template", "```", "",
-        "## Session 4 -- an ordinary fix", "", `- **Stop at:** \`${AT}\``, "- **Stop:** tests", "",
-        "## Session 4 -- the clock rule", "", `- **Stop at:** \`${AT}\``, "- **Rule in the way:** a test must pass", "- **Why it is wrong here:** it is flaky", "",
-        "## Session 4 -- an earlier stop", "", "- **Stop at:** `2026-11-11T08:00:00-05:00`", "- **Rule in the way:** another", "",
-        "## Session 5 -- elsewhere", "", `- **Stop at:** \`${AT}\``, "- **Rule in the way:** another", "",
-      ].join("\n"),
-    );
-    assert.equal(
-      readExceptionRequest(sessionsDir, 4, AT),
-      `## Session 4 -- the clock rule\n\n- **Stop at:** \`${AT}\`\n- **Rule in the way:** a test must pass\n- **Why it is wrong here:** it is flaky`,
-    );
-    assert.equal(readExceptionRequest(sessionsDir, 4, "2026-11-11T11:00:00-05:00"), null);
-    assert.equal(readExceptionRequest(sessionsDir, 6, AT), null);
-  });
-
   it("appends a packaging refusal beside its later success", () => {
     // A record holding only the last attempt reads as if the refusal never happened.
     const repo = tempDir();
@@ -241,61 +212,3 @@ describe("appending to the ledger", () => {
   });
 });
 
-describe("the step execution record", () => {
-  const opened = {
-    schema_version: 1, event: "opened", step_id: "one", session_number: 1,
-    recorded_at: "2026-01-01T00:00:00+00:00", base_commit: "c".repeat(40),
-  };
-  const closed = {
-    schema_version: 1, event: "closed", step_id: "one", session_number: 1,
-    recorded_at: "2026-01-01T00:01:00+00:00", closed_tree: "d".repeat(40),
-    base_commit: "c".repeat(40), envelope: { inside: ["widget.py"] },
-    deterministic: [{ kind: "lint", status: "pass", required: true }],
-  };
-  const withEvents = (rows: unknown[]): string => {
-    const repo = tempDir();
-    writeRows(repo, "step-execution.jsonl", rows);
-    return repo;
-  };
-
-  it("folds an open step out of the rows, and has none once it closed", () => {
-    // The fold over literal rows, then the reader that feeds it.
-    assert.equal(openStepIn([opened])?.["step_id"], "one");
-    assert.equal(openStepIn([opened, closed]), null);
-    assert.equal(openStepIn([opened, closed, { ...opened, step_id: "two" }])?.["step_id"], "two");
-    assert.equal(openStep(withEvents([opened]), 1)?.["step_id"], "one");
-    assert.equal(openStep(withEvents([opened, closed]), 1), null);
-  });
-
-  it("lists a closed step as executed and takes its tree as the next baseline", () => {
-    const repo = withEvents([opened, closed]);
-    assert.deepEqual(closedStepIds(repo, 1), ["one"]);
-    assert.equal(lastClosedTree(repo, 1), "d".repeat(40));
-  });
-});
-
-describe("the critique subtree", () => {
-  it("refuses a change-id that is not a derived digest, which is a path guard too", () => {
-    assert.throws(
-      () =>
-        appendWorkerResult(tempDir(), 1, {
-          schema_version: 1, change_id: "../escape", check_id: "c1", attempt: 1,
-          result: "pass", recorded_at: "2026-01-01T00:00:00+00:00",
-        }),
-      LedgerError,
-    );
-  });
-
-  it("keeps a refused payload beside the subtree rather than dropping it", () => {
-    const repo = tempDir();
-    assert.throws(
-      () =>
-        writeReviewRun(repo, 1, {
-          schema_version: 1, change_id: "abc1234", session_number: 1,
-          attempts: "not a list", opened_at: "2026-01-01T00:00:00+00:00",
-        }),
-      /quarantined at/,
-    );
-    assert.equal(existsSync(quarantineDir(repo, 1)), true);
-  });
-});

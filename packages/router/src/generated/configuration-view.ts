@@ -10,7 +10,7 @@ export type ConfigurationViewRow = {
    * Stable across refreshes and unique across the section, so an interface keeps what was open and selected.
    */
   id: string;
-  kind: "configuration" | "configParticipant" | "configVehicle" | "configRole" | "configDial" | "configMechanic" | "configKeys" | "configCredential";
+  kind: "configuration" | "configParticipant" | "configVehicle" | "configRole" | "configDial" | "configKeys" | "configCredential";
   label: string;
   description: string | null;
   /**
@@ -27,7 +27,7 @@ export type ConfigurationViewRow = {
    */
   contextValue: string | null;
   /**
-   * The value in force on a row that holds one: the engine, the vehicle, the model, the Mechanic's delegation, the credential's name. Null where the row holds none or nobody chose.
+   * The value in force on a row that holds one: the engine, the vehicle, the model, the credential's name. Null where the row holds none or nobody chose.
    */
   value: string | null;
   /**

@@ -32,7 +32,7 @@ import {
   withSessionVehicle,
   resetProjectRootCache,
 } from "../src/config.ts";
-import { writePreferences } from "../src/preferences.ts";
+import { currentPreferencesPath, setPreferencesPath, writePreferences } from "../src/preferences.ts";
 import { setSeatIdentity } from "../src/transports/copilot.ts";
 import {
   SETTING_AUTHORING_MODEL,
@@ -93,7 +93,6 @@ import {
   type SequenceFacts,
 } from "../src/session.ts";
 import { dispositionsPath, loopPath, planPath, readInstruction, readReport, writeInstruction, writeRun, writeWorkPlan } from "../src/driver.ts";
-import { NoCandidateError, setRouteSource } from "../src/route.ts";
 import {
   amendmentEntries,
   readTaskDeclaration,
@@ -104,7 +103,7 @@ import {
   sessionIsReleasable,
   workBegunRefusal,
 } from "../src/writers.ts";
-import { cleanRepoAnswers, gitAnswers, makeAnsweredSandbox, routeAnswers, seed, tempDir, type RoutedCall } from "./support/answers.ts";
+import { cleanRepoAnswers, gitAnswers, makeAnsweredSandbox, seed, tempDir } from "./support/answers.ts";
 import { SESSION_USE_STAND_IN } from "./support/repo.ts";
 
 /** One verb's exit code and everything it wrote, so a refusal can be read. */
@@ -1193,8 +1192,13 @@ describe("registering a session", () => {
 
   it("names each declaration nothing reads any more, and registers anyway", async () => {
     const state = stateDir();
+    const machine = join(tempDir("retired-preferences-"), "preferences.json");
+    const before = currentPreferencesPath();
     try {
+      setPreferencesPath(machine);
+      writeFileSync(machine, '{"schema_version":1,"mechanic":"unattended","mechanic_model":"m"}', "utf8");
       seed(state.repo, {
+        ".vscode/settings.json": '{ "dabbler.mechanic": "unattended", "dabbler.mechanicModel": "m" }\n',
         "docs/modules.yaml": "modules:\n- slug: model\n",
         "dabbler.yaml":
           "schema_version: 1\ntesting:\n  suites:\n  - name: unit\n    command: npm test\n    covers: ['.']\n    expensive: true\n    module: model\n" +
@@ -1208,7 +1212,11 @@ describe("registering a session", () => {
       assert.match(registered.out, /sharedFiles in dabbler\.yaml is no longer read/);
       assert.match(registered.out, /module and against in dabbler\.yaml are no longer read/);
       assert.match(registered.out, /testing\.selection rules and repo_wide in dabbler\.yaml are no longer read/);
+      for (const key of ["dabbler\\.mechanic", "dabbler\\.mechanicModel", "mechanic", "mechanic_model"]) {
+        assert.equal(registered.out.match(new RegExp(`^start: ${key} in .* is retired`, "gm"))?.length, 1, key);
+      }
     } finally {
+      setPreferencesPath(before);
       state.restore();
       resetProjectRootCache();
     }
@@ -2268,7 +2276,7 @@ describe("a person's waiver of a stop", () => {
       assert.match(String(row!["tree"]), /^\S{7,}$/);
       assert.match(String(amendmentEntries(state.sessionsDir, 1)[0]!["what"]), /'tests' stop, waived/);
       // The moment a person has said a rule was wrong here is when the report is offered.
-      assert.match(waived.out, /`dabbler session defect-report` writes a short report .* one provider call/);
+      assert.match(waived.out, /`dabbler session defect-report` writes a short report .*Nothing is sent/);
     } finally {
       state.restore();
     }
@@ -2306,7 +2314,6 @@ describe("a person's waiver of a stop", () => {
       const bare = await run(() => waiveCard(state.sessionsDir));
       assert.equal(bare.code, EXIT_OK, bare.err);
       assert.match(bare.out, /Nothing has changed/);
-      assert.match(bare.out, /no exception was requested/);
       assert.match(bare.out, /no independent check was run/);
       // A check whose answer could not be used is said as that, and is not "no check".
       const unusable = {
@@ -2319,17 +2326,12 @@ describe("a person's waiver of a stop", () => {
       const spoiled = await run(() => waiveCard(state.sessionsDir));
       assert.match(spoiled.out, /a check was run and gpt-x \(openai\) answered, but its answer could not be used/);
       assert.doesNotMatch(spoiled.out, /no independent check was run/);
-      writeFileSync(
-        join(state.sessionsDir, "mechanic-log.md"),
-        `# Mechanic log\n\n## Session 1 -- the clock test\n\n- **Stop at:** \`${TESTS_STOP.at}\`\n- **Rule in the way:** the suite 'unit' failed\n- **Why it is wrong here:** the clock test is flaky on this host\n`,
-      );
       appendAdvice(state.repo, 1, {
         schema_version: 1, session_number: 1, advice: true,
         stop: { kind: "tests", code: null, step_id: null, reason: TESTS_STOP.reason, at: TESTS_STOP.at },
         adviser: { model: "gpt-x", provider: "openai" }, simulated: false,
         answer: {
           classification: "framework-defect", reasoning: "the test reads the wall clock", recommendation: "waive it once",
-          within_rules: "dabbler session next", account: { matches: true, differences: "" }, plain: { followable: false, unclear: "which host" },
         },
         unreachable: null, recorded_at: "2026-11-11T10:05:00-05:00",
       });
@@ -2339,13 +2341,10 @@ describe("a person's waiver of a stop", () => {
       const order = [
         "1. The rule, and what was unmet -- the framework's words",
         "the suite 'unit' failed",
-        "2. The request, in the Mechanic's words -- docs/sessions/mechanic-log.md",
-        "the clock test is flaky on this host",
-        "3. The advice, in the adviser's words -- gpt-x (openai)",
-        "Within the rules, try this first: dabbler session next",
+        "2. The advice, in the adviser's words -- gpt-x (openai)",
         "the test reads the wall clock",
-        "Plain to a person who was not there: no: which host",
-        "4. What the record will say once you authorise -- the framework's words",
+        "waive it once",
+        "3. What the record will say once you authorise -- the framework's words",
         "the run of record still failed",
       ].map(at);
       assert.ok(order.every((index) => index >= 0), card.out);
@@ -2588,102 +2587,6 @@ describe("a defect report of a stop the framework caused", () => {
     }
   });
 
-  /** A stop with the Mechanic's request standing, naming what is the repository's. */
-  function requested(): { repo: string; sessionsDir: string; restore: () => void } {
-    const repo = tempDir("report-");
-    seed(repo, { ...SEED, "src/Widgets/Widgets.csproj": '<Project Sdk="Microsoft.NET.Sdk"></Project>\n' });
-    const restore = cleanRepoAnswers(repo, [[["ls-files"], { stdout: "src/widget.py\nsrc/Widgets/Widgets.csproj\ndabbler.yaml\n" }]]);
-    const sessionsDir = join(repo, "docs", "sessions");
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeRun(repo, 1, {
-      schema_version: 1, session_number: 1, engine: "claude-code", phase: "verify",
-      seq: 5, invocations: 0, max_invocations: 24, accepted_steps: [] as string[], baseline_tree: null,
-      stop: STOP, started_at: "2026-11-11T09:00:00-05:00", updated_at: "2026-11-11T10:00:00-05:00",
-    });
-    writeWorkPlan(repo, 1, {
-      schema_version: 1, session_number: 1, recorded_at: "2026-11-11T09:05:00-05:00", task: "Build the widget.",
-      steps: [{ id: "build-widget", ask: "Build it.", files: ["src/widget.py"], checks: [{ argv: ["node", "-v"] }] }],
-    });
-    writeFileSync(
-      join(sessionsDir, "mechanic-log.md"),
-      "# Mechanic log\n\n## Session 1 -- the cap\n\n" +
-        `- **Stop at:** \`${STOP.at}\`\n- **Rule in the way:** the cap\n- **Why it is wrong here:** our widget is special\n` +
-        "- **Problem for the maintainers:** The framework refused step build-widget in module Widgets because " +
-        "src/widget.py moved; see https://git.example.org/team/repo/issues/4 or mail bob@example.org.\n" +
-        "  ```\n  const secret = 1;\n  ```\n  ~~~text\n  private_thing = 2\n  ~~~\n" +
-        `  It was at ${join(repo, "src", "widget.py")}. Contoso hit this; run \`dabbler session next\` to see it.\n` +
-        "- **Fix for the maintainers:** Measure src/widget.py against the tree of step build-widget, not HEAD.\n",
-    );
-    return { repo, sessionsDir, restore };
-  }
-
-  it("replaces what is the repository's before the reviewer reads it, and the phrases the reviewer names, with a key", async () => {
-    const state = requested();
-    const calls: RoutedCall[] = [];
-    const scripted = routeAnswers([["openai", JSON.stringify({ clean: false, phrases: ["Contoso"] })]], { calls });
-    try {
-      const made = await run(() => defectReport(state.sessionsDir));
-      assert.equal(made.code, EXIT_OK, made.err);
-      const path = /written to (\S+)/.exec(made.out)![1]!;
-      const report = readFileSync(join(state.repo, path), "utf8");
-      const key = readFileSync(join(state.repo, path.replace(/\.md$/, "-key.md")), "utf8");
-      assert.equal(calls.length, 1);
-      assert.equal(calls[0]!.role, "reviewer");
-      for (const sent of ["widget.py", "build-widget", "git.example.org", "bob@", "const secret", "private_thing", "our widget is special", STOP.reason]) {
-        assert.ok(!calls[0]!.content.includes(sent), sent);
-        assert.ok(!report.includes(sent), sent);
-      }
-      assert.ok(!report.includes("Contoso"));
-      const problem = report.slice(report.indexOf("## Problem"), report.indexOf("## Suggested fix"));
-      const fix = report.slice(report.indexOf("## Suggested fix"), report.indexOf("## Example"));
-      for (const placeholder of ["<step-1>", "<module-1>", "<file-1>", "<url-1>", "<email-1>", "<phrase-1>"]) {
-        assert.ok(problem.includes(placeholder), placeholder);
-      }
-      assert.ok(fix.includes("<file-1>") && fix.includes("<step-1>") && !fix.includes("<file-2>"));
-      assert.ok(problem.includes("`dabbler session next`"));
-      assert.match(report, /Checked by: openai-model \(openai\), the Primary Reviewer/);
-      assert.ok(problem.includes("<repository>/<file-1>"), problem);
-      for (const line of [
-        "<file-1>: src/widget.py", "<step-1>: build-widget", "<module-1>: Widgets", "<email-1>: bob@example.org",
-        "<url-1>: https://git.example.org/team/repo/issues/4", "<phrase-1>: Contoso",
-      ]) {
-        assert.ok(key.includes(line), line);
-      }
-      assert.match(key, /yours to keep, never to send/);
-    } finally {
-      scripted();
-      state.restore();
-    }
-  });
-
-  it("leaves the two sections empty and the draft beside the report where the reviewer cannot be reached or applied", async () => {
-    const cases: [() => () => void, RegExp][] = [
-      [() => setRouteSource(() => Promise.reject(new NoCandidateError("no reviewer is reachable"))), /the Primary Reviewer could not be reached/],
-      // Flagged with nothing to replace: no check at all, never the draft as it stands.
-      [() => routeAnswers([["openai", JSON.stringify({ clean: false, phrases: [] })]]), /not clean and named no phrase/],
-    ];
-    for (const [answering, said] of cases) {
-      const state = requested();
-      const restoreRoute = answering();
-      try {
-        const made = await run(() => defectReport(state.sessionsDir));
-        assert.equal(made.code, EXIT_OK, made.err);
-        const path = /written to (\S+)/.exec(made.out)![1]!;
-        const report = readFileSync(join(state.repo, path), "utf8");
-        assert.ok(!report.includes("refused step") && !report.includes("<file-1>"));
-        assert.match(report, /## Problem\n\n_Yours to write/);
-        assert.match(report, /## Suggested fix\n\n_Yours to write/);
-        assert.match(report, said);
-        assert.match(report, /Checked by: nobody -- .* with [1-9]\d* phrase\(s\) replaced and 2 code snippet\(s\) removed\./);
-        const draft = readFileSync(join(state.repo, path.replace(/\.md$/, "-draft.md")), "utf8");
-        assert.ok(draft.includes("refused step <step-1>") && draft.includes("<file-1>"));
-        assert.match(made.out, /unchecked draft is .*-draft\.md: not part of the report/);
-      } finally {
-        restoreRoute();
-        state.restore();
-      }
-    }
-  });
 });
 
 describe("a release session is declared in its heading", () => {

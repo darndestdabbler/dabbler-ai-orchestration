@@ -13,7 +13,6 @@ namespace Dabbler.VisualStudio.Core
     {
         public const string StartSession = "dabblerSessionSets.startSession";
         public const string ConsultWithAi = "dabbler.consultWithAi";
-        public const string OpenMechanic = "dabbler.openMechanic";
         public const string StopSession = "dabblerSessionSets.stopSession";
         public const string ContinueSession = "dabblerSessionSets.continueSession";
         public const string CloseSession = "dabblerSessionSets.closeSession";
@@ -44,7 +43,6 @@ namespace Dabbler.VisualStudio.Core
             "dabbler.openTranscript",
             ActionIds.StartSession,
             ActionIds.ConsultWithAi,
-            ActionIds.OpenMechanic,
             ActionIds.StopSession,
             ActionIds.ContinueSession,
             ActionIds.CloseSession,

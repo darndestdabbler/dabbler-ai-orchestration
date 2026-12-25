@@ -260,8 +260,7 @@ export function writeDriverWorkPlan(
  * plan's own steps fold as done; `phase` "steps" is what makes the first
  * step not yet in `acceptedSteps` read as the one open now -- this is the
  * file the extension's watcher fires on, and the one `workStepRows` reads
- * for done/open state. `step-execution.jsonl` is written by nothing that
- * reaches this fixture: no row's state is read from it any more.
+ * for done/open state.
  */
 export function writeDriverRun(
   workspaceRoot: string,

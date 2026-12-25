@@ -401,7 +401,7 @@ describe("the framework's own choices in the settings file", () => {
   // models had been chosen since the session before it.
   it("leave a whole run standing for the release, whether they change a file or make the first one", () => {
     const choose = (root: string): void => {
-      writeConfigurationChoice(root, { authoringModel: "claude-opus-5", mechanicModel: "claude-opus-5" });
+      writeConfigurationChoice(root, { authoringModel: "claude-opus-5", auxiliaryModel: "gemini-3.1-pro" });
     };
     const had = afterWholeRun({ [SETTINGS]: '{\n  "dabbler.authoringModel": "m",\n  "test.flag": 1\n}\n' }, choose);
     assert.match(had.reason, /^proved by the whole run recorded .* by session 7$/);

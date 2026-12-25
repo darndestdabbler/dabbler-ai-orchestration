@@ -301,7 +301,7 @@ export class SolutionTreeProvider
   }
 
   /**
-   * What the Configuration rows need beside the reading -- the Mechanic's two
+   * What the Configuration rows need beside the reading -- the author's
    * choices, and whether a folder is open -- read by the router at paint time
    * rather than cached: a setting changed in the settings editor must not need
    * a window reload to reach the row that reports it.

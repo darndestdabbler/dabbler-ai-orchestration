@@ -53,7 +53,7 @@ namespace Dabbler.VisualStudio.Core
         /// Whether a tab holding the engine of <paramref name="tabSession"/> in
         /// <paramref name="tabFolder"/> is the one closed when session
         /// <paramref name="closedSession"/> of the repository at
-        /// <paramref name="root"/> closes: a consult's or a Mechanic's tab,
+        /// <paramref name="root"/> closes: a consult's tab,
         /// whose session is null, never is.
         /// </summary>
         public static bool Closes(string? tabFolder, int? tabSession, string root, string? closedSession)
@@ -89,7 +89,7 @@ namespace Dabbler.VisualStudio.Core
 
         /// <summary>
         /// The running engine of <paramref name="session"/> in the repository
-        /// at <paramref name="folder"/>, or null: a consult or a Mechanic,
+        /// at <paramref name="folder"/>, or null: a consult,
         /// whose session is null, is never one.
         /// </summary>
         public static EngineRecord? RunningFor(IEnumerable<EngineRecord> records, string folder, int? session)

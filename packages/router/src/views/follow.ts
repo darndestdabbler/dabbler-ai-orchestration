@@ -34,7 +34,6 @@ const SESSIONS_FILES = [STATE_FILENAME, ACTIVITY_LOG_FILENAME, SESSION_PLAN_FILE
  * verification rounds, and a driven session's state and the engine's steps.
  */
 const RUN_FILES = [
-  "step-execution.jsonl",
   "approved-plan.json",
   "rounds.jsonl",
   "driver/run.json",

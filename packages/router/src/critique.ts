@@ -2,7 +2,7 @@
 //
 // The frozen layout, one directory per reviewed change:
 //
-//   review-run.json  review-claims.json  checks.json
+//   checks.json
 //   worker-results.jsonl  dispositions.jsonl  audits.jsonl
 //
 // Every surface here is machine-only: validate against the frozen schema
@@ -18,7 +18,7 @@
 // JSONL primitives, the validators and the atomic write all come from
 // `ledger.ts`.
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -36,10 +36,7 @@ import { loadSchemaFile, schemaFailure } from "./schema/validate.ts";
 export const CRITIQUE_DIRNAME = "critique";
 export const QUARANTINE_DIRNAME = "quarantine";
 
-export const REVIEW_RUN_FILENAME = "review-run.json";
 export const G0_SUMMARY_FILENAME = "g0-summary.json";
-export const REVIEW_CLAIMS_FILENAME = "review-claims.json";
-export const REVIEW_CLAIMS_TWIN_FILENAME = "review-claims.md";
 export const CHECKS_FILENAME = "checks.json";
 export const WORKER_RESULTS_FILENAME = "worker-results.jsonl";
 export const DISPOSITIONS_FILENAME = "dispositions.jsonl";
@@ -57,8 +54,8 @@ function requireChangeId(changeId: unknown): string {
   if (typeof changeId !== "string" || !CHANGE_ID_RE.test(changeId)) {
     throw new LedgerError(
       `change-id ${pythonRepr(changeId)} is not a derived digest (7-64 ` +
-        "lowercase hex characters). It is computed from the reviewed tree by " +
-        "dabbler verify prepare; it is never supplied.",
+        "lowercase hex characters). It is computed from the reviewed tree; it " +
+        "is never supplied.",
     );
   }
   return changeId;
@@ -93,14 +90,6 @@ function validateAgainst(record: Row, schemaName: string, noun: string): Row {
   const failure = schemaFailure(record, loadSchemaFile(schemaName), `${noun} record`);
   if (failure) throw new LedgerError(failure);
   return record;
-}
-
-export function validateReviewRun(record: Row): Row {
-  return validateAgainst(record, "review-run.schema.json", "review run");
-}
-
-export function validateReviewClaims(record: Row): Row {
-  return validateAgainst(record, "review-claims.schema.json", "review claims");
 }
 
 export function validateCheck(record: Row): Row {
@@ -210,183 +199,6 @@ function readJson(
     throw new LedgerError(`${path} does not hold a ${noun} record`);
   }
   return validate(record);
-}
-
-// --- review-run.json ----------------------------------------------------------
-
-export function reviewRunPath(
-  repoRoot: string,
-  sessionNumber: number,
-  changeId: string,
-): string {
-  return critiquePath(repoRoot, sessionNumber, changeId, REVIEW_RUN_FILENAME);
-}
-
-export function readReviewRun(
-  repoRoot: string,
-  sessionNumber: number,
-  changeId: string,
-): Row | null {
-  return readJson(
-    reviewRunPath(repoRoot, sessionNumber, changeId),
-    (record) => validateReviewRun(record as Row),
-    "review run",
-  ) as Row | null;
-}
-
-/**
- * Every review run recorded for the session, oldest first. A directory that
- * holds no readable review run is not a review run.
- */
-export function readReviewRuns(repoRoot: string, sessionNumber: number): Row[] {
-  const root = critiqueRoot(repoRoot, sessionNumber);
-  if (!isDirectory(root)) return [];
-  const runs: Row[] = [];
-  for (const name of readdirSync(root).sort()) {
-    if (name === QUARANTINE_DIRNAME) continue;
-    const child = join(root, name);
-    if (!isDirectory(child)) continue;
-    const record = readJson(
-      join(child, REVIEW_RUN_FILENAME),
-      (value) => validateReviewRun(value as Row),
-      "review run",
-    ) as Row | null;
-    if (record !== null) runs.push(record);
-  }
-  runs.sort((left, right) => {
-    const openedAt = compare(left["opened_at"], right["opened_at"]);
-    return openedAt !== 0 ? openedAt : compare(left["change_id"], right["change_id"]);
-  });
-  return runs;
-}
-
-function compare(left: unknown, right: unknown): number {
-  const a = String(left);
-  const b = String(right);
-  return a < b ? -1 : a > b ? 1 : 0;
-}
-
-/**
- * Atomic-replace the run record.
- *
- * Attempts are append-only: a write that shortens or rewrites an earlier
- * attempt is refused, because a remediation's whole point is that the prior
- * attempt's evidence stays exactly as it was recorded.
- */
-export function writeReviewRun(
-  repoRoot: string,
-  sessionNumber: number,
-  record: Row,
-): string {
-  validatedOrQuarantined(repoRoot, sessionNumber, record, validateReviewRun, "review run");
-  const changeId = requireChangeId(record["change_id"]);
-  const path = reviewRunPath(repoRoot, sessionNumber, changeId);
-  const existing = readReviewRun(repoRoot, sessionNumber, changeId);
-  if (existing !== null) {
-    const prior = existing["attempts"] as unknown[];
-    const proposed = record["attempts"] as unknown[];
-    if (proposed.length < prior.length || !prefixMatches(prior, proposed)) {
-      throw new LedgerError(
-        `review run ${changeId} already records ${prior.length} attempt(s); ` +
-          "attempts are append-only and a recorded attempt is never rewritten. " +
-          "A remediation adds a linked attempt.",
-      );
-    }
-  }
-  return atomicWriteJsonIndented(path, record);
-}
-
-/**
- * Whether `proposed` starts with exactly `prior`.
- *
- * Compared by serialization, because Python compares the decoded lists by
- * value and JavaScript compares object identity -- two structurally equal
- * attempts read from disk and rebuilt in memory are never `===`.
- */
-function prefixMatches(prior: readonly unknown[], proposed: readonly unknown[]): boolean {
-  return prior.every((item, index) => dumps(item) === dumps(proposed[index]));
-}
-
-// --- review-claims.json -------------------------------------------------------
-
-export function reviewClaimsPath(
-  repoRoot: string,
-  sessionNumber: number,
-  changeId: string,
-): string {
-  return critiquePath(repoRoot, sessionNumber, changeId, REVIEW_CLAIMS_FILENAME);
-}
-
-/**
- * The human-readable rendering. Decorative by construction: no reader in
- * this package opens it, and deleting it changes no behaviour.
- */
-export function reviewClaimsTwinPath(
-  repoRoot: string,
-  sessionNumber: number,
-  changeId: string,
-): string {
-  return critiquePath(repoRoot, sessionNumber, changeId, REVIEW_CLAIMS_TWIN_FILENAME);
-}
-
-export function readReviewClaims(
-  repoRoot: string,
-  sessionNumber: number,
-  changeId: string,
-): Row | null {
-  return readJson(
-    reviewClaimsPath(repoRoot, sessionNumber, changeId),
-    (record) => validateReviewClaims(record as Row),
-    "review claims",
-  ) as Row | null;
-}
-
-/**
- * The writer's own check, without the write.
- *
- * A caller that must not move machine state until author input is
- * known-good gets the identical refusal and the identical quarantine copy
- * -- pre-checking through a plain validator instead would drop the rejected
- * payload on the floor.
- */
-export function screenReviewClaims(
-  repoRoot: string,
-  sessionNumber: number,
-  record: Row,
-): Row {
-  return validatedOrQuarantined(
-    repoRoot,
-    sessionNumber,
-    record,
-    validateReviewClaims,
-    "review claims",
-  );
-}
-
-export function writeReviewClaims(
-  repoRoot: string,
-  sessionNumber: number,
-  record: Row,
-): string {
-  screenReviewClaims(repoRoot, sessionNumber, record);
-  return atomicWriteJsonIndented(
-    reviewClaimsPath(repoRoot, sessionNumber, String(record["change_id"])),
-    record,
-  );
-}
-
-export function writeReviewClaimsTwin(
-  repoRoot: string,
-  sessionNumber: number,
-  changeId: string,
-  text: string,
-): string {
-  const path = reviewClaimsTwinPath(repoRoot, sessionNumber, changeId);
-  mkdirSync(join(path, ".."), { recursive: true });
-  // `Path.write_text` takes the platform default, so the human-readable
-  // twin carries CRLF on Windows exactly as the Python router leaves it.
-  writeFileSync(path, platformNewlines(text), { encoding: "utf8" });
-  return path;
 }
 
 // --- checks.json --------------------------------------------------------------
@@ -556,12 +368,4 @@ export function appendDisposition(
     "disposition",
     dispositionsPath,
   );
-}
-
-function isDirectory(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
 }

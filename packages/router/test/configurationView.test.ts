@@ -1,5 +1,5 @@
 // The Configuration section's rows: who authors, who reviews, the vehicle
-// each is reached through, each model, the Mechanic and the keys, each with
+// each is reached through, each model and the keys, each with
 // the layer that decided it.
 //
 // What is asserted is the rows an interface is handed, from a configuration
@@ -30,7 +30,6 @@ import {
   configurationContext,
   configurationDescriptor,
   configurationView,
-  engineNotListing,
   readConfiguration,
   settableRows,
   whoseChoice,
@@ -142,14 +141,6 @@ suite("configuration view: what a session is run with", () => {
     };
   }
 
-  test("the Mechanic Model reads as the Authoring Model's until one is chosen", () => {
-    const row = (context = {}) =>
-      configurationDescriptor({ kind: "configRole", role: "mechanic" }, configured(), context);
-    assert.strictEqual(row().description, "same as Authoring Model");
-    assert.strictEqual(row({ mechanicModel: "claude-sonnet-5" }).description, "claude-sonnet-5");
-    assert.strictEqual(row().command, "dabblerSolution.setMechanicModel");
-  });
-
   test("a model the Copilot engine does not list is said on its row, with no empty provider", () => {
     // The seat lists its own spelling; the API's spelling of the same model
     // is not one it takes.
@@ -162,7 +153,6 @@ suite("configuration view: what a session is run with", () => {
         { model: "claude-fable-5.1", provider: "anthropic" },
       ],
     };
-    const seat = configured({ authoring });
     const authoringRow = (over: Partial<ConfigurationRole>) =>
       configurationDescriptor({ kind: "configRole", role: "authoring" }, configured({ authoring: { ...authoring, ...over } }));
     const unlisted = authoringRow({
@@ -172,34 +162,6 @@ suite("configuration view: what a session is run with", () => {
     });
     assert.strictEqual(unlisted.description, "claude-opus-5-5 · machine default — not listed by copilot ⚠");
     assert.ok(!authoringRow({ chosen: { model: "claude-opus-5-5", provider: "" } }).description?.includes("()"));
-
-    // The Mechanic Model is held to the authoring engine's list.
-    assert.strictEqual(engineNotListing(authoring, "claude-fable-5-1"), "copilot");
-    assert.strictEqual(engineNotListing(authoring, "claude-fable-5.1"), null);
-    const mechanic = configurationDescriptor({ kind: "configRole", role: "mechanic" }, seat, {
-      mechanicModel: "claude-fable-5-1",
-      mechanicModelLayer: "machine",
-      mechanicNotListedBy: "copilot",
-    });
-    assert.strictEqual(mechanic.description, "claude-fable-5-1 · machine default — not listed by copilot ⚠");
-    assert.ok(mechanic.tooltip?.includes("A Mechanic will not open on it"), mechanic.tooltip);
-    assert.strictEqual(mechanic.command, "dabblerSolution.setMechanicModel");
-  });
-
-  test("draws no Mechanic row and offers no Mechanic action where it is off, and `options` still lists both", () => {
-    const ids = (mechanic: string | null, everyRow?: boolean) => {
-      const seen: string[] = [];
-      const walk = (row: ConfigurationViewRow): void => {
-        seen.push(row.id, ...row.actions.map((offered) => offered.id));
-        row.children.forEach(walk);
-      };
-      walk(configurationView("R", configured(), { mechanic, everyRow }).configuration);
-      return seen.filter((id) => /mechanic/i.test(id));
-    };
-    assert.deepStrictEqual(ids("off"), []);
-    // On, or a value nobody could read, it is there to be changed.
-    for (const mode of ["unattended", "attended", null]) assert.ok(ids(mode).includes("config:mechanic"), String(mode));
-    assert.ok(ids("off", true).includes("config:mechanic") && ids("off", true).includes("config:role:mechanic"));
   });
 
   test("the author's effort and context size are offered where the engine takes them, with their cost", () => {
@@ -227,14 +189,6 @@ suite("configuration view: what a session is run with", () => {
     assert.deepStrictEqual(Object.keys(authorDialChoices(null, "claude-code", null)), ["effort"]);
     assert.deepStrictEqual(Object.keys(authorDialChoices(null, "copilot", "m")), ["effort", "contextSize"]);
     assert.deepStrictEqual(authorDialChoices(null, "codex", null), {});
-  });
-
-  test("the Mechanic row says the delegation and what it means", () => {
-    const row = configurationDescriptor({ kind: "configMechanic" }, configured(), { mechanic: "attended" });
-    assert.strictEqual(row.description, "attended");
-    assert.ok(row.tooltip?.includes("you open it"), row.tooltip);
-    assert.strictEqual(row.command, "dabblerSolution.setMechanic");
-    assert.strictEqual(configurationDescriptor({ kind: "configMechanic" }, configured()).description, "not read");
   });
 
   test("the document says which transports this machine reaches and has never read", () => {
@@ -265,7 +219,7 @@ suite("configuration view: what a session is run with", () => {
       });
       assert.strictEqual(configurationDescriptor(ROOT, seatMachine).description, "claude-code · api");
 
-      // Two participants, and seven leaves under them.
+      // Two participants, and five leaves under them.
       const parents = configurationChildren(ROOT, p);
       assert.deepStrictEqual(
         parents.map((n) => configurationDescriptor(n, p).label),
@@ -275,7 +229,7 @@ suite("configuration view: what a session is run with", () => {
       const rendered = leaves.map((n) => configurationDescriptor(n, p));
       assert.deepStrictEqual(
         rendered.map((row) => row.label),
-        ["Vehicle", "Authoring Model", "Mechanic Model", "Mechanic", "Vehicle", "Primary Model", "Auxiliary Model"],
+        ["Vehicle", "Authoring Model", "Vehicle", "Primary Model", "Auxiliary Model"],
       );
       // Every leaf is a leaf: the section is two deep and no deeper.
       assert.ok(leaves.every((leaf) => configurationChildren(leaf, p).length === 0));
@@ -335,14 +289,14 @@ suite("configuration view: what a session is run with", () => {
       assert.ok(reviewing.description?.startsWith("nothing resolves"), reviewing.description);
 
       // A vehicle a layer above is overriding says so.
-      const reviewingVehicle = rendered[4];
+      const reviewingVehicle = rendered[2];
       assert.ok(reviewingVehicle?.description?.includes("api"));
       assert.ok(reviewingVehicle?.tooltip?.includes("roles.reviewer.transport"));
       assert.ok(reviewingVehicle?.tooltip?.includes("copilot-cli is not offered"), reviewingVehicle?.tooltip);
 
       // Cross-provider is a LABEL: the row says how this reviewer stands to
       // the author, and the price its own source stated as a price.
-      const primaryReviewer = rendered[5];
+      const primaryReviewer = rendered[3];
       assert.ok(primaryReviewer?.description?.includes("gpt-5.6-terra"));
       assert.ok(primaryReviewer?.tooltip?.includes("different provider"));
       assert.ok(primaryReviewer?.tooltip?.includes("PRICE and not a capability"));
@@ -360,7 +314,7 @@ suite("configuration view: what a session is run with", () => {
       assert.ok(conflicting.tooltip?.includes("not usable while authoring is OpenAI"), conflicting.tooltip);
 
       // The third voice: what it is for, and what narrows it at the round.
-      const auxiliary = rendered[6];
+      const auxiliary = rendered[4];
       assert.ok(auxiliary?.description?.includes("gemini-3.1-pro-preview"));
       assert.ok(auxiliary?.tooltip?.includes("disputed"), auxiliary?.tooltip);
       assert.ok(auxiliary?.tooltip?.includes("already reviewed a round"));
@@ -701,13 +655,13 @@ suite("configuration view: what a configuration reading costs", () => {
       }
 
       // And `configuration options --json` prints those lists, as the view
-      // carries them, with the rows an interface leaves out.
+      // carries them.
       if (scope === null) continue;
       const { code, out } = await printed(["options", "--json", "--repo-root", scope], configurationVerb);
       assert.strictEqual(code, 0);
       assert.deepStrictEqual(JSON.parse(out), {
         schemaVersion: 1,
-        rows: settableRows(configurationView(scope, config, { ...configurationContext(scope, config), everyRow: true })),
+        rows: settableRows(configurationView(scope, config, configurationContext(scope, config))),
       });
     }
   });

@@ -17,8 +17,6 @@ namespace Dabbler.VisualStudio.Core
         {
             "dabblerSolution.setEngine",
             "dabblerSolution.setAuthoringModel",
-            "dabblerSolution.setMechanicModel",
-            "dabblerSolution.setMechanic",
             "dabblerSolution.setReviewerTransport",
             "dabblerSolution.setPrimaryReviewerModel",
             "dabblerSolution.setAuxiliaryReviewerModel",

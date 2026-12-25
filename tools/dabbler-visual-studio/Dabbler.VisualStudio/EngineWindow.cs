@@ -377,7 +377,7 @@ namespace Dabbler.VisualStudio
         /// <summary>The repository folder of the engine this pane has or is starting, or null. Main thread only.</summary>
         internal string? Folder { get; private set; }
 
-        /// <summary>The session of the engine this pane has or is starting, or null for a consult, a Mechanic or none. Main thread only.</summary>
+        /// <summary>The session of the engine this pane has or is starting, or null for a consult or none. Main thread only.</summary>
         internal int? Session { get; private set; }
 
         /// <summary>Whether this pane has an engine, is starting or finding one, or is reserved for one. Main thread only.</summary>

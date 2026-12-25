@@ -8,6 +8,5 @@
   "dabbler.reviewerTransport": "copilot-cli",
   "dabbler.reviewerModel": "mai-code-2",
   "dabbler.auxiliaryModel": "gemini-helium",
-  "dabbler.mechanicModel": "claude-fable-5-2",
   "dabbler.engine": "claude-code"
 }

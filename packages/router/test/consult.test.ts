@@ -5,10 +5,9 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { UNATTENDED_DENIED, consultBrief, mechanicBrief } from "../src/cli/consult.ts";
+import { consultBrief } from "../src/cli/consult.ts";
 import { writeRun, writeWorkPlan } from "../src/driver.ts";
-import { appendAdvice, appendPackaging } from "../src/ledger.ts";
-import { writeFileSync } from "node:fs";
+import { appendAdvice } from "../src/ledger.ts";
 import { registerSessionStart } from "../src/writers.ts";
 import { gitAnswers, seed, tempDir } from "./support/answers.ts";
 
@@ -73,30 +72,23 @@ describe("consultBrief", () => {
     const stop = { kind: "tests", reason: "the suite failed", at: "2026-08-31T12:30:00-04:00" };
     writeRun(repo, 1, { ...RUN, stop });
     const before = consultBrief(sessionsDir, 1);
-    assert.match(before, /An exception to this stop: not requested, not checked, not authorised\./);
+    assert.match(before, /An exception to this stop: not checked, not authorised\./);
     assert.ok(before.includes("`.dabbler/runs/s1/exceptions.jsonl`"));
-    // With no request standing, no brief names the Mechanic or its log.
-    assert.doesNotMatch(before, /mechanic/i);
     assert.match(before, /`dabbler session waive` with no reason prints the card/);
-    // A request of an earlier stop is not one of this stop.
-    writeFileSync(join(sessionsDir, "mechanic-log.md"), "# Mechanic log\n\n## Session 1 -- tests\n\n- **Stop at:** `2026-08-31T09:00:00-04:00`\n- **Rule in the way:** the suite failed\n");
-    assert.match(consultBrief(sessionsDir, 1), /An exception to this stop: not requested,/);
-    writeFileSync(join(sessionsDir, "mechanic-log.md"), `# Mechanic log\n\n## Session 1 -- tests\n\n- **Stop at:** \`${stop.at}\`\n- **Rule in the way:** the suite failed\n`);
     const row = {
       schema_version: 1, session_number: 1, advice: true, stop: { ...stop, code: null, step_id: null },
       adviser: null, simulated: false, answer: null, unreachable: "nobody", recorded_at: "2026-08-31T12:40:00-04:00",
     };
     appendAdvice(repo, 1, row);
-    assert.ok(consultBrief(sessionsDir, 1).includes("The request is in `docs/sessions/mechanic-log.md`."));
     assert.match(
       consultBrief(sessionsDir, 1),
-      /An exception to this stop: requested \(an entry with a Rule in the way line, of this stop\), a check was asked for and the adviser could not be reached, not authorised\./,
+      /An exception to this stop: a check was asked for and the adviser could not be reached, not authorised\./,
     );
     appendAdvice(repo, 1, {
       ...row, adviser: { model: "gpt-x", provider: "openai" }, unreachable: null,
       answer: { classification: "framework-defect", reasoning: "r", recommendation: "s" }, recorded_at: "2026-08-31T12:50:00-04:00",
     });
-    assert.match(consultBrief(sessionsDir, 1), /requested \(an entry with a Rule in the way line, of this stop\), checked by an adviser, not authorised\./);
+    assert.match(consultBrief(sessionsDir, 1), /An exception to this stop: checked by an adviser, not authorised\./);
   });
 
   it("permits plan edits only while no session is in progress", () => {
@@ -139,104 +131,3 @@ describe("consultBrief", () => {
   });
 });
 
-describe("mechanicBrief", () => {
-  it("quotes the stop, names the rules and the person's verbs, and carries the instructions verbatim", () => {
-    const { repo, sessionsDir } = repository();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeRun(repo, 1, {
-      ...RUN,
-      phase: "close",
-      stop: { kind: "close", reason: "no packaging run is on its record", at: "2026-08-31T12:30:00-04:00" },
-    });
-    // No packaging row yet is itself the evidence, and it is said.
-    assert.match(mechanicBrief(sessionsDir), /Latest packaging run: none recorded\./);
-    appendPackaging(repo, 1, {
-      recorded_at: "2026-08-31T12:20:00-04:00", session_number: 1, releasable: true,
-      outcome: "refused", refusal: "no credential for the feed",
-    });
-    const brief = mechanicBrief(sessionsDir);
-    assert.match(brief, /Latest packaging run: .*"outcome":"refused".*no credential for the feed/);
-    assert.match(brief, /stopped in phase 'close'.*kind 'close'/);
-    assert.match(brief, /no packaging run is on its record/);
-    assert.match(brief, /Never write under \.dabbler\/runs\//);
-    assert.match(brief, /Never weaken a gate, a verdict or a test/);
-    assert.match(brief, /rollback` keeps the work: .*`dabbler\/rolled-back\/s<N>-<time>`.*git checkout <branch> -- <paths>/);
-    assert.match(brief, /dabbler session hold-release/);
-    assert.match(brief, /`dabbler session waive --reason "<why>"`.*never yours to type/);
-    assert.match(brief, /Commit nothing and push nothing/);
-    // The two instructions, as the session plan states them.
-    assert.ok(brief.includes("- Diagnose, recommend, and act only when the person agrees.\n"));
-    assert.ok(brief.includes("- Make the minimum viable unblocking fix and record it in `docs/sessions/mechanic-log.md`.\n"));
-  });
-
-  it("tells the Mechanic, attended or not, to ask for an exception rather than work around a rule", () => {
-    const { repo, sessionsDir } = repository();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeRun(repo, 1, {
-      ...RUN,
-      phase: "work",
-      stop: { kind: "rejected-thrice", reason: "the step was refused three times", at: "2026-08-31T12:30:00-04:00" },
-    });
-    const unattended = mechanicBrief(sessionsDir, { memoPath: ".dabbler/scratch/mechanic-memo-s1.md" });
-    for (const brief of [mechanicBrief(sessionsDir), unattended]) {
-      assert.match(brief, /do not work around it -- ask/);
-      for (const line of ["Stop at", "Rule in the way", "Why it is wrong here", "What going past it lets through", "What was tried within the rules", "Problem for the maintainers", "Fix for the maintainers"]) {
-        assert.ok(brief.includes(`**${line}:**`), line);
-      }
-    }
-    assert.match(unattended, /say in the memo that an exception is requested/);
-  });
-
-  it("called in unattended, carries the deny-list and the memo path, and asks for no consent", () => {
-    const { repo, sessionsDir } = repository();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeRun(repo, 1, {
-      ...RUN,
-      phase: "work",
-      stop: { kind: "rejected-thrice", reason: "the step was refused three times", at: "2026-08-31T12:30:00-04:00" },
-    });
-    const brief = mechanicBrief(sessionsDir, { memoPath: ".dabbler/scratch/mechanic-memo-s1.md" });
-    for (const denied of UNATTENDED_DENIED) assert.ok(brief.includes(denied), denied);
-    assert.match(brief, /memo to `\.dabbler\/scratch\/mechanic-memo-s1\.md`/);
-    assert.match(brief, /keeps to the approved plan/);
-    assert.ok(!brief.includes("act only when the person agrees"));
-    assert.ok(!brief.includes("Once the person agrees"));
-  });
-
-  it("names the machine in both modes", () => {
-    const { repo, sessionsDir } = repository();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeRun(repo, 1, {
-      ...RUN,
-      phase: "work",
-      stop: { kind: "rejected-thrice", reason: "the step was refused three times", at: "2026-08-31T12:30:00-04:00" },
-    });
-    const attended = mechanicBrief(sessionsDir);
-    const unattended = mechanicBrief(sessionsDir, { memoPath: ".dabbler/scratch/mechanic-memo-s1.md" });
-    for (const brief of [attended, unattended]) {
-      assert.match(brief, /Change nothing outside this repository's working tree: no user or machine environment variable, no global git configuration, no install\./);
-    }
-    assert.match(attended, /the person's to make: tell the person\./);
-    assert.match(unattended, /the person's to make: say so in your memo\./);
-    // A plan change it drafts is a file inside the tree, never one written elsewhere.
-    assert.match(unattended, /written under `\.dabbler\/scratch\/`, untracked/);
-    assert.ok(!unattended.includes("outside the tree"));
-  });
-
-  it("called in on a refused publish, diagnoses only, reads the whole job log and names both causes", () => {
-    const { repo, sessionsDir } = repository();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeRun(repo, 1, {
-      ...RUN,
-      phase: "publish",
-      stop: { kind: "publish", reason: "the packaging run did not publish: 401", at: "2026-08-31T12:30:00-04:00" },
-    });
-    const brief = mechanicBrief(sessionsDir, { memoPath: ".dabbler/scratch/mechanic-memo-s1.md" });
-    assert.match(brief, /make no edit, write no mechanic-log entry/);
-    assert.match(brief, /`\.dabbler\/runs\/s1\/jobs\/publish\.log`/);
-    assert.match(brief, /the release resumes at publish/);
-    assert.match(brief, /new release session/);
-    assert.match(brief, /Change nothing outside this repository's working tree: no user or machine environment variable, no global git configuration, no install\./);
-    assert.ok(!brief.includes("minimum viable unblocking fix"));
-  });
-});

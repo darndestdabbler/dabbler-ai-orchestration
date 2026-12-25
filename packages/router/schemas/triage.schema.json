@@ -23,7 +23,7 @@
     "within_rules": {
       "type": "string",
       "minLength": 1,
-      "description": "Asked where a request for an exception stands: the exact commands that would clear the stop within the rules, or exactly `none found`. Never a verdict on the request -- finding no alternative is not agreeing with it."
+      "description": "Asked by routers before 4.1.0, where a request for an exception stood, and declared so that their advice still reads: the exact commands that would clear the stop within the rules, or exactly `none found`. Never a verdict on the request -- finding no alternative is not agreeing with it."
     },
     "account": {
       "type": "object",

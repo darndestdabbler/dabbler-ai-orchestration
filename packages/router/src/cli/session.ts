@@ -28,7 +28,6 @@ import { SessionsRootNotFoundError, repoRootFromSessionsDir, resolveSessionsDir 
 import { explainEngine } from "../config.ts";
 import { readSessionState } from "../progress.ts";
 import { ENUMERATION_CLI_ALIASES, configurationNode } from "../projection.ts";
-import { mechanicChoicesOf } from "../views/configuration.ts";
 import { DECIDERS } from "../writers.ts";
 import {
   EXIT_BOUNDARY,
@@ -64,7 +63,7 @@ import { divertOut, writeErr, writeOut } from "./output.ts";
 /** Every subcommand, in the order the usage text lists them. */
 const SUMMARY: Record<string, string> = {
   start: "register a session start",
-  launch: "print, as JSON, how to start an engine's own CLI for a session, a consult or a Mechanic; starts nothing",
+  launch: "print, as JSON, how to start an engine's own CLI for a session or a consult; starts nothing",
   decision: "append a decision to decisions-log.md",
   next: "advance the session one move and print the instruction to answer",
   run: "drive the in-flight session to done in one command, identity from the record",
@@ -248,9 +247,8 @@ const OPTIONS: Record<string, readonly string[]> = {
   waive: [
     "  --reason TEXT            why this session may go past the stop it stands at.",
     "                           Without it, the card is printed and nothing changes:",
-    "                           the stop from the record, the request in the Mechanic's",
-    "                           words, the advice in the adviser's, and what the",
-    "                           record will say once you authorise",
+    "                           the stop from the record, the advice in the adviser's",
+    "                           words, and what the record will say once you authorise",
     "",
     "  A person's verb, for the session in flight: a rule may be waived and a record",
     "  may never be falsified. It writes one row naming the stop as the framework",
@@ -281,7 +279,7 @@ const OPTIONS: Record<string, readonly string[]> = {
     "  `dabbler session next`, and its first instruction says where things stand.",
   ],
   launch: [
-    "  --for PURPOSE            required: session | consult | mechanic",
+    "  --for PURPOSE            required: session | consult",
     "  --engine ENGINE          claude-code | copilot | codex; this checkout's or this",
     "                           machine's choice when absent, as `start` reads it",
     "  --model MODEL            passed to the CLI as chosen; required for a Copilot seat",
@@ -301,10 +299,9 @@ const OPTIONS: Record<string, readonly string[]> = {
     "",
     "  Writes one markdown file under .dabbler/reports/ and prints its path: where the",
     "  stop is in the framework (versions, engine, vehicles, platform, the stop's kind,",
-    "  code, phase and rule), the problem and a suggested fix, and an example that is",
-    "  yours to write. What it recognises as this repository's is replaced, and a",
-    "  key beside it maps each placeholder back; read it before you send it. Nothing",
-    "  is sent: the last line names where reports go, and sending one is yours.",
+    "  code, phase and rule), and a problem, a suggested fix and an example that are",
+    "  yours to write. Nothing is sent: the last line names where reports go, and",
+    "  sending one is yours.",
   ],
   close: [
     "  --dry-run                print the gate rows and write nothing",
@@ -614,13 +611,11 @@ export async function sessionVerb(argv: string[]): Promise<number> {
         : (Array.isArray(authoring["candidates"]) ? (authoring["candidates"] as Array<Record<string, unknown>>) : [])
             .map((candidate) => candidate["model"])
             .filter((id): id is string => typeof id === "string");
-    const mechanicModel = purpose === "mechanic" ? mechanicChoicesOf(repoRoot).mechanicModel : null;
     const line = launchLine({
       purpose: purpose as LaunchPurpose,
       engine,
       model,
       listed,
-      modelRow: mechanicModel !== null && mechanicModel.trim() === model.trim() ? "mechanic" : "authoring",
       ...(about === null ? {} : { session: about }),
       ...(purpose === "session" ? { dials: dialsInUse(launchDials(sessionsDir, engine, model || null)) } : {}),
       repoRoot,

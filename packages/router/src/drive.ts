@@ -46,12 +46,7 @@ import {
   type RouterConfig,
   driverEngineOutput,
   driverInvocationCap,
-  explainEngine,
-  explainMechanic,
-  explainMechanicModel,
-  explainRoleModel,
   loadConfig,
-  mechanicModeOrDefault,
   postureOf,
   verificationRoundCap,
   transcriptCarry,
@@ -95,8 +90,8 @@ import {
   readAmendments,
 } from "./driver.ts";
 import { commitSessionTranscript } from "./transcript.ts";
-import { SETTING_AUTHORING_MODEL, SETTING_MECHANIC_MODEL, SETTING_TRANSCRIPT } from "./settings.ts";
-import { namedReviewers, readRawSessionState } from "./sessionState.ts";
+import { SETTING_TRANSCRIPT } from "./settings.ts";
+import { readRawSessionState } from "./sessionState.ts";
 import { repoRootFromSessionsDir } from "./evidence.ts";
 import { planMovedSinceReview, planTexts, withoutOwnPlanEdit } from "./approvedPlan.ts";
 import { type CardedRun, type LandFacts, type LandSuiteFact, cardedRuns, gateIsCandidate, heldForAPerson, heldPush, judgeLandReadiness } from "./land.ts";
@@ -132,7 +127,7 @@ import type {
 import { type Job, endJob, jobLogPath, jobLogTail, jobStatusPath, pollJob, selfArgv, startJob } from "./jobs.ts";
 import { TEST_FAILURE } from "./testOutput.ts";
 import { SolutionDepsError, placeMember } from "./solutionDeps.ts";
-import { orchestratorOf, tryWriteProjection } from "./projection.ts";
+import { tryWriteProjection } from "./projection.ts";
 import {
   changedPathsBetween,
   headBranch,
@@ -169,7 +164,6 @@ import {
   authorInFlight,
   dialsInUse,
   launchDials,
-  RELEASE_ENGINE,
   declare,
   liveLoopSession,
   pidRunning,
@@ -555,44 +549,10 @@ export function failingTestsIn(log: string): string[] {
   return [...new Set(tests)];
 }
 
-/** The Mechanic's log, under the sessions root: tracked, so its entry rides in the diff beside the fix. */
-export const MECHANIC_LOG_FILENAME = "mechanic-log.md";
-
-/** The phases after the land, where a fix finds a committed tree and no step open to take it. */
+/** The phases after the land, where a change finds a committed tree and no step open to take it. */
 const AFTER_THE_LAND: ReadonlySet<string> = new Set(["gate-wait", "publish", "close"]);
 
-/**
- * A tree that moved after the land, judged as a Mechanic's fix: the reason
- * is the heading of the newest entry in the mechanic log, and a fix that
- * wrote no entry is refused. The log's entry is what the Primary Reviewer
- * judges "minimum" against, so a fix without one is not a fix it can review.
- * Pure: the paths that moved, the sessions root and the log's text in.
- */
-export function judgeIntervention(
-  changed: readonly string[],
-  sessionsRel: string,
-  logText: string | null,
-  landedText: string | null,
-): { readonly reason: string } | { readonly refusal: string } {
-  const log = `${sessionsRel}/${MECHANIC_LOG_FILENAME}`;
-  const refusal =
-    `the tree moved after the land (${changed.slice(0, 5).join(", ")}) with no new entry in ${log}. ` +
-    "A fix made after the land is taken as an intervention only with its entry beside it: record what " +
-    "was done and why there, or revert the change, then carry on.";
-  if (!changed.includes(log)) return { refusal };
-  // An entry the landed log already carries is an old one, edited or not.
-  const landed = new Set(logHeadings(landedText));
-  const heading = logHeadings(logText).filter((entry) => !landed.has(entry)).at(-1) ?? "";
-  return heading === "" ? { refusal } : { reason: heading };
-}
-
-/** The log's entry headings; the shape the log documents is fenced, so only headings outside a fence count. */
-function logHeadings(text: string | null): string[] {
-  const unfenced = (text ?? "").replace(/^```[\s\S]*?^```/gm, "");
-  return [...unfenced.matchAll(/^## (.+)$/gm)].map((match) => match[1]!.trim()).filter((entry) => entry !== "");
-}
-
-/** What the close says of every Mechanic's fix the session took; empty when it took none. */
+/** What the close says of every change the session took after the land; empty when it took none. */
 export function interventionsClosing(session: string, interventions: DriverRun["interventions"]): string {
   const rows = interventions ?? [];
   if (rows.length === 0) return "";
@@ -600,83 +560,6 @@ export function interventionsClosing(session: string, interventions: DriverRun["
     `dabbler: session ${session} closed after ${rows.length} intervention(s):\n` +
     rows.map((row) => `  - ${row.reason} (in '${row.phase}': ${row.files.join(", ")})\n`).join("")
   );
-}
-
-/** One time the framework called in the Mechanic without the person. */
-type MechanicAttempt = NonNullable<DriverRun["mechanic_attempts"]>[number];
-
-/** How long one unattended Mechanic may work before its attempt is undone. */
-export const MECHANIC_DEADLINE_MS = 20 * 60 * 1000;
-
-/** An engine that ends sooner than this, having done nothing, never started the work. */
-export const MECHANIC_AT_ONCE_MS = 10 * 1000;
-
-/** How many times one session may call the Mechanic in; one stop gets one. */
-export const MECHANIC_ATTEMPTS_PER_SESSION = 2;
-
-/**
- * Why this stop goes straight to the person, or null to call the Mechanic in
- * first. A wait for funds and a person's own interrupt are the person's by
- * what they are; a release is the person's by its session, past a refused
- * publish, which a Mechanic diagnoses without an edit; an unreachable
- * provider is retried, and an edit cannot reach it; a step reported blocked at the step a person stopped the
- * session on (`previous`, the stop before this one) is the person's cancel or
- * rollback; and the budget is one attempt per stop, two per session, never a
- * Mechanic calling a Mechanic.
- */
-export function mechanicHandsBack(
-  stop: {
-    readonly kind: string;
-    readonly code?: string | null;
-    readonly reason: string;
-    readonly step_id?: string | null;
-  },
-  mode: string,
-  release: boolean,
-  attempts: readonly MechanicAttempt[],
-  previous: { readonly kind: string; readonly step_id?: string | null } | null = null,
-): string | null {
-  if (mode !== "unattended") return `dabbler.mechanic is '${mode}'`;
-  if (stop.kind === "funds") return "a wait for funds is the person's: nothing in the tree can pay for it";
-  if (stop.kind === "interrupted") return "a person asked the session to stop";
-  if (
-    stop.kind === "blocked" &&
-    previous?.kind === "interrupted" &&
-    // Same step only where both name one: two absent ids are no evidence.
-    (stop.step_id ?? null) !== null &&
-    previous.step_id === stop.step_id
-  ) {
-    return "a person stopped the session at this step: a cancel or rollback is theirs";
-  }
-  if (stop.code === "provider-unreachable") return "an unreachable provider is retried: nothing in the tree reaches it";
-  if (release && stop.kind !== "publish") return "a release session is the person's";
-  if (attempts.some((attempt) => attempt.outcome === "open")) return "a Mechanic is already at work, and never calls a Mechanic";
-  if (attempts.some((attempt) => attempt.kind === stop.kind && attempt.reason === stop.reason)) {
-    return "this stop has had its one attempt";
-  }
-  if (attempts.length >= MECHANIC_ATTEMPTS_PER_SESSION) {
-    return `the session has spent its ${MECHANIC_ATTEMPTS_PER_SESSION} attempts`;
-  }
-  return null;
-}
-
-/** How a Mechanic is reached: the authoring engine's CLI, on a model. A test stands in for it. */
-type MechanicLauncher = (engine: string, model: string | null) => Engine | string;
-
-let launchMechanic: MechanicLauncher = (engine, model) => builtInEngine(engine, model);
-
-/** Stand in for the Mechanic's launch; returns the restore. */
-export function setMechanicLauncher(launcher: MechanicLauncher): () => void {
-  const held = launchMechanic;
-  launchMechanic = launcher;
-  return () => {
-    launchMechanic = held;
-  };
-}
-
-/** Where an unattended Mechanic leaves its memo for the person: untracked, and outside the record. */
-export function mechanicMemoPath(sessionNumber: number): string {
-  return `.dabbler/scratch/mechanic-memo-s${sessionNumber}.md`;
 }
 
 /**
@@ -2091,323 +1974,42 @@ class Driver {
   }
 
   /**
-   * A tree that moved after the land is a Mechanic's fix: recorded as an
-   * intervention and sent back to verify, so it is reviewed and landed like
-   * any change. Nothing is asked while a job of this phase is still running.
+   * A tree that moved after the land goes back to verify, so the change is
+   * reviewed and landed like any other. The bound is the tree itself: a
+   * further change is taken too, and the same tree met again stops. A release
+   * session has no review to take a change through, so there it is a stop.
+   * Nothing is asked while a job of this phase is still running.
    */
   private takeIntervention(): void {
     if (!AFTER_THE_LAND.has(this.run.phase) || (this.run.job ?? null) !== null) return;
     const { paths, error } = materialWorktreeChanges(this.sessionsDir);
     if (error !== "" || paths.length === 0) return;
-    let logText: string | null = null;
-    try {
-      logText = readFileSync(join(this.sessionsDir, MECHANIC_LOG_FILENAME), "utf8");
-    } catch {
-      // No log is no entry, which the judgment refuses by name.
+    const named = paths.slice(0, 5).join(", ") + (paths.length > 5 ? ` and ${paths.length - 5} more` : "");
+    if (releaseSessionVersion(this.sessionsDir, this.sessionNumber) !== null) {
+      throw new Stop(
+        "tree",
+        `the tree moved during a release (${named}), and a release session has no review to take a change through. ` +
+          "Revert the change, then carry on; a change the release needs is a session of its own before it.",
+      );
     }
-    const sessionsRel = repoRelativePath(this.repoRoot, this.sessionsDir);
-    // The log as the land committed it: what is not in it is the new entry.
-    const landed = runGit(this.repoRoot, ["show", `HEAD:${sessionsRel}/${MECHANIC_LOG_FILENAME}`]);
-    const judged = judgeIntervention(paths, sessionsRel, logText, landed.code === 0 ? landed.stdout : null);
-    if ("refusal" in judged) throw new Stop("tree", judged.refusal);
+    const tree = snapshotWorktreeTree(this.repoRoot);
+    if (tree === null) throw new Stop("tree", `the tree moved after the land (${named}) and could not be read`);
     const phase = this.run.phase;
+    const reason = `changed after the land: ${named}`;
     this.run = {
       ...this.run,
-      interventions: [...(this.run.interventions ?? []), { at: nowIso(), phase, reason: judged.reason, files: [...paths] }],
+      interventions: [...(this.run.interventions ?? []), { at: nowIso(), phase, reason, files: [...paths] }],
     };
-    this.log("intervention", { phase, reason: judged.reason, files: paths });
+    this.log("intervention", { phase, reason, files: paths });
     this.rewindOrStop(
       "verify",
-      `intervention: ${judged.reason}`,
+      `intervention: ${reason} (tree ${tree.slice(0, 12)})`,
       "tree",
-      `the fix "${judged.reason}" was sent back to verify and the tree moved again under the same entry; ` +
-        "a further fix records an entry of its own",
+      `the tree still holds changes the land did not take (${named}): commit or revert them, then carry on`,
     );
-  }
-
-  /**
-   * Call the Mechanic in on a stop, before it becomes the person's: a fresh
-   * conversation of the authoring engine on the Mechanic Model, briefed with
-   * the unattended mandate. `resumed` is a stop lifted for the loop to go on;
-   * otherwise the stop is the person's, with the Mechanic's memo where one
-   * was written. An attempt still open when a stop arrives did not clear it,
-   * and is undone first.
-   */
-  private async callInTheMechanic(stop: Stop): Promise<{ readonly resumed: true } | { readonly memo: string | null }> {
-    const attempts = this.run.mechanic_attempts ?? [];
-    if (attempts.at(-1)?.outcome === "open") {
-      return { memo: this.undoMechanic(`the stop came back: ${firstSentence(stop.message)}`) };
-    }
-    let mode: string;
-    let model: string | null;
-    let decidedBy: string | null;
-    let configured: string | null;
-    const author = orchestratorOf(this.repoRoot);
-    const release = releaseSessionVersion(this.sessionsDir, this.sessionNumber) !== null;
-    try {
-      mode = explainMechanic(this.repoRoot).transport;
-      // The last entry of the history is this stop; the one before it is what it follows.
-      const previous = (this.run.stop_history ?? []).at(-2) ?? null;
-      const why = mechanicHandsBack(
-        { kind: stop.kind, code: stop.code, reason: stop.message, step_id: this.currentStep },
-        mode,
-        release,
-        attempts,
-        previous,
-      );
-      if (why !== null) {
-        if (mode === "unattended") this.log("mechanic-not-called", { why });
-        return { memo: null };
-      }
-      // Unset, the model the session was started on, which its engine has
-      // already accepted; where there is none, the Authoring Model.
-      const reading = explainMechanicModel(this.repoRoot, this.primaryModel(), author.model);
-      model = reading.transport || null;
-      decidedBy = reading.decidedBy;
-      configured = explainEngine(null, this.repoRoot).transport || null;
-    } catch (error) {
-      if (!(error instanceof ConfigError)) throw error;
-      this.log("mechanic-not-called", { why: error.message });
-      return { memo: error.message };
-    }
-    // The engine this session declared at its start, unless it is a release,
-    // which no AI runs; then the configured engine; then the newest author's.
-    // The run's own engine is last: under the pull loop it is the literal
-    // `cli`, which no built-in command runs.
-    let declared: string | null = null;
-    try {
-      declared = resolveSessionOrchestratorIdentity(this.sessionsDir, this.sessionNumber).engine;
-    } catch {
-      // An identity that cannot be read leaves the configuration to name it.
-    }
-    const named = (declared === RELEASE_ENGINE ? null : declared) ?? configured ?? author.engine ?? this.run.engine;
-    if (!(BUILT_IN_ENGINES as readonly string[]).includes(named)) {
-      this.log("mechanic-not-called", { why: "no authoring engine resolves: dabbler configure --engine <engine>" });
-      return { memo: null };
-    }
-    const engine = launchMechanic(named, model);
-    const before = snapshotWorktreeTree(this.repoRoot);
-    if (typeof engine === "string" || before === null) {
-      this.log("mechanic-not-called", { why: typeof engine === "string" ? engine : "could not snapshot the working tree" });
-      return { memo: null };
-    }
-    const memoRel = mechanicMemoPath(this.sessionNumber);
-    rmSync(join(this.repoRoot, memoRel), { force: true });
-    mkdirSync(dirname(join(this.repoRoot, memoRel)), { recursive: true });
-    // The brief is the router's own verb, so the Mechanic reads exactly what
-    // a person who opened one would, with the unattended mandate.
-    const brief = [...selfArgv(), "consult", "--mechanic", "--memo", memoRel, "--sessions-dir", this.sessionsDir]
-      .map((part) => (/\s/.test(part) ? `"${part}"` : part))
-      .join(" ");
-    const attempt: MechanicAttempt = {
-      at: nowIso(),
-      kind: stop.kind,
-      code: stop.code,
-      reason: stop.message,
-      phase: this.run.phase,
-      model,
-      before_tree: before,
-      // What a failed attempt puts the step baseline back to.
-      baseline_before: this.run.baseline_tree === null ? null : String(this.run.baseline_tree),
-      outcome: "open",
-    };
-    this.run = {
-      ...this.run,
-      mechanic_attempts: [...attempts, attempt],
-      waiting: this.waiting("job", "the Mechanic", new Date(Date.now() + MECHANIC_DEADLINE_MS).toISOString()),
-    };
-    this.save();
-    const transcript = join(driverDir(this.repoRoot, this.sessionNumber), `mechanic-${attempts.length + 1}.log`);
-    // The adapter's readable form of each line, for a person watching. An
-    // attempt that ended at once leaves its number free, so the next one
-    // appends to the same files: the event names the file, and a reader
-    // follows the event rather than the number.
-    const readable = transcript.replace(/\.log$/, ".txt");
-    this.log("mechanic-called", {
-      stop: stop.kind,
-      model: model ?? "the engine's default",
-      lines: repoRelativePath(this.repoRoot, readable),
-    });
-    const controller = new AbortController();
-    const deadline = setTimeout(() => controller.abort("the Mechanic's twenty minutes ran out"), MECHANIC_DEADLINE_MS);
-    let outcome: EngineOutcome;
-    const startedMs = Date.now();
-    try {
-      outcome = await engine.invoke({
-        instruction: readInstruction(this.repoRoot, this.sessionNumber) ?? ({} as DriverInstruction),
-        instructionPath: instructionPath(this.repoRoot, this.sessionNumber),
-        repoRoot: this.repoRoot,
-        sessionsDir: this.sessionsDir,
-        sessionNumber: this.sessionNumber,
-        invocation: attempts.length + 1,
-        first: true,
-        // Never the author's live conversation: a fresh context is the point.
-        resumeId: null,
-        prompt:
-          `You are the Mechanic, called in by the framework on a stopped session. Run ${brief} ` +
-          "and do what the brief it prints says; when the memo it asks for is written, exit.",
-        signal: controller.signal,
-        emit: (line: string, display?: string | null) => {
-          appendFileSync(transcript, `${line}\n`, "utf8");
-          const shown = display === undefined ? line : display;
-          if (shown !== null) appendFileSync(readable, `${shown}\n`, "utf8");
-        },
-      });
-    } finally {
-      clearTimeout(deadline);
-    }
-    const after = snapshotWorktreeTree(this.repoRoot);
-    const files = after === null ? [] : (changedPathsBetween(this.repoRoot, before, after) ?? []);
-    this.run = {
-      ...this.run,
-      mechanic_attempts: (this.run.mechanic_attempts ?? []).map((row, index, all) =>
-        index === all.length - 1 ? { ...row, files } : row,
-      ),
-    };
-    // A model the engine's CLI refused is a choice a person made, said as the
-    // setting that made it, as an Authoring Model's refusal is.
-    const refusal = outcome.refusedModel
-      ? `The engine refused the Mechanic Model '${outcome.refusedModel}', decided by ` +
-        `${decidedBy ?? `${SETTING_AUTHORING_MODEL}, which ${SETTING_MECHANIC_MODEL} falls back to`}. ` +
-        `Name one this engine accepts with \`dabbler configure --mechanic-model <model>\` (${SETTING_MECHANIC_MODEL}).`
-      : null;
-    // An engine that ended at once, changing nothing and writing nothing,
-    // never worked the stop -- it refused its model, marked or not. It spends
-    // no attempt.
-    if (Date.now() - startedMs < MECHANIC_AT_ONCE_MS && files.length === 0 && this.mechanicMemo() === null) {
-      this.run = {
-        ...this.run,
-        mechanic_attempts: (this.run.mechanic_attempts ?? []).filter((row) => row.outcome !== "open"),
-      };
-      this.save();
-      this.log("mechanic-not-started", { stop: stop.kind, model: model ?? "the engine's default" });
-      const atOnce =
-        `The Mechanic's engine ended at once on ${model === null ? "its default model" : `the model '${model}'`}, ` +
-        "changing nothing and writing no memo, so it spent no attempt.";
-      return {
-        memo:
-          refusal === null
-            ? `${atOnce} If the engine does not accept that model, name one it does with ` +
-              `\`dabbler configure --mechanic-model <model>\` (${SETTING_MECHANIC_MODEL}). ` +
-              `Its transcript is under .dabbler/runs/s${this.sessionNumber}/driver/.`
-            : `${refusal}\n${atOnce}`,
-      };
-    }
-    if (refusal !== null) return { memo: this.undoMechanic("the engine refused its model", refusal) };
-    if (outcome.interrupted === true || outcome.error) {
-      return { memo: this.undoMechanic(outcome.error ? `it could not be run: ${outcome.error}` : "its twenty minutes ran out") };
-    }
-    // Its log alone is a diagnosis, not a fix: the entry -- a request for an
-    // exception, perhaps -- stays for the person.
-    const logOnly =
-      files.length === 1 && files[0] === `${repoRelativePath(this.repoRoot, this.sessionsDir)}/${MECHANIC_LOG_FILENAME}`;
-    if (files.length === 0 || logOnly) {
-      // Diagnosed and handed back without an edit: there is nothing to try.
-      this.run = { ...this.run, mechanic_attempts: this.closeMechanic("failed") };
-      this.save();
-      this.log("mechanic-handed-back", { stop: stop.kind });
-      const why = logOnly ? "it wrote its log entry, made no fix and wrote no memo" : "it made no change and wrote no memo";
-      return { memo: this.mechanicMemo() ?? this.memoInItsPlace(stop.kind, why, []) };
-    }
-    // A release session has no review step to take a fix through: on a
-    // refused publish the Mechanic diagnoses, and anything it changed is undone.
-    if (release) {
-      return { memo: this.undoMechanic("a release session takes no edit, the Mechanic's included") };
-    }
-    // Inside a work phase the step is measured against the baseline, and
-    // the Mechanic's fix is not the step's: the baseline moves past it, as
-    // it does past the framework's own writes.
-    if (this.run.baseline_tree !== null && isWorkPhase(this.run.phase)) {
-      const moved = treeWithPaths(this.repoRoot, String(this.run.baseline_tree), files);
-      if (moved !== null) this.run = { ...this.run, baseline_tree: moved };
-    }
-    // The answer the stop was judged on is left behind, as a resume past it
-    // by `session next` leaves it: the step is asked afresh.
-    const afterRefusals = stop.kind === "rejected-thrice";
-    if (afterRefusals || stop.kind === "blocked") this.answered = true;
-    this.run = {
-      ...this.run,
-      ...(afterRefusals ? { rejections: 0 } : {}),
-      stop: null,
-      resumed_from: { kind: stop.kind, at: attempt.at, step_id: this.currentStep, phase: this.run.phase },
-    };
-    this.save();
-    this.log("mechanic-fixed", { stop: stop.kind, files });
-    return { resumed: true };
-  }
-
-  /**
-   * The session moved past the stop the Mechanic was called in on -- a phase
-   * left, or a step accepted -- so its fix cleared it.
-   */
-  private mechanicCleared(): void {
-    if (!(this.run.mechanic_attempts ?? []).some((row) => row.outcome === "open")) return;
-    this.run = { ...this.run, mechanic_attempts: this.closeMechanic("cleared") };
-    this.log("mechanic-cleared");
-  }
-
-  /** The attempts with the open one closed as `outcome`. */
-  private closeMechanic(outcome: "cleared" | "failed"): MechanicAttempt[] {
-    return (this.run.mechanic_attempts ?? []).map((row) => (row.outcome === "open" ? { ...row, outcome } : row));
-  }
-
-  /**
-   * Undo the open attempt: its diff kept in the loop log, the paths it moved
-   * restored to what they were before it started. Only its own paths, so
-   * work the author did since is left as it is. Returns the memo.
-   */
-  private undoMechanic(why: string, lead: string | null = null): string | null {
-    const open = (this.run.mechanic_attempts ?? []).find((row) => row.outcome === "open");
-    if (open === undefined) return null;
-    const after = snapshotWorktreeTree(this.repoRoot);
-    const files = open.files ?? (after === null ? [] : (changedPathsBetween(this.repoRoot, open.before_tree, after) ?? []));
-    if (after !== null && files.length > 0) {
-      const diff = runGit(this.repoRoot, ["diff", "--no-ext-diff", open.before_tree, after, "--", ...files]);
-      this.log("mechanic-diff", { diff: diff.stdout });
-    }
-    for (const file of files) {
-      const held = runGit(this.repoRoot, ["cat-file", "-e", `${open.before_tree}:${file}`]).code === 0;
-      if (held) runGit(this.repoRoot, ["restore", `--source=${open.before_tree}`, "--worktree", "--", file]);
-      else rmSync(join(this.repoRoot, file), { force: true });
-    }
-    // The step baseline as it stood before the Mechanic moved it past its fix.
-    if (open.baseline_before !== undefined) this.run = { ...this.run, baseline_tree: open.baseline_before };
-    this.run = { ...this.run, mechanic_attempts: this.closeMechanic("failed") };
-    this.save();
-    this.log("mechanic-undone", { why, files });
-    const memo = this.mechanicMemo() ?? this.memoInItsPlace(open.kind, why, files);
-    return lead === null ? memo : `${lead}\n${memo}`;
-  }
-
-  /** What the person is told where the Mechanic wrote no memo: never nothing. */
-  private memoInItsPlace(kind: string, why: string, files: readonly string[]): string {
-    return (
-      `The Mechanic left no memo. Its attempt on this '${kind}' stop failed: ${why}. ` +
-      (files.length > 0 ? `What it changed was undone (${files.join(", ")}). ` : "It changed nothing. ") +
-      `Its transcript is under .dabbler/runs/s${this.sessionNumber}/driver/. Recommendation: take one of the ` +
-      "ways on below; this stop has had its attempt, so the framework will not call the Mechanic in on it again."
-    );
-  }
-
-  /** The memo the Mechanic left for the person, or null where it wrote none. */
-  private mechanicMemo(): string | null {
-    try {
-      const memo = readFileSync(join(this.repoRoot, mechanicMemoPath(this.sessionNumber)), "utf8").trim();
-      return memo === "" ? null : memo;
-    } catch {
-      return null;
-    }
-  }
-
-  /** The model this session's Primary Reviewer runs on, which the Mechanic may never be; "" where none resolves. */
-  private primaryModel(): string {
-    const session = namedReviewers(this.repoRoot, this.sessionNumber)["reviewer"] ?? null;
-    return explainRoleModel("reviewer", this.repoRoot, session).transport;
   }
 
   private setPhase(phase: DriverRun["phase"]): void {
-    const open = (this.run.mechanic_attempts ?? []).find((row) => row.outcome === "open");
-    if (open !== undefined && open.phase !== phase) this.mechanicCleared();
     this.run = { ...this.run, phase };
     this.markProgress();
     this.save();
@@ -3808,7 +3410,6 @@ class Driver {
       ...(spec.fromPlan && blocked ? { blocked_steps: [...(this.run.blocked_steps ?? []), spec.id] } : {}),
     };
     this.markProgress();
-    this.mechanicCleared();
     this.log("report-accepted", reportAcceptedFields(seq, spec.id, report, files));
   }
 
@@ -5088,7 +4689,7 @@ class Driver {
         }`,
       );
     }
-    // Every Mechanic's fix this session took, said where the session ends.
+    // Every change this session took after the land, said where the session ends.
     const closing = interventionsClosing(sessionDisplayNumber(this.sessionNumber), this.run.interventions);
     if (closing !== "") writeOut(closing);
     // No `done` yet: an author told the session is over never calls again,
@@ -5322,20 +4923,9 @@ class Driver {
         resumed_from: null,
       };
       this.save();
-      // On the record first, because the Mechanic's brief is read from it.
-      const called = await this.callInTheMechanic(error);
-      if ("resumed" in called) return this.loop();
-      const memo = called.memo === null ? null : `The Mechanic's memo:\n${called.memo}`;
-      const brief = [error.brief, memo].filter((part) => part !== null && part !== "").join("\n\n");
-      // A Mechanic that worked and handed back leaves the wait the person's again.
-      this.run = { ...this.run, waiting: this.waiting("person", firstSentence(entry.reason), null) };
-      this.save();
       // The words are the router's one rendering of a stop, shared with the
       // status row and the terminal; what is on disk is the record above.
-      const words = renderStop(this.run.stop as NonNullable<DriverRun["stop"]>, {
-        ...this.run,
-        mechanic: mechanicModeOrDefault(this.repoRoot),
-      });
+      const words = renderStop(this.run.stop as NonNullable<DriverRun["stop"]>, this.run);
       // The whole rendering, ways on included. The command that met the
       // stop is the surface a person is already looking at, and printing
       // three of the four things it knows sent one operator to look for
@@ -5345,7 +4935,7 @@ class Driver {
           `${this.run.invocations} invocation(s).\n${words.happened}\n` +
           // The stop's own substance -- the findings a dispute stands over,
           // their grounds, what they cite -- printed where the person is.
-          (brief ? `\n${brief}\n\n` : "") +
+          (error.brief ? `\n${error.brief}\n\n` : "") +
           `${words.ended} ${words.next}${words.ways}\n`,
       );
       return EXIT_GATE_FAILED;
@@ -5745,7 +5335,6 @@ export function noLoopMessage(
     session_number: sessionNumber,
     phase: run!.phase,
     engine: run!.engine,
-    mechanic: mechanicModeOrDefault(repoRootFromSessionsDir(sessionsDir)),
   });
   return (
     `${opening}${words.headline}. ${words.happened}\n` +

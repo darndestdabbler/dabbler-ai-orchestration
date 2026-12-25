@@ -1,6 +1,5 @@
 // The machine-only run ledger: `.dabbler/runs/s<N>/rounds.jsonl` and,
-// beside it, `step-execution.jsonl` (one row per step opened and one per
-// step closed), `disputes.jsonl` (one row per disputed finding),
+// beside it, `disputes.jsonl` (one row per disputed finding),
 // `packaging.jsonl` and the
 // `critique/<change-id>/` subtree of critique artifacts.
 //
@@ -140,10 +139,6 @@ export function validateJudgment(record: Row): Row {
 
 export function validateException(record: Row): Row {
   return validateAgainst(record, "session-exception.schema.json", "session exception");
-}
-
-export function validateStepEvent(record: Row): Row {
-  return validateAgainst(record, "step-execution.schema.json", "step execution");
 }
 
 export function validatePackaging(record: Row): Row {
@@ -333,84 +328,6 @@ export function nextRoundNumber(repoRoot: string, sessionNumber: number): number
   return rounds.length > 0 ? Number(rounds[rounds.length - 1]["round"]) + 1 : 1;
 }
 
-// --- step-execution.jsonl ----------------------------------------------------
-
-export const STEP_EXECUTION_FILENAME = "step-execution.jsonl";
-
-export const STEP_EVENT_OPENED = "opened";
-export const STEP_EVENT_CLOSED = "closed";
-export const STEP_SCHEMA_VERSION = 1;
-
-export function stepExecutionPath(repoRoot: string, sessionNumber: number): string {
-  return join(sessionRunDir(repoRoot, sessionNumber), STEP_EXECUTION_FILENAME);
-}
-
-export function readStepEvents(repoRoot: string, sessionNumber: number): Row[] {
-  return readJsonl(stepExecutionPath(repoRoot, sessionNumber), validateStepEvent);
-}
-
-/**
- * Append one validated step row. Append-only like every other row here: a
- * step's history is what happened, not what it should have.
- */
-export function appendStepEvent(
-  repoRoot: string,
-  sessionNumber: number,
-  record: Row,
-): Row {
-  validateStepEvent(record);
-  appendJsonl(stepExecutionPath(repoRoot, sessionNumber), record);
-  return record;
-}
-
-/**
- * The last opened row with no closed row after it. One at a time is a
- * property of this fold, not a count anybody maintains. Pure over the rows;
- * `openStep` reads them.
- */
-export function openStepIn(events: readonly Row[]): Row | null {
-  let current: Row | null = null;
-  for (const event of events) {
-    if (event["event"] === STEP_EVENT_OPENED) current = event;
-    else if (event["event"] === STEP_EVENT_CLOSED) current = null;
-  }
-  return current;
-}
-
-/** The step this session has in flight, or null. */
-export function openStep(repoRoot: string, sessionNumber: number): Row | null {
-  return openStepIn(readStepEvents(repoRoot, sessionNumber));
-}
-
-/**
- * The steps this session has already executed, in the order they closed. A
- * step is executed once; re-opening one would put a second commit and a
- * second review against the same declared envelope.
- */
-export function closedStepIds(repoRoot: string, sessionNumber: number): unknown[] {
-  return readStepEvents(repoRoot, sessionNumber)
-    .filter((event) => event["event"] === STEP_EVENT_CLOSED)
-    .map((event) => event["step_id"]);
-}
-
-/**
- * The worktree snapshot the session's most recent step closed on, or null
- * before the first close.
- *
- * This is where the next step's change set starts. A closed step's work
- * stays in the working tree until the session commits, so measuring the
- * next step against the commit it opened on would charge it for its
- * predecessor's files. Measuring against the snapshot instead charges it
- * for exactly what changed since -- including a second edit to a file an
- * earlier step created, which is the open step's work and nobody else's.
- */
-export function lastClosedTree(repoRoot: string, sessionNumber: number): unknown {
-  const trees = readStepEvents(repoRoot, sessionNumber)
-    .filter((event) => event["event"] === STEP_EVENT_CLOSED)
-    .map((event) => event["closed_tree"]);
-  return trees.length > 0 ? trees[trees.length - 1] : null;
-}
-
 // --- disputes.jsonl ----------------------------------------------------------
 
 export function disputesPath(repoRoot: string, sessionNumber: number): string {
@@ -504,35 +421,6 @@ export function appendAdvice(repoRoot: string, sessionNumber: number, record: Ro
   validateException(record);
   appendJsonl(exceptionsPath(repoRoot, sessionNumber), record);
   return record;
-}
-
-/** The line that makes a mechanic-log entry a request for an exception. */
-const REQUEST_LINE = "**Rule in the way:**";
-
-/**
- * The request for an exception to THIS stop: the session's latest
- * `mechanic-log.md` entry carrying a Rule in the way line and naming the
- * stop's own `at` on its Stop at line, verbatim, or null. A request made of
- * an earlier stop is not one of this stop. Read, never paraphrased -- the
- * person reads it in the Mechanic's words.
- */
-export function readExceptionRequest(sessionsDir: string, sessionNumber: number, stopAt: string): string | null {
-  const path = join(sessionsDir, "mechanic-log.md");
-  if (!existsSync(path)) return null;
-  const entries = readFileSync(path, "utf8").split(/\r?\n(?=## )/);
-  const requests = entries.filter((entry) => {
-    const heading = /^## Session (\d+)\b/.exec(entry);
-    const at = /\*\*Stop at:\*\*\s*`?([^`\s]+)`?/.exec(entry);
-    return (
-      heading !== null &&
-      Number(heading[1]) === sessionNumber &&
-      entry.includes(REQUEST_LINE) &&
-      at !== null &&
-      at[1] === stopAt
-    );
-  });
-  const latest = requests.at(-1);
-  return latest === undefined ? null : latest.trim();
 }
 
 /**

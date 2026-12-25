@@ -262,12 +262,11 @@ describe("the in-process router", () => {
     assert.match(result.message, /already cancelled/);
   });
 
-  it("configures the Mechanic, and the checkout's settings are what moved", async () => {
+  it("configures the author, and the checkout's settings are what moved", async () => {
     const { repo } = makeAnsweredSandbox();
-    const result = await createInProcessRouter().configure({ repoRoot: repo, mechanic: "attended", mechanicModel: "", authoringEffort: "low" });
+    const result = await createInProcessRouter().configure({ repoRoot: repo, authoringModel: "", authoringEffort: "low" });
     assert.equal(result.ok, true, result.ok ? "" : result.message);
     const settings = JSON.parse(readFileSync(join(repo, ".vscode", "settings.json"), "utf8")) as Record<string, unknown>;
-    assert.equal(settings["dabbler.mechanic"], "attended");
     assert.equal(settings["dabbler.authoringEffort"], "low");
   });
 

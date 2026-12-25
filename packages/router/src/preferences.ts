@@ -91,10 +91,6 @@ export interface Preferences {
   /** This machine's default effort and context size for the author, where a checkout names none. */
   readonly authoring_effort?: string;
   readonly authoring_context_size?: string;
-  /** This machine's default for whether the framework may call in the Mechanic. */
-  readonly mechanic?: string;
-  /** This machine's default Mechanic Model, where a checkout names none. */
-  readonly mechanic_model?: string;
   /**
    * The model a person chose for a role, by role, as a catalog id.
    *
@@ -193,8 +189,6 @@ export function readPreferences(path: string = currentPreferencesPath()): Prefer
   const authoringModel = optionalString(parsed["authoring_model"]);
   const authoringEffort = optionalString(parsed["authoring_effort"]);
   const authoringContextSize = optionalString(parsed["authoring_context_size"]);
-  const mechanic = optionalString(parsed["mechanic"]);
-  const mechanicModel = optionalString(parsed["mechanic_model"]);
   // One torn entry is one role unchosen, not the whole file lost: the
   // choices beside it are still choices this person made.
   const selected: Record<string, string> = {};
@@ -221,11 +215,20 @@ export function readPreferences(path: string = currentPreferencesPath()): Prefer
     ...(authoringModel === undefined ? {} : { authoring_model: authoringModel }),
     ...(authoringEffort === undefined ? {} : { authoring_effort: authoringEffort }),
     ...(authoringContextSize === undefined ? {} : { authoring_context_size: authoringContextSize }),
-    ...(mechanic === undefined ? {} : { mechanic }),
-    ...(mechanicModel === undefined ? {} : { mechanic_model: mechanicModel }),
     ...(Object.keys(selected).length === 0 ? {} : { selected }),
     ...(Object.keys(credentials).length === 0 ? {} : { credentials }),
   };
+}
+
+/** The retired choices this machine's file still names: read by nothing, and dropped the next time the file is written. */
+export function retiredPreferences(path: string = currentPreferencesPath()): string[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8"));
+  } catch {
+    return [];
+  }
+  return isRecord(parsed) ? ["mechanic", "mechanic_model"].filter((key) => key in parsed) : [];
 }
 
 /** What a caller may set. An absent member is a thing they did not touch. */
@@ -241,9 +244,6 @@ export interface PreferenceChoice {
   /** This person's own effort and context size for the author; "" clears each. */
   readonly authoringEffort?: string;
   readonly authoringContextSize?: string;
-  /** This person's own Mechanic delegation and Mechanic Model; "" clears each. */
-  readonly mechanic?: string;
-  readonly mechanicModel?: string;
   /** The role whose model is being chosen, with `""` clearing the choice. */
   readonly role?: string;
   readonly selected?: string;
@@ -283,9 +283,6 @@ export function writePreferences(
     choice.authoringContextSize === undefined
       ? held.authoring_context_size
       : optionalString(choice.authoringContextSize);
-  const mechanic = choice.mechanic === undefined ? held.mechanic : optionalString(choice.mechanic);
-  const mechanicModel =
-    choice.mechanicModel === undefined ? held.mechanic_model : optionalString(choice.mechanicModel);
   const selected: Record<string, string> = { ...(held.selected ?? {}) };
   if (choice.role !== undefined && choice.selected !== undefined) {
     const model = optionalString(choice.selected);
@@ -308,8 +305,6 @@ export function writePreferences(
     ...(authoringModel === undefined ? {} : { authoring_model: authoringModel }),
     ...(authoringEffort === undefined ? {} : { authoring_effort: authoringEffort }),
     ...(authoringContextSize === undefined ? {} : { authoring_context_size: authoringContextSize }),
-    ...(mechanic === undefined ? {} : { mechanic }),
-    ...(mechanicModel === undefined ? {} : { mechanic_model: mechanicModel }),
     ...(Object.keys(selected).length === 0 ? {} : { selected }),
     ...(Object.keys(credentials).length === 0 ? {} : { credentials }),
   };

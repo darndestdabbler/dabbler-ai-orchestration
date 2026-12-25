@@ -405,7 +405,7 @@ namespace Dabbler.EngineHost
             public int Rows;
             public string Pipe = "";
             public string CommandLine = "";
-            // The session the engine is for; null for a consult or a Mechanic.
+            // The session the engine is for; null for a consult.
             public int? Session;
             // The router bundle the host follows the session's close with; empty where none was given.
             public string Router = "";

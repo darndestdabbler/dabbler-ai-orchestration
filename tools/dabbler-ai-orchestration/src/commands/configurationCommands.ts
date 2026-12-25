@@ -41,9 +41,9 @@ import { resolveRouterCli } from "../router/terminalShim";
 
 import type { ConfigRoleName, Projection, SolutionNode } from "../providers/solutionTreeModel";
 
-// The control's name and the Mechanic's clearing choice are the router's
-// words, shared with every interface that shows the same pickers.
-export { KEEP_AS_MACHINE_DEFAULT, SAME_AS_AUTHORING } from "dabbler-ai-router";
+// The control's name is the router's word, shared with every interface that
+// shows the same pickers.
+export { KEEP_AS_MACHINE_DEFAULT } from "dabbler-ai-router";
 
 /** What a control needs of the editor, so the suite can drive one. */
 export interface ConfigurationUi {
@@ -440,15 +440,6 @@ export async function setAuthorDial(
   ui: ConfigurationUi = defaultConfigurationUi(),
 ): Promise<void> {
   await choose(router, target, DIAL_ROWS[dial].command, refreshed, ui);
-}
-
-/** Whether the framework may call in the Mechanic: `dabbler.mechanic`, this checkout's. */
-export async function setMechanic(
-  router: Pick<Router, "configure">,
-  refreshed: () => void,
-  ui: ConfigurationUi = defaultConfigurationUi(),
-): Promise<void> {
-  await choose(router, {}, "dabblerSolution.setMechanic", refreshed, ui);
 }
 
 /**

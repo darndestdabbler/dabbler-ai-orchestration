@@ -200,11 +200,10 @@ namespace Dabbler.VisualStudio.Core
     /// </summary>
     public sealed class ConfiguredChoice
     {
-        private ConfiguredChoice(string? engine, string? authoringModel, string? mechanicModel, string? reviewerTransport, string? primaryReviewerModel, string? auxiliaryReviewerModel)
+        private ConfiguredChoice(string? engine, string? authoringModel, string? reviewerTransport, string? primaryReviewerModel, string? auxiliaryReviewerModel)
         {
             Engine = engine;
             AuthoringModel = authoringModel;
-            MechanicModel = mechanicModel;
             ReviewerTransport = reviewerTransport;
             PrimaryReviewerModel = primaryReviewerModel;
             AuxiliaryReviewerModel = auxiliaryReviewerModel;
@@ -220,15 +219,13 @@ namespace Dabbler.VisualStudio.Core
         /// <summary>The same choice with another engine and authoring model, for one session.</summary>
         internal ConfiguredChoice With(string? engine, string? authoringModel)
         {
-            return new ConfiguredChoice(engine, authoringModel, MechanicModel, ReviewerTransport, PrimaryReviewerModel, AuxiliaryReviewerModel);
+            return new ConfiguredChoice(engine, authoringModel, ReviewerTransport, PrimaryReviewerModel, AuxiliaryReviewerModel);
         }
 
         /// <summary>The engine that authors, or null where none is chosen.</summary>
         public string? Engine { get; }
 
         public string? AuthoringModel { get; }
-
-        public string? MechanicModel { get; }
 
         /// <summary>Null where an engine and an authoring model are both chosen; otherwise what is not, and where to choose it.</summary>
         public string? Missing
@@ -256,7 +253,6 @@ namespace Dabbler.VisualStudio.Core
             return new ConfiguredChoice(
                 Value("config:vehicle:authoring"),
                 Value("config:role:authoring"),
-                Value("config:role:mechanic"),
                 Value("config:vehicle:reviewing"),
                 Value("config:role:primaryReviewer"),
                 Value("config:role:auxiliaryReviewer"));

@@ -43,7 +43,7 @@ namespace Dabbler.VisualStudio.Core
             {
                 choices.Add(ReportFirst);
                 detail += $" {ReportFirst} writes a report of the stop first, for you to read and send to " +
-                    "Dabbler's maintainers if you choose: one provider call, and nothing is sent.";
+                    "Dabbler's maintainers if you choose. Nothing is sent.";
             }
             choices.Add(words.Accept);
             if (words.Keep != null) choices.Add(words.Keep);

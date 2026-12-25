@@ -129,11 +129,6 @@
         "category": "Dabbler"
       },
       {
-        "command": "dabbler.openMechanic",
-        "title": "Open a Mechanic",
-        "category": "Dabbler"
-      },
-      {
         "command": "dabbler.checkStop",
         "title": "Check this stop",
         "category": "Dabbler"
@@ -266,18 +261,6 @@
         "icon": "$(edit)"
       },
       {
-        "command": "dabblerSolution.setMechanicModel",
-        "title": "Set the Mechanic Model",
-        "category": "Dabbler",
-        "icon": "$(edit)"
-      },
-      {
-        "command": "dabblerSolution.setMechanic",
-        "title": "Set the Mechanic Delegation",
-        "category": "Dabbler",
-        "icon": "$(edit)"
-      },
-      {
         "command": "dabblerSolution.setAsMyDefault",
         "title": "Keep as Machine Default",
         "category": "Dabbler",
@@ -360,10 +343,6 @@
           "when": "false"
         },
         {
-          "command": "dabbler.openMechanic",
-          "when": "false"
-        },
-        {
           "command": "dabbler.checkStop",
           "when": "false"
         },
@@ -409,14 +388,6 @@
         },
         {
           "command": "dabblerSolution.setAuxiliaryReviewerModel",
-          "when": "false"
-        },
-        {
-          "command": "dabblerSolution.setMechanicModel",
-          "when": "false"
-        },
-        {
-          "command": "dabblerSolution.setMechanic",
           "when": "false"
         },
         {
@@ -485,11 +456,6 @@
           "group": "6_session@605"
         },
         {
-          "command": "dabbler.openMechanic",
-          "when": "view == dabblerWorkExplorerTree && viewItem =~ /;act-openMechanic;/",
-          "group": "6_session@607"
-        },
-        {
           "command": "dabbler.checkStop",
           "when": "view == dabblerWorkExplorerTree && viewItem =~ /;act-checkStop;/",
           "group": "6_session@608"
@@ -531,33 +497,23 @@
         },
         {
           "command": "dabblerSolution.setEngine",
-          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Vehicle|Participant);authoring(;effort)?(;contextSize)?(;mechanic)?$/",
+          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Vehicle|Participant);authoring(;effort)?(;contextSize)?$/",
           "group": "1_set@1"
         },
         {
           "command": "dabblerSolution.setAuthoringModel",
-          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Role|Participant);authoring(;effort)?(;contextSize)?(;mechanic)?$/",
+          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Role|Participant);authoring(;effort)?(;contextSize)?$/",
           "group": "1_set@2"
         },
         {
           "command": "dabblerSolution.setAuthoringEffort",
-          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Dial;effort|Participant;authoring;effort(;contextSize)?(;mechanic)?)$/",
+          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Dial;effort|Participant;authoring;effort(;contextSize)?)$/",
           "group": "1_set@3"
         },
         {
           "command": "dabblerSolution.setAuthoringContextSize",
-          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Dial;contextSize|Participant;authoring(;effort)?;contextSize(;mechanic)?)$/",
+          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Dial;contextSize|Participant;authoring(;effort)?;contextSize)$/",
           "group": "1_set@4"
-        },
-        {
-          "command": "dabblerSolution.setMechanicModel",
-          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Role;mechanic|Participant;authoring(;effort)?(;contextSize)?;mechanic)$/",
-          "group": "1_set@5"
-        },
-        {
-          "command": "dabblerSolution.setMechanic",
-          "when": "view == dabblerSolutionTree && viewItem =~ /^dabblerConfig(Mechanic|Participant;authoring(;effort)?(;contextSize)?;mechanic)$/",
-          "group": "1_set@6"
         },
         {
           "command": "dabblerSolution.setReviewerTransport",

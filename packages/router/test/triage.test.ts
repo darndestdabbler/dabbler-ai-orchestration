@@ -104,49 +104,34 @@ describe("dabbler triage over a stopped session", () => {
     }
   });
 
-  it("checks a standing request for an exception, requires the three members, and keeps the answer as advice", async () => {
+  it("keeps the answer as advice, naming who gave it, and authorises nothing", async () => {
     const { repo, sessionsDir } = stoppedSession();
-    writeFileSync(
-      join(sessionsDir, "mechanic-log.md"),
-      `# Mechanic log\n\n## Session 1 -- the files rule\n\n- **Stop at:** \`${STOP.at}\`\n- **Rule in the way:** [files-changed-omits]\n- **Why it is wrong here:** the file is generated\n`,
-    );
-    const checked = JSON.stringify({
-      ...JSON.parse(ANSWER),
-      within_rules: "none found",
-      account: { matches: false, differences: "the record names src/widget.py, the request a generated file" },
-      plain: { followable: true, unclear: "" },
-    });
-    // An answer that omits what a request asks for is refused, and kept as a
-    // check that ran and gave no usable answer -- never as no check at all.
-    const omitted = routeAnswers([["openai", ANSWER]]);
+    const restore = routeAnswers([["openai", ANSWER]]);
     try {
-      await assert.rejects(triage(sessionsDir), /a request for an exception stands, and the answer omits within_rules, account, plain/);
-    } finally {
-      omitted();
-    }
-    const unusable = readAdvice(repo, 1);
-    assert.equal(unusable.length, 1);
-    assert.deepEqual(unusable[0]!["adviser"], { model: "openai-model", provider: "openai" });
-    assert.equal(unusable[0]!["answer"], null);
-    assert.match(String(unusable[0]!["unreachable"]), /the adviser's answer could not be used: .*omits within_rules/);
-    const calls: RoutedCall[] = [];
-    const restore = routeAnswers([["openai", checked]], { calls });
-    try {
-      const outcome = await triage(sessionsDir);
-      assert.equal(calls.length, 1);
-      assert.ok(calls[0].content.includes("the request for an exception, from mechanic-log.md") && calls[0].content.includes("the file is generated"));
-      assert.equal(outcome.answer.within_rules, "none found");
-      assert.equal(outcome.answer.account?.matches, false);
-      assert.equal(outcome.answer.plain?.followable, true);
+      await triage(sessionsDir);
     } finally {
       restore();
     }
-    const advice = readAdvice(repo, 1);
-    assert.equal(advice.length, 2);
-    assert.deepEqual(advice[1]!["adviser"], { model: "openai-model", provider: "openai" });
-    assert.equal((advice[1]!["answer"] as Record<string, unknown>)["within_rules"], "none found");
-    assert.equal((advice[1]!["stop"] as Record<string, unknown>)["at"], STOP.at);
+    const [advice, ...more] = readAdvice(repo, 1);
+    assert.deepEqual(more, []);
+    assert.deepEqual(advice!["adviser"], { model: "openai-model", provider: "openai" });
+    assert.deepEqual(advice!["answer"], JSON.parse(ANSWER));
+    assert.equal((advice!["stop"] as Record<string, unknown>)["at"], STOP.at);
     assert.deepEqual(readExceptions(repo, 1), []);
+  });
+
+  it("keeps an answer it cannot read as a check that ran and gave none", async () => {
+    const { repo, sessionsDir } = stoppedSession();
+    const restore = routeAnswers([["openai", "it is the plan's fault"]]);
+    try {
+      await assert.rejects(triage(sessionsDir), TriageError);
+    } finally {
+      restore();
+    }
+    const [advice] = readAdvice(repo, 1);
+    assert.deepEqual(advice!["adviser"], { model: "openai-model", provider: "openai" });
+    assert.equal(advice!["answer"], null);
+    assert.match(String(advice!["unreachable"]), /the adviser's answer could not be used/);
   });
 
   it("keeps an adviser that could not be reached as advice that says so", async () => {

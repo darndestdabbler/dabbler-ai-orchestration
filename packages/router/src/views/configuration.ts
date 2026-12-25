@@ -2,7 +2,7 @@
 //
 // PURE of any editor: the router's configuration reading in, plain rows out
 // -- who authors, who reviews, the vehicle each is reached through, each
-// model, the Mechanic and the keys, each with the layer that decided it. The
+// model and the keys, each with the layer that decided it. The
 // rules that decide a row live here once, so a second interface renders them
 // rather than working them out again.
 //
@@ -11,13 +11,12 @@
 // catalog is a dated record, and a pane that enumerated a vendor when it
 // opened would charge a window for being open.
 
-import { explainAuthorDial, explainMechanic, explainMechanicModel, keptIn } from "../config.ts";
+import { explainAuthorDial, keptIn } from "../config.ts";
 import {
   AUTHOR_DIALS,
   ENGINE_DEFAULT,
   dialCost,
   dialValues,
-  engineListsModel,
   engineTakes,
   type AuthorDial,
 } from "../engines.ts";
@@ -30,7 +29,7 @@ import type {
   ConfigurationViewRow,
 } from "../generated/configuration-view.ts";
 import { authorDials, listedDials } from "../session.ts";
-import { ENUMERATION_CLI_ALIASES, configurationNode, type ConfigurationReadingOptions } from "../projection.ts";
+import { configurationNode, type ConfigurationReadingOptions } from "../projection.ts";
 
 /** Which transport is effective, and which layer decided it. */
 export interface ConfigurationTransport {
@@ -282,8 +281,8 @@ export type ConfigurationIcon = ConfigurationViewIcon;
 /** The two participants a session is run with: who writes, and who reviews. */
 export type ConfigParticipant = "authoring" | "reviewing";
 
-/** The four model rows, each a role the router resolves. */
-export type ConfigRoleName = "authoring" | "mechanic" | "primaryReviewer" | "auxiliaryReviewer";
+/** The three model rows, each a role the router resolves. */
+export type ConfigRoleName = "authoring" | "primaryReviewer" | "auxiliaryReviewer";
 
 export type ConfigurationNode =
   | { kind: "configuration" }
@@ -295,8 +294,6 @@ export type ConfigurationNode =
   | { kind: "configParticipant"; who: ConfigParticipant }
   | { kind: "configVehicle"; who: ConfigParticipant }
   | { kind: "configRole"; role: ConfigRoleName }
-  // Whether the framework may call in the Mechanic on a stop: dabbler.mechanic.
-  | { kind: "configMechanic" }
   // How hard the author thinks, and how large its window is.
   | { kind: "configDial"; dial: AuthorDial }
   // Beside the participants rather than under one of them: a credential
@@ -338,7 +335,7 @@ export interface AuthorDialChoice {
   readonly values: readonly string[] | string;
 }
 
-/** What the rows need beside the reading: the author's and the Mechanic's choices, and whose machine this is. */
+/** What the rows need beside the reading: the author's choices, and whose machine this is. */
 export interface ConfigurationContext {
   /**
    * The engine chosen for the next session. Null when nobody has chosen and
@@ -347,26 +344,8 @@ export interface ConfigurationContext {
   readonly chosenEngine?: string | null;
   /** The author's effort and context size, each only where its engine's launch has a way to take one. */
   readonly dials?: Readonly<Partial<Record<AuthorDial, AuthorDialChoice>>>;
-  /** `dabbler.mechanic` as the router reads it, or null where it could not. */
-  readonly mechanic?: string | null;
-  /** The Mechanic Model someone chose, or null where it is the Authoring Model's. */
-  readonly mechanicModel?: string | null;
-  /** Where the Mechanic Model is kept, where someone chose one. */
-  readonly mechanicModelLayer?: DecidedLayer | null;
-  /**
-   * The engine whose list does not name the Mechanic Model, or null. The
-   * choice is kept; a Mechanic will not open on it until it is changed.
-   */
-  readonly mechanicNotListedBy?: string | null;
   /** No folder is open, so the Configuration is this machine's defaults and nothing else. */
   readonly machineOnly?: boolean;
-  /** Draw the rows an interface leaves out too: `dabbler configuration options` lists every choice there is. */
-  readonly everyRow?: boolean;
-}
-
-/** Whether the Mechanic's rows and actions are drawn: not where it is off. A mode nobody could read is drawn, to be put right. */
-function showsMechanic(context: ConfigurationContext): boolean {
-  return context.everyRow === true || context.mechanic !== "off";
 }
 
 /**
@@ -379,34 +358,6 @@ function showsMechanic(context: ConfigurationContext): boolean {
 export function chosenEngineOf(configuration: ProjectionConfiguration | null | undefined): string | null {
   const chosen = configuration?.engines?.chosen;
   return chosen === undefined || chosen === null || chosen === "" ? null : chosen;
-}
-
-/**
- * The Mechanic's delegation and the model someone chose for it, through the
- * router's own reading. The model is null where no Mechanic layer named one,
- * which is the Authoring Model's -- the reading falls to it, and the row says
- * so rather than repeating it. Either is null where the reading refused.
- * A null root is no folder open, and reads this machine's defaults alone.
- */
-export function mechanicChoicesOf(root: string | null): {
-  mechanic: string | null;
-  mechanicModel: string | null;
-  mechanicModelLayer: DecidedLayer | null;
-} {
-  const read = <T>(reading: () => T): T | null => {
-    try {
-      return reading();
-    } catch {
-      return null;
-    }
-  };
-  const model = read(() => explainMechanicModel(root));
-  const chosen = model !== null && (model.decidedBy ?? "").includes("mechanic");
-  return {
-    mechanic: read(() => explainMechanic(root))?.transport ?? null,
-    mechanicModel: chosen ? model.transport : null,
-    mechanicModelLayer: chosen ? keptIn(model) : null,
-  };
 }
 
 /**
@@ -434,27 +385,11 @@ export function authorDialChoices(
   );
 }
 
-/**
- * The engine whose list does not name `model`, or null -- by the authoring
- * row's list, since a Mechanic opens in the authoring engine's CLI. The
- * alias floor and an unread list cannot say what is missing from them.
- */
-export function engineNotListing(
-  authoring: ConfigurationRole | null | undefined,
-  model: string | null | undefined,
-): string | null {
-  const engine = authoring?.engine ?? null;
-  if (!model || !authoring || engine === null) return null;
-  if (authoring.enumeration === ENUMERATION_CLI_ALIASES || authoring.unavailable) return null;
-  return engineListsModel(engine, authoring.candidates.map((candidate) => candidate.model), model) ? null : engine;
-}
-
 /** Everything the rows need beside the reading, read for one root (null: the machine alone). */
 export function configurationContext(
   root: string | null,
   configuration: ProjectionConfiguration | null | undefined,
 ): ConfigurationContext {
-  const mechanic = mechanicChoicesOf(root);
   return {
     chosenEngine: chosenEngineOf(configuration),
     dials: authorDialChoices(
@@ -462,15 +397,13 @@ export function configurationContext(
       configuration?.authoring?.engine ?? chosenEngineOf(configuration),
       configuration?.authoring?.chosen?.model ?? null,
     ),
-    ...mechanic,
-    mechanicNotListedBy: engineNotListing(configuration?.authoring, mechanic.mechanicModel),
     machineOnly: root === null,
   };
 }
 
 function configRole(
   config: ProjectionConfiguration,
-  which: Exclude<ConfigRoleName, "mechanic">,
+  which: ConfigRoleName,
 ): ConfigurationRole | undefined {
   return config[which];
 }
@@ -545,7 +478,6 @@ export function providerRelationWord(
  */
 export const ROLE_LABELS: Record<ConfigRoleName, string> = {
   authoring: "Authoring Model",
-  mechanic: "Mechanic Model",
   primaryReviewer: "Primary Model",
   auxiliaryReviewer: "Auxiliary Model",
 };
@@ -560,7 +492,6 @@ export const ROLE_LABELS: Record<ConfigRoleName, string> = {
  */
 export const ROLE_COMMANDS: Record<ConfigRoleName, string> = {
   authoring: "dabblerSolution.setAuthoringModel",
-  mechanic: "dabblerSolution.setMechanicModel",
   primaryReviewer: "dabblerSolution.setPrimaryReviewerModel",
   auxiliaryReviewer: "dabblerSolution.setAuxiliaryReviewerModel",
 };
@@ -569,8 +500,6 @@ export const ROLE_COMMANDS: Record<ConfigRoleName, string> = {
 export const ROLE_HELP: Record<ConfigRoleName, string> = {
   authoring:
     "The model the engine's own CLI is launched on. It is set here for the NEXT session; while a session is in flight this row reports what that session declared, because the ledger carries its identity from the moment it was registered.",
-  mechanic:
-    "The model the Mechanic is launched on, on the authoring engine's own CLI, when a stop is handed to it. Unset, it is the Authoring Model; it is never the Primary Reviewer's.",
   primaryReviewer:
     "The reviewer of record, never from the authoring model's vendor. A model from that vendor is still listed, marked as not usable while it authors, because the author is chosen at each Start. Its verdict blocks a close.",
   auxiliaryReviewer:
@@ -593,7 +522,6 @@ export const DIAL_ROWS: Readonly<Record<AuthorDial, { label: string; command: st
 
 const ROLE_ICONS: Record<ConfigRoleName, string> = {
   authoring: "edit",
-  mechanic: "tools",
   primaryReviewer: "verified",
   // The third voice at an impasse, which is a judgement and not a review.
   auxiliaryReviewer: "law",
@@ -607,13 +535,6 @@ export const REVIEWER_HELP =
 export const MACHINE_DEFAULT_MEANS =
   "A machine default applies wherever a repository has no choice of its own, " +
   "and it does not replace a choice already saved in one.";
-
-/** What each Mechanic delegation means, on its row and in its pick. */
-export const MECHANIC_MODES: ReadonlyArray<{ mode: string; means: string }> = [
-  { mode: "unattended", means: "the framework calls in the Mechanic on a stop without you" },
-  { mode: "attended", means: "a stop names the Mechanic among its ways on, and you open it" },
-  { mode: "off", means: "no Mechanic is named or called in" },
-];
 
 /**
  * What a model row says it is, or why it says nothing.
@@ -692,8 +613,6 @@ export function configurationChildren(
         if (config.authoring) {
           own.push({ kind: "configRole", role: "authoring" });
           for (const dial of AUTHOR_DIALS) if (context.dials?.[dial]) own.push({ kind: "configDial", dial });
-          // The Mechanic is launched on the authoring engine, so it sits here.
-          if (showsMechanic(context)) own.push({ kind: "configRole", role: "mechanic" }, { kind: "configMechanic" });
         }
         return own;
       }
@@ -704,7 +623,6 @@ export function configurationChildren(
     case "configVehicle":
     case "configRole":
     case "configDial":
-    case "configMechanic":
     case "configCredential":
       return [];
   }
@@ -788,7 +706,6 @@ export function configurationDescriptor(
           "dabblerConfigParticipant",
           node.who,
           ...(authoring ? AUTHOR_DIALS.filter((dial) => context.dials?.[dial]) : []),
-          ...(authoring && showsMechanic(context) ? ["mechanic"] : []),
         ].join(";"),
       };
     }
@@ -890,48 +807,7 @@ export function configurationDescriptor(
         command,
       };
     }
-    case "configMechanic": {
-      const mode = context.mechanic ?? null;
-      const means = MECHANIC_MODES.find((entry) => entry.mode === mode)?.means;
-      return {
-        id: "config:mechanic",
-        label: "Mechanic",
-        description: mode ?? "not read",
-        tooltip: [
-          "Whether the framework may call in the Mechanic -- a fresh engine on the Mechanic Model -- when a session stops. It is this repository's choice, written to its .vscode/settings.json.",
-          means ? `${mode}: ${means}.` : "",
-        ]
-          .filter((line) => line !== "")
-          .join("\n\n"),
-        icon: { id: "shield", ...(mode === null ? { tone: "muted" as const } : {}) },
-        expandable: false,
-        contextValue: "dabblerConfigMechanic",
-        command: "dabblerSolution.setMechanic",
-      };
-    }
     case "configRole": {
-      if (node.role === "mechanic") {
-        // Not in the reading: the router reads it on demand, and unset it is
-        // the Authoring Model's, which is the one thing this row says then.
-        const unlisted = context.mechanicNotListedBy ?? null;
-        const whose = whoseChoice(context.mechanicModelLayer);
-        return {
-          id: "config:role:mechanic",
-          label: ROLE_LABELS.mechanic,
-          description:
-            unlisted !== null
-              ? `${context.mechanicModel}${whose === "" ? "" : ` · ${whose}`} — not listed by ${unlisted} ⚠`
-              : (context.mechanicModel ?? "same as Authoring Model"),
-          tooltip:
-            unlisted !== null
-              ? `${ROLE_HELP.mechanic}\n\nYou chose ${context.mechanicModel}, which ${unlisted} does not list. A Mechanic will not open on it until you choose another. ${whoseSentence(context.mechanicModelLayer)}`.trim()
-              : ROLE_HELP.mechanic,
-          icon: { id: ROLE_ICONS.mechanic },
-          expandable: false,
-          contextValue: "dabblerConfigRole;mechanic",
-          command: ROLE_COMMANDS.mechanic,
-        };
-      }
       const role = configRole(config, node.role);
       const authoring = node.role === "authoring";
       const unlistedModel = role?.notListedBy ? (role.selected ?? role.chosen?.model ?? "") : null;
@@ -1092,8 +968,6 @@ export const CONFIGURATION_ACTION_TITLES: Record<string, string> = {
   "dabblerSolution.setAuthoringContextSize": "Set the Authoring Context Size",
   "dabblerSolution.setPrimaryReviewerModel": "Set the Primary Reviewer's Model",
   "dabblerSolution.setAuxiliaryReviewerModel": "Set the Auxiliary Reviewer's Model",
-  "dabblerSolution.setMechanicModel": "Set the Mechanic Model",
-  "dabblerSolution.setMechanic": "Set the Mechanic Delegation",
   "dabblerSolution.setAsMyDefault": "Keep as Machine Default",
   "dabblerSolution.refreshRecord": "Update the Catalog",
   "dabblerSolution.storeCredential": "Store a Key on This Machine",
@@ -1234,9 +1108,6 @@ function storeAction(config: ProjectionConfiguration, provider: string): Configu
  */
 export const LAUNCHABLE_ENGINES: readonly string[] = ["claude-code", "copilot"];
 
-/** The pick item that clears the Mechanic's own model. */
-export const SAME_AS_AUTHORING = "same as Authoring Model";
-
 const NEXT_SESSION = "This is the default for the NEXT session; a session in flight keeps what its record says.";
 
 /** The `configure` flag each set action writes. */
@@ -1248,8 +1119,6 @@ const CONFIGURE_FLAGS: Record<string, string> = {
   "dabblerSolution.setAuthoringContextSize": "--authoring-context-size",
   "dabblerSolution.setPrimaryReviewerModel": "--reviewer-model",
   "dabblerSolution.setAuxiliaryReviewerModel": "--auxiliary-model",
-  "dabblerSolution.setMechanicModel": "--mechanic-model",
-  "dabblerSolution.setMechanic": "--mechanic",
 };
 
 /**
@@ -1480,39 +1349,8 @@ function setAction(
             : null,
       });
     }
-    case "dabblerSolution.setMechanicModel": {
-      // One of the authoring engine's own models, because the Mechanic is
-      // launched on that engine's CLI, or the Authoring Model's by clearing it.
-      const role = config.authoring;
-      const chosen = context.mechanicModel ?? null;
-      return action(id, {
-        pick: pick(
-          "Which model is the Mechanic launched on?",
-          "From the authoring engine's own list. Never the Primary Reviewer's model.",
-          [
-            choiceOf(root, flag, { label: SAME_AS_AUTHORING, value: "", detail: chosen === null ? "what you chose" : null }),
-            ...modelChoices(root, flag, role?.candidates ?? [], role?.provider, chosen),
-          ],
-          withheldModels(role),
-        ),
-      });
-    }
-    default: {
-      const chosen = context.mechanic ?? null;
-      return action(id, {
-        pick: pick(
-          "May the framework call in the Mechanic on a stop?",
-          root === null ? "This machine's default." : "This repository's choice, committed with its settings.",
-          MECHANIC_MODES.map((entry) =>
-            choiceOf(root, flag, {
-              label: entry.mode,
-              description: entry.means,
-              detail: entry.mode === chosen ? "what you chose" : null,
-            }),
-          ),
-        ),
-      });
-    }
+    default:
+      throw new Error(`no such setting action: ${id}`);
   }
 }
 
@@ -1535,7 +1373,6 @@ function actionsOf(
             set("dabblerSolution.setEngine"),
             set(ROLE_COMMANDS.authoring),
             ...AUTHOR_DIALS.filter((dial) => context.dials?.[dial]).map((dial) => set(DIAL_ROWS[dial].command)),
-            ...(showsMechanic(context) ? [set(ROLE_COMMANDS.mechanic), set("dabblerSolution.setMechanic")] : []),
           ]
         : [
             set("dabblerSolution.setReviewerTransport"),
@@ -1548,13 +1385,9 @@ function actionsOf(
         keepAsMachineDefault(node, config, root),
       ];
     case "configRole":
-      return node.role === "mechanic"
-        ? [set(ROLE_COMMANDS.mechanic)]
-        : [set(ROLE_COMMANDS[node.role]), keepAsMachineDefault(node, config, root)];
+      return [set(ROLE_COMMANDS[node.role]), keepAsMachineDefault(node, config, root)];
     case "configDial":
       return [set(DIAL_ROWS[node.dial].command)];
-    case "configMechanic":
-      return [set("dabblerSolution.setMechanic")];
     case "configKeys":
       return [];
     case "configCredential": {
@@ -1580,7 +1413,6 @@ function valueOf(
       return { value, decidedLayer: vehicle?.decidedLayer ?? null };
     }
     case "configRole": {
-      if (node.role === "mechanic") return { value: context.mechanicModel ?? null, decidedLayer: null };
       const role = configRole(config, node.role);
       return {
         value: role?.selected ?? role?.chosen?.model ?? null,
@@ -1591,8 +1423,6 @@ function valueOf(
       const choice = context.dials?.[node.dial];
       return { value: choice?.chosen ?? null, decidedLayer: choice?.decidedLayer ?? null };
     }
-    case "configMechanic":
-      return { value: context.mechanic ?? null, decidedLayer: null };
     case "configCredential": {
       const credential = (config.credentials ?? []).find((row) => row.provider === node.provider);
       return { value: credential?.reference ?? null, decidedLayer: null };

@@ -6,7 +6,7 @@ namespace Dabbler.VisualStudio.Core.Tests
 {
     public class ConfigurationTests
     {
-        private static string Document(string? engine, string? authoring, string? mechanic)
+        private static string Document(string? engine, string? authoring)
         {
             object Row(string id, string? value, params object[] children) => new { id, value, children };
             return JsonConvert.SerializeObject(new
@@ -16,8 +16,7 @@ namespace Dabbler.VisualStudio.Core.Tests
                 configuration = Row("configuration", null,
                     Row("config:authoring", null,
                         Row("config:vehicle:authoring", engine),
-                        Row("config:role:authoring", authoring),
-                        Row("config:role:mechanic", mechanic)),
+                        Row("config:role:authoring", authoring)),
                     Row("config:reviewing", null,
                         Row("config:vehicle:reviewing", "api"),
                         Row("config:role:primaryReviewer", "gpt-5.6-sol"),
@@ -28,18 +27,16 @@ namespace Dabbler.VisualStudio.Core.Tests
         [Fact]
         public void Read_finds_the_chosen_engine_and_models_or_says_what_is_missing()
         {
-            var chosen = ConfiguredChoice.Read(Document("claude-code", "claude-opus-5-5", "claude-fable-5-1"));
+            var chosen = ConfiguredChoice.Read(Document("claude-code", "claude-opus-5-5"));
             Assert.Equal("claude-code", chosen.Engine);
             Assert.Equal("claude-opus-5-5", chosen.AuthoringModel);
-            Assert.Equal("claude-fable-5-1", chosen.MechanicModel);
             Assert.Equal("api", chosen.ReviewerTransport);
             Assert.Equal("gpt-5.6-sol", chosen.PrimaryReviewerModel);
             Assert.Null(chosen.AuxiliaryReviewerModel);
             Assert.Null(chosen.Missing);
 
-            var unchosen = ConfiguredChoice.Read(Document(null, "claude-opus-5-5", null));
+            var unchosen = ConfiguredChoice.Read(Document(null, "claude-opus-5-5"));
             Assert.Null(unchosen.Engine);
-            Assert.Null(unchosen.MechanicModel);
             Assert.Contains("an engine is not chosen", unchosen.Missing);
             Assert.Contains("Dabbler Configuration window", unchosen.Missing);
 

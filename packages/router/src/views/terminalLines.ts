@@ -77,7 +77,6 @@ import {
   renderStop,
   waiterSeenSince,
 } from "../driver.ts";
-import { mechanicModeOrDefault } from "../config.ts";
 import { SESSIONS_DIRNAME, STATE_FILENAME } from "../evidence.ts";
 import { readUncollectedJob } from "../jobs.ts";
 import { RUNS_DIRNAME } from "../journal.ts";
@@ -1573,7 +1572,6 @@ export class TerminalLines {
             session_number: run.session_number ?? 0,
             phase,
             engine: run.engine,
-            mechanic: mechanicModeOrDefault(this.repoRoot),
           },
         );
         // Four separable facts, as four fields: `who` is off the record, and
@@ -2153,128 +2151,3 @@ function lineSpans(clock: string, event: string, fields: Record<string, string>)
   return spans;
 }
 
-// --- A Mechanic the framework called in ----------------------------------------
-
-/** The loop-log events that say how a called Mechanic's attempt ended. */
-const MECHANIC_ENDINGS: ReadonlySet<string> = new Set([
-  "mechanic-fixed",
-  "mechanic-undone",
-  "mechanic-handed-back",
-  "mechanic-not-started",
-]);
-
-function sessionDriverDir(repoRoot: string, session: number): string {
-  return path.join(runsDir(repoRoot), `s${session}`, "driver");
-}
-
-/** Whether the framework has a Mechanic working on this session right now. */
-export function mechanicCalledNow(repoRoot: string, session: number): boolean {
-  const run = readRun(path.join(sessionDriverDir(repoRoot, session), "run.json")) as {
-    mechanic_attempts?: ReadonlyArray<{ outcome?: unknown }>;
-  } | null;
-  return (run?.mechanic_attempts ?? []).some((row) => row.outcome === "open");
-}
-
-export interface MechanicLinesOptions {
-  readonly repoRoot: string;
-  readonly session: number;
-  /** Text for a terminal: lines end `\r\n`. */
-  readonly write: (text: string) => void;
-  readonly pollMs?: number;
-}
-
-/**
- * What a Mechanic the framework called in is doing, for a person to watch:
- * each attempt's `mechanic-called` line, the readable lines its engine
- * printed, and the loop-log line saying how it ended. The first look
- * replays from the start of the files; every look after follows them.
- */
-export class MechanicLines {
-  private readonly options: MechanicLinesOptions;
-  /** Loop-log rows already read; a half-written last row is not counted. */
-  private rowsRead = 0;
-  /** The readable file of the attempt being followed. */
-  private following: string | null = null;
-  private readonly offsets = new Map<string, number>();
-  private timer: ReturnType<typeof setInterval> | undefined;
-
-  constructor(options: MechanicLinesOptions) {
-    this.options = options;
-  }
-
-  start(): void {
-    this.poll();
-    this.timer = setInterval(() => this.poll(), this.options.pollMs ?? 1000);
-  }
-
-  dispose(): void {
-    if (this.timer !== undefined) clearInterval(this.timer);
-    this.timer = undefined;
-  }
-
-  poll(): void {
-    let text: string;
-    try {
-      text = fs.readFileSync(path.join(sessionDriverDir(this.options.repoRoot, this.options.session), "events.jsonl"), "utf8");
-    } catch {
-      text = "";
-    }
-    const rows = text.split("\n").filter((line) => line.trim() !== "");
-    for (const line of rows.slice(this.rowsRead)) {
-      let row: { event?: unknown; at?: unknown; fields?: Record<string, unknown> };
-      try {
-        row = JSON.parse(line) as typeof row;
-      } catch {
-        break;
-      }
-      this.rowsRead += 1;
-      const event = typeof row.event === "string" ? row.event : "";
-      const fields = row.fields ?? {};
-      if (event === "mechanic-called" && typeof fields["lines"] === "string") {
-        if (this.following !== null) this.drain(this.following);
-        const { lines, ...said } = fields;
-        this.say(row.at, event, said);
-        this.following = path.join(this.options.repoRoot, lines as string);
-      } else if (MECHANIC_ENDINGS.has(event)) {
-        if (this.following !== null) this.drain(this.following);
-        this.following = null;
-        this.say(row.at, event, fields);
-      }
-    }
-    if (this.following !== null) this.drain(this.following);
-  }
-
-  /** One loop-log line, in the words the loop log has. */
-  private say(at: unknown, event: string, fields: Record<string, unknown>): void {
-    const when = typeof at === "string" && !Number.isNaN(Date.parse(at)) ? clockOf(new Date(at)) : "";
-    const extra = Object.entries(fields)
-      .filter(([, value]) => value !== undefined)
-      .map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`)
-      .join(" ");
-    this.options.write(`${when} ${event}${extra ? ` ${extra}` : ""}\r\n`);
-  }
-
-  /** The whole lines a readable file has gained since the last look. */
-  private drain(file: string): void {
-    const from = this.offsets.get(file) ?? 0;
-    let gained: string;
-    try {
-      const handle = fs.openSync(file, "r");
-      try {
-        const size = fs.fstatSync(handle).size;
-        if (size <= from) return;
-        const buffer = Buffer.alloc(size - from);
-        fs.readSync(handle, buffer, 0, buffer.length, from);
-        gained = buffer.toString("utf8");
-      } finally {
-        fs.closeSync(handle);
-      }
-    } catch {
-      return;
-    }
-    const whole = gained.slice(0, gained.lastIndexOf("\n") + 1);
-    if (whole === "") return;
-    this.offsets.set(file, from + Buffer.byteLength(whole, "utf8"));
-    this.options.write(whole.replace(/\r?\n/g, "\r\n"));
-  }
-}

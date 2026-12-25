@@ -37,7 +37,7 @@ namespace Dabbler.VisualStudio.Core.Tests
             Assert.Equal(new[] { RollbackAsk.ReportFirst, "Roll Back", "Keep" }, atStop.Choices);
             Assert.Same(ReportStop, atStop.Report);
             Assert.StartsWith("Session 7 is undone", atStop.Detail);
-            Assert.Contains("nothing is sent", atStop.Detail);
+            Assert.Contains("Nothing is sent", atStop.Detail);
 
             var noStop = RollbackAsk.Ask(Rollback, new[] { Rollback }, DryRun);
             Assert.Equal(new[] { "Roll Back", "Keep" }, noStop.Choices);

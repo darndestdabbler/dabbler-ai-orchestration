@@ -281,10 +281,6 @@ export function fakeRouter(
       verify: {
         round: text("verify"),
         dispute: text("verify dispute"),
-        stepOpen: text("verify step open"),
-        stepClose: text("verify step close"),
-        stepStatus: text("verify step status"),
-        stepAmend: text("verify step amend"),
       },
       deps: {
         locate: (options: DepsRepositoryOptions) => {

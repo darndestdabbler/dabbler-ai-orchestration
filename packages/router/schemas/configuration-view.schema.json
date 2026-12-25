@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "dabbler view configuration (the Configuration section's rows)",
-  "description": "The Configuration section as `dabbler view configuration` prints it: who authors, who reviews, the vehicle each is reached through, each model, the Mechanic and the keys, each with the value in force and the layer that decided it. It is a read, not a record: nothing on disk is written in this shape. Every rule that decides a row -- its words, its icon, which actions it offers and what each one runs -- is the router's, so an interface renders these rows and works none of them out again. Every level is present in the data, whatever starts collapsed on screen.",
+  "description": "The Configuration section as `dabbler view configuration` prints it: who authors, who reviews, the vehicle each is reached through, each model and the keys, each with the value in force and the layer that decided it. It is a read, not a record: nothing on disk is written in this shape. Every rule that decides a row -- its words, its icon, which actions it offers and what each one runs -- is the router's, so an interface renders these rows and works none of them out again. Every level is present in the data, whatever starts collapsed on screen.",
   "type": "object",
   "required": ["schemaVersion", "machineOnly", "unread", "configuration"],
   "additionalProperties": false,
@@ -39,7 +39,7 @@
         },
         "kind": {
           "type": "string",
-          "enum": ["configuration", "configParticipant", "configVehicle", "configRole", "configDial", "configMechanic", "configKeys", "configCredential"]
+          "enum": ["configuration", "configParticipant", "configVehicle", "configRole", "configDial", "configKeys", "configCredential"]
         },
         "label": { "type": "string" },
         "description": { "type": ["string", "null"] },
@@ -61,7 +61,7 @@
         },
         "value": {
           "type": ["string", "null"],
-          "description": "The value in force on a row that holds one: the engine, the vehicle, the model, the Mechanic's delegation, the credential's name. Null where the row holds none or nobody chose."
+          "description": "The value in force on a row that holds one: the engine, the vehicle, the model, the credential's name. Null where the row holds none or nobody chose."
         },
         "decidedLayer": {
           "description": "Where the value is kept: this repository's settings, this machine's default, what ships, or nowhere. Null where the reading does not say.",

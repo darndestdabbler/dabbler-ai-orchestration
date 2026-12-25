@@ -12,6 +12,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Removed
+
+- **The Mechanic.** It has been off by default since 3.47.0, and none of the
+  sessions we have records of since then called it in. **Open a Mechanic**, its two Configuration rows, its terminal and
+  `dabbler configure --mechanic` are gone from both extensions and the
+  command line. If a repository's `.vscode/settings.json` or this machine's
+  preferences still name `dabbler.mechanic` or `dabbler.mechanicModel`, a
+  session start says so, reads nothing from them and carries on; delete the
+  line. A `mechanic-log.md` you already have is yours to keep.
+
+- **`dabbler verify step open`, `close`, `status` and `amend`, and
+  `dabbler verify prepare`.** No session used them. The commit guard they sat
+  beside, which the pre-commit hook runs, is unchanged.
+
+### Changed
+
+- **Report this stop to Dabbler calls no model.** The report's Problem and
+  Suggested fix sections are yours to write. They used to be drafted from the
+  Mechanic's log and checked by the Primary Reviewer.
+
+- **Files changed after a session's commit go back to review.** They are read
+  by the reviewer like any other change. A release session, which has no
+  review, stops and asks for the change to be undone.
+
 ### Fixed
 
 - **A window still running an older version says to reload.** After an update,

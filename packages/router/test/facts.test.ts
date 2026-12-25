@@ -319,9 +319,9 @@ describe("what counts as red", () => {
     assert.equal(redFactsRefusal(factRecord({ controls: [] })), "");
     const refusal = redFactsRefusal(
       factRecord({ controls: [controlFact("lint", STATUS_UNKNOWN, "ruff check", true, "gone\nmore")] }),
-      "verify step close",
+      "verify round",
     );
-    assert.match(refusal, /verify step close: refused -- 1 required deterministic control\(s\) are not green:/);
+    assert.match(refusal, /verify round: refused -- 1 required deterministic control\(s\) are not green:/);
     assert.ok(refusal.includes("  lint       UNKNOWN        ruff check"), refusal);
     assert.ok(refusal.includes("\n              gone\n"), refusal);
     assert.doesNotMatch(refusal, /more/);

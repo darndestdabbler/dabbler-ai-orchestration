@@ -240,7 +240,7 @@ export async function runRollbackSessionFlow(
     ? await ui.confirm(
         words.title,
         `${rollbackDetail(facts)} ${REPORT_FIRST} writes a report of the stop first, for you to read and send to ` +
-          "Dabbler's maintainers if you choose: one provider call, and nothing is sent.",
+          "Dabbler's maintainers if you choose. Nothing is sent.",
         REPORT_FIRST,
         words.accept,
         keep,

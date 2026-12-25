@@ -1647,19 +1647,6 @@ describe("recording the plan prose", () => {
     }
   });
 
-  it("refuses while a session is in progress, naming it", async () => {
-    const state = stateDir();
-    try {
-      registerSessionStart(state.sessionsDir, 3, { engine: "claude-code" });
-      const result = await run(() => plan(state.sessionsDir, { body: "Undeliverable after all." }));
-      assert.equal(result.code, EXIT_USAGE);
-      assert.match(result.err, /session 3 is in progress/);
-      assert.ok(!existsSync(join(state.sessionsDir, "project-work-plan.md")));
-    } finally {
-      state.restore();
-    }
-  });
-
   it("refuses when neither the prose nor a file carrying it was given", async () => {
     const state = stateDir();
     try {

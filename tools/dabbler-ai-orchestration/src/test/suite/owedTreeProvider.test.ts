@@ -5,6 +5,7 @@ import * as path from "path";
 import * as vscode from "vscode";
 import type { SessionsRepository } from "dabbler-ai-router";
 import { OWED_CONTEXT, OwedTreeProvider, type OwedPanel } from "../../providers/OwedTreeProvider";
+import { openPage } from "../../commands/owedCommands";
 import { makeRepository, makeSession } from "./helpers";
 
 const AT = "2026-12-24T10:00:00-05:00";
@@ -93,6 +94,32 @@ suite("OwedTreeProvider", () => {
     write("something else");
     await provider.refresh();
     assert.deepStrictEqual(provider.picked(), []);
+    provider.dispose();
+  });
+
+  test("a plan change opens the approved and the proposed text side by side", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "owed-change-"));
+    const sessionsDir = path.join(root, "docs", "sessions");
+    fs.mkdirSync(sessionsDir, { recursive: true });
+    const change = { approved: "### Session 7 of 7: Build\n\nDo it.", proposed: "### Session 7 of 7: Build\n\nDo half." };
+    fs.writeFileSync(path.join(sessionsDir, "sessions.json"), JSON.stringify({
+      schemaVersion: 5,
+      sessions: [{
+        number: 7, title: "Build", status: "complete", startedAt: AT, completedAt: AT,
+        outcome: { finished: true, passed: true, approved: false, committed: "abc", pushed: false },
+        cards: [{ id: "plan", question: "Keep it?", plan: "p", concern: "c", reason: "r", where: [], change }],
+      }],
+    }));
+    const provider = new OwedTreeProvider(async () => [makeRepository({ root, sessionsDir, sessions: [makeSession({ number: 7, status: "complete" })] })]);
+    await provider.refresh();
+    const [node] = provider.getChildren(provider.getChildren()[0]);
+    assert.ok(node.kind === "item");
+    const opened: unknown[][] = [];
+    commands.executeCommand = async (...args) => void opened.push(args);
+    await openPage(node.item, provider);
+    const [[command, left, right]] = opened as [[string, vscode.Uri, vscode.Uri]];
+    assert.strictEqual(command, "vscode.diff");
+    assert.deepStrictEqual([left, right].map((uri) => provider.provideTextDocumentContent(uri).trimEnd()), [change.approved, change.proposed]);
     provider.dispose();
   });
 

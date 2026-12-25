@@ -29,7 +29,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 
-import { repoRootFromSessionsDir } from "./evidence.ts";
+import { SESSION_PLAN_FILENAME, repoRootFromSessionsDir } from "./evidence.ts";
 
 // One vocabulary for what a suite may declare, imported rather than
 // restated: two lists that disagree make a valid declaration read as a typo
@@ -316,11 +316,13 @@ export function runOfRecordRecipe(sessionsDir: string, suites: readonly string[]
 }
 
 /**
- * Sessions-root files the sanctioned writers own; they change during a
- * session and must not count as "the covered surfaces changed".
+ * Sessions-root files that must not count as "the covered surfaces changed":
+ * those the sanctioned writers own, and the session plan, which no suite
+ * tests and a person may edit while one runs.
  */
 export const SESSION_BOOKKEEPING_BASENAMES: ReadonlySet<string> = new Set([
   ...LIFECYCLE_WRITTEN_FILES,
+  SESSION_PLAN_FILENAME,
   ".lifecycle.lock",
 ]);
 

@@ -84,6 +84,7 @@ import {
   type SuiteLoadResult,
 } from "./testEvidence.ts";
 import { controlSuites } from "./facts.ts";
+import { planMovedSinceReview, withoutOwnPlanEdit } from "./approvedPlan.ts";
 import { cardedRuns, heldPush } from "./land.ts";
 import { SESSION_VERDICTS } from "./verdict.ts";
 
@@ -288,6 +289,8 @@ export interface VerificationFacts {
   /** Paths changed since the latest round's tree; null when the diff failed. */
   readonly changedSinceLatest: readonly string[] | null;
   readonly setRel: string;
+  /** A person approved a change to the session's plan after its last review. */
+  readonly planMoved: boolean;
 }
 
 /** Ask the record, the ledger and git, stopping where a judge would have. */
@@ -303,6 +306,7 @@ export function readVerificationFacts(sessionsDir: string): VerificationFacts {
     currentTree: null,
     changedSinceLatest: null,
     setRel: sessionsDir,
+    planMoved: false,
   };
   const root = facts.root;
   if (root === null) return facts;
@@ -328,7 +332,12 @@ export function readVerificationFacts(sessionsDir: string): VerificationFacts {
   // Deliberately the recorded tree and no substitute: the question is whether
   // the tree still IS the verified one. Without that object there is no answer, and the diff
   // fails closed rather than substituting a tree nobody verified.
-  facts.changedSinceLatest = changedPathsBetween(root, pythonStr(latest["completion_tree"]), facts.currentTree);
+  const reviewedTree = pythonStr(latest["completion_tree"]);
+  const changed = changedPathsBetween(root, reviewedTree, facts.currentTree);
+  const session = facts.current as number;
+  facts.changedSinceLatest =
+    changed === null ? null : withoutOwnPlanEdit(root, sessionsDir, session, changed, reviewedTree, facts.currentTree);
+  facts.planMoved = planMovedSinceReview(root, sessionsDir, session, facts.rounds);
   return facts;
 }
 
@@ -356,6 +365,13 @@ export function judgeVerification(facts: VerificationFacts, sessionsDir: string)
   }
   const standing = judgeLatestRound(facts.rounds, facts.current, sessionsDir);
   if (standing !== null) return standing;
+  if (facts.planMoved) {
+    return [
+      false,
+      "a change to the session's plan was approved after its last review, and a pass given against the " +
+        `earlier text does not stand. Re-run: ${verifyCommand(sessionsDir)}`,
+    ];
+  }
   if (facts.currentTree === null) {
     return [false, "could not snapshot the working tree (failing closed)"];
   }
@@ -500,10 +516,15 @@ export function materialWorktreeChanges(
   sessionsDir: string,
   options: WorktreeGateOptions = {},
 ): WorktreeChanges {
-  return judgeWorktree(readWorktreeFacts(sessionsDir), sessionsDir, {
+  const facts = readWorktreeFacts(sessionsDir);
+  const changes = judgeWorktree(facts, sessionsDir, {
     ...options,
     ...(options.beforeWork ? { hookRemoved: options.hookRemoved ?? hookRemovedFor(sessionsDir) } : {}),
   });
+  const session = currentSession(sessionsDir);
+  if (!options.beforeWork || facts.root === null || typeof session !== "number") return changes;
+  // An edit of the running session's own plan section is a proposal, made at any time.
+  return { ...changes, paths: withoutOwnPlanEdit(facts.root, sessionsDir, session, changes.paths, "HEAD", null) };
 }
 
 /** What the working-tree gate reads: the porcelain, and where the record lives. */

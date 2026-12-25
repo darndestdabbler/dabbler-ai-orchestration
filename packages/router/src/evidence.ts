@@ -72,6 +72,12 @@ const FENCE = /^ {0,3}(?:```|~~~)/;
  */
 export function planSection(planText: string, sessionNumber: number): string | null {
   const lines = planText.split(/\r?\n/);
+  const found = sectionLines(lines, sessionNumber);
+  return found === null ? null : lines.slice(found.start, found.end).join("\n").trim();
+}
+
+/** Where a session's section starts and ends in a plan's lines, or null where no heading names it. */
+function sectionLines(lines: readonly string[], sessionNumber: number): { readonly start: number; readonly end: number } | null {
   let fenced = false;
   let start = -1;
   for (let index = 0; index < lines.length; index += 1) {
@@ -82,13 +88,37 @@ export function planSection(planText: string, sessionNumber: number): string | n
     }
     if (fenced) continue;
     if (start >= 0) {
-      if (SECTION_END.test(line)) return lines.slice(start, index).join("\n").trim();
+      if (SECTION_END.test(line)) return { start, end: index };
       continue;
     }
     const heading = SESSION_HEADING.exec(line);
     if (heading !== null && Number.parseInt(heading[1], 10) === sessionNumber) start = index;
   }
-  return start < 0 ? null : lines.slice(start).join("\n").trim();
+  return start < 0 ? null : { start, end: lines.length };
+}
+
+/**
+ * The plan with session `sessionNumber`'s section replaced by `section`,
+ * whole, and every other line as it was; an empty one takes it out. Where the
+ * plan has no such section it goes before the first later session's.
+ */
+export function withPlanSection(planText: string, sessionNumber: number, section: string): string {
+  const eol = planText.includes("\r\n") ? "\r\n" : "\n";
+  const lines = planText.split(/\r?\n/);
+  let found = sectionLines(lines, sessionNumber);
+  if (found === null) {
+    if (section === "") return planText;
+    const later = lines
+      .map((line) => Number(SESSION_HEADING.exec(line)?.[1]))
+      .filter((number) => number > sessionNumber)
+      .map((number) => sectionLines(lines, number)?.start ?? lines.length);
+    const at = Math.min(lines.length, ...later);
+    found = { start: at, end: at };
+  }
+  const before = lines.slice(0, found.start).join("\n").trimEnd();
+  const after = lines.slice(found.end).join("\n").trim();
+  const text = [before, section.trim(), after].filter((part) => part !== "").join("\n\n");
+  return `${text}\n`.split("\n").join(eol);
 }
 
 export function sessionsDirFor(repoRoot: string): string {

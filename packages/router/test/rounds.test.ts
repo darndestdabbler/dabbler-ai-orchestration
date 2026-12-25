@@ -34,6 +34,7 @@ import {
   setRouteSource,
   type RouteResult,
 } from "../src/route.ts";
+import { planDigest } from "../src/approvedPlan.ts";
 import { gitAnswers, seed, tempDir } from "./support/answers.ts";
 
 // A directory with no repository holds no object, so a round's tree is never
@@ -194,6 +195,7 @@ describe("what is still open when the rounds are used", () => {
       [["rm", "--cached"], { code: 0 }],
       [["write-tree"], { stdout: TREE }],
       [["diff"], () => ({ stdout: changed() })],
+      [["show"], { code: 128 }],
     ]);
     appendRound(repo, 1, {
       round: 1, verdict: "ISSUES_FOUND", blocking: true, reviewer_model: "m", reviewer_provider: "openai",
@@ -245,6 +247,29 @@ describe("what is still open when the rounds are used", () => {
       assert.ok(moved !== null && typeof moved !== "string");
       assert.deepEqual(cardedRuns(readRounds(repo, 1)), []);
       assert.deepEqual(moved.cards.at(-1)!["where"], ["src/a.ts"]);
+    } finally {
+      restore();
+    }
+  });
+
+  it("is a card, and no further round, where a person approved a plan change after the last review", () => {
+    const { repo, sessionsDir, restore } = repository(() => "");
+    try {
+      appendRound(repo, 1, {
+        round: 2, verdict: "VERIFIED", blocking: false, reviewer_model: "m", reviewer_provider: "openai", findings: [],
+        orchestrator_provider: "anthropic", completion_tree: TREE, recorded_at: "2026-12-25T09:30:00.000000-05:00",
+        previous_tree: TREE,
+        plan_digest: planDigest("### Session 1 of 1: The fix\nMake it two."),
+      });
+      assert.equal(holdForAPerson(sessionsDir, repo, 1), null);
+      const state = JSON.parse(readFileSync(join(sessionsDir, "sessions.json"), "utf8"));
+      state.sessions[0].approvedPlan = { text: "### Session 1 of 1: The fix\nMake it three.", by: "Sam", at: "2026-12-25T09:20:00-05:00" };
+      seed(repo, { "docs/sessions/sessions.json": JSON.stringify(state) });
+      const held = holdForAPerson(sessionsDir, repo, 1);
+      assert.ok(held !== null && typeof held !== "string");
+      assert.match(String(held.cards[0]!["concern"]), /plan was approved after its last review/);
+      // The held row is of the plan as approved, so it settles the question it asks.
+      assert.equal(holdForAPerson(sessionsDir, repo, 1), null);
     } finally {
       restore();
     }

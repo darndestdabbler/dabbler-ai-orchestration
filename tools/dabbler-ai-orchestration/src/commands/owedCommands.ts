@@ -11,7 +11,7 @@
 // router's own statement of what will happen before it acts.
 
 import * as vscode from "vscode";
-import type { Router, SessionNode } from "dabbler-ai-router";
+import type { OwedItem, Router, SessionNode } from "dabbler-ai-router";
 import type { OwedNode, OwedTreeProvider } from "../providers/OwedTreeProvider";
 import { launchDriver } from "../router/driveProcess";
 import { productionRouter } from "../router/host";
@@ -187,6 +187,17 @@ export async function applyDecisions(
   await owed.refresh();
 }
 
+/** Open the whole of an item: its page, or the approved and proposed texts side by side where it is a plan change. */
+export async function openPage(item: OwedItem, owed: Pick<OwedTreeProvider, "pageUri" | "changeUri">): Promise<void> {
+  if (item.change === undefined) await vscode.commands.executeCommand("markdown.showPreview", owed.pageUri(item));
+  else {
+    await vscode.commands.executeCommand(
+      "vscode.diff", owed.changeUri(item, "approved"), owed.changeUri(item, "proposed"),
+      `Session ${item.sessionNumber}'s plan: last approved and proposed`,
+    );
+  }
+}
+
 export function registerOwedCommands(
   context: vscode.ExtensionContext,
   owed: OwedTreeProvider,
@@ -194,8 +205,7 @@ export function registerOwedCommands(
 ): void {
   context.subscriptions.push(
     vscode.commands.registerCommand("dabblerOwed.openPage", async (node?: OwedNode) => {
-      if (node?.kind !== "item") return;
-      await vscode.commands.executeCommand("markdown.showPreview", owed.pageUri(node.item));
+      if (node?.kind === "item") await openPage(node.item, owed);
     }),
     vscode.commands.registerCommand("dabblerOwed.takeWay", async (node?: OwedNode) => {
       if (node?.kind === "way") await takeWay(node, owed, ui);

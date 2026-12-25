@@ -55,6 +55,7 @@ import {
   type DialsInUse,
   type ModelDials,
 } from "./engines.ts";
+import { planDifference, proposedPlanChange, shownMark } from "./approvedPlan.ts";
 import { currentCatalogPath } from "./catalog.ts";
 import { normalizeModelToken } from "./contracts/models.ts";
 import {
@@ -89,6 +90,7 @@ import {
   SESSION_PLAN_FILENAME,
   snapshotWorktreeTree,
   planSection,
+  withPlanSection,
   pushRoundRefs,
   recordStateWrite,
   repoRootFromSessionsDir,
@@ -112,7 +114,9 @@ import {
   WAITER_IS_WHAT_IS_RUN,
   loopAlive,
   reportPath,
+  finalRunHasStarted,
   requestInterrupt,
+  takeInterrupt,
   shapeReport,
   stampAnswer,
   writeDispositions,
@@ -226,7 +230,6 @@ import {
   heldPush,
   openCards,
   roundCards,
-  shownMark,
   undecidedCards,
 } from "./land.ts";
 import { EXIT_WRITE_FAILED, type CardChoice, type CardsDecided } from "./contracts/router.ts";
@@ -250,6 +253,7 @@ import {
   validateAndWriteState,
   amendmentEntries,
   amendmentLine,
+  cardUnapprovedPlan,
   recordAmendment,
   recordReleaseHold,
   recordRollback,
@@ -2987,18 +2991,6 @@ export function plan(sessionsDir: string, options: PlanCliOptions): number {
     writeErr(`plan: not a directory: ${sessionsDir}\n`);
     return EXIT_USAGE;
   }
-  // A downstream author, in a fix round, rewrote the project plan to call a
-  // blocking requirement "undeliverable" and cited the rewritten file in the
-  // dispute that cleared it. The plan a session is held to does not move
-  // while that session runs.
-  const current = inFlightSession(sessionsDir);
-  if (current !== null) {
-    writeErr(
-      `plan: refused -- session ${current} is in progress, and the plan it is held to does not ` +
-        "move under it. The plan is recorded before the next start, or by a person after a cancel.\n",
-    );
-    return EXIT_USAGE;
-  }
   let text: string;
   try {
     text = readBody(options.body, options.bodyFile);
@@ -3195,6 +3187,7 @@ export function close(sessionsDir: string, options: CloseCliOptions = {}): numbe
     // Measured here and not taken from the driver: the close is the verb that
     // passes the evidence gates, so it reads the same fact the driver did.
     const noChange = sessionChangedNothing(sessionsDir);
+    if (!dryRun) cardUnapprovedPlan(sessionsDir);
     const results = runGates(sessionsDir, { forced, noChange });
     const width = Math.max(...results.map((row) => row.name.length));
     for (const row of results) {
@@ -3881,26 +3874,39 @@ export function cardsSection(
   const sessions = [...new Set(cards.map((item) => item.session))].join(" and ");
   const where = [...new Set(cards.flatMap((item) => item.card.where.map((path) => path.replace(/:\d+(?:-\d+)?$/, ""))))];
   const one = cards.length === 1;
+  const plans = cards.filter(({ card }) => card.change !== undefined);
   return {
     title: `Settle what session ${sessions} left to a person`,
     body: [
       ...(where.length > 0 ? [`Scope: ${where.map((path) => `\`${path}\``).join(", ")}`, ""] : []),
-      `**Why.** Session ${sessions} finished with work no review accepted. On ${on}, ${by} sent the question ` +
+      `**Why.** Session ${sessions} finished with ${plans.length === 0 ? "work no review accepted" : "something only a person can settle"}. On ${on}, ${by} sent the question ` +
         "to this session. This session starts on top of that work, and nothing is pushed until it passes; " +
         "then the framework pushes both.",
       "",
       ...cards.flatMap(({ card }, index) => [
         `**Card ${index + 1} -- ${oneLine(card.question)}**`,
         "",
+        ...(card.change === undefined ? [] : [
+          "The session's section is put back as it was last approved. The edited text, in full:",
+          "",
+          // Quoted, so no line of it reads as a heading of this plan.
+          ...(card.change.proposed || "(the edit took the section out)").split("\n").map((line) => `> ${line}`.trimEnd()),
+          "",
+        ]),
         ...(card.plan === "" ? [] : [`- The plan: ${oneLine(card.plan)}`]),
-        `- The reviewer's concern: ${oneLine(card.concern)}`,
-        `- The author's reason: ${oneLine(card.reason)}`,
+        ...(card.change !== undefined ? [`- ${oneLine(card.concern)}`] : [
+          `- The reviewer's concern: ${oneLine(card.concern)}`,
+          `- The author's reason: ${oneLine(card.reason)}`,
+        ]),
         ...(card.where.length > 0 ? [`- Where: ${card.where.map((path) => `\`${oneLine(path)}\``).join(", ")}`] : []),
         "",
       ]),
-      `**What this session does.** It settles ${one ? "the card" : "each card"}: it takes the work out, or changes it ` +
+      `**What this session does.** It settles ${one ? "the card" : "each card"}: ` +
+        (plans.length === cards.length ? "" : "it takes the work out, or changes it " +
         "so that the concern no longer holds. Keeping work on a card is asked for by this section where the " +
-        "concern is met. A session that changes nothing settles nothing, and its cards go back to the person.",
+        "concern is met. ") +
+        (plans.length === 0 ? "" : "where a card is an edited plan, it makes the work what that text asks for, and takes out what that text no longer asks for. ") +
+        "A session that changes nothing settles nothing, and its cards go back to the person.",
       "",
       "**Non-goals.**",
       "",
@@ -3917,11 +3923,33 @@ export interface DecideOptions {
   readonly dryRun?: boolean;
 }
 
+const NO_NAME =
+  "the record names who decided, and git has no user.name here. Set it once: git config --global user.name \"Your Name\"";
+
+/**
+ * The session plan with each decided change to a closed session's section
+ * carried out: an approved one reads as it was edited, and one sent to a
+ * session is put back as it was last approved.
+ */
+function withDecidedPlans(plan: string, rows: readonly Record<string, unknown>[], sessions: ReadonlySet<number>): string {
+  let text = plan;
+  for (const row of rows) {
+    const number = Number(row["number"]);
+    for (const { change, decision } of sessions.has(number) ? cardsOf(row) : []) {
+      if (change === undefined || decision === undefined) continue;
+      const section = decision.choice === "approve" ? change.proposed : change.approved;
+      if ((planSection(text, number) ?? "") !== section) text = withPlanSection(text, number, section);
+    }
+  }
+  return text;
+}
+
 /**
  * A person's decisions on the cards they were shown. Each is recorded with
  * their name. Nothing else happens while a card is still undecided; then the
  * cards sent to a session become one section, inserted next, and with none
- * sent the held commits are pushed.
+ * sent the held commits are pushed. While a session runs the one decision
+ * taken is an approval of the change proposed to its plan.
  *
  * It is reached through the in-process contract and by no command: a person
  * is told from an AI by where the decision was made, and an engine has every
@@ -3945,7 +3973,7 @@ export function decideCards(sessionsDir: string, options: DecideOptions): { read
     const rows = sessionRows(state);
     const inFlight = rows.find((row) => canonicalizeStatus(row["status"]) === STATUS_IN_PROGRESS);
     if (inFlight !== undefined) {
-      return refuse(`session ${sessionDisplayNumber(inFlight["number"])} is running. Decide once it has closed.`);
+      return approvePlanChange(sessionsDir, repoRoot, state, inFlight, options, refuse);
     }
     if (options.asOf !== shownMark(repoRoot, rows)) {
       return refuse("the cards or the work changed since these were shown, so nothing was done. Read them again and decide on what they say now.");
@@ -3958,9 +3986,7 @@ export function decideCards(sessionsDir: string, options: DecideOptions): { read
     }
     const by = reviewerName(repoRoot);
     if (by === null) {
-      return refuse(
-        "the record names who decided, and git has no user.name here. Set it once: git config --global user.name \"Your Name\"",
-      );
+      return refuse(NO_NAME);
     }
 
     const at = nowIsoSeconds();
@@ -3990,14 +4016,17 @@ export function decideCards(sessionsDir: string, options: DecideOptions): { read
     let inserted: ReturnType<typeof insertSession> | null = null;
     let push = false;
     let candidate: string | null = null;
+    // Only once every card is decided, as everything else that follows a decision is.
+    const planNow = left > 0 || !existsSync(planPath) ? "" : readFileSync(planPath, "utf8");
+    const planned = withDecidedPlans(planNow, left > 0 ? [] : rows, new Set(undecided.map((item) => item.session)));
+    if ((planned !== planNow || sent.length > 0) && runGit(repoRoot, ["status", "--porcelain", "--", planPath]).stdout.trim() !== "") {
+      return refuse(`${SESSION_PLAN_FILENAME} has changes nobody has committed, and this decision writes to it. Commit or undo them, then apply again.`);
+    }
     if (left > 0) {
       said.push(`${counted(left)} still undecided, so nothing is pushed and no session is inserted until ${left === 1 ? "it is" : "they are"} decided.`);
     } else if (sent.length > 0) {
-      if (runGit(repoRoot, ["status", "--porcelain", "--", planPath]).stdout.trim() !== "") {
-        return refuse(`${SESSION_PLAN_FILENAME} has changes nobody has committed, and a section is inserted into it. Commit or undo them, then apply again.`);
-      }
       const section = cardsSection(sent, by, at.slice(0, 10));
-      inserted = insertSession(readFileSync(planPath, "utf8"), rows, section.title, section.body);
+      inserted = insertSession(planned, rows, section.title, section.body);
       said.push(
         `Session ${sessionDisplayNumber(inserted.number)} is inserted next in the session plan, "${section.title}", with ` +
           `${sent.length === 1 ? "the card" : `all ${sent.length} cards`} in full.` +
@@ -4042,8 +4071,9 @@ export function decideCards(sessionsDir: string, options: DecideOptions): { read
       rows.push({ number, title: cardsSection(sent, by, at).title, status: STATUS_NOT_STARTED });
       rows.sort((left, right) => Number(left["number"]) - Number(right["number"]));
       state["sessions"] = rows;
-      writeFileSync(planPath, inserted.plan, "utf8");
     }
+    const planWritten = inserted?.plan ?? planned;
+    if (planWritten !== planNow) writeFileSync(planPath, planWritten, "utf8");
     const unpushed = unpushedWork(rows);
     // In the commit that goes up, because the gate moves the trunk to that commit and no later one.
     const markSent = (branch: string | null): void => {
@@ -4061,7 +4091,7 @@ export function decideCards(sessionsDir: string, options: DecideOptions): { read
       inserted === null
         ? `${by} decided on the cards of session ${sessions}`
         : `Insert session ${inserted.number}: ${by} sent it the cards of session ${sessions}`,
-      inserted === null ? [] : [relative(repoRoot, planPath)],
+      planWritten === planNow ? [] : [relative(repoRoot, planPath)],
     );
     if (failed !== null) return answer(EXIT_WRITE_FAILED, [`The decision is written, but its commit failed: ${failed}`]);
     if (!push) return answer(EXIT_OK);
@@ -4093,6 +4123,67 @@ export function decideCards(sessionsDir: string, options: DecideOptions): { read
   } finally {
     releaseLock(lock);
   }
+}
+
+/**
+ * A person's approval of the change proposed to the plan of the session in
+ * flight: of exactly the text they were shown, and the one decision taken
+ * while a session runs. It changes what the session is held to and no file of
+ * the work; its author reads the difference with the next instruction.
+ */
+function approvePlanChange(
+  sessionsDir: string,
+  repoRoot: string,
+  state: Record<string, unknown>,
+  row: Record<string, unknown>,
+  options: DecideOptions,
+  refuse: (says: string) => { readonly exitCode: number } & CardsDecided,
+): { readonly exitCode: number } & CardsDecided {
+  const session = Number(row["number"]);
+  const shown = sessionDisplayNumber(session);
+  const rows = sessionRows(state);
+  const change = proposedPlanChange(repoRoot, rows);
+  const [decision, ...others] = options.decisions;
+  if (decision === undefined) return refuse("no card was decided, so nothing was done.");
+  if (others.length > 0 || decision.card !== `s${session}-plan` || decision.choice !== "approve") {
+    return refuse(`session ${shown} is running, and an approval of its plan is all that can be decided until it has closed.`);
+  }
+  if (change === null || options.asOf !== shownMark(repoRoot, rows)) {
+    return refuse("the session plan changed since this was shown, so nothing was approved. Read it again and decide on what it says now.");
+  }
+  const run = readRun(repoRoot, session);
+  if (finalRunHasStarted(repoRoot, session, run?.phase)) {
+    return refuse(`the final run of session ${shown} has started, so this change waits. Decide it once the session has closed.`);
+  }
+  const by = reviewerName(repoRoot);
+  if (by === null) return refuse(NO_NAME);
+  const answer = {
+    exitCode: EXIT_OK,
+    says:
+      `The plan of session ${shown} is the text you were shown, approved by ${by}. Its author is told at the next instruction, ` +
+      "and the whole change is reviewed against it: a pass given before does not stand. The session gets no more review rounds for it.",
+    pushed: false,
+    inserted: null,
+  };
+  if (options.dryRun === true) return answer;
+  row["approvedPlan"] = { text: change.proposed, by, at: nowIsoSeconds() };
+  validateAndWriteState(sessionsDir, state);
+  recordAmendment(sessionsDir, {
+    sessionNumber: session,
+    what: "the session's section of the session plan",
+    reason: "a person approved the edited text from its card",
+    by,
+  });
+  if (run !== null) {
+    // A message already waiting for the author is kept, ahead of this one.
+    const waiting = takeInterrupt(repoRoot, session);
+    const told =
+      `${by} approved a change to this session's section of the session plan. The session is held to the new text from now on, ` +
+      "and the whole change is reviewed against it. Change the steps you have not reported where it asks for that. " +
+      `What changed:\n${planDifference(change.approved, change.proposed)}`;
+    requestInterrupt(repoRoot, session, [waiting?.reason, told].filter(Boolean).join("\n\n"), nowIso(), waiting?.stop ?? false);
+  }
+  return answer;
 }
 
 /** The person's name as git knows it, or null: a decision nobody signed is not one. */

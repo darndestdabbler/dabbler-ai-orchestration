@@ -115,10 +115,10 @@ import { EXIT_FUNDS } from "../src/contracts/exitCodes.ts";
 import { appendDispute, appendException, appendJudgment, appendRound, readDisputes, readJudgments, readRounds } from "../src/ledger.ts";
 import type { AuxiliaryDispatch } from "../src/verify/disputes.ts";
 import { NoCandidateError, RouterError, type RouteResult } from "../src/route.ts";
-import { SANDBOX_SEED } from "./support/repo.ts";
 import { rewindPhaseFor } from "../src/gates.ts";
 import { judgeLandReadiness, type LandSuiteFact } from "../src/land.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
+import { planDigest } from "../src/approvedPlan.ts";
 import { readProjectGraph } from "../src/projectGraph.ts";
 import { SERVED_WAIT_SECONDS } from "../src/packaging.ts";
 import type { DriverInstruction, DriverReport } from "../src/generated/index.ts";
@@ -345,6 +345,43 @@ describe("a verification call refused for funds", () => {
   });
 });
 
+describe("a review that passed while a person approved a plan change", () => {
+  it("does not stand: the whole change is reviewed again before anything is run", async () => {
+    const { repo, sessionsDir } = makeAnsweredSandbox();
+    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    writeRun(repo, 1, {
+      schema_version: 1, session_number: 1, engine: "cli", phase: "verify", seq: 2,
+      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
+      stop: null, lease_epoch: 1,
+      started_at: "2026-12-25T10:00:00-05:00", updated_at: "2026-12-25T10:00:00-05:00",
+    });
+    const started: string[] = [];
+    const restore = setJobStarter((root, session, options) => {
+      started.push(options.name);
+      const { log, status } = beginJobRecord(root, session, options.name);
+      if (started.length === 1) {
+        appendRound(root, 1, {
+          round: 1, verdict: "VERIFIED", blocking: false, findings: [], plan_digest: planDigest("### Session 1 of 1: Another text"),
+          reviewer_model: "o-gpt", reviewer_provider: "openai", orchestrator_provider: "anthropic",
+          completion_tree: "a".repeat(40), recorded_at: "2026-12-25T10:05:00.000000-05:00",
+        });
+      }
+      writeFileSync(log, "ok\n");
+      // The second round ends the call here.
+      writeFileSync(status, JSON.stringify({ exit: started.length === 1 ? 0 : EXIT_FUNDS, ended_at: new Date().toISOString() }));
+      return jobRecord(root, session, options, process.pid);
+    });
+    try {
+      await capture(() => sessionNext(sessionsDir, {}));
+    } finally {
+      restore();
+    }
+    assert.deepEqual(started, ["verification", "verification"]);
+    const events = readDriverEvents(repo, 1).map((event) => event.event);
+    assert.ok(events.includes("plan-approved-after-review") && !events.includes("verification-passed"), events.join(" "));
+  });
+});
+
 describe("the one run after the review", () => {
   const YAML =
     "schema_version: 1\n\ntesting:\n  controls:\n" +
@@ -538,12 +575,8 @@ describe("a third round that still blocks", () => {
 
 describe("an author's request to have a dispute judged", () => {
   /** Round 1 of 3 holds one blocking finding, and the stored answer rejects it asking for judgment. */
-  function requested(
-    findings: readonly Record<string, unknown>[] = [{ description: "the widget must return 2", severity: "major", blocking: true }],
-    plan: string | null = null,
-  ): { repo: string; sessionsDir: string } {
+  function requested(): { repo: string; sessionsDir: string } {
     const { repo, sessionsDir } = makeAnsweredSandbox();
-    if (plan !== null) seed(repo, { "docs/sessions/session-plan.md": plan });
     registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5-5" });
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
@@ -558,15 +591,13 @@ describe("an author's request to have a dispute judged", () => {
     });
     appendRound(repo, 1, {
       round: 1, verdict: "ISSUES_FOUND", blocking: true,
-      findings,
+      findings: [{ description: "the widget must return 2", severity: "major", blocking: true }],
       reviewer_model: "o-gpt", reviewer_provider: "openai", orchestrator_provider: "anthropic",
       completion_tree: snapshotWorktreeTree(repo), recorded_at: "2026-11-29T10:00:00.000000-05:00",
     });
     writeDispositions(repo, 1, {
       schema_version: 1, session_number: 1, seq: 3, round: 1,
-      dispositions: findings.map((_finding, index) => (
-        { finding_index: index, action: "reject", reason: "the plan asks for 1", evidence_paths: ["src/widget.py"], judge: true }
-      )),
+      dispositions: [{ finding_index: 0, action: "reject", reason: "the plan asks for 1", evidence_paths: ["src/widget.py"], judge: true }],
       recorded_at: "2026-11-29T10:05:00-05:00",
     });
     return { repo, sessionsDir };
@@ -678,32 +709,6 @@ describe("an author's request to have a dispute judged", () => {
       assert.match(String(row!["reasons"]), why);
       assert.equal(readRun(repo, 1)!.stop, null);
     }
-  });
-
-  it("leaves a finding that reports a change to the plan to a person, and judges the rest", async () => {
-    const changed = SANDBOX_SEED["docs/sessions/session-plan.md"]!.replace("Make it real.", "Make it real, or not.");
-    const { repo, sessionsDir } = requested(
-      [
-        { description: "the plan was weakened", severity: "major", blocking: true, evidencePaths: ["docs/sessions/session-plan.md:2"] },
-        { description: "the widget must return 2", severity: "major", blocking: true, evidencePaths: ["src/widget.py"] },
-      ],
-      changed,
-    );
-    const judge = auxiliary("OVERRULE");
-    let said: string;
-    try {
-      said = await next(sessionsDir);
-    } finally {
-      judge.restore();
-    }
-    assert.equal(readRun(repo, 1)!.stop, null, said);
-    assert.equal(judge.asked.length, 1);
-    assert.deepEqual(
-      readJudgments(repo, 1).map((row) => [row["finding_index"], row["outcome"]]).sort(),
-      [[0, "LEFT_TO_A_PERSON"], [1, "OVERRULED"]],
-    );
-    // The plan finding still stands unjudged, so nothing is VERIFIED yet.
-    assert.deepEqual(readRounds(repo, 1).map((row) => row["type"] ?? null), [null]);
   });
 
   it("judges nothing at the author's first reject where it did not ask", async () => {
@@ -1076,12 +1081,11 @@ describe("a stop the framework can cure", () => {
     ]);
   });
 
-  it("asks for dispositions naming the inline cap a bare cite is refused over, and a person's judgment for an approved plan change", () => {
+  it("asks for dispositions naming the inline cap a bare cite is refused over", () => {
     // Sessions 33 and 57 were refused twice each: the ask called the range
     // optional, and the ledger refused a large file cited without one.
     const ask = dispositionAsk(2, 7);
     assert.match(ask, /A cited file over 16,384 bytes is cited as path:START-END/);
-    assert.match(ask, /change to the session plan that a person approved is answered by rejecting it with "judge": true/);
   });
 
   it("names a file of this session and round, and asks the answer to say both", () => {

@@ -75,6 +75,38 @@ namespace Dabbler.VisualStudio
                 await SayAsync(error.Message);
                 return;
             }
+            await OpenAsync(left, right,
+                $"{Path.GetFileName(file.Path)}: session {session}",
+                $"{file.Path}, {file.Description} by session {session}",
+                $"{file.OldPath ?? file.Path} @ {Short(range.Start)}",
+                $"{file.Path} @ {Short(range.End)}");
+        }
+
+        /// <summary>Compares session <paramref name="session"/>'s plan as it was last approved with the change proposed to it.</summary>
+        public async Task ComparePlanAsync(int session, OwedChange change)
+        {
+            await TaskScheduler.Default;
+            string left, right;
+            try
+            {
+                var folder = Path.Combine(Path.GetTempPath(), "Dabbler", "compare", $"plan-s{session}-{Guid.NewGuid():N}");
+                Directory.CreateDirectory(folder);
+                left = Path.Combine(folder, "approved.md");
+                right = Path.Combine(folder, "proposed.md");
+                File.WriteAllText(left, change.Approved);
+                File.WriteAllText(right, change.Proposed);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                await SayAsync(error.Message);
+                return;
+            }
+            await OpenAsync(left, right, $"Session {session}'s plan", $"Session {session}'s plan: last approved and proposed", "Last approved", "Proposed");
+        }
+
+        /// <summary>Opens Visual Studio's own comparison of two temporary files.</summary>
+        private async Task OpenAsync(string left, string right, string caption, string tooltip, string leftLabel, string rightLabel)
+        {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync();
             if (!(await package.GetServiceAsync(typeof(SVsDifferenceService)) is IVsDifferenceService differences))
             {
@@ -82,12 +114,7 @@ namespace Dabbler.VisualStudio
                 return;
             }
             var options = (uint)(__VSDIFFSERVICEOPTIONS.VSDIFFOPT_LeftFileIsTemporary | __VSDIFFSERVICEOPTIONS.VSDIFFOPT_RightFileIsTemporary);
-            differences.OpenComparisonWindow2(left, right,
-                $"{Path.GetFileName(file.Path)}: session {session}",
-                $"{file.Path}, {file.Description} by session {session}",
-                $"{file.OldPath ?? file.Path} @ {Short(range.Start)}",
-                $"{file.Path} @ {Short(range.End)}",
-                null, null, options);
+            differences.OpenComparisonWindow2(left, right, caption, tooltip, leftLabel, rightLabel, null, null, options);
         }
 
         /// <summary>

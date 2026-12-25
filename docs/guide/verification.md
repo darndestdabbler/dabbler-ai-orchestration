@@ -69,12 +69,11 @@ did not do. Work beyond the task that no non-goal names is a nit. A
 non-goal the work has to cross is a change to the plan, and a person
 decides it.
 
-Where the session's section changes during the session, the reviewer is
-shown it as it read at the start and as it reads now, and holds the work
-to the start. A change that removes or weakens what the section asked for
-is a finding, and you settle it. When you approved the change, the author
-answers the finding by rejecting it with `"judge": true`. The finding goes
-on a card for you, and the session carries on.
+You can change that section while the session runs. The edit is a proposal,
+and a card shows it beside the text last approved. The reviewer holds the work
+to the text last approved until you approve the edit, and then reviews the
+whole change against the new one: a pass given before does not stand. More is
+in [Changing the plan while a session runs](../driving-a-session.md#changing-the-plan-while-a-session-runs).
 
 **A Word document.** When a session's plan asks for a `.docx`, the author
 writes the document itself and reads it before reporting the step, rather

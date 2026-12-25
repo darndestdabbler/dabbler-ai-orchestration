@@ -43,6 +43,19 @@ export type OwedItem = {
    */
   ways: OwedWay[];
   card?: OwedCard;
+  /**
+   * Present where the item is a change to a session's plan: the two texts, for an interface to show side by side.
+   */
+  change?: {
+    /**
+     * The section as a person last approved it.
+     */
+    approved: string;
+    /**
+     * The section as it was edited; empty where the edit took it out.
+     */
+    proposed: string;
+  };
 };
 
 /**

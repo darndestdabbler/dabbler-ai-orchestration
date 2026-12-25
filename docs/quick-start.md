@@ -349,6 +349,14 @@ session, next in the plan, and the work is pushed when that session passes. No
 other session starts while a card is undecided. See
 [driving-a-session.md](driving-a-session.md#work-beyond-the-plan-that-the-author-wants-to-keep).
 
+### If you want to change the plan while the session runs
+
+Edit the session's section of `docs/sessions/session-plan.md`. A card in the
+**Waiting on You** panel shows the text last approved beside your edit. Pick
+**Approve**, then **Apply**: the author is told at its next instruction, and
+the reviewer holds the work to the new text. See
+[driving-a-session.md](driving-a-session.md#changing-the-plan-while-a-session-runs).
+
 ## 5. Close
 
 ```

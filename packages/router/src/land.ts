@@ -7,11 +7,10 @@
 // that every suite it owes has a green run of record taken against exactly
 // this tree, and that nothing it owes went stale.
 
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { TRANSCRIPTS_DIRNAME, isSessionRecordPath, runGit } from "./journal.ts";
+import { isSessionRecordPath, runGit } from "./journal.ts";
 import { readRawSessionState } from "./sessionState.ts";
 import { verdictIsAPass } from "./verdict.ts";
 
@@ -34,6 +33,8 @@ export interface Card {
   readonly concern: string;
   readonly reason: string;
   readonly where: readonly string[];
+  /** On a change to the session's plan nobody approved while it ran: the section as last approved, and as edited. */
+  readonly change?: { readonly approved: string; readonly proposed: string };
   readonly decision?: { readonly choice: "approve" | "insert"; readonly by: string; readonly at: string; readonly session?: number };
 }
 
@@ -135,18 +136,6 @@ export const DECIDE_WHERE =
 export function undecidedCards(rows: readonly Row[]): OpenCard[] {
   const over = new Set(rows.filter((row) => row["status"] !== "in-progress").map((row) => Number(row["number"])));
   return openCards(rows).filter((item) => item.state === "undecided" && over.has(item.session));
-}
-
-/**
- * What a person was shown when they were shown these cards: the cards, and the
- * last commit of anything but the framework's own records. A decision carries
- * it back, and one made over cards or work that moved since is refused.
- */
-export function shownMark(repoRoot: string, rows: readonly Row[]): string {
-  const work = runGit(repoRoot, [
-    "log", "-1", "--format=%H", "--", ".", ":(exclude)docs/sessions", `:(exclude)${TRANSCRIPTS_DIRNAME}`,
-  ]).stdout.trim();
-  return createHash("sha256").update(JSON.stringify([work, undecidedCards(rows)])).digest("hex").slice(0, 16);
 }
 
 /** Whether the trunk moves only through a gate that a pushed candidate branch passes. */

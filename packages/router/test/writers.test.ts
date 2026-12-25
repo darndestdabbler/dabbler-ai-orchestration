@@ -28,6 +28,7 @@ import {
 import { namedReviewers, namedReviewingVehicle } from "../src/sessionState.ts";
 import { VERSION } from "../src/version.ts";
 import {
+  cardUnapprovedPlan,
   KIND_AMENDMENT,
   KIND_ROLLBACK,
   SanctionedWriteError,
@@ -601,6 +602,27 @@ describe("what a session's row says of its work", () => {
     recordSessionVerification(sessionsDir, 1, "VERIFIED");
     assert.equal(rows(sessionsDir)[0]["verificationVerdict"], "VERIFIED");
     assert.ok(!("cards" in rows(sessionsDir)[0]));
+  });
+
+  it("puts a plan change nobody approved on the session's row while the edit is there, beside its other cards, and off it once the edit is undone", () => {
+    const { repo, sessionsDir } = makeSessionsDir();
+    const plan = (body: string) => `### Session 1 of 1: Build\n\n${body}\n`;
+    start(sessionsDir);
+    appendRound(repo, 1, round([{ round: 1, finding_index: 0, question: "Keep it?", plan: "", concern: "c", reason: "r", where: [] }]));
+    recordSessionVerification(sessionsDir, 1, "VERIFIED");
+    const restore = gitAnswers([[["show"], { stdout: plan("Do it.") }], [["rev-parse", "--show-toplevel"], { stdout: repo }]]);
+    try {
+      const cards = () => (rows(sessionsDir)[0]["cards"] as Array<Record<string, unknown>>).map((card) => card["change"] ?? null);
+      seed(sessionsDir, { "session-plan.md": plan("Do half.") });
+      assert.equal(cardUnapprovedPlan(sessionsDir), true);
+      assert.equal(cardUnapprovedPlan(sessionsDir), true);
+      assert.deepEqual(cards(), [null, { approved: plan("Do it.").trim(), proposed: plan("Do half.").trim() }]);
+      seed(sessionsDir, { "session-plan.md": plan("Do it.") });
+      assert.equal(cardUnapprovedPlan(sessionsDir), false);
+      assert.deepEqual(cards(), [null]);
+    } finally {
+      restore();
+    }
   });
 });
 

@@ -38,7 +38,14 @@ import {
   loadSelectionConfig,
   workingTreeChanges,
 } from "../affected.ts";
-import { approvedContractChange, sessionStartCommit } from "../approvedPlan.ts";
+import {
+  approvedContractChange,
+  planDigest,
+  planMovedSinceReview,
+  planTexts,
+  sessionStartCommit,
+  withoutOwnPlanEdit,
+} from "../approvedPlan.ts";
 import { writeErr, writeOut } from "../output.ts";
 import {
   EVIDENCE_SERVED,
@@ -459,7 +466,12 @@ export function holdForAPerson(
   const setRel = repoRelativePath(repoRoot, sessionsDir);
   // A review whose tree is gone from this clone is one nothing can be compared with: the work counts as unread.
   const incomparable = changed === null;
-  const moved = (changed ?? []).map((path) => path.replace(/\\/g, "/")).filter((path) => !isSetBookkeeping(path, setRel));
+  const moved = withoutOwnPlanEdit(
+    repoRoot, sessionsDir, sessionNumber, changed ?? [], String(latest?.["completion_tree"]), tree,
+  )
+    .map((path) => path.replace(/\\/g, "/"))
+    .filter((path) => !isSetBookkeeping(path, setRel));
+  const replanned = planMovedSinceReview(repoRoot, sessionsDir, sessionNumber, rounds);
 
   const disputes = readDisputes(repoRoot, sessionNumber);
   const judgments = readJudgments(repoRoot, sessionNumber);
@@ -468,7 +480,7 @@ export function holdForAPerson(
   const standing = before.filter((card) => {
     const run = card["run"] as Row | undefined;
     if (run !== undefined) return !incomparable && moved.length === 0 && run["suite"] !== options.failedRun?.suite;
-    return card["unreviewed"] !== true || (!incomparable && moved.length === 0 && options.unreviewed === undefined);
+    return card["unreviewed"] !== true || (!incomparable && !replanned && moved.length === 0 && options.unreviewed === undefined);
   });
 
   const reviewed = rounds.filter((row) => !row["type"]).at(-1);
@@ -511,7 +523,7 @@ export function holdForAPerson(
       run: { suite: run.suite, recorded_at: run.recordedAt },
     });
   }
-  if (incomparable || moved.length > 0 || options.unreviewed !== undefined) {
+  if (incomparable || replanned || moved.length > 0 || options.unreviewed !== undefined) {
     const earlier = before.filter((card) => card["unreviewed"] === true);
     const where = [...new Set([...earlier.flatMap((card) => card["where"] as string[]), ...moved])];
     own.push({
@@ -520,6 +532,9 @@ export function holdForAPerson(
       concern:
         options.unreviewed ??
         (incomparable ? "The work the last review read is not in this clone, so nothing can say what changed after it." : null) ??
+        (replanned
+          ? "A change to this session's plan was approved after its last review, so no review held the work to the plan as it now is."
+          : null) ??
         `These files changed after the last review: ${where.slice(0, 8).join(", ")}${where.length > 8 ? ` (+${where.length - 8} more)` : ""}.`,
       reason: "The session had no review round left to read it.",
       where,
@@ -541,6 +556,7 @@ export function holdForAPerson(
     blocking: false,
     findings: [],
     cards,
+    plan_digest: planDigest(planTexts(repoRoot, sessionsDir, sessionNumber).approved),
     completion_tree: tree,
     ...(latest === undefined ? {} : { previous_tree: latest["completion_tree"] }),
     head_commit: headCommit(repoRoot),
@@ -824,6 +840,8 @@ export async function runRound(
 
   const reviewed = priorRounds.filter((row) => !answeredNothing(row));
   const previous = priorRounds.at(-1) ?? null;
+  // Before the prompt is built: an approval given while the reviewer reads is of a text it was not shown.
+  const heldTo = planDigest(planTexts(repoRoot, sessionsDir, current).approved);
   const taskBlock = buildTaskBlock(
     sessionsDir,
     current,
@@ -990,6 +1008,7 @@ export async function runRound(
     orchestrator_provider: orchestrator.effectiveProvider,
     findings,
     cards,
+    plan_digest: heldTo,
     completion_tree: completionTree,
     head_commit: headCommit(repoRoot),
     recorded_at: nowIso("microseconds"),

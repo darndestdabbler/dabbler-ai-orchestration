@@ -119,6 +119,17 @@ namespace Dabbler.VisualStudio.Core.Tests
             }));
 
         [Fact]
+        public void Parse_reads_the_two_texts_of_a_plan_change()
+        {
+            var item = OwedDocument.Parse(
+                "{\"schemaVersion\":1,\"groups\":[{\"title\":\"Decisions\",\"items\":[{\"change\":{\"approved\":\"Do it.\",\"proposed\":\"Do half.\"}}]}]}").Groups[0].Items[0];
+
+            Assert.Equal("Do it.", item.Change!.Approved);
+            Assert.Equal("Do half.", item.Change.Proposed);
+            Assert.Null(Cards("m1", "a").Groups[0].Items[0].Change);
+        }
+
+        [Fact]
         public void A_card_is_undecided_until_one_choice_is_picked_and_only_decided_cards_are_sent()
         {
             var list = new OwedList();

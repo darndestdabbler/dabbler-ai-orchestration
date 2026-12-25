@@ -14,7 +14,11 @@ import {
   computePlanHash,
   contractChangeOf,
   newPlan,
+  planDigest,
+  planMovedSinceReview,
+  planTexts,
   sessionStartCommit,
+  withoutOwnPlanEdit,
   writePlan,
 } from "../src/approvedPlan.ts";
 import { sessionRunDir } from "../src/ledger.ts";
@@ -166,5 +170,81 @@ describe("an approved contract change", () => {
       { step_id: "move", intent: "Move", file_envelope: ["Web/Web.csproj"], evidence_contract: [{ kind: "deterministic", description: "builds" }] },
     ]);
     assert.throws(() => writePlan(runDir, { ...plan, contract_change: { files: ["Web/Web.csproj"], reason: "   " } }), /contract_change/);
+  });
+});
+
+describe("a session's three plan texts", () => {
+  const text = (body: string, of = 5) => `# Plan\n\n### Session 4 of ${of}: Move it\n\n${body}\n\n### Session 5 of ${of}: Later\n\nMore.\n`;
+  const own = (body: string) => `### Session 4 of 5: Move it\n\n${body}`;
+
+  /** Session 4 started on `start`, with the file as `tree`, and `approvedPlan` on its row where one is given. */
+  function read<T>(start: string | null, tree: string, approvedPlan: object | undefined, asked: (repo: string, sessionsDir: string) => T): T {
+    const repo = tempDir();
+    seed(repo, {
+      "docs/sessions/sessions.json": JSON.stringify({ sessions: [{ number: 4, startCommit: "a1b2c3d4", approvedPlan }] }),
+      "docs/sessions/session-plan.md": tree,
+    });
+    const restore = gitAnswers([[(args) => args[0] === "show", () => (start === null ? { code: 128, stdout: "" } : { stdout: start })]]);
+    try {
+      return asked(repo, join(repo, "docs", "sessions"));
+    } finally {
+      restore();
+    }
+  }
+  const texts = (start: string | null, tree: string, approvedPlan?: object) => read(start, tree, approvedPlan, (repo, dir) => planTexts(repo, dir, 4));
+
+  it("holds the session to the start until a person approves the edit, and an edit after that is a new proposal", () => {
+    assert.deepEqual(texts(text("Do all."), text("Do half.")), {
+      start: own("Do all."), approved: own("Do all."), proposed: own("Do half."), approval: null,
+    });
+    const approvedPlan = { text: own("Do half."), by: "Sam", at: "2026-12-25T10:00:00-05:00" };
+    const approved = texts(text("Do all."), text("Do half."), approvedPlan);
+    assert.deepEqual([approved.start, approved.approved, approved.proposed, approved.approval?.by], [own("Do all."), own("Do half."), null, "Sam"]);
+    assert.equal(texts(text("Do all."), text("Do none."), approvedPlan).proposed, own("Do none."));
+  });
+
+  it("lets no review stand that was made before an approval, one that names no text included", () => {
+    const approvedPlan = { text: own("Do half."), by: "Sam", at: "2026-12-25T10:00:00-05:00" };
+    const moved = (rounds: object[], approval?: object) =>
+      read(text("Do all."), text("Do half."), approval, (repo, dir) => planMovedSinceReview(repo, dir, 4, rounds as never));
+    const [before, after] = [{ plan_digest: planDigest(own("Do all.")) }, { plan_digest: planDigest(own("Do half.")) }];
+    assert.deepEqual([moved([{}]), moved([before]), moved([])], [false, false, false]);
+    assert.deepEqual([moved([{}], approvedPlan), moved([before], approvedPlan), moved([before, after], approvedPlan)], [true, true, false]);
+  });
+
+  it("counts no difference in the number of sessions, and a section taken out as one", () => {
+    assert.equal(texts(text("Do all."), text("Do all.", 6)).proposed, null);
+    assert.equal(planDigest(own("Do all.")), planDigest(own("Do all.").replace("of 5", "of 6")));
+    assert.notEqual(planDigest(own("Do all.")), planDigest(own("Do half.")));
+    assert.equal(texts(text("Do all."), "# Plan\n").proposed, "");
+  });
+
+  it("holds a session whose start has no plan to the file, with nothing proposed", () => {
+    const { approved, proposed } = texts(null, text("Do all."));
+    assert.deepEqual([approved, proposed], [own("Do all."), null]);
+  });
+
+  it("lets a target change through once a person approved the text that names it", () => {
+    const named = own("**Contract change.** `Web/Web.csproj` -- the shop moves this service.");
+    const tree = text("**Contract change.** `Web/Web.csproj` -- the shop moves this service.");
+    assert.equal(read(text("Do all."), tree, undefined, (repo, dir) => approvedContractChange(repo, dir, 4)), null);
+    assert.deepEqual(
+      read(text("Do all."), tree, { text: named, by: "Sam", at: "2026-12-25T10:00:00-05:00" }, (repo, dir) => approvedContractChange(repo, dir, 4))?.files,
+      ["Web/Web.csproj"],
+    );
+  });
+
+  it("is not work that moved where the session's own section is all that changed", () => {
+    const plan = "docs/sessions/session-plan.md";
+    const at: Record<string, string> = { a: text("Do all."), own: text("Do half."), other: text("Do all.").replace("More.", "Less.") };
+    const repo = tempDir();
+    const restore = gitAnswers([[(args) => args[0] === "show", (args) => ({ stdout: at[String(args[1]).split(":")[0]!] ?? "" })]]);
+    try {
+      const moved = (to: string) => withoutOwnPlanEdit(repo, join(repo, "docs", "sessions"), 4, [plan, "src/a.ts"], "a", to);
+      assert.deepEqual(moved("own"), ["src/a.ts"]);
+      assert.deepEqual(moved("other"), [plan, "src/a.ts"]);
+    } finally {
+      restore();
+    }
   });
 });

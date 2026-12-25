@@ -13,7 +13,7 @@ The sessions root is `docs/sessions/` by default.
 
 | File | What it holds | Who writes it |
 | --- | --- | --- |
-| `session-plan.md` | The plan: every session, with its scope, why, steps, non-goals and tests. | A person, or a planning session the person approves. The framework never rewrites it. |
+| `session-plan.md` | The plan: every session, with its scope, why, steps, non-goals and tests. | A person, or a planning session the person approves. The framework writes it only for a decision of yours: it inserts a session a card is sent to, and puts back a section whose edit you sent there. |
 | `sessions.json` | Each session's state: in flight, complete or cancelled, and its verdict. | The framework only, through writers that validate it. |
 | `activity-log.json` | The history: each session's declaration, decisions and amendments, appended in order. | The framework only. It is append-only. |
 | `decisions-log.md` | Every decision, with who made it and why. | Rendered by the framework from `activity-log.json`. A hand edit is overwritten. |

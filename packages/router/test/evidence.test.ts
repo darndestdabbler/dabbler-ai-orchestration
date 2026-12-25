@@ -17,6 +17,7 @@ import {
   matchScope,
   nextAbsenceFallback,
   planSection,
+  withPlanSection,
   recordStateWrite,
   validateFindingEvidence,
   validateTranscript,
@@ -216,5 +217,17 @@ describe("planSection", () => {
     assert.ok(first.includes("# a comment, not a heading") && first.endsWith("Still the first."));
     assert.ok(!first.includes("Proposed follow-up"));
     assert.equal(planSection(plan, 2), "### Session 2 of 2: Second\n\nDo the second thing.");
+  });
+
+  it("is replaced whole by withPlanSection, taken out, and put back where it was", () => {
+    const changed = withPlanSection(plan, 1, "### Session 1 of 2: First\n\nDo less.");
+    assert.equal(planSection(changed, 1), "### Session 1 of 2: First\n\nDo less.");
+    assert.ok(changed.includes("### Proposed follow-up\n\nNot the session's."));
+    assert.equal(planSection(changed, 2), planSection(plan, 2));
+    const without = withPlanSection(plan, 2, "");
+    assert.equal(planSection(without, 2), null);
+    assert.equal(withPlanSection(without, 2, planSection(plan, 2)!), `${plan}\n`);
+    const crlf = plan.split("\n").join("\r\n");
+    assert.ok(!/[^\r]\n/.test(withPlanSection(crlf, 1, "### Session 1 of 2: First\n\nDo less.")));
   });
 });

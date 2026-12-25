@@ -178,6 +178,7 @@ describe("verification_clean: the rounds, then the tree", () => {
       ledgerError: null,
       currentTree: "u",
       changedSinceLatest: [],
+      planMoved: false,
       setRel: SESSIONS,
       ...overrides,
     });
@@ -188,6 +189,7 @@ describe("verification_clean: the rounds, then the tree", () => {
     assert.equal(judgeVerification(facts({ current: null }), SESSIONS)[1], "no session is in flight under docs/sessions");
     assert.match(judgeVerification(facts({ rounds: null, ledgerError: "bad row" }), SESSIONS)[1], /unreadable or invalid \(bad row\)/);
     assert.match(judgeVerification(facts({ rounds: [] }), SESSIONS)[1], /no verification round is recorded/);
+    assert.match(judgeVerification(facts({ planMoved: true }), SESSIONS)[1], /approved after its last review.*does not stand/);
     assert.match(judgeVerification(facts({ currentTree: null }), SESSIONS)[1], /could not snapshot/);
     assert.match(judgeVerification(facts({ changedSinceLatest: null }), SESSIONS)[1], /could not diff/);
     assert.deepEqual(judgeVerification(facts({}), SESSIONS), [true, ""]);

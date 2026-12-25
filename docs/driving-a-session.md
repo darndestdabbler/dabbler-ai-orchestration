@@ -246,8 +246,8 @@ answer now asks, and that a `wait` never reaches the engine.
   step's id. Each verification round after it is shown the steps as
   amended and the reason. The session's section of the session plan is
   not changed and is still what the session is held to: work it does not
-  ask for is a finding, as it always was. Changing that section is a
-  different session, reached by finishing or rolling back this one.
+  ask for is a finding, as it always was. Changing that section is set out
+  under [Changing the plan while a session runs](#changing-the-plan-while-a-session-runs).
 
 - **A session's non-goals are written in the session plan.** Each
   section's **Non-goals** paragraph is where a person says what that
@@ -257,7 +257,7 @@ answer now asks, and that a `wait` never reaches the engine.
   **Non-goals** paragraph covers is a blocking finding, work it requires
   and the work lacks is a blocking finding whatever the task paragraph
   says. A non-goal the work has to cross is a change to the plan, and a
-  person decides it by the ways a finding already has.
+  person decides it.
 
 - **Work past the plan is a serious finding.** Substantial work that
   serves nothing the section asks for blocks, whether or not a non-goal
@@ -271,7 +271,7 @@ answer now asks, and that a `wait` never reaches the engine.
 
   1. test files or the test settings changed;
   2. code files changed that no test is named after;
-  3. the session's plan section changed during the session;
+  3. a person approved a change to the session's plan section while it ran;
   4. what the project builds for changed: its framework, language or
      platform version;
   5. the project depends on a neighbouring source folder and not on a
@@ -461,12 +461,12 @@ shop moves this service from 4.5.1 to 4.8.
 ```
 
 Commit it with the plan, before the session starts. The framework reads
-the paragraph from the session plan as committed at the commit the
-session started on. The files it names report `not_applicable`, with the
+the paragraph from the session's section as it was last approved: at the
+commit the session started on, or as a person approved it on a card while
+the session ran. The files it names report `not_applicable`, with the
 reason in the detail, and every other build file is still compared. An engine
 that writes the paragraph into its own section during the session
-approves nothing, whether it leaves the edit in the working tree or
-commits it, because neither is in the commit the session started on. A
+approves nothing by itself: the edit is a proposal until a person approves it. A
 session with a pre-registered `approved-plan.json` may record the change
 there too, as `contract_change` with `files` and `reason`, bound into the
 plan's hash. That record grants nothing and withholds nothing, whether it
@@ -1638,16 +1638,40 @@ raised that way. Nothing in the framework
 checks that a round kept to its earlier criterion: this is what the
 reviewer is told.
 
-**A plan changed during the session.** Where the session's section of
-`session-plan.md` differs from the text at the session's start, the
-reviewer is shown both and holds the work to the start. A change that
-removes or weakens what the section asked for is reported as a finding,
-and a person settles it. When you approved the change, the author answers
-the finding by rejecting it with `"judge": true`. No model is asked, because
-only you know what you approved: the finding goes on a card and the session
-carries on. What a maintained
-repository's build files are compared with is a separate matter, set out
-under *The build contract*.
+**A plan changed during the session.** The reviewer holds the work to the
+session's section as it was last approved, and is shown the text the session
+started with beside it where the two differ. It is told that an edit nobody
+has approved is there, and not to hold the work to it.
+
+### Changing the plan while a session runs
+
+Edit the session's own section of `docs/sessions/session-plan.md`, or ask the
+author to. The edit is a **proposal**, whoever made it. It becomes one card
+under *Decisions* in the **Waiting on You** list at once; click it to see the
+last approved text and the edited one side by side.
+
+- **Approve it while the session runs.** The author is told at its next
+  instruction, with what changed, and the reviewer judges the whole change
+  against the new text. A pass given against the earlier text does not stand.
+  No review round is added: with none left, the change goes on a card that
+  says no review has read it against the new text.
+- **Your approval is for the text you were shown.** Edit it again and there is
+  a new card, and the earlier approval counts for nothing.
+- **Do nothing.** The session carries on to the text last approved. The edit
+  waits, and the session closes held: committed on this machine and not pushed.
+- **Take it back.** Undo the edit and the card goes.
+
+Once the final test run has started it is too late for that session, even where
+that run fails and is made again after a fix, and the list says so. Decide after
+the close:
+
+- **Approve** keeps the edited text as the session's plan. Its work was
+  reviewed against the earlier text and is not reviewed again.
+- **Insert session** puts the section back as it was last approved and has a
+  new session, next in the plan, do what the edited text asks.
+
+Only the running session's own section works this way. Change any other
+session's when no session is running.
 
 ### How a dispute is judged
 
@@ -1680,11 +1704,7 @@ nobody waits for a person to say yes.
 - **When nobody can judge it.** The finding is left to you, on a card, and
   nothing stops. The record says which it was:
   - no third vendor is reachable on this machine;
-  - the call failed, or the account that pays for it has no funds;
-  - the finding reports that this session's plan section changed during
-    the session — the section differs from the one committed at the start,
-    and the finding cites the session plan. Only that finding is left to
-    you, and the others of the round are judged.
+  - the call failed, or the account that pays for it has no funds.
 - **What a judgment does to the rounds that follow.**
   - An **overruled** finding is settled. Every later round is shown the
     judgment, who gave it and why, and is told not to raise the finding

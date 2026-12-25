@@ -95,6 +95,10 @@ namespace Dabbler.VisualStudio.Core
         [JsonProperty("card")]
         public OwedCard? Card { get; private set; }
 
+        /// <summary>The two texts of a change to the session's plan, shown side by side; null where it is anything else.</summary>
+        [JsonProperty("change")]
+        public OwedChange? Change { get; private set; }
+
         public bool IsCard => Card != null;
 
         public bool HasWays => Ways.Count > 0;
@@ -104,6 +108,16 @@ namespace Dabbler.VisualStudio.Core
 
         /// <summary>The item as a screen reader says it.</summary>
         public override string ToString() => $"{Sentence} {Description}";
+    }
+
+    /// <summary>A session's plan as it was last approved, and as an edit proposes it.</summary>
+    public sealed class OwedChange
+    {
+        [JsonProperty("approved")]
+        public string Approved { get; private set; } = "";
+
+        [JsonProperty("proposed")]
+        public string Proposed { get; private set; } = "";
     }
 
     /// <summary>A decision a person owes: undecided until one of its choices is picked, and nothing is written until it is applied.</summary>

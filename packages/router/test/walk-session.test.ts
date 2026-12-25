@@ -35,7 +35,8 @@ import { resetForTests as resetRouter } from "../src/route.ts";
 import { resetForTests as resetRuntimeMode } from "../src/runtimeMode.ts";
 import { createInProcessRouter } from "../src/inProcess.ts";
 import { bootstrapVerb } from "../src/cli/bootstrap.ts";
-import { heldForAPerson, heldPush, shownMark } from "../src/land.ts";
+import { heldForAPerson, heldPush } from "../src/land.ts";
+import { shownMark } from "../src/approvedPlan.ts";
 import { owedView } from "../src/views/owed.ts";
 import { workExplorerRepository } from "../src/views/workExplorer.ts";
 import { buildProjection } from "../src/progress.ts";
@@ -2960,6 +2961,110 @@ describe("a person's decisions on held work", () => {
     });
     assert.ok(decided.ok && decided.value.pushed, JSON.stringify(decided));
     assert.equal(origin(), gitOut(repo, "rev-parse", "HEAD").trim());
+  });
+
+  const WEAKER = SEED["docs/sessions/session-plan.md"]!.replace("2. Make `widget()` return 2.", "2. Leave `widget()` as it is.");
+  const planOf = (repo: string): string => readFileSync(join(repo, "docs", "sessions", "session-plan.md"), "utf8").replace(/\r\n/g, "\n");
+  const owedNow = (repo: string, sessionsDir: string) =>
+    owedView([workExplorerRepository(repo, buildProjection(sessionsDir) as never)]).groups[0]!.items;
+  const begun = async (sessionsDir: string): Promise<void> => {
+    const started = await capture(() => Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })));
+    assert.equal(started.value, EXIT_OK, started.stderr);
+  };
+
+  for (const choice of ["approve", "insert"] as const) {
+    it(`ends an author's own weakening of the plan with a card and no push, then ${choice === "approve" ? "keeps the edit once approved" : "puts the plan back and asks it in a session"}`, async () => {
+      setProviderKeys();
+      resetRouter();
+      resetRuntimeMode();
+      const repo = makeRepo(SEED, { origin: true });
+      const sessionsDir = join(repo, "docs", "sessions");
+      configure([VERIFIED, VERIFIED]);
+      const origin = (): string => gitOut(repo, "ls-remote", "origin", "refs/heads/main").split(/\s/)[0]!;
+      const before = origin();
+      await begun(sessionsDir);
+      writeFileSync(join(sessionsDir, "session-plan.md"), WEAKER, "utf8");
+      const done = await drive(repo, sessionsDir, 1, "def widget():\n    return 2\n");
+      assert.match(String(done.ask), /not pushed/);
+      assert.equal(origin(), before);
+      assert.equal(gitOut(repo, "status", "--porcelain").trim(), "");
+      const row = (n: number) => (readRawSessionState(sessionsDir)?.["sessions"] as Array<Record<string, unknown>>)[n - 1]!;
+      // The reviewer passed the work against the plan as approved, which is not the edit's approval.
+      assert.equal(row(1)["verificationVerdict"], "VERIFIED");
+      assert.equal("approvedPlan" in row(1), false);
+      const [item, ...rest] = owedNow(repo, sessionsDir);
+      assert.equal(rest.length, 0);
+      assert.match(item!.change!.approved, /return 2/);
+      assert.match(item!.change!.proposed, /Leave `widget\(\)` as it is/);
+
+      const decided = await createInProcessRouter().session.decide({
+        repoRoot: repo, sessionsDir, asOf: item!.card!.asOf, decisions: [{ card: item!.card!.id, choice }],
+      });
+      assert.ok(decided.ok, JSON.stringify(decided));
+      const plan = planOf(repo);
+      if (choice === "approve") {
+        assert.equal(plan, WEAKER);
+      } else {
+        assert.equal(origin(), before);
+        assert.match(plan, /### Session 1 of 3: The widget[\s\S]*2\. Make `widget\(\)` return 2\.[\s\S]*### Session 2 of 3: Settle what session 1/);
+        assert.match(plan, /^> 2\. Leave `widget\(\)` as it is\.$/m);
+        assert.match(plan, /^### Session 3 of 3: Later$/m);
+        assert.equal(gitOut(repo, "status", "--porcelain").trim(), "");
+        await begun(sessionsDir);
+        await drive(repo, sessionsDir, 2, "def widget():\n    return 1\n\n\n");
+      }
+      assert.equal(origin(), gitOut(repo, "rev-parse", "HEAD").trim());
+      assert.equal(gitOut(repo, "status", "--porcelain").trim(), "");
+    });
+  }
+
+  it("holds a running session to an edit from the moment it is approved, tells the author the difference, and takes no approval of a later one", async () => {
+    setProviderKeys();
+    resetRouter();
+    resetRuntimeMode();
+    const repo = makeRepo(SEED, { origin: true });
+    const sessionsDir = join(repo, "docs", "sessions");
+    configure([VERIFIED]);
+    await begun(sessionsDir);
+    await next(sessionsDir);
+    writeFileSync(join(sessionsDir, "session-plan.md"), WEAKER, "utf8");
+    const { session } = createInProcessRouter();
+    const [first] = owedNow(repo, sessionsDir);
+    const approve = (asOf: string, choice: "approve" | "insert" = "approve") =>
+      session.decide({ repoRoot: repo, sessionsDir, asOf, decisions: [{ card: first!.card!.id, choice }] });
+    // An edit after the card was shown: that approval is of a text no longer there.
+    writeFileSync(join(sessionsDir, "session-plan.md"), WEAKER.replace("Leave", "Delete"), "utf8");
+    const stale = await approve(first!.card!.asOf);
+    assert.ok(!stale.ok && /changed since this was shown/.test(stale.message), JSON.stringify(stale));
+    writeFileSync(join(sessionsDir, "session-plan.md"), WEAKER, "utf8");
+    const early = await approve(first!.card!.asOf, "insert");
+    assert.ok(!early.ok && /until it has closed/.test(early.message), JSON.stringify(early));
+    const run = readRun(repo, 1)!;
+    writeRun(repo, 1, { ...run, phase: "run-of-record" });
+    const late = await approve(first!.card!.asOf);
+    assert.ok(!late.ok && /final run of session .* has started/.test(late.message), JSON.stringify(late));
+    writeRun(repo, 1, run);
+
+    assert.equal((await capture(() => Promise.resolve(interrupt(sessionsDir, { reason: "Mind the callers." })))).value, EXIT_OK);
+    const approved = await approve(first!.card!.asOf);
+    assert.ok(approved.ok && !approved.value.pushed, JSON.stringify(approved));
+    assert.deepEqual(owedNow(repo, sessionsDir), []);
+    // The plan is answered over the edit: a proposal is not work begun before the declaration.
+    const waiting = readInstruction(repo, 1)!;
+    assert.equal(await answerPlan(sessionsDir, waiting.seq, PLAN), EXIT_OK);
+    const { instruction } = await next(sessionsDir);
+    const told = String(instruction?.reasons?.[0]);
+    assert.match(told, /Mind the callers\.[\s\S]*approved a change to this session's section/);
+    assert.match(told, /^- 2\. Make `widget\(\)` return 2\.$/m);
+    assert.match(told, /^\+ 2\. Leave `widget\(\)` as it is\.$/m);
+
+    const done = await drive(repo, sessionsDir, 1, "def widget():\n    return 1\n\n");
+    assert.doesNotMatch(String(done.ask), /not pushed/);
+    assert.equal(gitOut(repo, "ls-remote", "origin", "refs/heads/main").split(/\s/)[0], gitOut(repo, "rev-parse", "HEAD").trim());
+    const row = (readRawSessionState(sessionsDir)?.["sessions"] as Array<Record<string, unknown>>)[0]!;
+    assert.match(String((row["approvedPlan"] as Record<string, unknown>)["text"]), /Leave/);
+    assert.equal(row["cards"], undefined);
+    assert.equal(amendmentEntries(sessionsDir, 1).length, 1);
   });
 
   it("pushes once every card is approved, records who approved, and only says so when asked to preview", async () => {

@@ -488,7 +488,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 448 | A person approves an open item or sends it to a session, and held work is not pushed | no | 2026-12-24 |
 | 449 | After three rounds a session finishes held, and the endings at the cap go | no | 2026-12-25 |
 | 450 | A large change's review fits the reviewer, and the guide says what a round is sent | no | 2026-12-25 |
-| 451 | A plan changed while a session runs is a card a person approves | — | not declared |
+| 451 | A plan changed while a session runs is a card a person approves | no | 2026-12-25 |
 | 452 | Release 4.0.0 (release: 4.0.0) | — | not declared |
 | 453 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
 | 454 | The ten rules are one file, and every refusal names its rule | — | not declared |
@@ -4793,3 +4793,9 @@ The review loop gets one cap and one ending. The default cap becomes three round
 **Releasable: no.**
 
 Make a large change's review fit the reviewer it is going to. The context around each changed line is narrowed (24, 12, 6, 3 lines) until the whole prompt, not the evidence alone, fits the window the call is really checked against; the existing AI_ROUTER_VERIFY_MAX_EVIDENCE_CHARS variable still caps the evidence where a person sets it, and where nobody does the evidence has no separate number of its own. A change still too large at the narrowest context stops with how large the prompt is, how large it may be, and the two ways on (a smaller session, or a reviewer with a larger window), and not as a reviewer that could not be reached. The guide pages that say a later round is sent only the fix are corrected: every round is sent the whole change.
+
+### Session 451 — A plan changed while a session runs is a card a person approves
+
+**Releasable: no.**
+
+Make an edit to a running session's plan section a proposal a person approves on a card. The framework keeps three texts apart: the section at the start commit, the section a person last approved (kept on the session's row with who and when), and the section as the file reads now. A difference between the last two is one card in the Waiting on You list, showing both side by side. While the session runs the card can be approved at once, for exactly the text it showed; the author is told with the difference at its next instruction, the reviewer is shown the approved text with the start text beside it, and a pass given against an earlier text does not stand and buys no extra round. Once the final run has started, approval waits for the close. A difference nobody approved by the land goes on the session's row as a card, so the session finishes held and unpushed; approving it then keeps the new text, and sending it to a session puts the section back as last approved and gives the inserted session the proposed text in full. The refusal of `dabbler session plan` in a running session and the special handling of disputed findings about a plan change are removed.

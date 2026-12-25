@@ -16,11 +16,10 @@ import { parse as parseYaml } from "yaml";
 
 import { briefing, type AgencyGrant } from "../agency.ts";
 import { readAmendments, readDriverEvents, readWorkPlan } from "../driver.ts";
-import { sessionStartCommit, startPlanText } from "../approvedPlan.ts";
+import { planTexts, sessionStartCommit } from "../approvedPlan.ts";
 import { type SelectionConfig, namesATest, selectTests } from "../checks.ts";
 import { PROJECT_CONFIG_FILENAME } from "../config.ts";
-import { SESSION_PLAN_FILENAME, planSection, repoRootFromSessionsDir, runGit } from "../evidence.ts";
-import { repoRelativePath } from "../journal.ts";
+import { repoRootFromSessionsDir, runGit } from "../evidence.ts";
 import { runInWords } from "../testEvidence.ts";
 import { type ContractReading, type ControlFact, compareContracts, isContractFile, readContract } from "../facts.ts";
 import type { DriverEvent } from "../generated/index.ts";
@@ -33,42 +32,34 @@ import { isBeyondPlan } from "../verdict.ts";
 import { decisionEntries } from "../writers.ts";
 
 /**
- * The session's section as committed at its start commit, which is what the
- * session is held to. Where the working tree's section differs, both are
- * shown, each named, and the reviewer is told the later text relaxes
- * nothing and that a person's judgment settles a finding about the change.
- * The tree's text alone where the start commit has no plan.
+ * The section the session is held to: as a person last approved it, or else as
+ * it started. Where a change was approved the start is shown beside it, and
+ * where the file holds an edit nobody approved the reviewer is told that the
+ * edit is with a person: it neither relaxes nor adds anything, and it is not
+ * a finding.
  */
 export function specExcerpt(sessionsDir: string, sessionNumber: number, repoRoot: string | null = null): string {
-  let tree: string | null;
-  try {
-    tree = readFileSync(join(sessionsDir, SESSION_PLAN_FILENAME), "utf8");
-  } catch {
-    tree = null;
+  const { start, approved, proposed, approval } = planTexts(
+    repoRoot ?? repoRootFromSessionsDir(sessionsDir), sessionsDir, sessionNumber,
+  );
+  const said = (section: string | null): string => section || `(the session plan has no section for session ${sessionNumber})`;
+  const parts = [said(approved)];
+  if (approval !== null && approved !== start) {
+    parts.unshift(`As ${approval.by} approved it on ${approval.at.slice(0, 10)}, while the session ran -- the text this session is held to:`);
+    parts.push(
+      "As it stood when the session started, for comparison. A person approved the change from it, so the " +
+        "difference is not a finding:",
+      said(start),
+    );
   }
-  const start = startPlanText(repoRoot ?? repoRootFromSessionsDir(sessionsDir), sessionsDir, sessionNumber);
-  const none = `(the session plan has no section for session ${sessionNumber})`;
-  if (start === null) {
-    if (tree === null) return "(session plan unavailable)";
-    return planSection(tree, sessionNumber) ?? none;
+  if (proposed !== null) {
+    parts.push(
+      "The session plan in the working tree holds a later edit of this section that no person has approved. " +
+        "Hold the work to the text above as if the edit were not there. The edit is on a card a person " +
+        "decides, so it is not a finding, and nothing may cite it as what the plan asks.",
+    );
   }
-  const held = planSection(start, sessionNumber);
-  const now = tree === null ? null : planSection(tree, sessionNumber);
-  if (held === now) return held ?? none;
-  return [
-    "As committed at the session's start -- the text this session is held to:",
-    "",
-    held ?? none,
-    "",
-    "As the section reads in the working tree now:",
-    "",
-    now ?? "(the working tree's session plan has no section for this session)",
-    "",
-    "A difference relaxes nothing by being there: where the text now removes or weakens something " +
-      "the text at the start asked for, report that as a finding. A person settles it, from a card, when the session ends: " +
-      "its acceptance criterion asks for that decision or for the work, and for nothing that does " +
-      "not exist.",
-  ].join("\n");
+  return parts.join("\n\n");
 }
 
 export const DISPUTE_EVIDENCE_INLINE_CAP = 16 * 1024;
@@ -647,13 +638,9 @@ export function reviewerWarnings(
   const untested = selectTests(repoRoot, changed, selection).unknownPaths;
   if (untested.length > 0) warnings.push(`Code files changed that no test is named after: ${untested.join(", ")}.`);
 
-  const planAtStart = startPlanText(repoRoot, sessionsDir, sessionNumber);
-  const planNow = now(repoRelativePath(repoRoot, join(sessionsDir, SESSION_PLAN_FILENAME)));
-  if (
-    planAtStart !== null &&
-    planSection(planAtStart, sessionNumber) !== (planNow === null ? null : planSection(planNow, sessionNumber))
-  ) {
-    warnings.push("The plan section for this session changed during the session; both texts are above.");
+  const plan = planTexts(repoRoot, sessionsDir, sessionNumber);
+  if (plan.approval !== null && plan.approved !== plan.start) {
+    warnings.push("A person approved a change to this session's plan section while it ran; both texts are above.");
   }
 
   const targets = changed

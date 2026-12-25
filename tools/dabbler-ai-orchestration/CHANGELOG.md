@@ -33,6 +33,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   framework pushes both when it passes. No session starts past an undecided
   card, and no release past an open one. No command takes a decision.
 
+- **You can change the plan while a session runs.** Edit the running session's
+  section of the session plan and a card in **Waiting on You** shows the text
+  last approved beside the edit, compared side by side in VS Code and in Visual
+  Studio. Approve it and the author is told at its next instruction, and the
+  whole change is reviewed against the new text. Until you do, the author and
+  the reviewer work to the text last approved, and an edit nobody approved
+  leaves the session committed and not pushed.
+
 ### Changed
 
 - **A review that runs out of rounds no longer stops the session.** A session
@@ -42,8 +50,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   committed and not pushed, until you decide each card.
 
 - **A dispute nobody can judge no longer stops the session either.** Where no
-  third vendor can be reached, or the finding is about a change to the plan, it
-  goes on a card.
+  third vendor can be reached, it goes on a card.
 
 - **Going past a review that cannot be made finishes the session held.** After
   `dabbler session waive` at such a stop, a card says which review it went
@@ -55,6 +62,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Removed
 
+- **The refusal of `dabbler session plan` while a session runs**, and the
+  finding a person had to settle whenever the session's plan had changed: an
+  edit is a card now, and the reviewer raises nothing about it.
 - **Five commands that ended a review at its limit.** Each refuses and says
   what to do now.
   - `dabbler verify reopen`: decide the card; **Insert session** is how more

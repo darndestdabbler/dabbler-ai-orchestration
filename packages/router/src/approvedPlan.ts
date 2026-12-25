@@ -18,12 +18,14 @@
 // path outside it is an amendment, and an amendment carries the change it
 // makes rather than a note about it.
 
+import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 
 import { workingTreeChanges } from "./affected.ts";
-import { SESSION_PLAN_FILENAME, hashBytes, planSection } from "./evidence.ts";
-import { nowIso, platformNewlines, repoRelativePath, runGit } from "./journal.ts";
+import { SESSION_PLAN_FILENAME, hashBytes, planSection, sessionsDirFor, withPlanSection } from "./evidence.ts";
+import { TRANSCRIPTS_DIRNAME, nowIso, platformNewlines, repoRelativePath, runGit } from "./journal.ts";
+import { undecidedCards } from "./land.ts";
 import {
   LIFECYCLE_WRITTEN_FILES,
   atomicWriteJsonIndented,
@@ -644,32 +646,174 @@ export function contractChangeOf(section: string): ContractChange | null {
  * holds nothing.
  */
 export function sessionStartCommit(sessionsDir: string, sessionNumber: number): string {
+  const recorded = sessionRow(sessionsDir, sessionNumber)?.["startCommit"];
+  return typeof recorded === "string" && recorded.trim() !== "" ? recorded.trim() : "HEAD";
+}
+
+function sessionRow(sessionsDir: string, sessionNumber: number): Record<string, unknown> | undefined {
   const sessions = readRawSessionState(sessionsDir)?.["sessions"];
   const row = Array.isArray(sessions)
     ? sessions.find((entry) => isRecord(entry) && entry["number"] === sessionNumber)
     : undefined;
-  const recorded = isRecord(row) ? row["startCommit"] : undefined;
-  return typeof recorded === "string" && recorded.trim() !== "" ? recorded.trim() : "HEAD";
+  return isRecord(row) ? row : undefined;
 }
 
 /**
- * The session plan as committed at the commit this session started on: the
- * text the session is held to, which nothing the session writes can move.
- * Null where that commit has no plan, or git cannot show it.
+ * The session plan as committed at the commit this session started on, which
+ * nothing the session writes can move. Null where that commit has no plan, or
+ * git cannot show it.
  */
-export function startPlanText(repoRoot: string, sessionsDir: string, sessionNumber: number): string | null {
+function startPlanText(repoRoot: string, sessionsDir: string, sessionNumber: number): string | null {
   const planRel = repoRelativePath(repoRoot, join(sessionsDir, SESSION_PLAN_FILENAME)).replace(/\\/g, "/");
   const shown = runGit(repoRoot, ["show", `${sessionStartCommit(sessionsDir, sessionNumber)}:${planRel}`]);
   return shown.code === 0 ? shown.stdout : null;
 }
 
+/** The three texts of a session's section, each null where there is no section to read. */
+export interface PlanTexts {
+  /** As committed at the commit the session started on. */
+  readonly start: string | null;
+  /** What the session is held to: as a person last approved it, or else as it started. */
+  readonly approved: string | null;
+  /** As the file reads now, where that is not what was approved; null where it is. An edit that took the section out is empty. */
+  readonly proposed: string | null;
+  /** Who approved a change while the session ran, and when; null where nobody did. */
+  readonly approval: { readonly by: string; readonly at: string } | null;
+}
+
+/** A section without its heading's `of N`, which moves with every session added to the plan and says nothing of this one. */
+function withoutTotal(section: string | null): string {
+  return (section ?? "").replace(/^(###\s+Session\s+\d+)\s+of\s+\d+/, "$1");
+}
+
+/**
+ * A session's section of the session plan in its three readings, which every
+ * reader that holds a session to its plan asks for here. An edit made while
+ * the session runs is a proposal: it is held to nothing until a person
+ * approves it. Where the start commit has no plan there is nothing for the
+ * file to differ from, and its text is what the session is held to.
+ */
+export function planTexts(repoRoot: string, sessionsDir: string, sessionNumber: number): PlanTexts {
+  let tree: string | null = null;
+  try {
+    tree = planSection(readText(join(sessionsDir, SESSION_PLAN_FILENAME)), sessionNumber);
+  } catch {
+    // No plan in the tree reads as a section taken out.
+  }
+  const plan = startPlanText(repoRoot, sessionsDir, sessionNumber);
+  const start = plan === null ? null : planSection(plan, sessionNumber);
+  const recorded = sessionRow(sessionsDir, sessionNumber)?.["approvedPlan"];
+  const approval = isRecord(recorded) ? { by: String(recorded["by"]), at: String(recorded["at"]) } : null;
+  if (approval === null && plan === null) return { start, approved: tree, proposed: null, approval };
+  const approved = isRecord(recorded) ? String(recorded["text"]) : start;
+  const proposed = withoutTotal(tree) === withoutTotal(approved) ? null : (tree ?? "");
+  return { start, approved, proposed, approval };
+}
+
+/** What a change takes out of a section and puts in, line by line, as the author is told it. */
+export function planDifference(approved: string, proposed: string): string {
+  const [before, after] = [approved.split("\n"), proposed.split("\n")];
+  const only = (mine: string[], other: string[], mark: string): string[] =>
+    mine.filter((line) => line.trim() !== "" && !other.includes(line)).map((line) => `${mark} ${line}`);
+  return [...only(before, after, "-"), ...only(after, before, "+")].join("\n") || "(the same lines in another order)";
+}
+
+/** An edit of the running session's own plan section that no person has approved. */
+export interface PlanChange {
+  readonly session: number;
+  /** The card's name while the session runs, and on its row once it has closed. */
+  readonly id: string;
+  readonly approved: string;
+  readonly proposed: string;
+}
+
+/** The change proposed to the plan of the session in flight, or null where there is none. */
+export function proposedPlanChange(repoRoot: string, rows: readonly Readonly<Record<string, unknown>>[]): PlanChange | null {
+  const running = rows.find((row) => row["status"] === "in-progress");
+  if (running === undefined) return null;
+  const session = Number(running["number"]);
+  const { approved, proposed } = planTexts(repoRoot, sessionsDirFor(repoRoot), session);
+  return proposed === null ? null : { session, id: `s${session}-plan`, approved: approved ?? "", proposed };
+}
+
+/**
+ * What a person was shown when they were shown these cards: the cards, the
+ * proposed change to a running session's plan, and the last commit of
+ * anything but the framework's own records. A decision carries it back, and
+ * one made over anything that moved since is refused.
+ */
+export function shownMark(repoRoot: string, rows: readonly Readonly<Record<string, unknown>>[]): string {
+  const work = runGit(repoRoot, [
+    "log", "-1", "--format=%H", "--", ".", ":(exclude)docs/sessions", `:(exclude)${TRANSCRIPTS_DIRNAME}`,
+  ]).stdout.trim();
+  return createHash("sha256").update(JSON.stringify([work, undecidedCards(rows), proposedPlanChange(repoRoot, rows)])).digest("hex").slice(0, 16);
+}
+
+/** A plan section's mark: what a round records of the text it was held to. */
+export function planDigest(section: string | null): string {
+  return hashBytes(Buffer.from(withoutTotal(section), "utf8"));
+}
+
+/**
+ * Whether a person approved a plan change after the last review was made: its
+ * pass was given against another text, so it does not stand. A round that
+ * names no text was made by a version that held every session to its start,
+ * and could not be told of an approval.
+ */
+export function planMovedSinceReview(
+  repoRoot: string,
+  sessionsDir: string,
+  sessionNumber: number,
+  rounds: readonly Readonly<Record<string, unknown>>[],
+): boolean {
+  if (rounds.length === 0) return false;
+  const { start, approved, approval } = planTexts(repoRoot, sessionsDir, sessionNumber);
+  const reviewed = rounds.map((row) => row["plan_digest"]).filter((digest) => typeof digest === "string").at(-1);
+  if (reviewed === undefined) return approval !== null && planDigest(start) !== planDigest(approved);
+  return reviewed !== planDigest(approved);
+}
+
+/**
+ * `moved`, the paths that changed between two trees, without the session plan
+ * where this session's own section is all of it that did: that edit is a
+ * proposal with a card of its own, and not work. A null `to` is the working
+ * tree as it stands.
+ */
+export function withoutOwnPlanEdit(
+  repoRoot: string,
+  sessionsDir: string,
+  sessionNumber: number,
+  moved: readonly string[],
+  from: string,
+  to: string | null,
+): string[] {
+  const planRel = repoRelativePath(repoRoot, join(sessionsDir, SESSION_PLAN_FILENAME)).replace(/\\/g, "/");
+  return moved.filter((path) => {
+    if (path.replace(/\\/g, "/") !== planRel) return true;
+    const rest = (tree: string | null): string | null => {
+      let text: string;
+      if (tree === null) {
+        const file = join(sessionsDir, SESSION_PLAN_FILENAME);
+        if (!existsSync(file)) return null;
+        text = readText(file);
+      } else {
+        const shown = runGit(repoRoot, ["show", `${tree}:${planRel}`]);
+        if (shown.code !== 0) return null;
+        text = shown.stdout.replace(/\r\n/g, "\n");
+      }
+      return withPlanSection(text, sessionNumber, "").trim();
+    };
+    const before = rest(from);
+    return before === null || before !== rest(to);
+  });
+}
+
 /**
  * The target change this session's plan approves: the `**Contract change.**`
- * paragraph in this session's section of the session plan as committed at
- * the commit the session started on, which the person approved by
- * committing it before the session began. That commit is the one approval
- * the engine the control holds cannot write: a paragraph the session writes
- * into its own section, or commits there, is not in it. An
+ * paragraph in this session's section of the session plan as a person
+ * approved it, by committing it before the session began or on a card while
+ * it ran. A paragraph the session writes into its own section, or commits
+ * there, is a proposal and grants nothing. An
  * `approved-plan.json`, under the engine-writable `.dabbler/` and bound to
  * no commit, may record the change as `contract_change` but neither grants
  * nor withholds anything by being there, or by being deleted.
@@ -679,9 +823,9 @@ export function approvedContractChange(
   sessionsDir: string,
   sessionNumber: number,
 ): ContractChange | null {
-  const plan = startPlanText(repoRoot, sessionsDir, sessionNumber);
-  const section = plan === null ? null : planSection(plan, sessionNumber);
-  return section === null ? null : contractChangeOf(section);
+  const { start, approved, approval } = planTexts(repoRoot, sessionsDir, sessionNumber);
+  // A plan no commit holds and nobody approved is the session's own word.
+  return approved === null || (start === null && approval === null) ? null : contractChangeOf(approved);
 }
 
 // --- Risk flags --------------------------------------------------------------

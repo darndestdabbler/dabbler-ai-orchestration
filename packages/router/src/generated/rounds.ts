@@ -39,6 +39,10 @@ export type Rounds = {
     blocking?: boolean;
   }>;
   /**
+   * The digest of the plan section this row held the work to, as a person had last approved it. A pass stands only while that is still the approved text. Absent on a judgment, which is of findings, and on rows written before it was recorded.
+   */
+  plan_digest?: string;
+  /**
    * The cards open after this row, each for a person to decide: work beyond the plan that the author wants to keep, a finding nobody could judge, and on a held row whatever was still open. The whole list as it stands, not what this row added. Absent on a row written before cards existed and on a terminal row that changed none.
    */
   cards?: {

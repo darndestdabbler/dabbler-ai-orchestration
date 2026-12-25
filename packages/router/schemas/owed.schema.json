@@ -81,7 +81,17 @@
           "description": "The ways on, best first, as the stop's own message names them. Empty for a card, which no command decides.",
           "items": { "$ref": "#/$defs/way" }
         },
-        "card": { "$ref": "#/$defs/card" }
+        "card": { "$ref": "#/$defs/card" },
+        "change": {
+          "type": "object",
+          "description": "Present where the item is a change to a session's plan: the two texts, for an interface to show side by side.",
+          "required": ["approved", "proposed"],
+          "additionalProperties": false,
+          "properties": {
+            "approved": { "type": "string", "description": "The section as a person last approved it." },
+            "proposed": { "type": "string", "description": "The section as it was edited; empty where the edit took it out." }
+          }
+        }
       }
     },
     "card": {
@@ -94,7 +104,7 @@
         "asOf": { "type": "string", "minLength": 1, "description": "The mark of what was shown: a decision made over cards or work that changed since is refused." },
         "choices": {
           "type": "array",
-          "minItems": 2,
+          "minItems": 1,
           "items": {
             "type": "object",
             "required": ["id", "title", "cost"],

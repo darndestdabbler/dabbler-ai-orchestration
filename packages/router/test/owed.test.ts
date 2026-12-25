@@ -6,11 +6,13 @@ import { describe, it } from "node:test";
 
 import { statusVerb } from "../src/cli/status.ts";
 import { viewVerb } from "../src/cli/view.ts";
-import { readRun, renderStop, writeRun } from "../src/driver.ts";
+import { appendDriverEvent, readRun, renderStop, writeRun } from "../src/driver.ts";
 import type { Owed, OwedWay } from "../src/generated/owed.ts";
 import { loadSchemaFile, schemaFailure } from "../src/schema/validate.ts";
 import { registerSessionStart } from "../src/writers.ts";
 import { gitAnswers, seed, tempDir } from "./support/answers.ts";
+
+const PLAN = "# Plan\n\n### Session 1 of 1: Build\n\nDo it.\n";
 
 gitAnswers([
   [["rev-parse", "--show-toplevel"], (_args, root) => ({ stdout: root.split("\\").join("/") })],
@@ -19,6 +21,7 @@ gitAnswers([
   [["commit-tree"], { stdout: "c".repeat(40) }],
   [["update-ref"], { code: 0 }],
   [["log", "-1", "--format=%H"], { stdout: "d".repeat(40) }],
+  [["show"], { stdout: PLAN }],
 ]);
 
 const AT = "2026-12-24T10:00:00-05:00";
@@ -38,7 +41,7 @@ const STOPS = [
 /** A repository with session 1 in flight. */
 function inFlight(): string {
   const root = tempDir("owed-");
-  seed(root, { "docs/sessions/session-plan.md": "# Plan\n\n### Session 1 of 1: Build\n\nDo it.\n", ".gitignore": ".dabbler/\n" });
+  seed(root, { "docs/sessions/session-plan.md": PLAN, ".gitignore": ".dabbler/\n" });
   registerSessionStart(join(root, "docs", "sessions"), 1, { engine: "claude-code" });
   return root;
 }
@@ -152,5 +155,47 @@ describe("a card in the list", () => {
     const after = (await owedIn(held(decided, {}))).groups[0]!.items;
     assert.deepEqual(after.map((item) => item.sentence), ["Keep part 1?"]);
     assert.notEqual(after[0]!.card!.asOf, before[1]!.card!.asOf);
+  });
+
+  it("is a change to a closed session's plan with both texts, and says the work is not reviewed again", async () => {
+    const change = { approved: "### Session 1 of 2: Build\n\nDo it.", proposed: "### Session 1 of 2: Build\n\nDo half." };
+    const owed = await owedIn(held({ change }));
+    assert.equal(schemaFailure(owed, loadSchemaFile("owed.schema.json"), "the list"), null);
+    const item = owed.groups[0]!.items[0]!;
+    assert.deepEqual(item.change, change);
+    assert.ok(item.page.includes("> Do it.") && item.page.includes("> Do half."));
+    assert.match(item.card!.choices[0]!.cost, /not reviewed again/);
+    assert.match(item.card!.choices[1]!.cost, /back as it was last approved/);
+  });
+});
+
+describe("an edit of a running session's plan", () => {
+  const edit = (root: string, body: string) => seed(root, { "docs/sessions/session-plan.md": PLAN.replace("Do it.", body) });
+
+  it("is one card with both texts and one choice, whose mark changes with the text, and none once it is undone", async () => {
+    const root = inFlight();
+    edit(root, "Do half.");
+    const owed = await owedIn(root);
+    assert.equal(schemaFailure(owed, loadSchemaFile("owed.schema.json"), "the list"), null);
+    const [item, ...rest] = owed.groups[0]!.items;
+    assert.deepEqual([owed.count, rest.length], [1, 0]);
+    assert.deepEqual(item!.change, { approved: "### Session 1 of 1: Build\n\nDo it.", proposed: "### Session 1 of 1: Build\n\nDo half." });
+    assert.deepEqual(item!.card!.choices.map((choice) => choice.id), ["approve"]);
+    edit(root, "Do none.");
+    assert.notEqual((await owedIn(root)).groups[0]!.items[0]!.card!.asOf, item!.card!.asOf);
+    edit(root, "Do it.");
+    assert.equal((await owedIn(root)).count, 0);
+  });
+
+  it("waits for the close once the final run has started, and still does where that run failed and a fix is under way", async () => {
+    for (const phase of ["run-of-record", "verify"] as const) {
+      const root = inFlight();
+      edit(root, "Do half.");
+      writeRun(root, 1, { ...RUN, phase });
+      if (phase === "verify") appendDriverEvent(root, 1, "phase", { phase: "run-of-record" });
+      const item = (await owedIn(root)).groups[0]!.items[0]!;
+      assert.equal(item.card, undefined);
+      assert.match(item.detail, /final run has started.*once the session has closed/);
+    }
   });
 });

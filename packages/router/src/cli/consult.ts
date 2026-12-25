@@ -6,7 +6,8 @@
 // `buildProjection`, the reading `dabbler status` prints, so the brief and
 // the Work Explorer cannot disagree about where a repository is.
 //
-// Plan edits are permitted only while no session is in progress:
+// Plan edits are permitted only while no session is in progress, the running
+// session's own section excepted, whose edit is a proposal with a card:
 // `session-plan.md` is not ledger bookkeeping, so an edit made while a step's
 // checks run moves the tree they prove, and one made between instructions is
 // counted in the step's change set and lands in that session's diff.
@@ -172,7 +173,10 @@ export function consultBrief(sessionsDir: string, session?: number): string {
     current === null
       ? "- Edit and commit the plan files when asked. No session is in progress, so an edit disturbs nothing."
       : `- Do NOT edit the plan files now. Session ${current} is in progress: an edit moves the tree its ` +
-        "checks prove and lands in its diff. Draft the text in the chat, and write it once the session has closed.";
+        "checks prove and lands in its diff. Draft the text in the chat, and write it once the session has closed. " +
+        `The one exception is session ${current}'s own section of ${SESSION_PLAN_FILENAME}, where the person asks for the change: ` +
+        "edit it and commit nothing. The edit is a proposal, and the session is held to it only once the person " +
+        "approves it in the Waiting on You list.";
 
   return [
     `# Consult brief -- ${basename(repoRoot)}`,

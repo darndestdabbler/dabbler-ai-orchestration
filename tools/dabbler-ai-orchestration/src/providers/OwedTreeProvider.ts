@@ -85,7 +85,12 @@ export class OwedTreeProvider
       this.panel.badge = count === 0 ? undefined : { value: count, tooltip: `${count} waiting on you` };
     }
     this.changed.fire(undefined);
-    for (const item of this.items()) this.pageChanged.fire(this.pageUri(item));
+    for (const item of this.items()) {
+      this.pageChanged.fire(this.pageUri(item));
+      if (item.change === undefined) continue;
+      this.pageChanged.fire(this.changeUri(item, "approved"));
+      this.pageChanged.fire(this.changeUri(item, "proposed"));
+    }
   }
 
   public getChildren(node?: OwedNode): OwedNode[] {
@@ -128,7 +133,11 @@ export class OwedTreeProvider
         item.card === undefined
           ? new vscode.ThemeIcon("warning", new vscode.ThemeColor("list.warningForeground"))
           : new vscode.ThemeIcon("question");
-      row.command = { command: "dabblerOwed.openPage", title: "Open the Whole of It", arguments: [node] };
+      row.command = {
+        command: "dabblerOwed.openPage",
+        title: item.change === undefined ? "Open the Whole of It" : "Compare the Two Texts",
+        arguments: [node],
+      };
       return row;
     }
     if (node.kind === "choice") {
@@ -191,8 +200,16 @@ export class OwedTreeProvider
     return vscode.Uri.from({ scheme: OWED_PAGE_SCHEME, path: `/Session ${item.sessionNumber}.md`, query: item.id });
   }
 
+  /** Where one of a plan change's two texts is opened from, for the editor's own comparison. */
+  public changeUri(item: OwedItem, side: keyof NonNullable<OwedItem["change"]>): vscode.Uri {
+    return vscode.Uri.from({ scheme: OWED_PAGE_SCHEME, path: `/Session ${item.sessionNumber}, ${side}.md`, query: item.id, fragment: side });
+  }
+
   public provideTextDocumentContent(uri: vscode.Uri): string {
-    return this.items().find((item) => item.id === uri.query)?.page ?? "This is no longer waiting on you.\n";
+    const item = this.items().find((each) => each.id === uri.query);
+    if (item === undefined) return "This is no longer waiting on you.\n";
+    if (uri.fragment === "approved" || uri.fragment === "proposed") return `${item.change?.[uri.fragment] ?? ""}\n`;
+    return item.page;
   }
 
   private items(): OwedItem[] {

@@ -107,7 +107,13 @@ namespace Dabbler.VisualStudio
         private void OnOwedPageChosen(object sender, OwedItem item)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            Dabbler.Session?.Show(item.Sentence, item.Page);
+            if (item.Change == null)
+            {
+                Dabbler.Session?.Show(item.Sentence, item.Page);
+                return;
+            }
+            Dabbler.JoinableTaskFactory.RunAsync(() => new CompareWithStart(Dabbler).ComparePlanAsync(item.SessionNumber, item.Change))
+                .FileAndForget("dabbler/work-explorer/compare-plan");
         }
 
         private void OnWayChosen(object sender, (OwedItem Item, OwedWay Way) chosen)

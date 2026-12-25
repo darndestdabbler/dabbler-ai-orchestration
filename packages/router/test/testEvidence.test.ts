@@ -143,7 +143,7 @@ describe("the suite declaration", () => {
 describe("which suites a change affects", () => {
   it("intersects the change with each suite's covers and drops the session's own bookkeeping", () => {
     const docs: SuiteSpec = { ...UNIT, name: "docs", covers: ["docs/"] };
-    const affected = affectedSuites(["src/a.ts", "docs/sessions/sessions.json", "docs/guide.md"], [UNIT, docs], {
+    const affected = affectedSuites(["src/a.ts", "docs/sessions/sessions.json", "docs/sessions/session-plan.md", "docs/guide.md"], [UNIT, docs], {
       sessionsRel: "docs/sessions",
     });
     assert.deepEqual([...affected.entries()], [["unit", ["src/a.ts"]], ["docs", ["docs/guide.md"]]]);

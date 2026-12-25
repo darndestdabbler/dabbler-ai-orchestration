@@ -29,7 +29,8 @@ import {
 import { readRecords, releaseTestsHold } from "./testEvidence.ts";
 import { materialWorktreeChanges, previewPaths } from "./gates.ts";
 import { nowIso, platformNewlines } from "./journal.ts";
-import { cardsForRow, heldBy } from "./land.ts";
+import { proposedPlanChange } from "./approvedPlan.ts";
+import { type Card, cardsForRow, cardsOf, heldBy } from "./land.ts";
 import { readRounds } from "./ledger.ts";
 import {
   KIND_TASK_DECLARATION,
@@ -343,6 +344,8 @@ function buildSessionsArray(
       "startCommit",
       // What its plan section's `Refs:` line said when it started.
       "refs",
+      // The plan text a person approved while the session ran is what it was held to.
+      "approvedPlan",
       // Who took a session over from whom is that session's record.
       "handovers",
       // What a person owes on an earlier session, and whether its work is
@@ -590,6 +593,9 @@ export function stateAfterStart(
     delete record["verification"];
     delete record["cards"];
     delete record["outcome"];
+    // A plan change was approved for the run it was made in; a session still
+    // in flight is that run.
+    if (normalized?.["currentSession"] !== sessionNumber) delete record["approvedPlan"];
   }
 
   const state: Record<string, unknown> = { schemaVersion: SCHEMA_VERSION, sessions };
@@ -640,6 +646,38 @@ export function recordSessionVerification(
     );
   }
   validateAndWriteState(sessionsDir, raw);
+}
+
+/**
+ * Put a change to the plan of the session in flight that nobody approved on
+ * its row, as a card that holds the push, and take off one approved or undone
+ * since. True where the row holds one now.
+ */
+export function cardUnapprovedPlan(sessionsDir: string): boolean {
+  const raw = readRawSessionState(sessionsDir);
+  const rows = Array.isArray(raw?.["sessions"]) ? (raw["sessions"] as Array<Record<string, unknown>>) : [];
+  const change = proposedPlanChange(repoRootFromSessionsDir(sessionsDir), rows);
+  const row = rows.find((entry) => entry["status"] === STATUS_IN_PROGRESS);
+  if (raw === null || row === undefined) return false;
+  const before = cardsOf(row);
+  const cards: Card[] = before.filter((card) => card.change === undefined);
+  if (change !== null) {
+    cards.push({
+      id: change.id,
+      question: `Should the plan of session ${change.session} read as it was edited while the session ran?`,
+      plan: "",
+      concern: "Nobody approved the edit before the session's final run. The work was held to the plan as last approved, and to nothing the edit says.",
+      reason: "The edit is in the session plan and in no review.",
+      where: [],
+      change: { approved: change.approved, proposed: change.proposed },
+    });
+  }
+  if (JSON.stringify(cards) !== JSON.stringify(before)) {
+    if (cards.length > 0) row["cards"] = cards;
+    else delete row["cards"];
+    validateAndWriteState(sessionsDir, raw);
+  }
+  return change !== null;
 }
 
 /**

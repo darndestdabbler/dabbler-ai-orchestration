@@ -101,6 +101,18 @@ export function isWorkPhase(phase: string | null | undefined): boolean {
   return phase === PHASE_WORK || phase === PHASE_WORK_LEGACY;
 }
 
+/**
+ * Whether the session's final run has started: from there on a change to its
+ * plan waits for the close. A failed run takes the session back to a fix and
+ * another review, so the log is asked as well as the phase it is in now.
+ */
+export function finalRunHasStarted(repoRoot: string, sessionNumber: number, phase: string | null | undefined): boolean {
+  return (
+    ["run-of-record", "land", "gate-wait", "publish", "close", "log", "complete"].includes(String(phase)) ||
+    readDriverEvents(repoRoot, sessionNumber).some((row) => row.event === "phase" && row.fields?.["phase"] === "run-of-record")
+  );
+}
+
 // --- Paths -------------------------------------------------------------------
 
 export function driverDir(repoRoot: string, sessionNumber: number): string {

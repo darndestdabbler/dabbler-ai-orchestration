@@ -189,7 +189,7 @@ describe("the task block a round opens with", () => {
     const sessionsDir = join(repo, "docs", "sessions");
     const block = buildTaskBlock(sessionsDir, 1, 1, []);
     assert.ok(block.includes("Session 1 of the active session set (verification round 1)") && block.includes("**Build the widget.**"));
-    assert.ok(buildTaskBlock(tempDir(), 1, 1, []).includes("(session plan unavailable)"));
+    assert.ok(buildTaskBlock(tempDir(), 1, 1, []).includes("(the session plan has no section for session 1)"));
     const seat = grantForTransport("copilot-cli", { scope: ["src/widget.py"] });
     assert.notEqual(buildTaskBlock(sessionsDir, 1, 1, [], null, null, seat), block);
   });
@@ -202,24 +202,31 @@ describe("the task block a round opens with", () => {
     assert.ok(!block.includes("Build the widget."));
   });
 
-  it("carries the section as committed at the session's start, and both versions, each named, where the tree's differs", () => {
+  it("holds the work to the text at the start over an edit nobody approved, and to an approved one with the start beside it", () => {
     const repo = tempDir();
     const sessionsDir = join(repo, "docs", "sessions");
-    const atStart = "### Session 1 of 1: First things\n1. Build the widget, with tests.\n";
+    const heading = "### Session 1 of 1: First things";
+    const atStart = `${heading}\n1. Build the widget, with tests.\n`;
     seed(repo, { "docs/sessions/session-plan.md": atStart });
     const restore = gitAnswers([[(args) => args[0] === "show", () => ({ stdout: atStart })]]);
     try {
       const same = buildTaskBlock(sessionsDir, 1, 1, [], null, repo);
-      assert.ok(same.includes("Build the widget, with tests.") && !same.includes("As committed at the session's start"));
-      seed(repo, { "docs/sessions/session-plan.md": "### Session 1 of 1: First things\n1. Build the widget.\n" });
+      assert.ok(same.includes("Build the widget, with tests.") && !same.includes("no person has approved"));
+      seed(repo, { "docs/sessions/session-plan.md": `${heading}\n1. Build the widget, untested.\n` });
       const block = buildTaskBlock(sessionsDir, 1, 1, [], null, repo);
-      const held = block.indexOf("As committed at the session's start -- the text this session is held to:");
-      const now = block.indexOf("As the section reads in the working tree now:");
-      assert.ok(held >= 0 && now > held);
-      assert.ok(block.slice(held, now).includes("Build the widget, with tests."));
-      assert.ok(block.slice(now).includes("1. Build the widget.\n"));
-      assert.ok(block.includes("relaxes nothing"));
-      assert.ok(!/contract control/.test(block), block);
+      assert.ok(block.includes("Build the widget, with tests.") && !block.includes("untested"), block);
+      assert.match(block, /edit of this section that no person has approved.*not a finding/);
+      seed(repo, {
+        "docs/sessions/sessions.json": JSON.stringify({
+          sessions: [{ number: 1, approvedPlan: { text: `${heading}\n1. Build the widget, untested.`, by: "Sam", at: "2026-12-25T10:00:00-05:00" } }],
+        }),
+      });
+      const approved = buildTaskBlock(sessionsDir, 1, 1, [], null, repo);
+      const held = approved.indexOf("As Sam approved it on 2026-12-25");
+      const start = approved.indexOf("As it stood when the session started");
+      assert.ok(held >= 0 && start > held, approved);
+      assert.ok(approved.slice(held, start).includes("untested") && approved.slice(start).includes("with tests."));
+      assert.ok(!approved.includes("no person has approved"));
     } finally {
       restore();
     }
@@ -456,10 +463,12 @@ describe("what the reviewer is warned of", () => {
     ]);
   });
 
-  it("is this session's plan section changed during the session, and not another's", () => {
-    const plan = "docs/sessions/session-plan.md";
-    assert.match(warned({}, { [plan]: PLAN + "2. And more.\n" }, [plan]).join("\n"), /^The plan section for this session changed/);
-    assert.deepEqual(warned({}, { [plan]: PLAN + "### Session 2 of 2: Later\n" }, [plan]), []);
+  it("is a change to this session's plan section that a person approved, and not an edit nobody did", () => {
+    const edited = { "docs/sessions/session-plan.md": PLAN + "2. And more.\n" };
+    const approvedPlan = { text: `${PLAN}2. And more.`, by: "Sam", at: "2026-12-25T10:00:00-05:00" };
+    const row = { "docs/sessions/sessions.json": JSON.stringify({ sessions: [{ number: 1, approvedPlan }] }) };
+    assert.deepEqual(warned({}, edited, []), []);
+    assert.match(warned({}, { ...edited, ...row }, []).join("\n"), /^A person approved a change to this session's plan section/);
   });
 
   it("is what a project builds for, and a shared target file added over it", () => {

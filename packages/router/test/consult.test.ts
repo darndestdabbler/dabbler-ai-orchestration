@@ -107,6 +107,7 @@ describe("consultBrief", () => {
     assert.doesNotMatch(brief, /Edit and commit the plan files/);
     assert.match(brief, /Do NOT edit the plan files now\. Session 1 is in progress/);
     assert.match(brief, /Draft the text in the chat/);
+    assert.match(brief, /exception is session 1's own section.*a proposal/);
   });
 
   it("does not call a session stopped for a step reported blocked and gone past", () => {

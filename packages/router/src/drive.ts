@@ -98,7 +98,7 @@ import { commitSessionTranscript } from "./transcript.ts";
 import { SETTING_AUTHORING_MODEL, SETTING_MECHANIC_MODEL, SETTING_TRANSCRIPT } from "./settings.ts";
 import { namedReviewers, readRawSessionState } from "./sessionState.ts";
 import { repoRootFromSessionsDir } from "./evidence.ts";
-import { startPlanText } from "./approvedPlan.ts";
+import { planMovedSinceReview, planTexts, withoutOwnPlanEdit } from "./approvedPlan.ts";
 import { type CardedRun, type LandFacts, type LandSuiteFact, cardedRuns, gateIsCandidate, heldForAPerson, heldPush, judgeLandReadiness } from "./land.ts";
 import { detectEcosystems, existingBuildFiles } from "./bootstrap/detect.ts";
 import { type ScaffoldResult, ensureRootFiles, ignoreBuildOutput } from "./ecosystem.ts";
@@ -110,7 +110,7 @@ import {
   FIDELITY_UNKNOWN,
   observedFidelity,
 } from "./selection.ts";
-import { SESSION_PLAN_FILENAME, planSection } from "./evidence.ts";
+import { SESSION_PLAN_FILENAME } from "./evidence.ts";
 import {
   type EvidencePhase,
   checkVerificationClean,
@@ -234,7 +234,7 @@ import {
   holdForAPerson,
   noRoundReason,
 } from "./verify/rounds.ts";
-import { readTaskDeclaration, releasabilityOf, sessionIsReleasable } from "./writers.ts";
+import { cardUnapprovedPlan, readTaskDeclaration, releasabilityOf, sessionIsReleasable } from "./writers.ts";
 
 // --- The engine --------------------------------------------------------------
 
@@ -500,9 +500,7 @@ export function dispositionAsk(round: number, sessionNumber: number, last = fals
         "stays as it is. A finding judged wrong gets no card. "
       : "An upheld finding comes back to you as a fix you may not dispute again; a later round re-raises it " +
         `beginning ${UPHELD_MARKER}, and that is answered "fix". `) +
-    "A finding about a change to the " +
-    'session plan that a person approved is answered by rejecting it with "judge": true, and a ' +
-    "person decides it from a card, because only they know what they approved. A finding of category " +
+    "A finding of category " +
     `"${CATEGORY_BEYOND_PLAN}" is answered "fix" by taking the work out, or "reject" with why it should stay: ` +
     "it then goes on a card, the session carries on, and its work is not pushed until a person decides. " +
     (last ? "Change no file." : "Change no file now: the fixes are asked for as a step after your answer.")
@@ -3363,16 +3361,8 @@ class Driver {
 
   /** This session's section of the session plan, or "" where there is none. */
   private planExcerpt(): string {
-    try {
-      // The plan as committed at the session's start, which the reviewer
-      // holds the session to; the tree's only where that commit has none.
-      const plan =
-        startPlanText(this.repoRoot, this.sessionsDir, this.sessionNumber) ??
-        readFileSync(join(this.sessionsDir, SESSION_PLAN_FILENAME), "utf8");
-      return planSection(plan, this.sessionNumber) ?? "";
-    } catch {
-      return "";
-    }
+    // What a person approved, which the reviewer holds the session to.
+    return planTexts(this.repoRoot, this.sessionsDir, this.sessionNumber).approved ?? "";
   }
 
   private planAsk(): string {
@@ -3385,6 +3375,9 @@ class Driver {
       "--- session plan ---\n" +
       (excerpt.trim() || "(the plan has no section for this session; plan from the repository)") +
       "\n--- end ---\n\n" +
+      `Where that text should change, edit this session's section of ${SESSION_PLAN_FILENAME} at any time and commit nothing: ` +
+      "the edit is a proposal, a person decides it in the Waiting on You list, and until they approve it you and the " +
+      "reviewer work to the text above.\n\n" +
       // The operator's sentence, verbatim, and the reviewer reads the same one
       // every round: the two roles are held to one rule.
       "Over-engineering is strictly forbidden. The value AI brings to a solution is measured as " +
@@ -4144,6 +4137,11 @@ class Driver {
       stopKind: "verification",
     });
     if (code === VERIFY_OK) {
+      if (planMovedSinceReview(this.repoRoot, this.sessionsDir, this.sessionNumber, readRounds(this.repoRoot, this.sessionNumber))) {
+        // Reviewed again while a round is left; with none, the next pass puts it on a card.
+        this.log("plan-approved-after-review");
+        return;
+      }
       this.log("verification-passed");
       this.setPhase("run-of-record");
       return;
@@ -4345,16 +4343,12 @@ class Driver {
 
   /**
    * The Auxiliary Reviewer judges `asked`, the disputes of `round` sent to
-   * judgment. One nobody can judge -- the call cannot be made, or it is about
-   * a change to the plan, which only a person knows they approved -- is left
-   * to a person: the record says so, a card carries it, and nothing stops.
+   * judgment. Where the call cannot be made they are left to a person: the
+   * record says so, a card carries each, and nothing stops.
    */
   private async judgeNow(round: Row, asked: readonly Row[]): Promise<void> {
     const roundNumber = Number(round["round"]);
-    const roundFindings = Array.isArray(round["findings"]) ? (round["findings"] as Row[]) : [];
-    const persons = this.planChangeFindings(asked.map((row) => roundFindings[Number(row["finding_index"])] ?? {}));
-    const indexes = asked.map((row) => Number(row["finding_index"]));
-    const findings = indexes.filter((_index, at) => !persons.includes(at));
+    const findings = asked.map((row) => Number(row["finding_index"]));
     const leave = (left: readonly number[], why: string): void => {
       for (const finding of left) {
         appendJudgment(this.repoRoot, this.sessionNumber, {
@@ -4399,36 +4393,6 @@ class Driver {
         });
       }
     }
-    if (persons.length > 0) {
-      leave(
-        persons.map((at) => indexes[at] as number),
-        "it is about a change to this session's plan section, and only a person knows whether they approved that.",
-      );
-    }
-  }
-
-  /**
-   * Which of `findings` (by position) report a change to this session's
-   * plan section: the section differs from the one committed at the start,
-   * and the finding cites the session plan, as the round was told to.
-   */
-  private planChangeFindings(findings: readonly Row[]): number[] {
-    const start = startPlanText(this.repoRoot, this.sessionsDir, this.sessionNumber);
-    let now: string | null;
-    try {
-      now = planSection(readFileSync(join(this.sessionsDir, SESSION_PLAN_FILENAME), "utf8"), this.sessionNumber);
-    } catch {
-      now = null;
-    }
-    if (start === null || planSection(start, this.sessionNumber) === now) return [];
-    const planPath = repoRelativePath(this.repoRoot, join(this.sessionsDir, SESSION_PLAN_FILENAME));
-    return findings.flatMap((finding, at) => {
-      const cited = Array.isArray(finding["evidencePaths"]) ? (finding["evidencePaths"] as unknown[]) : [];
-      const citesPlan = cited
-        .map((path) => String(path).replace(/\\/g, "/"))
-        .some((path) => path === planPath || path.startsWith(`${planPath}:`));
-      return citesPlan ? [at] : [];
-    });
   }
 
   private async phaseFix(): Promise<void> {
@@ -4729,7 +4693,9 @@ class Driver {
     const now = snapshotWorktreeTree(this.repoRoot);
     if (now === null) return null;
     const diff = changedPathsBetween(this.repoRoot, verifiedTree, now);
-    return diff === null ? null : stepChangedPaths(diff, repoRelativePath(this.repoRoot, this.sessionsDir));
+    if (diff === null) return null;
+    const material = withoutOwnPlanEdit(this.repoRoot, this.sessionsDir, this.sessionNumber, diff, verifiedTree, now);
+    return stepChangedPaths(material, repoRelativePath(this.repoRoot, this.sessionsDir));
   }
 
   private phaseLand(): void {
@@ -4764,6 +4730,7 @@ class Driver {
     // Read again at the last moment before each act that cannot be taken
     // back: a cancelled session's work is never added, committed or pushed.
     this.refuseIfEnded();
+    if (cardUnapprovedPlan(this.sessionsDir)) this.log("plan-change-left-to-a-person");
     // A commit runs the repository's hooks and a push waits on the network:
     // each is said as it starts, so neither is a silence in the land.
     this.log("committing", { subject: message.subject });

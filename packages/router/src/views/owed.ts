@@ -1,16 +1,20 @@
 // What a person owes, as one list for every interface that shows it.
 //
-// An item is a card a closed session left, which a person decides, or a stop
+// An item is a card a person decides -- one a closed session left, or an edit
+// of a running session's plan -- or a stop
 // standing over the session in flight, in the words `renderStop` gives it: the sentence, the ways on and what each costs are
 // that rendering's and are not written again here. This module adds only what
 // an interface needs to run a way on -- its argv, the blanks a person fills
 // in, and which Work Explorer action it is where it is one.
 
+import { statSync } from "node:fs";
+
 import { shlexSplit } from "../checks.ts";
 import { mechanicModeOrDefault } from "../config.ts";
-import { readRun, renderStop, type StopChoice } from "../driver.ts";
+import { finalRunHasStarted, readRun, renderStop, type StopChoice } from "../driver.ts";
 import type { Owed, OwedBlank, OwedCard, OwedItem, OwedWay } from "../generated/owed.ts";
-import { DECIDE_WHERE, shownMark, undecidedCards } from "../land.ts";
+import { proposedPlanChange, shownMark } from "../approvedPlan.ts";
+import { DECIDE_WHERE, undecidedCards } from "../land.ts";
 import { LedgerError } from "../ledger.ts";
 import { sessionDisplayNumber } from "../progress.ts";
 import { readRawSessionState } from "../sessionState.ts";
@@ -106,6 +110,81 @@ const CHOICES: OwedCard["choices"] = [
   },
 ];
 
+/** The same, where the card is an edit of the plan the closed session was not held to. */
+const PLAN_CHOICES: OwedCard["choices"] = [
+  {
+    id: "approve",
+    title: "Approve",
+    cost: "Keep the edited text as the session's plan. Its work was reviewed against the text before the edit, and is not reviewed again. Once every card is approved, the framework pushes it.",
+  },
+  {
+    id: "insert",
+    title: "Insert session",
+    cost: "Put the plan back as it was last approved, and have a session of its own, inserted next, do what the edited text asks. Nothing is pushed until that session passes.",
+  },
+];
+
+/** The one choice while the session runs. */
+const APPROVE_NOW: OwedCard["choices"] = [
+  {
+    id: "approve",
+    title: "Approve",
+    cost: "Hold the session to the edited text from now on. Its author is told at the next instruction, the whole change is reviewed against it, and no review round is added.",
+  },
+];
+
+/** A plan section quoted for a page, so its headings are not the page's. */
+const quoted = (section: string): string =>
+  (section || "(no section)").split("\n").map((line) => `> ${line}`.trimEnd()).join("\n");
+
+const bothTexts = (approved: string, proposed: string): string[] => [
+  "## As last approved", quoted(approved), "## As edited", quoted(proposed),
+];
+
+/** The edit of a running session's plan section that nobody has approved, as an item, or null where there is none. */
+function proposedPlan(repository: SessionsRepository): OwedItem | null {
+  const state = readRawSessionState(repository.sessionsDir)?.["sessions"];
+  const rows = Array.isArray(state) ? (state as Record<string, unknown>[]) : [];
+  const proposal = proposedPlanChange(repository.root, rows);
+  if (proposal === null) return null;
+  const { session, id, approved, proposed } = proposal;
+  let phase: string | undefined;
+  try {
+    phase = readRun(repository.root, session)?.phase;
+  } catch (error) {
+    if (!(error instanceof LedgerError)) throw error;
+  }
+  const late = finalRunHasStarted(repository.root, session, phase);
+  const asOf = shownMark(repository.root, rows);
+  const since = statSync(repository.planPath, { throwIfNoEntry: false })?.mtime.toISOString() ?? "not recorded";
+  const sentence = `Approve the change to the plan of session ${sessionDisplayNumber(session)}?`;
+  const facts = [
+    "The session's section of the session plan was edited while it runs. Until you approve the edit, the author and the reviewer work to the text you last approved.",
+    late
+      ? "The session's final run has started, so the edit is not applied to it. It is on a card for you once the session has closed."
+      : "Leave it, and the session finishes without it: its work is committed and not pushed, and you are asked again then, when you can also send the edit to a session of its own. To drop it, undo the edit.",
+  ];
+  return {
+    id: `${repository.root}/${session}/card/${id}`,
+    repositoryRoot: repository.root,
+    sessionNumber: session,
+    kind: "card",
+    sentence,
+    since,
+    detail: `${facts.join("\n\n")}${late ? "" : `\n\nDecide it ${DECIDE_WHERE}. No command decides it.`}`,
+    page: `${[
+      `# ${sentence}`,
+      `${repository.label}, session ${sessionDisplayNumber(session)}`,
+      ...facts,
+      ...bothTexts(approved, proposed),
+      ...(late ? [] : ["## Your choice", ...APPROVE_NOW.map((choice) => `- **${choice.title}.** ${choice.cost}`)]),
+    ].join("\n\n")}\n`,
+    ways: [],
+    ...(late ? {} : { card: { id, asOf, choices: APPROVE_NOW } }),
+    change: { approved, proposed },
+  };
+}
+
 /** Who wrote a session's work, on which model and effort: the last author it was handed to, or its first. */
 function authorWords(row: Record<string, unknown>): string {
   const handovers = Array.isArray(row["handovers"]) ? (row["handovers"] as Record<string, unknown>[]) : [];
@@ -126,10 +205,12 @@ function decisions(repository: SessionsRepository): OwedItem[] {
     const since = String(row["completedAt"] ?? row["cancelledAt"] ?? row["startedAt"] ?? "not recorded");
     const outcome = repository.sessions.find((entry) => entry.number === session)?.outcome;
     const sentTo = card.decision?.session;
+    const choices = card.change === undefined ? CHOICES : PLAN_CHOICES;
     const facts = [
       ...(card.plan === "" ? [] : [`**The plan says:** ${card.plan}`]),
-      `**The reviewer's concern:** ${card.concern}`,
-      `**The author's reason:** ${card.reason}`,
+      ...(card.change !== undefined
+        ? [card.concern]
+        : [`**The reviewer's concern:** ${card.concern}`, `**The author's reason:** ${card.reason}`]),
       ...(card.where.length > 0 ? [`**Where:** ${card.where.map((path) => `\`${path}\``).join(", ")}`] : []),
       ...(sentTo === undefined ? [] : [`**Sent before:** to session ${sessionDisplayNumber(sentTo)}, which closed without settling it.`]),
     ];
@@ -145,22 +226,27 @@ function decisions(repository: SessionsRepository): OwedItem[] {
         `# ${card.question}`,
         `${repository.label}, session ${sessionDisplayNumber(session)}, since ${since.slice(0, 16).replace("T", " ")}`,
         ...facts,
+        ...(card.change === undefined ? [] : bothTexts(card.change.approved, card.change.proposed)),
         "## The session",
         ...(outcome ? [`Its work is ${outcomeWords(outcome)}.`] : []),
         `Its author ran on ${authorWords(row)}.`,
         "## Your choices",
-        ...CHOICES.map((choice) => `- **${choice.title}.** ${choice.cost}`),
+        ...choices.map((choice) => `- **${choice.title}.** ${choice.cost}`),
         `Choose ${DECIDE_WHERE}, then Apply. To talk it over first, open a consult; nothing runs until you decide.`,
       ].join("\n\n")}\n`,
       ways: [],
-      card: { id: card.id, asOf, choices: CHOICES },
+      card: { id: card.id, asOf, choices },
+      ...(card.change === undefined ? {} : { change: card.change }),
     };
   });
 }
 
 /** Everything a person owes in `repositories`, in the order they were given. */
 export function owedView(repositories: readonly SessionsRepository[]): Owed {
-  const cards = repositories.flatMap(decisions);
+  const cards = repositories.flatMap((repository) => {
+    const proposal = proposedPlan(repository);
+    return [...(proposal === null ? [] : [proposal]), ...decisions(repository)];
+  });
   const blocked = repositories.map(blockedWork).filter((item): item is OwedItem => item !== null);
   const all = [...cards, ...blocked];
   const sessions = new Set(all.map((item) => `${item.repositoryRoot}/${item.sessionNumber}`));

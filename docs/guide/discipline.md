@@ -46,7 +46,8 @@ the Work Explorer shows each.
 The engine may change the steps it has not reported yet with `dabbler
 session plan amend --remaining-file <path> --reason "<why>"`. What the
 session is held to is its section of the session plan, which that does not
-change. The amendment is written to the record with its reason.
+change: [a person approves a change to it on a card](../driving-a-session.md#changing-the-plan-while-a-session-runs).
+The amendment is written to the record with its reason.
 
 *See it:* the accepted plan is `.dabbler/runs/s<N>/driver/plan.json`;
 amendments are `.dabbler/runs/s<N>/driver/amendments.jsonl`.

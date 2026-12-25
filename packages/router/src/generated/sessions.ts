@@ -26,6 +26,20 @@ export type SessionsSessionRecord = {
    */
   startCommit?: string | null;
   /**
+   * The session's section of the session plan as a person last approved it while the session ran: what the session is held to in place of the text it started on. Absent where no change was approved.
+   */
+  approvedPlan?: {
+    /**
+     * The section, heading included; empty where the approved change took the section out.
+     */
+    text: string;
+    /**
+     * The person who approved it, by name.
+     */
+    by: string;
+    at: string;
+  };
+  /**
    * The text of the `Refs:` line of the session's plan section when the session started: the requirements or issues it serves. Copied and never read, and written into the session's commit message too. Absent where the section has no such line.
    */
   refs?: string;
@@ -77,7 +91,7 @@ export type SessionsSessionRecord = {
     sentTo?: string;
   };
   /**
-   * What no review accepted, each for a person to decide: work beyond the plan, a finding still open when the rounds were used up or nobody could judge, a failed final run, work no review read, or a closed session a release would publish unaccepted. Absent where there is none.
+   * What no review accepted, each for a person to decide: work beyond the plan, a finding still open when the rounds were used up or nobody could judge, a failed final run, work no review read, a change to its plan nobody approved, or a closed session a release would publish unaccepted. Absent where there is none.
    */
   cards?: Array<{
     id: string;
@@ -98,6 +112,16 @@ export type SessionsSessionRecord = {
      * The changed lines, as path or path:START-END.
      */
     where: string[];
+    /**
+     * On a card that is a change to the session's plan nobody approved while it ran: the section as last approved, which the work was reviewed against, and as it was edited.
+     */
+    change?: {
+      approved: string;
+      /**
+       * Empty where the edit took the section out.
+       */
+      proposed: string;
+    };
     decision?: {
       choice: "approve" | "insert";
       /**

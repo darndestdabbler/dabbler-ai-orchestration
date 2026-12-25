@@ -8995,23 +8995,29 @@
         "contextSizeUsed": "engine default"
       },
       "verificationVerdict": "VERIFIED",
-      "startCommit": "e96ee83bb7b1c837c714922141ead086a1ddf473",
-      "frameworkVersion": "3.47.0",
       "verification": {
         "rounds": 4,
         "verifierModel": "gemini-helium",
         "verifierProvider": "google",
         "transport": "copilot-cli"
-      }
+      },
+      "frameworkVersion": "3.47.0",
+      "startCommit": "e96ee83bb7b1c837c714922141ead086a1ddf473"
     },
     {
       "number": 452,
       "title": "Release 4.0.0 (release: 4.0.0)",
-      "status": "not-started",
-      "startedAt": null,
-      "completedAt": null,
-      "orchestrator": null,
-      "verificationVerdict": null
+      "status": "complete",
+      "startedAt": "2026-12-25T08:03:30.181000-05:00",
+      "completedAt": "2026-12-25T08:22:06.072000-05:00",
+      "orchestrator": {
+        "engine": "framework",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": null,
+      "startCommit": "2d459880fba85092a955f5909ad12ac2b2292b1f",
+      "frameworkVersion": "3.48.0",
+      "noChange": true
     },
     {
       "number": 453,

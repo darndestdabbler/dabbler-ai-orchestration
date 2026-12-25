@@ -489,7 +489,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 449 | After three rounds a session finishes held, and the endings at the cap go | no | 2026-12-25 |
 | 450 | A large change's review fits the reviewer, and the guide says what a round is sent | no | 2026-12-25 |
 | 451 | A plan changed while a session runs is a card a person approves | no | 2026-12-25 |
-| 452 | Release 4.0.0 (release: 4.0.0) | — | not declared |
+| 452 | Release 4.0.0 (release: 4.0.0) | yes | 2026-12-25 |
 | 453 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
 | 454 | The ten rules are one file, and every refusal names its rule | — | not declared |
 | 455 | Code committed outside a session is an item a person decides | — | not declared |
@@ -4799,3 +4799,9 @@ Make a large change's review fit the reviewer it is going to. The context around
 **Releasable: no.**
 
 Make an edit to a running session's plan section a proposal a person approves on a card. The framework keeps three texts apart: the section at the start commit, the section a person last approved (kept on the session's row with who and when), and the section as the file reads now. A difference between the last two is one card in the Waiting on You list, showing both side by side. While the session runs the card can be approved at once, for exactly the text it showed; the author is told with the difference at its next instruction, the reviewer is shown the approved text with the start text beside it, and a pass given against an earlier text does not stand and buys no extra round. Once the final run has started, approval waits for the close. A difference nobody approved by the land goes on the session's row as a card, so the session finishes held and unpushed; approving it then keeps the new text, and sending it to a session puts the section back as last approved and gives the inserted session the proposed text in full. The refusal of `dabbler session plan` in a running session and the special handling of disputed findings about a plan change are removed.
+
+### Session 452 — Release 4.0.0 (release: 4.0.0)
+
+**Releasable: yes.**
+
+Release 4.0.0: the framework packs and publishes what is on the trunk.

@@ -9093,9 +9093,9 @@
     {
       "number": 456,
       "title": "Code committed outside a session is an item a person decides",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-25T11:47:42.771000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-25T12:51:15.046000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

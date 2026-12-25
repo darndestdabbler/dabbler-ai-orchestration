@@ -31,6 +31,7 @@ import {
   tagsFor,
 } from "../packaging.ts";
 import { writeErr, writeOut } from "./output.ts";
+import { underRule } from "../rules.ts";
 
 const EXIT_OK = 0;
 const EXIT_REFUSED = 1;
@@ -127,9 +128,9 @@ async function run(argv: string[]): Promise<number> {
   const dirty = runGit(root, ["status", "--porcelain"]);
   if (dirty.code !== 0 || dirty.stdout.trim() !== "") {
     writeErr(
-      "release: refused -- the working tree is not clean, so a tag here " +
+      underRule(10, "release: refused -- the working tree is not clean, so a tag here " +
         "would name a commit that is not what was verified. Nothing was " +
-        "tagged.\n",
+        "tagged.\n"),
     );
     return EXIT_REFUSED;
   }

@@ -693,10 +693,23 @@ schema or what was asked. The next `next` hands it back:
 }
 ```
 
-The slug in brackets is the rule that refused it, and it is stable: the
+The slug in brackets names the check that refused it, and it is stable: the
 same name reaches the `reasons` here, the `rejected-thrice` stop that
 quotes the last reasons, and anyone — a person or `dabbler triage` — asked
 to say what went wrong.
+
+**A refusal made for a rule says which.** There are ten rules, in
+[rules.md](rules.md), and a stop or a refusal that serves one ends with its
+number and its sentence:
+
+```
+start: refused -- You can't start a session while there are new or changed files that haven't been committed: notes.md. Next: commit them, or undo the changes (copy anything you want to keep outside the repository first). (rule 1: A session starts from a plan section a person wrote, in a folder with no uncommitted work.)
+```
+
+One with no number, like the `[report-step]` above, is no rule's: an answer
+to another question, a tool that is not installed, a push the network
+dropped, another process holding the folder. It says what did not work and
+the way on.
 
 Answer it with the new seq. A step is asked until it is answered; three
 refusals of a plan or of a disposition stop the session
@@ -1448,14 +1461,15 @@ dabbler status --sessions-dir docs/sessions
 `status` says where the session is. `run.json` under `.dabbler/runs/s<N>/driver/`
 carries the `stop` — its `kind`, its `reason` in words, and the step it was
 on. A run written before 2.9.0 may also carry a `class`; nothing reads it. The outstanding `instruction.json` carries `reasons` when
-the last answer was refused, each one opening with the rule that refused
-it in brackets. The transcripts, `engine-NN.log` beside them, are what the
+the last answer was refused, some opening with the check that refused
+them in brackets, and each one made for a rule ending with `rule N` and its
+sentence. The transcripts, `engine-NN.log` beside them, are what the
 engine actually did. The scrollback is what the engine *remembers*; these
 are what happened, and the two differ exactly when it matters most.
 
 **2. Verify the claim before acting on it.** A stop's reason is a
-symptom. The rule slug it carries — `[report-step]`,
-`[report-seq]`, `[no-work-plan]` — names a rule that is a readable line
+symptom. The slug it carries — `[report-step]`,
+`[report-seq]`, `[no-work-plan]` — names a check that is a readable line
 of code, and the condition it describes can be reproduced. An engine that
 skips this fixes the story it told itself about the failure. Nothing below
 is worth doing until the diagnosis survives being checked.

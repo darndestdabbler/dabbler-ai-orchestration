@@ -88,10 +88,10 @@ export const SHARED_BODY =
   "  the `answer_command`: `done`, or `blocked` with why in `--notes`. Nothing\n" +
   "  is run at a report. After a blocked step the next is handed over, unless\n" +
   "  you add `--no-step-can-follow`, which stops the session.\n" +
-  "- **`rejection`** — the answer was refused, and `reasons` says why. Answer\n" +
-  "  again; three refusals of a plan or a disposition stop the session. A\n" +
-  "  round's findings arrive as one too, and that one is ANSWERED rather\n" +
-  "  than fixed: its `ask` says to change no file and to dispose of each.\n" +
+  "- **`rejection`** — the answer was refused; `reasons` says why, and which\n" +
+  "  `rule N` where it was for one. Answer again; three refusals of a plan or\n" +
+  "  a disposition stop the session. A round's findings arrive as one too, and\n" +
+  "  are ANSWERED rather than fixed: change no file, and dispose of each.\n" +
   "- **`interrupt`** — the same instruction re-issued because something\n" +
   "  reached the framework while you worked; `reasons` carries it first,\n" +
   "  and the answer owed is the one you already owed.\n" +

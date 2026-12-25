@@ -28,6 +28,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **A refusal says which rule it was made for.** Ten rules can stop a session
+  or refuse an answer, and the message now ends with the rule's number and the
+  rule in a sentence. A message with no number means something did not work,
+  such as a tool that is not installed, and says what to do next.
+  `docs/rules.md` in the Dabbler repository lists the ten.
+
 - **Report this stop to Dabbler calls no model.** The report's Problem and
   Suggested fix sections are yours to write. They used to be drafted from the
   Mechanic's log and checked by the Primary Reviewer.

@@ -229,6 +229,7 @@ import {
   noRoundReason,
 } from "./verify/rounds.ts";
 import { cardUnapprovedPlan, readTaskDeclaration, releasabilityOf, sessionIsReleasable } from "./writers.ts";
+import { underRule } from "./rules.ts";
 
 // --- The engine --------------------------------------------------------------
 
@@ -1525,17 +1526,17 @@ export function dispositionRefusals(
     .filter((entry) => entry.judge === true && findings[entry.finding_index]?.["blocking"] !== true)
     .map(
       (entry) =>
-        `finding ${entry.finding_index}: refused -- a judgment is asked only of a blocking finding; ` +
+        underRule(4, `finding ${entry.finding_index}: refused -- a judgment is asked only of a blocking finding; ` +
         "a minor finding never holds the session back, so there is nothing to judge. Drop " +
-        '"judge" from it.',
+        '"judge" from it.'),
     );
   const owed = set.dispositions
     .filter((entry) => entry.action === "reject" && owedByRecord(findings[entry.finding_index]))
     .map(
       (entry) =>
-        `finding ${entry.finding_index}: refused -- the reviewer re-raised it as ${UPHELD_MARKER}: a ` +
+        underRule(4, `finding ${entry.finding_index}: refused -- the reviewer re-raised it as ${UPHELD_MARKER}: a ` +
         "judgment on the record upheld it and the fix did not resolve it, so it is owed as a fix and may not be " +
-        'disputed again. Answer it "fix".',
+        'disputed again. Answer it "fix".'),
     );
   const unexplained = set.dispositions
     .filter(
@@ -1544,9 +1545,9 @@ export function dispositionRefusals(
     )
     .map(
       (entry) =>
-        `finding ${entry.finding_index}: refused -- no round is left to review a fix, so this goes to a person as ` +
+        underRule(4, `finding ${entry.finding_index}: refused -- no round is left to review a fix, so this goes to a person as ` +
         'a card, and the card carries your reason. Add a "reason" to it: what the fix would be, and what happens ' +
-        "if the work stays as it is.",
+        "if the work stays as it is."),
     );
   return [...evidence, ...minor, ...owed, ...unexplained];
 }
@@ -1988,8 +1989,8 @@ class Driver {
     if (releaseSessionVersion(this.sessionsDir, this.sessionNumber) !== null) {
       throw new Stop(
         "tree",
-        `the tree moved during a release (${named}), and a release session has no review to take a change through. ` +
-          "Revert the change, then carry on; a change the release needs is a session of its own before it.",
+        underRule(10, `the tree moved during a release (${named}), and a release session has no review to take a change through. ` +
+          "Revert the change, then carry on; a change the release needs is a session of its own before it."),
       );
     }
     const tree = snapshotWorktreeTree(this.repoRoot);
@@ -2005,7 +2006,7 @@ class Driver {
       "verify",
       `intervention: ${reason} (tree ${tree.slice(0, 12)})`,
       "tree",
-      `the tree still holds changes the land did not take (${named}): commit or revert them, then carry on`,
+      underRule(7, `the tree still holds changes the land did not take (${named}): commit or revert them, then carry on`),
     );
   }
 
@@ -3100,7 +3101,7 @@ class Driver {
         // it. A refused plan is handed back with the judge's own words, and
         // the file is removed so the next answer is judged afresh.
         const planReasons = [
-          ...judgeWorkPlanRelease(plan).map((reason) => refusal(RULE.planRelease, reason)),
+          ...judgeWorkPlanRelease(plan).map((reason) => refusal(RULE.planRelease, underRule(10, reason))),
         ];
         if (planReasons.length === 0) break;
         unlinkSync(planPath(this.repoRoot, this.sessionNumber));
@@ -3288,9 +3289,9 @@ class Driver {
     const failing = named.flatMap((entry) => entry.tests);
     return new Stop(
       "tests",
-      `the run of record for ${named.map((entry) => entry.suite).join(", ") || "the suite"} stayed red after ` +
+      underRule(6, `the run of record for ${named.map((entry) => entry.suite).join(", ") || "the suite"} stayed red after ` +
         `${NO_CHANGE_FIXES_BOUND} fixes in a row that changed nothing, so it is not run a third time` +
-        (failing.length > 0 ? `; failing: ${failing.slice(0, 10).join(", ")}${failing.length > 10 ? ` and ${failing.length - 10} more` : ""}` : ""),
+        (failing.length > 0 ? `; failing: ${failing.slice(0, 10).join(", ")}${failing.length > 10 ? ` and ${failing.length - 10} more` : ""}` : "")),
       null,
       named.length > 0 ? `The suite's own output: ${named.map((entry) => entry.log).join(", ")}.` : null,
     );
@@ -3713,7 +3714,7 @@ class Driver {
       if (!clean && noRound !== null) {
         this.hold();
         [clean, why] = checkVerificationClean(this.sessionsDir);
-        if (!clean) throw new Stop("verification", why, "no-verdict");
+        if (!clean) throw new Stop("verification", underRule(3, why), "no-verdict");
       }
       if (clean) {
         this.log("verification-settled", { reason: noRound ?? "every finding overruled" });
@@ -3894,7 +3895,7 @@ class Driver {
       if (this.rejections >= MAX_REJECTIONS) {
         throw new Stop(
           "rejected-thrice",
-          `round ${roundNumber}'s findings were not dispositioned after ${MAX_REJECTIONS} instructions`,
+          underRule(4, `round ${roundNumber}'s findings were not dispositioned after ${MAX_REJECTIONS} instructions`),
         );
       }
     }
@@ -4161,9 +4162,9 @@ class Driver {
           this.log("run-of-record-wrote", { suite: suite.name, files: wrote });
           throw new Stop(
             "tests",
-            `the ${runInWords(suite.name)} left files in the working tree that were not there when it started: ` +
+            underRule(6, `the ${runInWords(suite.name)} left files in the working tree that were not there when it started: ` +
               `${wrote.join(", ")}. Point its output outside the tree or at a path git ignores, ` +
-              "or name the files as the session's work; then continue",
+              "or name the files as the session's work; then continue"),
           );
         }
       }
@@ -4324,7 +4325,7 @@ class Driver {
         refusal.rewindTo,
         `land: ${refusal.reason}`,
         "land",
-        `the tree is not the tree that was verified and tested: ${refusal.reason}`,
+        underRule(7, `the tree is not the tree that was verified and tested: ${refusal.reason}`),
       );
       return;
     }
@@ -4472,8 +4473,8 @@ class Driver {
     if (code !== EXIT_OK) {
       throw new Stop(
         "land",
-        "the candidate gate did not go green; the run's failure list is the " +
-          "remediation input, and the branch is still standing with it.",
+        underRule(6, "the candidate gate did not go green; the run's failure list is the " +
+          "remediation input, and the branch is still standing with it."),
       );
     }
     const pulled = runGit(this.repoRoot, ["pull", "--ff-only"]);
@@ -4559,7 +4560,7 @@ class Driver {
       // The tag is on origin and the Marketplace does not serve the release:
       // its own stop, whose ways on are asking again and a person's waiver.
       const unserved = unservedStopReason(readPackaging(this.repoRoot, this.sessionNumber).at(-1));
-      if (unserved !== null) throw new Stop("unserved", unserved);
+      if (unserved !== null) throw new Stop("unserved", underRule(10, unserved));
       const refused = jobLogTail(this.repoRoot, this.sessionNumber, "publish");
       // A release session changed nothing and has no earlier phase to go
       // back to, and a stopped run resumes in the phase it stopped in: a
@@ -4615,10 +4616,10 @@ class Driver {
       if (outcome !== OUTCOME_PASSED) {
         throw new Stop(
           "tests",
-          `the whole ${name} run before the release of ${version} ${outcome === undefined ? "was not recorded" : "failed"}, ` +
+          underRule(10, `the whole ${name} run before the release of ${version} ${outcome === undefined ? "was not recorded" : "failed"}, ` +
             "and a release publishes only what its whole suites pass. Cancel this release session " +
             `(\`dabbler session cancel ${sessionDisplayNumber(this.sessionNumber)} --reason "<why>"\`), then plan a ` +
-            "session that fixes it and a new release session after it.",
+            "session that fixes it and a new release session after it."),
         );
       }
     }

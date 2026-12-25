@@ -14715,6 +14715,13 @@
       "dateTime": "2026-12-25T09:33:31.838000-05:00",
       "task": "Delete the Mechanic -- its launch, attempts, log, brief, settings, terminal lines, extension surfaces and tests -- and the two verification features nothing calls, `verify step` (open, close, status, amend) and `verify prepare`, with their records and tests. A checkout or machine that still names `dabbler.mechanic` or `dabbler.mechanicModel` starts as usual and is told once at session start that the setting is retired; nothing is read from it. `verify step guard-commit` stays: it is not one of the unused verbs, because the pre-commit hook in every bootstrapped repository runs it, and a hook naming a missing verb would refuse every commit there. A tree that moves after the land still goes back to verify and is reviewed, with no log entry asked for. Existing Mechanic logs and transcript pages are left as they are, and records that carry Mechanic rows still read. The report gives what the records since 3.47.0 show and the router's source lines, exit codes and tests before session 433 and now.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 455,
+      "dateTime": "2026-12-25T10:49:02.819000-05:00",
+      "task": "Write the ten rules and the five warnings to docs/rules.md, make every policy stop and refusal in the router say which rule it serves with that rule's sentence, add one lint check that fails on a stop or refusal with no rule number (unless it is a listed operating problem) and on a number the file does not have, and say in docs/rules.md and AGENTS.md what adding a rule needs. A refusal that serves none of the ten is removed or brought to the operator.",
+      "releasable": false
     }
   ]
 }

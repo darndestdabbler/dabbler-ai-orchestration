@@ -18,20 +18,17 @@ import {
   STATUS_FAIL,
   STATUS_NOT_APPLICABLE,
   STATUS_PASS,
-  STATUS_UNKNOWN,
   assembleEvidence,
   buildDiffPathspecs,
   changedLines,
   checkEvidenceCap,
   contractFact,
   controlFact,
-  controlFactRed,
   controlSpec,
   factRecord,
   factRecordToDict,
   loadControlsChecked,
   parseChangedLines,
-  redFactsRefusal,
   runControl,
 } from "../src/facts.ts";
 import { setVsToolsAsk } from "../src/checks.ts";
@@ -302,29 +299,6 @@ describe("the control declarations", () => {
 
   it("has a timeout, so a hung control cannot wedge every round", () => {
     assert.equal(CONTROL_TIMEOUT_SECONDS, 600);
-  });
-});
-
-describe("what counts as red", () => {
-  it("is a required control on anything but green, UNKNOWN included", () => {
-    // The author is the only one who can turn "the tool did not run" into
-    // an answer, and a verifier cannot.
-    assert.equal(controlFactRed(controlFact("lint", STATUS_UNKNOWN, "x", true)), true);
-    assert.equal(controlFactRed(controlFact("lint", STATUS_FAIL, "x", true)), true);
-    assert.equal(controlFactRed(controlFact("lint", STATUS_FAIL, "x", false)), false);
-    assert.equal(controlFactRed(controlFact("lint", STATUS_NOT_APPLICABLE, "", true)), false);
-  });
-
-  it("says nothing when nothing is red, and returns the red rows to their author with the prefix it was given", () => {
-    assert.equal(redFactsRefusal(factRecord({ controls: [] })), "");
-    const refusal = redFactsRefusal(
-      factRecord({ controls: [controlFact("lint", STATUS_UNKNOWN, "ruff check", true, "gone\nmore")] }),
-      "verify round",
-    );
-    assert.match(refusal, /verify round: refused -- 1 required deterministic control\(s\) are not green:/);
-    assert.ok(refusal.includes("  lint       UNKNOWN        ruff check"), refusal);
-    assert.ok(refusal.includes("\n              gone\n"), refusal);
-    assert.doesNotMatch(refusal, /more/);
   });
 });
 

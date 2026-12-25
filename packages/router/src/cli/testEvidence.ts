@@ -36,6 +36,7 @@ import {
 } from "../affected.ts";
 import { readSessionState } from "../progress.ts";
 import { writeErr, writeOut } from "./output.ts";
+import { underRule } from "../rules.ts";
 
 /** The stages a run of record is taken at; any other is history the record still reads. */
 const RUN_STAGES: readonly string[] = [STAGE_FINAL_FULL, STAGE_FINAL_TARGETED];
@@ -356,7 +357,7 @@ function runUsage(): string {
 
 /** What a typed result is answered with: the outcome is the run's to say. */
 const TYPED_RESULT_REFUSED =
-  "dabbler test-evidence: refused -- a result cannot be typed. The framework runs the declared " +
+  `${underRule(8, "dabbler test-evidence: refused -- a result cannot be typed.")} The framework runs the declared ` +
   "command and records what it exited with: dabbler test-evidence run --suite <name> --stage final-full\n";
 
 export async function testEvidenceVerb(argv: string[]): Promise<number> {

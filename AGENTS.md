@@ -52,11 +52,19 @@ one as the trunk strands work where nothing else can see it.
    lesson matters, encode it structurally.
 8. **LOC budgets are targets ±30%, not gates.** If a module wants to be 2× its
    budget, stop and reconsider the design instead of writing a justification.
+9. **Ten rules may stop a session or refuse an answer**, and `docs/rules.md`
+   holds them. A new stop or refusal goes through `underRule` with the number
+   it serves; one that only says something did not work goes in
+   `packages/router/scripts/operating-problems.json`. A new rule or warning
+   needs something that happened, the reason no existing rule or reviewer
+   covers it, and either one to remove or a dated exception in that file that
+   a person approved. The lint holds the count.
 
 > **Superseded, 2026-08-23.** The operator has set aside the ground rules for
 > the duration of the rebuild — see `docs/operator-decisions.md`, which is the
 > governing record. The text is kept because the constraints are restored once
 > the replacement works. Read it as what returns, not as what is in force.
+> Rule 9 is later than that decision, and is in force.
 >
 > **The port's own envelope is spent.** Sets 142–147 ran under a relaxation of
 > rules 1 and 4 measured in Python lines, modules and tests; there are none of
@@ -329,10 +337,10 @@ Four kinds of instruction, and no fifth:
   the `answer_command`: `done`, or `blocked` with why in `--notes`. Nothing
   is run at a report. After a blocked step the next is handed over, unless
   you add `--no-step-can-follow`, which stops the session.
-- **`rejection`** — the answer was refused, and `reasons` says why. Answer
-  again; three refusals of a plan or a disposition stop the session. A
-  round's findings arrive as one too, and that one is ANSWERED rather
-  than fixed: its `ask` says to change no file and to dispose of each.
+- **`rejection`** — the answer was refused; `reasons` says why, and which
+  `rule N` where it was for one. Answer again; three refusals of a plan or
+  a disposition stop the session. A round's findings arrive as one too, and
+  are ANSWERED rather than fixed: change no file, and dispose of each.
 - **`interrupt`** — the same instruction re-issued because something
   reached the framework while you worked; `reasons` carries it first,
   and the answer owed is the one you already owed.

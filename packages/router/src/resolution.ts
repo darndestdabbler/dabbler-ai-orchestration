@@ -42,6 +42,7 @@ import {
   type SolutionMember,
 } from "./solutionDeps.ts";
 import { readText } from "./textfile.ts";
+import { underRule } from "./rules.ts";
 
 /**
  * Write a build file back, keeping the checkout's line endings.
@@ -586,10 +587,10 @@ export function sourceModeActive(repoRoot: string): SourceSwap[] {
 export function sourceModeRefusal(swaps: readonly SourceSwap[], what: string): string {
   const names = swaps.map((swap) => `${swap.packageId} in ${swap.file}`).join(", ");
   return (
-    `${what} is refused while a dependency resolves from source: ${names}. A ` +
+    underRule(6, `${what} is refused while a dependency resolves from source: ${names}. A ` +
     "build against a sibling checkout proves nothing about the published " +
     "package, so the record does not get to claim it did. `dabbler deps " +
-    "restore` puts the reference back."
+    "restore` puts the reference back.")
   );
 }
 
@@ -632,10 +633,10 @@ export function refuseIfResolvingFromSource(
   }
   if (declared.length > 0) {
     return (
-      `${what} is refused: ${DEPS_FILENAME} declares ${declared.join(", ")} as ` +
+      underRule(6, `${what} is refused: ${DEPS_FILENAME} declares ${declared.join(", ")} as ` +
       `resolve: ${RESOLVE_SOURCE}. A build against a sibling checkout proves ` +
       "nothing about the published package, so the record does not get to " +
-      "claim it did. `dabbler deps restore` puts the reference back."
+      "claim it did. `dabbler deps restore` puts the reference back.")
     );
   }
 
@@ -658,22 +659,23 @@ export function refuseIfResolvingFromSource(
   const observed = options.observedStart;
   if (!observed) {
     return (
-      `${what} is refused: ${names} was resolving from source since the last ` +
+      underRule(6, `${what} is refused: ${names} was resolving from source since the last ` +
       "run of record, and a duration reported after the fact cannot show " +
       "this run happened after the reference was put back. Run the suite " +
       "through `dabbler test-evidence run`, which times it here, so the " +
-      "window is observed rather than described."
+      "window is observed rather than described.")
     );
   }
   const overlapping = suspect.filter((swap) =>
     swap.restoredAt === null ? true : notBefore(swap.restoredAt, observed),
   );
   if (overlapping.length === 0) return null;
-  return (
+  return underRule(
+    6,
     `${what} is refused: ${[...new Set(overlapping.map((s) => s.packageId))].join(", ")} ` +
     "was resolving from source while this run was executing. Restoring the " +
     "reference afterwards does not change what the tests ran against -- run " +
-    "the suite again against the restored tree."
+    "the suite again against the restored tree.",
   );
 }
 

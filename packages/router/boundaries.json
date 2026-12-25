@@ -29,6 +29,7 @@
         "contracts",
         "schema",
         "generated",
+        "rules",
         "verdict"
       ]
     },

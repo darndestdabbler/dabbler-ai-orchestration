@@ -492,7 +492,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 452 | Release 4.0.0 (release: 4.0.0) | yes | 2026-12-25 |
 | 453 | A Microsoft reviewer's prompt is held to Microsoft's window, and a window on an older extension says to reload | no | 2026-12-25 |
 | 454 | The Mechanic's code, and two features nothing uses, are deleted | no | 2026-12-25 |
-| 455 | The ten rules are one file, and every refusal names its rule | — | not declared |
+| 455 | The ten rules are one file, and every refusal names its rule | no | 2026-12-25 |
 | 456 | Code committed outside a session is an item a person decides | — | not declared |
 | 457 | Release 4.1.0 (release: 4.1.0) | — | not declared |
 
@@ -4818,3 +4818,9 @@ Hold a prompt sent to a Microsoft model through the Copilot seat to Microsoft's 
 **Releasable: no.**
 
 Delete the Mechanic -- its launch, attempts, log, brief, settings, terminal lines, extension surfaces and tests -- and the two verification features nothing calls, `verify step` (open, close, status, amend) and `verify prepare`, with their records and tests. A checkout or machine that still names `dabbler.mechanic` or `dabbler.mechanicModel` starts as usual and is told once at session start that the setting is retired; nothing is read from it. `verify step guard-commit` stays: it is not one of the unused verbs, because the pre-commit hook in every bootstrapped repository runs it, and a hook naming a missing verb would refuse every commit there. A tree that moves after the land still goes back to verify and is reviewed, with no log entry asked for. Existing Mechanic logs and transcript pages are left as they are, and records that carry Mechanic rows still read. The report gives what the records since 3.47.0 show and the router's source lines, exit codes and tests before session 433 and now.
+
+### Session 455 — The ten rules are one file, and every refusal names its rule
+
+**Releasable: no.**
+
+Write the ten rules and the five warnings to docs/rules.md, make every policy stop and refusal in the router say which rule it serves with that rule's sentence, add one lint check that fails on a stop or refusal with no rule number (unless it is a listed operating problem) and on a number the file does not have, and say in docs/rules.md and AGENTS.md what adding a rule needs. A refusal that serves none of the ten is removed or brought to the operator.

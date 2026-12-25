@@ -87,6 +87,7 @@ import { controlSuites } from "./facts.ts";
 import { planMovedSinceReview, withoutOwnPlanEdit } from "./approvedPlan.ts";
 import { cardedRuns, heldPush } from "./land.ts";
 import { SESSION_VERDICTS } from "./verdict.ts";
+import { type RuleNumber, underRule } from "./rules.ts";
 
 /**
  * Session-directory files the close itself commits after the flip.
@@ -1050,13 +1051,16 @@ export const NO_CHANGE_REMEDIATION = "no change";
 
 export type Predicate = (sessionsDir: string, config?: RouterConfig | null) => Check;
 
-export const GATE_CHECKS: readonly (readonly [string, Predicate])[] = [
-  ["verification_clean", checkVerificationClean],
-  ["working_tree_clean", checkWorkingTreeClean],
-  ["pushed_to_remote", checkPushedToRemote],
-  ["test_run_fresh", checkTestRunFresh],
-  [GATE_PUBLISHED_WHEN_RELEASABLE, checkPublishedWhenReleasable],
-  ["verdict_vocabulary", checkVerdictVocabulary],
+/** One gate: its name, what it asks, and the rule its refusal serves. */
+export type Gate = readonly [name: string, predicate: Predicate, rule: RuleNumber];
+
+export const GATE_CHECKS: readonly Gate[] = [
+  ["verification_clean", checkVerificationClean, 3],
+  ["working_tree_clean", checkWorkingTreeClean, 7],
+  ["pushed_to_remote", checkPushedToRemote, 7],
+  ["test_run_fresh", checkTestRunFresh, 6],
+  [GATE_PUBLISHED_WHEN_RELEASABLE, checkPublishedWhenReleasable, 10],
+  ["verdict_vocabulary", checkVerdictVocabulary, 8],
 ];
 
 /**
@@ -1190,7 +1194,7 @@ export interface RunGatesOptions {
    */
   readonly omit?: readonly string[];
   /** The gates to run; `GATE_CHECKS` unless a test hands in its own. */
-  readonly gates?: readonly (readonly [string, Predicate])[];
+  readonly gates?: readonly Gate[];
   /**
    * The session changed nothing (`sessionChangedNothing`), so the gates in
    * `NO_CHANGE_GATES` pass saying so rather than asking for evidence no
@@ -1215,7 +1219,7 @@ export function runGates(
   let waivedRead: ReadonlyMap<string, string> | undefined = options.waived;
   const waived = (): ReadonlyMap<string, string> => (waivedRead ??= waivedGates(sessionsDir));
   const results: GateResult[] = [];
-  for (const [name, predicate] of options.gates ?? GATE_CHECKS) {
+  for (const [name, predicate, rule] of options.gates ?? GATE_CHECKS) {
     if (omit.has(name)) continue;
     if (options.noChange === true && NO_CHANGE_GATES.has(name)) {
       results.push({ name, passed: true, remediation: NO_CHANGE_REMEDIATION, inapplicable: false });
@@ -1248,7 +1252,7 @@ export function runGates(
       name,
       // A waived gate does not refuse; its unmet evidence stays in the remediation.
       passed: passed || waiver !== undefined,
-      remediation: row[1],
+      remediation: passed || waiver !== undefined ? row[1] : underRule(rule, row[1]),
       inapplicable: row[2] === true,
       ...(waiver !== undefined ? { waived: waiver } : {}),
     });

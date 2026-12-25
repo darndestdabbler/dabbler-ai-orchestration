@@ -234,6 +234,11 @@ exist yet, never one an engine forgot to tick.
 `pre-commit` hook that refuses a manual commit while the framework has a step
 out. Commit after the step is accepted, or stop the session first.
 
+**When something is refused, read the end of the message.** Ten rules can stop
+a session or refuse an answer, and the message says which one, as *rule 7*,
+with the rule in a sentence. A message with no rule number means something did
+not work, and says what to do next. The ten are in [rules.md](rules.md).
+
 ## 4. Verify (mandatory, before commit)
 ```
 dabbler verify

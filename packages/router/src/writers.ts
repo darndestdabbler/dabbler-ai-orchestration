@@ -61,6 +61,7 @@ import {
   verdictIsAccepted,
 } from "./verdict.ts";
 import { VERSION } from "./version.ts";
+import { underRule } from "./rules.ts";
 
 export { SCHEMA_VERSION } from "./progress.ts";
 
@@ -1023,15 +1024,15 @@ export function declareSessionTask(
   );
   if (declared) {
     throw new SanctionedWriteError(
-      `session ${number} has already declared its task list; a declaration is ` +
-        "made once, before the work",
+      underRule(8, `session ${number} has already declared its task list; a declaration is ` +
+        "made once, before the work"),
     );
   }
   const record = sessionRecords(sessionsDir).get(number);
   if (record && record.status === STATUS_COMPLETE) {
     throw new SanctionedWriteError(
-      `session ${number} is complete; its task list can no longer be declared, ` +
-        "because the declaration is what the work is measured against",
+      underRule(8, `session ${number} is complete; its task list can no longer be declared, ` +
+        "because the declaration is what the work is measured against"),
     );
   }
 

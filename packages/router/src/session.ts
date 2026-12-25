@@ -137,6 +137,7 @@ import {
   CAUSE_NOT_LISTED,
   CAUSE_NO_KEY,
   CAUSE_UNREAD,
+  CAUSE_VENDOR_CONFLICT,
   NoCandidateError,
   apiLadder,
   prose,
@@ -259,6 +260,7 @@ import {
 import { writeErr, writeOut } from "./output.ts";
 import { sessionVerdict, verdictIsAccepted } from "./verdict.ts";
 import { standingFindings } from "./verify/rounds.ts";
+import { underRule } from "./rules.ts";
 
 /**
  * Bring a stale record up to date before the session is registered.
@@ -1233,22 +1235,22 @@ export function judgeStartBoundary(
   }
   if (facts.completed.includes(requested)) {
     return refuse(
-      `refused -- session ${sessionDisplayNumber(requested)} is already ` +
-        `closed (${closed}). Sessions are never re-opened.`,
+      underRule(8, `refused -- session ${sessionDisplayNumber(requested)} is already ` +
+        `closed (${closed}). Sessions are never re-opened.`),
     );
   }
   if (facts.cancelled.has(requested)) {
     return refuse(
-      `refused -- session ${sessionDisplayNumber(requested)} is cancelled. ` +
+      underRule(9, `refused -- session ${sessionDisplayNumber(requested)} is cancelled. ` +
         "Starting it would erase the cancellation and the reason for it; " +
-        `restore it first: dabbler session restore ${requested}`,
+        `restore it first: \`dabbler session restore ${requested}\``),
     );
   }
   if (facts.current === null && requested !== expected) {
     return refuse(
-      `refused -- session ${sessionDisplayNumber(requested)} is not the next ` +
+      underRule(1, `refused -- session ${sessionDisplayNumber(requested)} is not the next ` +
         `sequential session (expected ${expected}; ${closed}). Close the ` +
-        "intervening sessions first.",
+        "intervening sessions first."),
     );
   }
   return { requested, refusal: null, exitCode: EXIT_OK };
@@ -1273,12 +1275,12 @@ export function judgeCardsAtStart(
   const owed = undecidedCards(rows).filter(earlier).length;
   if (owed > 0) {
     return (
-      `${heldBy(rows)}, and no session starts past an undecided card. A person decides ` +
-      `${owed === 1 ? "it" : "them"} ${DECIDE_WHERE}. Then start session ${sessionDisplayNumber(requested)}.`
+      underRule(9, `${heldBy(rows)}, and no session starts past an undecided card. A person decides ` +
+      `${owed === 1 ? "it" : "them"} ${DECIDE_WHERE}. Then start session ${sessionDisplayNumber(requested)}.`)
     );
   }
   if (releasing !== null && openCards(rows).some(earlier)) {
-    return `${heldBy(rows)}, and nothing is released over held work: session ${sessionDisplayNumber(requested)} releases ${releasing}.`;
+    return underRule(10, `${heldBy(rows)}, and nothing is released over held work: session ${sessionDisplayNumber(requested)} releases ${releasing}.`);
   }
   return null;
 }
@@ -1419,14 +1421,17 @@ export function configuredModelRefusal(
    * its CLI accepts.
    */
   /** Which of the three reasons keeps a chosen model off a role's list. */
-  const notACandidate = (role: Record<string, unknown>, chosen: string): string => {
+  const isTheAuthor = (role: Record<string, unknown>, chosen: string): boolean => {
     const author = roleOf("authoring")?.["chosen"] as Record<string, unknown> | null | undefined;
-    const withheld = Array.isArray(role["withheld"]) ? modelsOf({ candidates: role["withheld"] }) : [];
-    if (
+    return (
       role !== roleOf("authoring") &&
       typeof author?.["model"] === "string" &&
       normalizeModelToken(author["model"]) === normalizeModelToken(chosen)
-    ) {
+    );
+  };
+  const notACandidate = (role: Record<string, unknown>, chosen: string): string => {
+    const withheld = Array.isArray(role["withheld"]) ? modelsOf({ candidates: role["withheld"] }) : [];
+    if (isTheAuthor(role, chosen)) {
       return "it is the authoring model itself, and a reviewer is never from the author's vendor";
     }
     if (withheld.includes(chosen)) return "its vendor no longer serves it";
@@ -1452,12 +1457,12 @@ export function configuredModelRefusal(
     // refused a choice every other surface had accepted.
     const token = normalizeModelToken(chosen);
     if (candidates.length === 0 || candidates.some((listed) => normalizeModelToken(listed) === token)) return null;
-    return (
+    const words =
       `${what} is set to '${chosen}', which is not one it can be: ${notACandidate(role, chosen)}. ` +
       `${offeredNames(candidates)} It was chosen in ${where}; ${fix} changes ` +
       "it, and `dabbler configuration options` lists what this machine may " +
-      "choose. Nothing was started and nothing was billed."
-    );
+      "choose. Nothing was started and nothing was billed.";
+    return isTheAuthor(role, chosen) ? underRule(2, words) : words;
   };
   const authoring = roleOf("authoring");
   // The authoring model only where it is a CHOICE. A session in flight
@@ -1598,15 +1603,15 @@ export function reviewingVehicleRefusal(
         : error.stopCause === CAUSE_NO_KEY || error.stopCause === CAUSE_NOT_LISTED
           ? [elsewhere]
           : [];
-    return {
-      refusal:
-        `${judging} cannot be reached on the reviewing vehicle ` +
-        `'${reading.transport}', which ${chose}, outside the author's provider ` +
-        `(${authorProvider})${judging === "the Auxiliary Reviewer" ? " and the Primary Reviewer's" : ""}: ${error.message}` +
-        (credentials.length > 0 ? ` ${credentials.join(" ")}` : "") +
-        (forward.length > 0 ? ` Also: ${forward.join("; ")}.` : ""),
-      warnings: [],
-    };
+    const words =
+      `${judging} cannot be reached on the reviewing vehicle ` +
+      `'${reading.transport}', which ${chose}, outside the author's provider ` +
+      `(${authorProvider})${judging === "the Auxiliary Reviewer" ? " and the Primary Reviewer's" : ""}: ${error.message}` +
+      (credentials.length > 0 ? ` ${credentials.join(" ")}` : "") +
+      (forward.length > 0 ? ` Also: ${forward.join("; ")}.` : "");
+    // Only a vendor conflict is the rule's: a list nobody read, a key this
+    // machine lacks and a model no list names are things that did not work.
+    return { refusal: error.stopCause === CAUSE_VENDOR_CONFLICT ? underRule(2, words) : words, warnings: [] };
   }
   return { refusal: null, warnings: credentials };
 }
@@ -1759,7 +1764,7 @@ export function releasePreflight(sessionsDir: string, number: number, version: s
   try {
     // The stamp is committed and pushed, so this is asked before it.
     const held = heldPush(sessionsDir);
-    if (held !== null) return `${held}, and nothing is released over held work: session ${sessionDisplayNumber(number)} releases ${version}`;
+    if (held !== null) return underRule(10, `${held}, and nothing is released over held work: session ${sessionDisplayNumber(number)} releases ${version}`);
     let facts = readReleaseFacts(sessionsDir);
     const refused = judgeReleasePreflight(number, version, facts);
     if (refused !== null) return refused;
@@ -1822,7 +1827,7 @@ function startRelease(
       return EXIT_USAGE;
     }
     if (begun.paths.length > 0) {
-      refuseStart(`${workBegunRefusal(requested, begun.paths)} A release publishes what is committed.`, options.answer);
+      refuseStart(underRule(1, `${workBegunRefusal(requested, begun.paths)} A release publishes what is committed.`), options.answer);
       return EXIT_USAGE;
     }
     const unanswered = remoteUnansweredLine(repoRoot);
@@ -2031,11 +2036,11 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
       const clash = identityClash(recorded, identity);
       if (clash !== null) {
         refuseStart(
-          `session ${sessionDisplayNumber(current)} is in ` +
+          underRule(8, `session ${sessionDisplayNumber(current)} is in ` +
             `flight and ${clash}. Its identity is on the record and the work ` +
             "already done was done under it. Continue with the same identity, " +
             "or with none -- a session in flight needs none named -- or close " +
-            "this session before starting one under another.",
+            "this session before starting one under another."),
           options.answer,
         );
         return EXIT_BOUNDARY;
@@ -2131,7 +2136,7 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
           const folder = undoChangesBeforeStart(repoRoot, begun.paths);
           writeOut(`start: undid ${begun.paths.length} change(s); a copy of each file is in ${folder}\n`);
         } else {
-          refuseStart(workBegunRefusal(requested, begun.paths), options.answer, CHANGES_WAYS_ON);
+          refuseStart(underRule(1, workBegunRefusal(requested, begun.paths)), options.answer, CHANGES_WAYS_ON);
           if (options.answer) options.answer.startingPoint = requested === 1;
           writeErr(`${requested === 1 ? STARTING_POINT_NEXT : UNCOMMITTED_CHANGES_NEXT}\n`);
           return EXIT_USAGE;
@@ -2154,7 +2159,7 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
       // After the pull, so a section the origin holds counts.
       const unplanned = missingSectionRefusal(sessionsDir, requested);
       if (unplanned !== null) {
-        refuseStart(unplanned, options.answer);
+        refuseStart(underRule(1, unplanned), options.answer);
         return EXIT_USAGE;
       }
     }
@@ -2491,7 +2496,9 @@ export function declare(sessionsDir: string, options: DeclareCliOptions): number
     });
   } catch (error) {
     if (!(error instanceof SanctionedWriteError)) throw error;
-    return refuse(error.message, EXIT_USAGE, error instanceof WorkBegunError ? "tree" : "other");
+    return error instanceof WorkBegunError
+      ? refuse(underRule(1, error.message), EXIT_USAGE, "tree")
+      : refuse(error.message, EXIT_USAGE);
   } finally {
     releaseLock(lock);
   }
@@ -2775,8 +2782,8 @@ export function report(sessionsDir: string, options: ReportCliOptions): number {
   const ledger = resolve(driverDir(repoRoot, target));
   if (source === ledger || source.startsWith(ledger + "\\") || source.startsWith(ledger + "/")) {
     writeErr(
-      "report: refused -- the answer file is inside the driver's ledger, which only the " +
-        "framework writes; write it elsewhere (for example .dabbler/scratch/) and name it here.\n",
+      underRule(8, "report: refused -- the answer file is inside the driver's ledger, which only the " +
+        "framework writes; write it elsewhere (for example .dabbler/scratch/) and name it here.\n"),
     );
     return EXIT_BOUNDARY;
   }
@@ -3716,7 +3723,7 @@ export function personIsPresent(env: NodeJS.ProcessEnv = process.env): boolean {
 
 /** The refusal an engine meets at a verb that is a person's, in `personsVerb`'s words. */
 export function isAPersonsVerb(...words: Parameters<typeof personsVerb>): string {
-  return `refused -- ${personsVerb(...words)}`;
+  return underRule(9, `refused -- ${personsVerb(...words)}`);
 }
 
 /** The framework's own files a cancellation commits, and nothing else. */
@@ -4590,9 +4597,9 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
       const version = releaseSessionVersion(sessionsDir, number);
       if (version !== null) {
         writeErr(
-          `rollback: refused -- session ${sessionDisplayNumber(number)} released ${version}, and a rollback cannot reach ` +
+          underRule(10, `rollback: refused -- session ${sessionDisplayNumber(number)} released ${version}, and a rollback cannot reach ` +
             "or pass a session that released: its tag and its listing cannot be unpublished, and run again it would " +
-            "collide with its own tag. Roll back to the start of a later session, or cancel. Nothing was changed.\n",
+            "collide with its own tag. Roll back to the start of a later session, or cancel. Nothing was changed.\n"),
         );
         return EXIT_BOUNDARY;
       }
@@ -4847,8 +4854,8 @@ export function holdRelease(sessionsDir: string, options: HoldReleaseCliOptions)
       readPackaging(repoRoot, current).some((row) => row["outcome"] === OUTCOME_PUBLISHED)
     ) {
       writeErr(
-        `hold-release: refused -- session ${sessionDisplayNumber(current)} has already published; ` +
-          "what reached a feed is not held by saying so.\n",
+        underRule(10, `hold-release: refused -- session ${sessionDisplayNumber(current)} has already published; ` +
+          "what reached a feed is not held by saying so.\n"),
       );
       return EXIT_BOUNDARY;
     }
@@ -4886,7 +4893,7 @@ function unwaivable(sessionsDir: string, repoRoot: string, current: number, stop
   // Marketplace does not serve: the record names each identity, and the
   // close says it was let through.
   if (releaseSessionVersion(sessionsDir, current) !== null && stop.kind !== "unserved") {
-    return "a release session is not waived past: an unpublished release is not closed as one";
+    return underRule(10, "a release session is not waived past: an unpublished release is not closed as one");
   }
   if (!WAIVABLE_STOP_KINDS.has(stop.kind)) {
     return `a '${stop.kind}' stop has nothing to go past; its own ways on are the ones it printed`;
@@ -5209,7 +5216,7 @@ export function handover(sessionsDir: string, options: HandoverCliOptions): numb
     }
     const shown = sessionDisplayNumber(current);
     if (releaseSessionVersion(sessionsDir, current) !== null) {
-      writeErr(`handover: refused -- session ${shown} is a release session, which the framework runs and no AI authors.\n`);
+      writeErr(underRule(10, `handover: refused -- session ${shown} is a release session, which the framework runs and no AI authors.\n`));
       return EXIT_BOUNDARY;
     }
     const run = readRun(repoRoot, current);
@@ -5244,8 +5251,8 @@ export function handover(sessionsDir: string, options: HandoverCliOptions): numb
       const reviewer = reviewerOfVendor(repoRoot, record, firstProvider, provider);
       refusal =
         reviewer !== null
-          ? `${engine}${model ? ` (${model})` : ""} is ${provider}, the vendor of ${reviewer}, and a reviewer is never ` +
-            "the author's vendor. Hand the session to an AI of another vendor."
+          ? underRule(2, `${engine}${model ? ` (${model})` : ""} is ${provider}, the vendor of ${reviewer}, and a reviewer is never ` +
+            "the author's vendor. Hand the session to an AI of another vendor.")
           : null;
       if (refusal === null) {
         const named = (key: string): string | null => (typeof record[key] === "string" ? (record[key] as string) : null);

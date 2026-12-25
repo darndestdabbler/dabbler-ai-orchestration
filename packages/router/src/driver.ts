@@ -43,6 +43,7 @@ import {
   sessionRunDir,
 } from "./ledger.ts";
 import { loadSchemaFile, schemaFailure, tolerantSchemaFailure } from "./schema/validate.ts";
+import { underRule } from "./rules.ts";
 
 export const DRIVER_DIRNAME = "driver";
 export const DRIVER_SCHEMA_VERSION = 1;
@@ -456,8 +457,8 @@ export function holdDispositionsAgainstRound(
     .filter((index) => index >= 0);
   if (unanswered.length > 0) {
     throw new LedgerError(
-      `driver disposition leaves blocking finding(s) ${unanswered.join(", ")} of round ` +
-        `${set.round} unanswered; every blocking finding is fixed or rejected`,
+      underRule(4, `driver disposition leaves blocking finding(s) ${unanswered.join(", ")} of round ` +
+        `${set.round} unanswered; every blocking finding is fixed or rejected`),
     );
   }
   return set;
@@ -669,8 +670,8 @@ export function replaceRemainingSteps(
   const named = replacing.filter((step) => run.accepted_steps.includes(step.id)).map((step) => `'${step.id}'`);
   if (named.length > 0) {
     throw new LedgerError(
-      `the file names ${named.join(", ")}, already reported: a reported step stays as it is. ` +
-        "Leave it out, and give a new step another id",
+      underRule(8, `the file names ${named.join(", ")}, already reported: a reported step stays as it is. ` +
+        "Leave it out, and give a new step another id"),
     );
   }
   const replaced = plan.steps.filter((step) => !run.accepted_steps.includes(step.id));
@@ -1894,8 +1895,8 @@ export function stampAnswer(
   for (const [key, value] of Object.entries(stamps)) {
     if (key in record && JSON.stringify(record[key]) !== JSON.stringify(value)) {
       throw new LedgerError(
-        `${noun} carries ${key}=${JSON.stringify(record[key])}, and this session's is ` +
-          `${JSON.stringify(value)}; the framework stamps it -- leave it out`,
+        underRule(8, `${noun} carries ${key}=${JSON.stringify(record[key])}, and this session's is ` +
+          `${JSON.stringify(value)}; the framework stamps it -- leave it out`),
       );
     }
   }

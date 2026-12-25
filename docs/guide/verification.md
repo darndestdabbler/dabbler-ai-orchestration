@@ -58,8 +58,8 @@ sent. The stop says how large the prompt is, how large it may be, and the
 two ways on: make the session smaller, or choose a reviewer with a larger
 window.
 
-Before a round is sent, the repository's compile, typecheck and lint
-controls run, and a red one refuses the round without sending it.
+The repository's compile, typecheck and lint controls run after a round
+passes, with the tests. A red one is fixed, and the change is reviewed again.
 
 The reviewer judges work against the session plan's section. A session's
 non-goals are written there, in its **Non-goals** paragraph, and approved

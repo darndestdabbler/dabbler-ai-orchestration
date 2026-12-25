@@ -85,6 +85,7 @@ import {
   type SeatEnumeration,
   type SeatIdentity,
 } from "./transports/copilot.ts";
+import { underRule } from "./rules.ts";
 
 export const RECORD_SOURCE = "vendor-enumeration";
 
@@ -1456,10 +1457,10 @@ export function refreshRefusal(sessionsDir?: string | null): string | null {
   const inFlight = sessionsInFlight(sessionsDir);
   if (inFlight.length === 0 || stoppedForAReviewer(inFlight, sessionsDir)) return null;
   return (
-    "refused -- a session is in flight (" +
+    underRule(2, "refused -- a session is in flight (" +
     inFlight.join("; ") +
     "). Discovery runs between sessions: a session that changes its own " +
-    "verifier pool while running has edited the conditions of its own review."
+    "verifier pool while running has edited the conditions of its own review.")
   );
 }
 

@@ -92,6 +92,7 @@ import {
   defectReport,
   type SequenceFacts,
 } from "../src/session.ts";
+import { underRule } from "../src/rules.ts";
 import { dispositionsPath, loopPath, planPath, readInstruction, readReport, writeInstruction, writeRun, writeWorkPlan } from "../src/driver.ts";
 import {
   amendmentEntries,
@@ -359,7 +360,7 @@ describe("what a start refuses before a session exists", () => {
       assert.deepEqual(JSON.parse(refused.out), {
         registered: false,
         session: null,
-        refusal: workBegunRefusal(1, [".vscode/launch.json"]),
+        refusal: underRule(1, workBegunRefusal(1, [".vscode/launch.json"])),
         starting_point: true,
         ways_on: [
           { way: "commit", args: ["session", ...argv, "--commit-changes"] },
@@ -788,6 +789,7 @@ describe("why a start cannot reach its reviewer, and only the ways forward that 
       writePreferences({ role: "reviewer", selected: "gpt-5.6-sol" });
       const refusal = String(reviewingVehicleRefusal(loadConfig(undefined, root), root, "openai").refusal);
       assert.match(refusal, /never from the author's vendor/);
+      assert.equal(refusal, underRule(2, refusal.replace(/ \(rule 2: .*$/s, "")));
       assert.match(refusal, /--reviewer-model/);
       assert.match(refusal, /--authoring-model/);
       assert.doesNotMatch(refusal, /auth set|--reviewer-transport|transport\.profile|\['/);
@@ -813,6 +815,8 @@ describe("why a start cannot reach its reviewer, and only the ways forward that 
       setSeatIdentity({ host: SEAT.host, login: "someone-else" });
       const unread = String(reviewingVehicleRefusal(loadConfig(undefined, root), root, "anthropic").refusal);
       assert.match(unread, /has not read/);
+      // Neither is a conflict of vendors, so neither is said as a rule.
+      assert.doesNotMatch(`${empty} ${unread}`, /\(rule \d+: /);
       assert.match(unread, /dabbler discovery refresh/);
       assert.match(unread, /copilot login/);
       assert.doesNotMatch(unread, /auth set|--reviewer-model/);
@@ -836,13 +840,33 @@ describe("why a start cannot reach its reviewer, and only the ways forward that 
       writePreferences({ role: "reviewer", selected: "claude-opus-5" });
       assert.match(
         String(configuredModelRefusal(root, "claude-opus-5", "claude-code")),
-        /the authoring model itself/,
+        /the authoring model itself.*\(rule 2: /s,
       );
       writePreferences({ role: "reviewer", selected: "no-such-model" });
       assert.match(
         String(configuredModelRefusal(root, "claude-opus-5", "claude-code")),
-        /vehicle does not list it/,
+        /vehicle does not list it(?!.*\(rule )/s,
       );
+      const unlisted = String(reviewingVehicleRefusal(loadConfig(undefined, root), root, "anthropic").refusal);
+      assert.match(unlisted, /no vendor's list on this machine names it(?!.*\(rule )/s);
+    } finally {
+      restore();
+    }
+  });
+
+  it("says a chosen reviewer with no key on this machine as a missing key, and no rule", () => {
+    const { root, restore } = checkout(TRANSPORT_API, ["DABBLER_ANTHROPIC_API_KEY"]);
+    try {
+      writeBlock(TRANSPORT_API, {
+        refreshed_at: "2026-09-11T00:00:00Z",
+        source: SOURCE_API,
+        scope: { providers: ["anthropic"] },
+        models: [row("claude-opus-5", "anthropic"), row("gpt-5.6-terra", "openai")],
+        retired: [],
+      });
+      writePreferences({ role: "reviewer", selected: "gpt-5.6-terra" });
+      const keyless = String(reviewingVehicleRefusal(loadConfig(undefined, root), root, "anthropic").refusal);
+      assert.match(keyless, /holds no \S+ key(?!.*\(rule )/s);
     } finally {
       restore();
     }

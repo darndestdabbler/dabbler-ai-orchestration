@@ -133,6 +133,7 @@ import { EXIT_FUNDS } from "../contracts/exitCodes.ts";
 import { FundsError } from "../transports/api.ts";
 import { type CardOwed, type FailedRunOfRecord, buildTaskBlock, cardsOwed, reviewerWarnings, sliceCodePoints } from "./prompts.ts";
 import { cardsAfter } from "./disputes.ts";
+import { underRule } from "../rules.ts";
 
 /**
  * The reviewer answered, and said nothing. It is a failed call and never a
@@ -742,7 +743,7 @@ export async function runRound(
     }
     if (held === null) {
       writeErr(
-        `verify: refused -- the review of session ${current} is over and nothing is left to review. Close the session:\n` +
+        `${underRule(5, `verify: refused -- the review of session ${current} is over and nothing is left to review.`)} Close the session:\n` +
           `  dabbler session close --sessions-dir ${sessionsDir}\n`,
       );
       return EXIT_USAGE;

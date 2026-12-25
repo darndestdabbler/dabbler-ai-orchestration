@@ -35,6 +35,7 @@ import { readSessionState, sessionDisplayNumber } from "./progress.ts";
 import { resolveSecret } from "./secretResolver.ts";
 import { readText } from "./textfile.ts";
 import { sessionIsReleasable } from "./writers.ts";
+import { underRule } from "./rules.ts";
 
 /**
  * What the framework supplies, and the only tokens it will substitute. A
@@ -1532,7 +1533,7 @@ function tagReleaseRun(
       return refusal(
         sessionNumber,
         true,
-        `${tag} is on origin but names commit ${tagged.slice(0, 12)}, and this ` +
+        underRule(10, `${tag} is on origin but names commit ${tagged.slice(0, 12)}, and this ` +
           `session landed ${headSha.slice(0, 12)}. ` +
           (material === null
             ? `${tag} is not an ancestor of HEAD, so it names a commit this ` +
@@ -1543,7 +1544,7 @@ function tagReleaseRun(
           "not this one: the usual cause is a version that was not bumped, " +
           "so the manifests still name a version already published. Bump " +
           "`version.json`, run `npm run stamp:version`, and release the " +
-          "version this work is.",
+          "version this work is."),
         gates,
       );
     }
@@ -1600,10 +1601,10 @@ export function packageSession(
     const refused = refusal(
       sessionNumber,
       false,
-      `session ${sessionNumber} did not declare itself releasable at ` +
+      underRule(10, `session ${sessionNumber} did not declare itself releasable at ` +
         "step (a), so it cannot publish. An absent declaration is a " +
         "refusal, not an unknown: declaring after the work is done is a " +
-        "model deciding in hindsight what may reach a feed.",
+        "model deciding in hindsight what may reach a feed."),
     );
     // A rehearsal still reads the declaration, because that is the one
     // thing it can prove here: the block parses, the feed and the

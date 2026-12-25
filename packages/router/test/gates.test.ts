@@ -41,6 +41,7 @@ import { writeRun } from "../src/driver.ts";
 import { LEDGER_ABSENT } from "../src/evidence.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
 import { appendException } from "../src/ledger.ts";
+import { underRule } from "../src/rules.ts";
 import { registerSessionStart } from "../src/writers.ts";
 import type { RouterConfig } from "../src/config.ts";
 import { type Answer, cleanRepoAnswers, makeAnsweredSandbox, seed } from "./support/answers.ts";
@@ -352,9 +353,14 @@ describe("the driver", () => {
     const boom = (): never => {
       throw new Error("boom");
     };
-    const rows = runGates(SESSIONS, { waived, gates: [["working_tree_clean", boom]] });
+    const rows = runGates(SESSIONS, { waived, gates: [["working_tree_clean", boom, 7]] });
     assert.deepEqual(rows, [
-      { name: "working_tree_clean", passed: false, remediation: "gate crashed (Error: boom); failing closed", inapplicable: false },
+      {
+        name: "working_tree_clean",
+        passed: false,
+        remediation: underRule(7, "gate crashed (Error: boom); failing closed"),
+        inapplicable: false,
+      },
     ]);
   });
 
@@ -362,7 +368,7 @@ describe("the driver", () => {
     const rows = runGates(SESSIONS, {
       waived,
       forced: true,
-      gates: [["working_tree_clean", fail], ["verdict_vocabulary", fail]],
+      gates: [["working_tree_clean", fail, 7], ["verdict_vocabulary", fail, 8]],
     });
     assert.deepEqual(rows.map((row) => [row.name, row.passed]), [
       ["working_tree_clean", true],
@@ -374,7 +380,7 @@ describe("the driver", () => {
   it("omits a named gate rather than passing it", () => {
     const rows = runGates(SESSIONS, {
       omit: ["published_when_releasable"],
-      gates: [["published_when_releasable", pass], ["verdict_vocabulary", pass]],
+      gates: [["published_when_releasable", pass, 10], ["verdict_vocabulary", pass, 8]],
     });
     assert.deepEqual(rows.map((row) => row.name), ["verdict_vocabulary"]);
   });
@@ -385,7 +391,7 @@ describe("the driver", () => {
     const rows = runGates(SESSIONS, {
       waived,
       noChange: true,
-      gates: [["verification_clean", fail], ["test_run_fresh", fail], ["published_when_releasable", fail]],
+      gates: [["verification_clean", fail, 3], ["test_run_fresh", fail, 6], ["published_when_releasable", fail, 10]],
     });
     assert.deepEqual(rows.map((row) => [row.name, row.passed]), [
       ["verification_clean", true],
@@ -398,7 +404,7 @@ describe("the driver", () => {
     const words = "by the operator (exceptions.jsonl row 1): the reviewer could not be reached";
     const rows = runGates(SESSIONS, {
       waived: new Map([["verification_clean", words]]),
-      gates: [["verification_clean", () => [false, "no round has verified this tree"]], ["test_run_fresh", fail]],
+      gates: [["verification_clean", () => [false, "no round has verified this tree"], 3], ["test_run_fresh", fail, 6]],
     });
     const [verification, tests] = rows;
     assert.equal(verification!.passed, true);
@@ -415,7 +421,7 @@ describe("the driver", () => {
 
   it("marks an inapplicable row as such and not as a pass", () => {
     const skip = (): readonly [boolean, string, boolean] => [true, "nothing measured", true];
-    const [row] = runGates(SESSIONS, { gates: [["test_run_fresh", skip]] });
+    const [row] = runGates(SESSIONS, { gates: [["test_run_fresh", skip, 6]] });
     assert.equal(row.inapplicable, true);
   });
 

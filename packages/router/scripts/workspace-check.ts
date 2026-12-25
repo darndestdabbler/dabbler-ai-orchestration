@@ -16,6 +16,8 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { checkTree } from "./check-rules.ts";
+
 const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = join(PACKAGE_ROOT, "..", "..");
 
@@ -153,6 +155,16 @@ function lint(): number {
       process.stderr.write(`workspace-check: ${what} check failed\n`);
       worst = Math.max(worst, code);
     }
+  }
+  // Every stop and refusal names one of the ten rules in `docs/rules.md`, or
+  // is on the list of operating problems (`check-rules.ts`).
+  const unruled = checkTree();
+  if (unruled.length > 0) {
+    process.stderr.write(
+      `workspace-check: rules check failed. Name the rule with underRule, or list an operating problem in ` +
+        `packages/router/scripts/operating-problems.json:\n${unruled.map((problem) => `  ${problem}\n`).join("")}`,
+    );
+    worst = Math.max(worst, 1);
   }
   return worst;
 }

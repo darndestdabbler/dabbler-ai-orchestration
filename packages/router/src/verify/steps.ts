@@ -8,6 +8,7 @@ import { writeErr } from "../output.ts";
 import { readRawSessionState } from "../sessionState.ts";
 import { inFlightSession } from "../testEvidence.ts";
 import { EXIT_BLOCKING, EXIT_OK, EXIT_STATE } from "./errors.ts";
+import { underRule } from "../rules.ts";
 
 /**
  * The pre-commit guard: refuse a manual commit while a step is open.
@@ -35,7 +36,7 @@ export function runStepGuardCommit(cwd = "."): number {
   }
   if (open === null) return EXIT_OK;
   writeErr(
-    `commit refused -- step ${open.stepId} of session ${open.session} is open.\n` +
+    `${underRule(7, `commit refused -- step ${open.stepId} of session ${open.session} is open.`)}\n` +
       "The framework commits the step's work once the step is accepted. Either:\n" +
       "  commit after the step is accepted, or\n" +
       "  Stop Session first, and commit then.\n",

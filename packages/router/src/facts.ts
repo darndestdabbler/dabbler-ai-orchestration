@@ -836,17 +836,6 @@ export function controlFact(
   return { kind, status, command, required, detail };
 }
 
-/**
- * A required control is red on anything but green. `unknown` is red on
- * purpose: the author is the only one who can turn "the tool did not run"
- * into an answer, and a verifier cannot.
- */
-export function controlFactRed(fact: ControlFact): boolean {
-  return (
-    fact.required &&
-    (fact.status === STATUS_FAIL || fact.status === STATUS_UNKNOWN)
-  );
-}
 
 export function controlFactToDict(fact: ControlFact): Record<string, unknown> {
   const out: Record<string, unknown> = {
@@ -1451,10 +1440,6 @@ export function factRecord(fields: Partial<FactRecord> = {}): FactRecord {
   };
 }
 
-export function redRequired(record: FactRecord): readonly ControlFact[] {
-  return record.controls.filter(controlFactRed);
-}
-
 export function factRecordToDict(record: FactRecord): Record<string, unknown> {
   const changedLineCounts =
     record.changed === null
@@ -1500,37 +1485,6 @@ export async function collectFacts(
     recordedAt: nowIso("microseconds"),
     errors,
   });
-}
-
-/**
- * The message that returns red required facts to their author, or `""` when
- * nothing is red. Deterministic controls are the cheapest reader this work
- * will ever get; spending a verification round to be told the build is
- * broken buys nothing the exit code already said.
- */
-export function redFactsRefusal(record: FactRecord, prefix = "verify"): string {
-  const red = redRequired(record);
-  if (red.length === 0) return "";
-  const rows = red
-    .map((fact) => {
-      const head = `  ${fact.kind.padEnd(10)} ${fact.status
-        .toUpperCase()
-        .padEnd(14)} ${fact.command}`;
-      if (!fact.detail) return head;
-      const first = (fact.detail.split("\n")[0] ?? "").slice(0, 200);
-      return `${head}\n${"".padEnd(14)}${first}`;
-    })
-    .join("\n");
-  return (
-    `${prefix}: refused -- ` +
-    `${red.length} required deterministic control(s) are not green:\n` +
-    `${rows}\n` +
-    "These are facts, not opinions, and they cost nothing to obtain -- " +
-    "so they come back to you before a verifier is paid to notice them. " +
-    "An UNKNOWN row means the declared tool never ran; that is yours to " +
-    "fix too, because a control nobody can execute proves nothing.\n" +
-    "Fix them, rerun the affected tests, then re-run this command."
-  );
 }
 
 export { repoRootFor };

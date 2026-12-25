@@ -63,6 +63,7 @@ import {
   type CardOwed,
   type DisputedFinding,
 } from "./prompts.ts";
+import { underRule } from "../rules.ts";
 
 /**
  * `[repo-relative-posix-path, null]` for an existing path inside the repo,
@@ -132,9 +133,9 @@ export function judgeDisputeEvidence(
   const refused = (refusal: string) => ({ cited: [], refusal });
   if (evidence.length === 0) {
     return refused(
-      "verify dispute: refused -- a dispute is an argument from the " +
+      underRule(4, "verify dispute: refused -- a dispute is an argument from the " +
         "record, not a complaint; prose-only disputes are refused. Cite " +
-        "at least one existing repo path with --evidence.",
+        "at least one existing repo path with --evidence."),
     );
   }
 
@@ -162,8 +163,8 @@ export function judgeDisputeEvidence(
           ? "is outside the repository"
           : "does not name a file in the repository";
       return refused(
-        `verify dispute: refused -- evidence path ${pythonRepr(raw)} ` +
-          `${reason}; a dispute cites the repo's own record.`,
+        underRule(4, `verify dispute: refused -- evidence path ${pythonRepr(raw)} ` +
+          `${reason}; a dispute cites the repo's own record.`),
       );
     }
     if (!suffix) {
@@ -172,11 +173,11 @@ export function judgeDisputeEvidence(
       const size = statSync(resolve(repoRoot, rel)).size;
       if (size > DISPUTE_EVIDENCE_INLINE_CAP) {
         return refused(
-          `verify dispute: refused -- ${rel} is ${size} bytes, ` +
+          underRule(4, `verify dispute: refused -- ${rel} is ${size} bytes, ` +
             "over the inline cap " +
             `(${DISPUTE_EVIDENCE_INLINE_CAP}); cite the relevant ` +
             `passage as ${rel}:START-END so it rides the prompt ` +
-            "whole instead of being truncated.",
+            "whole instead of being truncated."),
         );
       }
     }
@@ -220,7 +221,7 @@ export function recordDispute(
   }
 
   if ((options.grounds || "").trim() === "") {
-    return refusedDispute(EXIT_USAGE, "verify dispute: --grounds must be non-empty\n");
+    return refusedDispute(EXIT_USAGE, underRule(4, "verify dispute: --grounds must be non-empty\n"));
   }
   const { cited, refusal } = judgeDisputeEvidence(repoRoot, options.evidence);
   if (refusal !== "") return refusedDispute(EXIT_USAGE, `${refusal}\n`);

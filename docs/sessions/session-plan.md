@@ -25136,7 +25136,7 @@ The framework publishes session 431 as 3.46.2, both extensions, and
 nothing else: a patch, because a reply that was never a review is no
 longer recorded as one and nothing else changes.
 
-## Why sessions 433–456 exist: 195 rules, cut to ten
+## Why sessions 433–457 exist: 195 rules, cut to ten
 
 **The framework enforces 195 rules and the framework author can no
 longer explain them** (2026-12-23, the operator, after session 431).
@@ -25180,9 +25180,11 @@ Sessions 447 to 449 and 451 build the approval list beside
 today's stops, and remove the stops only once the list works. Session
 450 was added on 2026-12-25, after session 449 stopped at its own
 review: a large change's review prompt is made to fit the reviewer. It
-is first because 451 changes the same large files. Sessions
-453 and 454 delete what was switched off and fix the count of rules.
-Session 455 was added on 2026-12-25: code committed outside a session
+is first because 451 changes the same large files. Session 453 was
+added on 2026-12-25, after 4.0.0 was published: two small fixes for
+faults met that day, neither of them part of the cut. Sessions
+454 and 455 delete what was switched off and fix the count of rules.
+Session 456 was added on 2026-12-25: code committed outside a session
 passes every rule, and it puts that code on the approval list.
 
 **Three places to stop.**
@@ -25228,10 +25230,10 @@ closes.
 3.47.0 in 436 (new choices, nothing removed that a session depends on);
 3.48.0 in 445 (step checks go, and a session's tests run once);
 4.0.0 in 452 (when work is pushed changes, and a person decides in a
-panel); 4.1.0 in 456 (the Mechanic's code goes, every refusal names its
+panel); 4.1.0 in 457 (the Mechanic's code goes, every refusal names its
 rule, and a start lists code committed outside a session).
 
-### Session 433 of 456: The Mechanic is not called unless somebody turns it on
+### Session 433 of 457: The Mechanic is not called unless somebody turns it on
 
 Scope: `packages/router/src/config.ts` (the Mechanic's default),
 `packages/router/src/drive.ts` (only where the default is read and
@@ -25274,7 +25276,7 @@ message to its way on, and each way on works.
 **Non-goals.**
 
 - Deleting the Mechanic's code, tests, settings or log. That is
-  session 453, one release later.
+  session 454, one release later.
 - Any other rescue in its place.
 - Any change to what stops a session, or to a stop's ways on beyond
   no longer naming the Mechanic.
@@ -25289,7 +25291,7 @@ row when it is off.
 
 **Releasable.** Yes, as 3.47.0 in session 436.
 
-### Session 434 of 456: A long job, and an unanswered instruction, say how they are going
+### Session 434 of 457: A long job, and an unanswered instruction, say how they are going
 
 Scope: `packages/router/src/views/terminalLines.ts`,
 `packages/router/src/progress.ts`, `packages/router/src/drive.ts` (only
@@ -25354,7 +25356,7 @@ extension's tests show the row.
 
 **Releasable.** Yes, as 3.47.0 in session 436.
 
-### Session 435 of 456: The author's effort and context size are chosen, and are what the engine is given
+### Session 435 of 457: The author's effort and context size are chosen, and are what the engine is given
 
 Scope: `packages/router/src/engines.ts` (the launch of each engine),
 `packages/router/src/session.ts` and `packages/router/src/cli/session.ts`
@@ -25436,7 +25438,7 @@ tests show the two choices in the pane.
 
 **Releasable.** Yes, as 3.47.0 in session 436.
 
-### Session 436 of 456: Release 3.47.0 (release: 3.47.0)
+### Session 436 of 457: Release 3.47.0 (release: 3.47.0)
 
 The framework publishes sessions 433 to 435 as 3.47.0, both extensions,
 and nothing else: a minor version, because the author's effort and
@@ -25448,7 +25450,7 @@ operator has run it in at least three of his other projects, at least
 one session of them with a Copilot seat author, and read the numbers.
 See the introduction.
 
-### Session 437 of 456: Every review round is of the whole change
+### Session 437 of 457: Every review round is of the whole change
 
 Scope: `packages/router/src/verify/rounds.ts`,
 `packages/router/src/verify/prompts.ts`, `packages/router/src/facts.ts`
@@ -25508,7 +25510,7 @@ verify walks pass with no round of changes anywhere.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 438 of 456: The reviewer says whether the work serves the plan, and a plan's references travel
+### Session 438 of 457: The reviewer says whether the work serves the plan, and a plan's references travel
 
 Scope: `packages/router/prompt-templates/verification.md`,
 `packages/router/src/verify/prompts.ts`,
@@ -25568,7 +25570,7 @@ gives a commit message as today.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 439 of 456: A Google account out of credit pauses for funds, and a Copilot session's cost can be read
+### Session 439 of 457: A Google account out of credit pauses for funds, and a Copilot session's cost can be read
 
 Scope: `packages/router/src/transports/api.ts`,
 `packages/router/src/seatCost.ts`,
@@ -25619,7 +25621,7 @@ Copilot session's cost is read with this repository's own build: `npm
 run build -w dabbler-ai-router`, then `node
 packages/router/dist/dabbler.cjs seat-cost <id>`.
 
-### Session 440 of 456: An engine and its model are chosen together, and a session in flight keeps its own
+### Session 440 of 457: An engine and its model are chosen together, and a session in flight keeps its own
 
 Scope: `packages/router/src/cli/configure.ts`,
 `packages/router/src/config.ts` (reading the authoring model),
@@ -25677,7 +25679,7 @@ refused.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 441 of 456: A model named with an engine is checked against that engine
+### Session 441 of 457: A model named with an engine is checked against that engine
 
 Scope: `packages/router/src/cli/configure.ts`,
 `tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
@@ -25720,7 +25722,7 @@ the Mechanic's model is held to the same rule.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 442 of 456: A step is reported done or blocked, and nothing is run or refused at it
+### Session 442 of 457: A step is reported done or blocked, and nothing is run or refused at it
 
 Scope: `packages/router/src/drive.ts` and
 `packages/router/src/driver.ts` (taking a step's report),
@@ -25793,7 +25795,7 @@ anywhere.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 443 of 456: The build, the lint and the tests run once, after the review passes
+### Session 443 of 457: The build, the lint and the tests run once, after the review passes
 
 Scope: `packages/router/src/drive.ts` (the phases between the last
 step and the commit), `packages/router/src/verify/rounds.ts` and
@@ -25860,14 +25862,14 @@ with no review; a typed result of record is refused. The walks pass.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 444 of 456: Release 3.48.0 (release: 3.48.0)
+### Session 444 of 457: Release 3.48.0 (release: 3.48.0)
 
 Cancelled on 2026-12-24 without publishing. The four whole suites passed.
 While they ran, the framework's own record files were committed by hand
 (`b5e23c8c`), and the release then asked for a review of nothing. Session
 445 makes the release, and session 446 removes the trap.
 
-### Session 445 of 456: Release 3.48.0 (release: 3.48.0)
+### Session 445 of 457: Release 3.48.0 (release: 3.48.0)
 
 The framework publishes sessions 437 to 443 as 3.48.0, both extensions,
 and nothing else: a minor version, because every review is of the whole
@@ -25885,7 +25887,7 @@ After this release the operator checks, in the sessions that follow on
 any machine, that what was reviewed, what was tested and what was
 committed are the same files. See the introduction.
 
-### Session 446 of 456: A commit of the framework's own records does not make a release owe a review
+### Session 446 of 457: A commit of the framework's own records does not make a release owe a review
 
 Scope: `packages/router/src/gates.ts` (`readNoChangeFacts`,
 `judgeNoChange`), `docs/driving-a-session.md`,
@@ -25926,7 +25928,7 @@ one whose commits cannot be read did.
 
 **Releasable.** Yes, as 4.0.0 in session 452.
 
-### Session 447 of 456: What a person owes is one list, shown in one place
+### Session 447 of 457: What a person owes is one list, shown in one place
 
 Scope: `packages/router/src/views/` (a new view beside the Work
 Explorer's), `packages/router/src/projection.ts` and
@@ -25980,7 +25982,7 @@ an item's actions.
 
 **Releasable.** Yes, as 4.0.0 in session 452.
 
-### Session 448 of 456: A person approves an open item or sends it to a session, and held work is not pushed
+### Session 448 of 457: A person approves an open item or sends it to a session, and held work is not pushed
 
 Scope: `packages/router/src/drive.ts` (the phases from a verdict to the
 push, and a session's close), `packages/router/src/land.ts`,
@@ -26068,7 +26070,7 @@ statement.
 
 **Releasable.** Yes, as 4.0.0 in session 452.
 
-### Session 449 of 456: After three rounds a session finishes held, and the endings at the cap go
+### Session 449 of 457: After three rounds a session finishes held, and the endings at the cap go
 
 Scope: `packages/router/src/verify/rounds.ts`,
 `packages/router/src/verify/disputes.ts`,
@@ -26138,7 +26140,7 @@ walks pass with no ending at the cap but held.
 
 **Releasable.** Yes, as 4.0.0 in session 452.
 
-### Session 450 of 456: A large change's review fits the reviewer, and the guide says what a round is sent
+### Session 450 of 457: A large change's review fits the reviewer, and the guide says what a round is sent
 
 Scope: `packages/router/src/facts.ts` (the evidence and its limit),
 `packages/router/src/route.ts` (the prompt's limit),
@@ -26201,7 +26203,7 @@ context stops with its size and its two ways on.
 
 **Releasable.** Yes, as 4.0.0 in session 452.
 
-### Session 451 of 456: A plan changed while a session runs is a card a person approves
+### Session 451 of 457: A plan changed while a session runs is a card a person approves
 
 Scope: `packages/router/src/session.ts` (the plan as it stood at the
 start, and amending it), `packages/router/src/drive.ts` (telling the
@@ -26265,7 +26267,7 @@ plan to a card and no push.
 
 **Releasable.** Yes, as 4.0.0 in session 452.
 
-### Session 452 of 456: Release 4.0.0 (release: 4.0.0)
+### Session 452 of 457: Release 4.0.0 (release: 4.0.0)
 
 The framework publishes sessions 446 to 451 as 4.0.0, both extensions,
 and nothing else: a major version, because when a session's work is
@@ -26276,7 +26278,77 @@ After this release one recorded case of work pushed with a decision
 owed, or of a decision made by anything but a person, is enough to
 undo. See the introduction.
 
-### Session 453 of 456: The Mechanic's code, and two features nothing uses, are deleted
+### Session 453 of 457: A Microsoft reviewer's prompt is held to Microsoft's window, and a window on an older extension says to reload
+
+Scope: `packages/router/router-config.yaml`,
+`packages/router/schemas/router-config.schema.json` (one description),
+`packages/router/test/route.test.ts`,
+`tools/dabbler-ai-orchestration/src/router/terminalShim.ts`,
+`tools/dabbler-ai-orchestration/src/` (only where the Work Explorer
+draws a record it could not read),
+`tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named after
+the source files changed
+
+**Why.** Two faults met on 2026-12-25, each of which cost a person time
+and will again.
+
+A review sent to a Microsoft model through the Copilot seat was refused
+as too large. `provider_defaults` states a window for Anthropic, OpenAI
+and Google and none for Microsoft, so the prompt was held to the
+200,000-token default (`route.ts`). The review was about 333,000 tokens
+and the model takes it. A person had to find the cause and raise the
+limit by hand.
+
+The Work Explorer said "Execution record unreadable" in three
+repositories whose records were whole. Two versions of the extension
+were installed, 3.47.0 and 3.48.0. The `dabbler` command is shared by
+every window and ran 3.48.0, which no longer gives a step a `files`
+list. A window not reloaded since the update still ran 3.47.0 inside
+it, which requires that list, and it refused the plan: "must have
+required property 'files'". The label is meant for damage. 4.0.0 changes
+the record again, so this recurs at the next update.
+
+**Step 1 -- the window is read, not assumed.** The smallest window the
+seat's Microsoft models serve is read from the seat's own model list or
+from the vendor's published figure, and the report says which and what
+it was. The figure in the chat that day, 1,000,000, is not taken on
+trust.
+
+**Step 2 -- Microsoft has a window.** `provider_defaults` gains a
+`microsoft` entry carrying `max_context_tokens` and nothing else: the
+seat exposes no other knob. The two comments that say the seat reads
+none of this block, in the configuration and in its schema, are
+corrected: it reads the window.
+
+**Step 3 -- an older window says to reload.** The shared launcher names
+the extension directory it runs. Where that is not the directory this
+window's extension was loaded from, this window is not the build that
+writes the record. A record it cannot read is then shown as "Reload this
+window", with the version running and the version installed, and not as
+unreadable. A record the window's own build cannot read is shown as it
+is today.
+
+**Non-goals.**
+
+- A window for each model, or any model name in `provider_defaults`.
+- A change to the 200,000 default for a provider nothing names.
+- A change to how a prompt is sized, narrowed or refused.
+- Teaching an older build to read a newer record. A build already
+  published cannot be changed, and the newer one is a reload away.
+- A version stamp on any record, or any new record.
+- Reloading the window for the person.
+- The Visual Studio extension. It runs the shared command and holds no
+  router of its own.
+
+**Tests.** In the files named after the source: a seat candidate whose
+provider is `microsoft` is held to the Microsoft window and not the
+default; a window whose extension directory is not the launcher's shows
+a record it cannot read as a reload, with both versions; a window on the
+launcher's own build shows it as unreadable.
+
+**Releasable.** Yes, as 4.1.0 in session 457.
+
+### Session 454 of 457: The Mechanic's code, and two features nothing uses, are deleted
 
 Scope: every file under `packages/router/src/` that exists only for the
 Mechanic, and the parts of `drive.ts`, `config.ts`, `preferences.ts`,
@@ -26324,9 +26396,9 @@ files named after the source: a stop is reached with no Mechanic code
 on the path; a checkout naming a retired setting starts, and is told
 once.
 
-**Releasable.** Yes, as 4.1.0 in session 456.
+**Releasable.** Yes, as 4.1.0 in session 457.
 
-### Session 454 of 456: The ten rules are one file, and every refusal names its rule
+### Session 455 of 457: The ten rules are one file, and every refusal names its rule
 
 Scope: `docs/rules.md` (new), `packages/router/src/` wherever a session
 is stopped or an answer refused, `packages/router/scripts/` (one
@@ -26378,9 +26450,9 @@ remove or a dated exception in the file.
 carries its rule's number and sentence; the check fails on a refusal
 with no number and on a number the file lacks, and passes on the tree.
 
-**Releasable.** Yes, as 4.1.0 in session 456.
+**Releasable.** Yes, as 4.1.0 in session 457.
 
-### Session 455 of 456: Code committed outside a session is an item a person decides
+### Session 456 of 457: Code committed outside a session is an item a person decides
 
 Scope: `packages/router/src/session.ts` (the start),
 `packages/router/src/drive.ts`, `packages/router/src/land.ts`,
@@ -26464,11 +26536,11 @@ session's review starts before the oldest commit; a release with the
 item open is refused. One walk carries a hand-made commit to each
 decision.
 
-**Releasable.** Yes, as 4.1.0 in session 456.
+**Releasable.** Yes, as 4.1.0 in session 457.
 
-### Session 456 of 456: Release 4.1.0 (release: 4.1.0)
+### Session 457 of 457: Release 4.1.0 (release: 4.1.0)
 
-The framework publishes sessions 453 to 455 as 4.1.0, both extensions,
+The framework publishes sessions 453 to 456 as 4.1.0, both extensions,
 and nothing else: a minor version, because a refusal now names the rule
 it serves, a start lists code committed outside a session, and the
 Mechanic's settings are retired.

@@ -240,9 +240,9 @@ describe("the source of a projection's sessions", () => {
       stopped({ kind: "verification", code: "dispute-refused", reason: "over the inline cap", at }),
       "engine",
     );
-    // ...and the tie-break over one that stands is the operator's.
+    // ...and a reviewer nothing here can reach is the operator's.
     assert.equal(
-      stopped({ kind: "verification", code: "cap-disputed", reason: "one dispute stands", at }),
+      stopped({ kind: "verification", code: "reviewer-unreachable", reason: "no key", at }),
       "operator",
     );
     // A bound either of them may clear says so, and the button stays.
@@ -671,7 +671,7 @@ describe("the verification view", () => {
     assert.equal(view["headline"], "reviewed by a person: Pat");
   });
 
-  it("calls a blocking round unresolved only once it is at the cap, and says nothing about a cap it did not get", () => {
+  it("calls a blocking round unresolved only once closed at the cap, never in flight, and says nothing about a cap it did not get", () => {
     const { repo } = makeStateDirs();
     recordRound(repo, { round: 1, verdict: "ISSUES_FOUND", blocking: true, findings: [{ description: "a bug", severity: "major" }] });
     const below = buildVerificationView(repo, 1, 3) as Record<string, unknown>;
@@ -679,6 +679,7 @@ describe("the verification view", () => {
     assert.equal(String(below["headline"]), "blocking findings outstanding after round 1 of 3");
     assert.equal((below["findings"] as Record<string, unknown>[])[0]["disposition"], "outstanding");
     assert.equal((buildVerificationView(repo, 1, 1) as Record<string, unknown>)["terminal"], "ISSUES_FOUND");
+    assert.equal((buildVerificationView(repo, 1, 1, true) as Record<string, unknown>)["terminal"], null);
     assert.equal(String((buildVerificationView(repo, 1, null) as Record<string, unknown>)["headline"]), "blocking findings outstanding after round 1");
   });
 

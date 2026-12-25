@@ -50,7 +50,7 @@ Each `sessions[]` record (required: `number`, `title`, `status`):
 | `type` | enum | `verification` or `remediation`; absent means work |
 | `startedAt`, `completedAt` | string \| null | timestamps |
 | `orchestrator` | object \| null | see below |
-| `verificationVerdict` | string \| null | canonical `VERIFIED` / `ISSUES_FOUND` / `REMEDIATED_AT_CAP` (plus the retired `WAIVED`, still read from historical records); the writer fails closed against an exact allowlist, readers prefix-match leniently |
+| `verificationVerdict` | string \| null | canonical `VERIFIED` / `ISSUES_FOUND` / `LEFT_TO_A_PERSON` (what no review accepted is on `cards`), plus `REMEDIATED_AT_CAP`, `REVIEWED_BY_PERSON` and `WAIVED`, which nothing writes now and older records keep; the writer fails closed against an exact allowlist, readers prefix-match leniently |
 | `verification` | object | summary stamped when the loop finishes: `rounds`, `verifierModel`, `verifierProvider`, `transport`; carried across later registrations like the verdict |
 | `frameworkVersion` | string | the router version that registered this session. Additive: absent on every row written before it existed, and never back-filled — "we do not know" is a fact, and a guess dressed as a record is not |
 
@@ -140,8 +140,8 @@ Row fields (required: `round`, `verdict`, `blocking`, `findings`,
 | Field | Type | Meaning |
 |---|---|---|
 | `round` | integer ≥ 1 | |
-| `phase` | enum | `full`, or `cap-review` for the one round past the cap; `fix-delta` only on rows recorded before every round showed the whole change |
-| `verdict` | enum | `VERIFIED` / `ISSUES_FOUND` / `REMEDIATED_AT_CAP`; `WAIVED` on retired waive rows only |
+| `phase` | enum | `full`; `cap-review` and `fix-delta` stand only on older rows |
+| `verdict` | enum | `VERIFIED` / `ISSUES_FOUND` / `LEFT_TO_A_PERSON`; `REMEDIATED_AT_CAP`, `REVIEWED_BY_PERSON` and `WAIVED` on older rows only |
 | `blocking` | boolean | any `critical`/`major` finding outstanding |
 | `verifier_model`, `verifier_provider` | string | who verified (on an adjudication row: the adjudicator) |
 | `orchestrator_provider` | string | the excluded provider |
@@ -155,7 +155,8 @@ Row fields (required: `round`, `verdict`, `blocking`, `findings`,
 | `framework_version` | string | the router version that recorded this round. Additive and absent on rows written before it existed; **snake_case**, because every other key on this row is — the session record spells the same fact `frameworkVersion`, because every key on THAT record is camelCase |
 | `transport` | string | `api` or `copilot-cli` |
 | `agency` | object | the verifier's read surface for this round — see below |
-| `type` | enum | absent on plain rounds; `adjudication` or `remediated_at_cap` — both terminal, so no later round may open. `waive` is retired and readable only |
+| `type` | enum | absent on plain rounds; `held` — the rounds are used up and no later one may open; `adjudication` — every blocking finding was judged and overruled. `remediated_at_cap`, `person_review` and `waive` are readable only |
+| `cards` | array | the whole list still open after this row, each for a person: `round`, `finding_index`, `question`, `plan`, `concern`, `reason`, `where`; `run` (`suite`, `recorded_at`) on a failed final run's card, `unreviewed: true` on one about work no review read |
 
 Raw verifier output is saved beside the ledger as
 `round-<N>-verifier-output.md`, byte-identical to the response.
@@ -202,27 +203,28 @@ default**, so every round elsewhere records `mode: none` with no granted
 operations exactly as before — and a request block sent to a round that was
 granted no read is still recorded, refused, and ignored.
 
-**The adjudication row** (`type: "adjudication"`, written by
-`dabbler verify adjudicate`, one per session ever) additionally
-requires:
+**The held row** (`type: "held"`) is written when a session's rounds are used
+up with something still open: `verdict: "LEFT_TO_A_PERSON"`, `blocking: false`,
+and at least one entry in `cards`. The close gate passes over it and says it is
+not a pass; the push is what waits for the person.
+
+**The adjudication row** (`type: "adjudication"`) is written when the
+Auxiliary Reviewer overruled every blocking finding of the round: `verdict:
+"VERIFIED"`, `blocking: false`. It additionally requires:
 
 | Field | Type | Meaning |
 |---|---|---|
-| `outcomes` | array | one per disputed finding: `finding_index`, `outcome` (`UPHELD`/`OVERRULED`, fail-closed to UPHELD on any parse ambiguity or reason-less overrule), `reasons` |
+| `outcomes` | array | one per disputed finding: `finding_index`, `outcome`, `reasons` |
 | `excluded_providers` | array | the exclusion superset: the orchestrator's provider plus every provider that verified a round |
 
-All disputes overruled → `verdict: "VERIFIED"`, `blocking: false`, and
-the close gate passes unchanged. Any upheld → `ISSUES_FOUND`, still
-blocked.
+An older row may carry `ISSUES_FOUND` and an outcome of `UPHELD`.
 
 **The waive row is RETIRED and is documented only because historical
 ledgers carry it.** `type: "waive"` rows require `verdict: "WAIVED"`,
 `blocking: false`, an `attestation` and a `waived` block naming
 `exhausted_via` and the findings. No writer emits one, `WAIVED` is not in
 the writer's verdict vocabulary, and `dabbler verify waive` exists only to
-be refused by name — there is no verdict a person can type. A capped
-session ends in one of two states the loop decides for itself:
-**remediated at the cap** or **unresolved**.
+be refused by name — there is no verdict a person can type.
 
 ## Disputes ledger — `.dabbler/runs/s<N>/disputes.jsonl`
 
@@ -245,44 +247,22 @@ Row fields (all required):
 | `evidence_paths` | array, min 1 | repo-relative cites, optionally `path:START-END`; prose-only disputes are refused at the CLI |
 | `recorded_at` | string | timestamp |
 
-## Reopen ledger — `.dabbler/runs/s<N>/verification-reopens.jsonl`
+## Judgments ledger — `.dabbler/runs/s<N>/judgments.jsonl`
 
-One row per operator grant of further verification rounds, written **only**
-by `dabbler verify reopen`; schema-validated on read
-(`packages/router/schemas/verification-reopen.schema.json`).
-
-The cap terminals are evidence of a spent **budget**, not of a judgment:
-`remediated_at_cap` says the last round's blocking findings were each fixed
-and the cap left the fix unreviewed, and the cap-clean end says the cap was
-reached with nothing outstanding. Neither is anyone's opinion that the work
-is right, so an operator may buy the review the budget refused. An
-adjudication is the opposite — a third provider's judgment of the disputes
-— and no grant reaches it; a cap reached with findings still **disputed**
-goes to `dabbler verify adjudicate` rather than to another round of the same
-two providers.
+One row per disputed finding sent to judgment, written **only** by the
+framework; schema-validated on read
+(`packages/router/schemas/judgments.schema.json`). A judgment is not a round.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schema_version` | integer ≥ 1 | |
-| `session_number` | integer ≥ 1 | |
-| `after_round` | integer ≥ 1 | the round this grant reopens past; terminals at or before it are neutralised and a later one stands again |
-| `terminal` | `remediated_at_cap` \| `cap-clean` | what stood when the grant was made |
-| `cap` | integer ≥ 2 | the absolute cap the grant sets; must exceed `after_round`, and wins over the configured cap and over `--max-rounds` |
-| `reason` | string | why the refused review is worth buying — permanent, read beside the rounds it authorised |
-| `by` | string | who was working, from the session record; **never** read as a verdict |
-| `tree_at_grant` | string | the worktree snapshot at the grant, when one could be taken |
+| `round`, `finding_index` | integer | the finding judged; once each, ever |
+| `outcome` | enum | `UPHELD` — owed as a fix and not disputed again; `OVERRULED` — settled; `LEFT_TO_A_PERSON` — nobody could judge it, so it is on a card. `DECLINED` on older rows only |
+| `reasons` | string | why; for `LEFT_TO_A_PERSON`, why nobody judged it |
+| `judged_by`, `by` | enum, string | `auxiliary` and the model; `nobody` and the framework; `person` on older rows only |
 | `recorded_at` | string | timestamp |
-| `framework_version` | string | the router that recorded it |
 
-A grant buys **named rounds, never a mode**: reaching the new cap stops the
-session again and needs a new grant. It buys rounds and never a verdict —
-`verification_clean` refuses while a grant stands that no round has spent,
-so a session cannot close on the strength of the grant itself. One grant per
-terminal, ever; a second for the same `after_round` is refused.
-
-`dabbler session plan amend --max-rounds` moves the cap **before** it is
-reached and is refused once a terminal row stands, because the terminal is
-read ahead of the cap and a raised number there changes nothing.
+An older session may also hold a `verification-reopens.jsonl`. Nothing reads
+it now.
 
 ## Step execution ledger — `.dabbler/runs/s<N>/step-execution.jsonl`
 

@@ -52,12 +52,11 @@ describe("consultBrief", () => {
     const brief = consultBrief(sessionsDir, 1);
     assert.match(brief, /paused \(engine\)/);
     assert.match(brief, /it could not be done/i);
-    assert.match(brief, /dabbler verify reopen/);
     assert.match(brief, /dabbler session plan amend/);
     assert.match(brief, /`dabbler session cancel --force` is the person's verb only/);
     assert.match(brief, /rollback` keeps the work: .*`dabbler\/rolled-back\/s<N>-<time>`.*git checkout <branch> -- <paths>/);
     // A stop that is the operator's says how a person carries it on: through the AI.
-    writeRun(repo, 1, { ...RUN, stop: { kind: "verification", code: "cap-disputed", reason: "one dispute stands", at: "2026-08-31T12:30:00-04:00" } });
+    writeRun(repo, 1, { ...RUN, stop: { kind: "verification", code: "reviewer-unreachable", reason: "no key", at: "2026-08-31T12:30:00-04:00" } });
     const operators = consultBrief(sessionsDir, 1);
     assert.match(operators, /Stopped for: operator\./);
     assert.match(operators, /ask the AI working the session to run `dabbler session next`/);
@@ -163,7 +162,6 @@ describe("mechanicBrief", () => {
     assert.match(brief, /rollback` keeps the work: .*`dabbler\/rolled-back\/s<N>-<time>`.*git checkout <branch> -- <paths>/);
     assert.match(brief, /dabbler session hold-release/);
     assert.match(brief, /`dabbler session waive --reason "<why>"`.*never yours to type/);
-    assert.match(brief, /dabbler verify reopen/);
     assert.match(brief, /Commit nothing and push nothing/);
     // The two instructions, as the session plan states them.
     assert.ok(brief.includes("- Diagnose, recommend, and act only when the person agrees.\n"));

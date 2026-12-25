@@ -10,6 +10,7 @@
 // that parsed as nothing would do what nobody asked.
 
 import { shlexSplit } from "../checks.ts";
+import { DECIDE_WHERE } from "../land.ts";
 import { WAIT_IN_CALL_MS, driveSession, reportAndNext, runWholeSession, sessionNext, sessionWait } from "../drive.ts";
 import {
   ENGINE_OUTPUT_MODES,
@@ -228,13 +229,10 @@ const OPTIONS: Record<string, readonly string[]> = {
     "  --body TEXT              the plan prose; mutually exclusive with --body-file",
     "  --body-file PATH         the plan prose, read from a file",
     "",
-    "  `dabbler session plan amend` instead changes the driven work plan, one of:",
+    "  `dabbler session plan amend` instead changes the driven work plan:",
     "  --remaining-file PATH    the steps that replace every step not yet reported, as a",
     "                           JSON list of {\"id\", \"ask\"}. The author's own, while the",
     "                           session is in its steps; no stop and no person",
-    "  --max-rounds N           the verification round cap this RUN verifies under. It is",
-    "                           not typeable on `next` or `drive`; here the change carries",
-    "                           a reason and the rounds already run, and no gate reads it",
     "  --reason TEXT            required, one line: why. Who was working is on the record",
     "                           from `session start`; there is no flag for it",
   ],
@@ -391,6 +389,11 @@ const RETIRED_FLAGS: ReadonlyMap<string, string> = new Map([
           "plan, publishes; a person holds one in flight with `dabbler session hold-release`",
       ] as const,
   ),
+  [
+    "--max-rounds",
+    "argument --max-rounds: gone -- a session gets the review rounds `verification.settings.max_rounds` says, three " +
+      `unless it says otherwise. What is open after the last is on a card a person decides ${DECIDE_WHERE}`,
+  ],
   ["--module", "argument --module: gone -- a session works in the whole solution"],
   ["--checks-file", "argument --checks-file: gone -- a step has no checks; nothing is run at a step's report"],
   [
@@ -419,21 +422,6 @@ export const APPROVER_FLAG = "--approver";
 export const APPROVER_GONE =
   `${APPROVER_FLAG} is gone: the record already knows who is working, from ` +
   "`dabbler session start`, and writes it into the row -- give --reason and nothing about who";
-
-/**
- * Why a driving call refuses `--max-rounds` instead of accepting it.
- *
- * Refused and not ignored: the parser above takes any `--flag value` pair,
- * so a removed flag would be dropped in silence, and a cap the operator
- * believes they set is worse than one they were told they cannot.
- */
-const CAP_NOT_TYPEABLE =
-  "the verification round cap is not typeable here. It is " +
-  "`verification.settings.max_rounds` in the configuration, and it moves for one run " +
-  'through `dabbler session plan amend --max-rounds <N> --reason "<why>"` -- which ' +
-  "records the reason, the rounds already run and who was working. Typed " +
-  "on a driving call it always won over the persisted value and recorded nothing, in " +
-  "either direction: a cap at or below the rounds already run ends verification.";
 
 function parseArgs(argv: readonly string[]): Parsed | string {
   const values = new Map<string, string>();
@@ -524,20 +512,9 @@ export async function sessionVerb(argv: string[]): Promise<number> {
 
   if (subcommand === "plan" && parsed.positional[0] === "amend") {
     const reason = values.get("--reason");
-    const maxRounds = integer(values.get("--max-rounds"), "--max-rounds");
-    if (typeof maxRounds === "string") {
-      writeErr(`dabbler session plan amend: ${maxRounds}\n`);
-      return EXIT_USAGE;
-    }
-    // Two amendments, one per call, each with its own reason: the cap belongs
-    // to the run, and the remaining steps to the author.
     const remainingFile = values.get("--remaining-file");
-    if (remainingFile !== undefined && maxRounds !== null) {
-      writeErr("dabbler session plan amend: argument --remaining-file: not allowed with argument --max-rounds\n");
-      return EXIT_USAGE;
-    }
     const missing = [
-      maxRounds === null && remainingFile === undefined ? "--remaining-file" : null,
+      remainingFile === undefined ? "--remaining-file" : null,
       reason === undefined ? "--reason" : null,
     ].filter((flag): flag is string => flag !== null);
     if (missing.length > 0) {
@@ -545,8 +522,7 @@ export async function sessionVerb(argv: string[]): Promise<number> {
       return EXIT_USAGE;
     }
     return planAmend(sessionsDir, {
-      maxRounds,
-      remainingFile: remainingFile ?? null,
+      remainingFile: remainingFile as string,
       reason: reason as string,
       sessionNumber,
     });
@@ -754,10 +730,6 @@ export async function sessionVerb(argv: string[]): Promise<number> {
   }
 
   if (subcommand === "next") {
-    if (values.has("--max-rounds")) {
-      writeErr(`dabbler session next: ${CAP_NOT_TYPEABLE}\n`);
-      return EXIT_USAGE;
-    }
     return sessionNext(sessionsDir, {
       engine: values.get("--engine") ?? null,
       provider: values.get("--provider") ?? null,
@@ -791,12 +763,6 @@ export async function sessionVerb(argv: string[]): Promise<number> {
   }
 
   if (subcommand === "drive") {
-    // Before anything else this call requires: a flag that no longer works
-    // is what the person needs told, whatever else they left out.
-    if (values.has("--max-rounds")) {
-      writeErr(`dabbler session drive: ${CAP_NOT_TYPEABLE}\n`);
-      return EXIT_USAGE;
-    }
     const engine = values.get("--engine");
     if (engine === undefined) {
       writeErr("dabbler session drive: the following arguments are required: --engine\n");

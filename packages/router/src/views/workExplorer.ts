@@ -100,21 +100,6 @@ export function isRecognizedVerdictToken(
 // Row-level rules the platform does not make for us, pure and
 // unit-testable, shared by the native row command and the context menu.
 
-/**
- * Whether *session* is in flight AND unresolved at the cap — the one
- * state the lifecycle cannot close out of. The router refuses to cancel a
- * session in flight without `--force`, and that refusal is right for live
- * work; here it would leave the session with no exit at all, so cancel is
- * the sanctioned one and the flag is passed on the record's say-so.
- */
-export function sessionCannotClose(session: SessionRecord): boolean {
-  return (
-    session.status === "in-progress" &&
-    session.verification !== null &&
-    session.verification.terminal === "ISSUES_FOUND"
-  );
-}
-
 // ===========================================================================
 // Session naming, progress text and icons
 // ===========================================================================
@@ -286,17 +271,13 @@ const threeDigits = (sessionNumber: number): string => String(sessionNumber).pad
 // The words each action asks with, one copy, for every interface
 // ---------------------------------------------------------------------------
 
-export function cancelConfirmation(sessionNumber: number, name: string, force: boolean): ActionConfirmation {
+export function cancelConfirmation(sessionNumber: number, name: string): ActionConfirmation {
   // The button label is the full phrase rather than "Cancel": an editor's
   // own Esc/cancel already means "abort this dialog", so a button labeled
   // "Cancel" reads as abort rather than as the action.
   return {
     title: `Cancel session ${sessionNumber} "${name}"?`,
-    detail: force
-      ? "This session is unresolved at the cap and cannot close, so it is " +
-        "cancelled in flight. Nothing it built lands; its record stays. " +
-        "The reason is recorded on the session, which can be restored later."
-      : "The reason is recorded on the session, which can be restored later.",
+    detail: "The reason is recorded on the session, which can be restored later.",
     accept: "Cancel Session",
     keep: "Keep",
   };
@@ -646,16 +627,11 @@ export const SESSION_ACTIONS: SessionAction[] = [
     // A cancelled session restores; anything else can be cancelled,
     // including a complete one — the reason is recorded either way.
     when: (_repository, session) => session.status !== "cancelled",
-    // `--force` is the record's say-so, never the person's: the one state
-    // the lifecycle cannot close out of is cancelled in flight.
-    does: (repository, session) => {
-      const force = sessionCannotClose(session);
-      return {
-        ...runs([...dabbler(repository, "session", "cancel"), ...numbered(session), ...(force ? ["--force"] : [])]),
-        confirm: cancelConfirmation(session.number, sessionRowLabel(session), force),
-        reason: cancelReason(sessionRowLabel(session)),
-      };
-    },
+    does: (repository, session) => ({
+      ...runs([...dabbler(repository, "session", "cancel"), ...numbered(session)]),
+      confirm: cancelConfirmation(session.number, sessionRowLabel(session)),
+      reason: cancelReason(sessionRowLabel(session)),
+    }),
   },
   {
     id: "dabblerSessionSets.restore",
@@ -1414,7 +1390,7 @@ function terminalNote(view: SessionVerification): string {
         "to give."
       );
     case "LEFT_TO_A_PERSON":
-      return "Nothing else blocks. What the reviewer would not pass is on cards, and a person decides them.";
+      return "What no review accepted is on cards, and a person decides them.";
     case "REVIEWED_BY_PERSON":
       return (
         `A person reviewed the work and signed it${view.reviewedBy ? `: ${view.reviewedBy}` : ""}. ` +

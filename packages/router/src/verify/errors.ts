@@ -16,7 +16,6 @@ export {
   EXIT_OK,
   EXIT_STATE,
   EXIT_UNAVAILABLE,
-  EXIT_UNRESOLVED,
   EXIT_USAGE,
 } from "../contracts/exitCodes.ts";
 import { EXIT_STATE } from "../contracts/exitCodes.ts";

@@ -17,10 +17,11 @@ a reviewer is sent.
 | The unattended Mechanic | The framework, on a stop, only when the Mechanic's delegation is set to `unattended`. It is retired and off by default | The Mechanic Model, on the authoring engine |
 | A Mechanic opened from the menu | A person, only where the Mechanic is on | The Mechanic Model, on the authoring engine |
 | **Check this stop** (`dabbler triage`) | A person | A reviewer outside the author's provider |
-| An adjudication (`dabbler verify adjudicate`) | A person, once per session at most | The Auxiliary Model |
+| A judgment of a dispute | The framework, when the reviewer keeps a finding the author disputes, or the author asks | The Auxiliary Model |
 | **Consult with AI** | A person | The model the person picks, on the authoring engine |
 
-The framework starts only the review rounds by itself, and the unattended
+The framework starts only the review rounds and the judgment of a dispute by
+itself, and the unattended
 Mechanic where a repository or a machine turned it on. The unattended Mechanic is limited to one attempt
 per stop, two per session and twenty minutes each (see
 [Consult with AI, and the Mechanic](consult-and-mechanic.md)).
@@ -85,7 +86,7 @@ November 2026. It is one person's experience, not a price list.
   Auxiliary Model and the Mechanic Model are each chosen in
   [the Configuration](configuration.md), or with `dabbler configure
   --reviewer-model <id>` and `--auxiliary-model <id>` for the reviewers.
-- **The round cap.** A session is reviewed for at most seven rounds unless
+- **The round cap.** A session is reviewed for at most three rounds unless
   the repository's configuration sets `verification.settings.max_rounds`.
   Every round is one more call to the Primary Model.
 - **The Mechanic's delegation.** `off`, the default, costs nothing. At
@@ -149,11 +150,11 @@ No review round can write to the repository.
 Always two: the author's provider, which the authoring engine sends the
 code to as it works, and the reviewer's, which is never the author's.
 Through a Copilot seat, that is GitHub, which runs the model you chose. A
-third receives the code only when a person asks for it: an adjudication,
-whose Auxiliary Model is from neither of the first two, or **Check this
-stop**, which asks the reviewer's provider and goes to another outside the
-author's only when that one cannot be reached. What each company does
-with what it receives is that company's own policy.
+third receives it in two cases. A dispute sent to judgment goes to the
+Auxiliary Model, which is from neither of the first two. **Check this
+stop**, which a person asks for, goes to the reviewer's provider, and to
+another outside the author's only when that one cannot be reached. What
+each company does with what it receives is that company's own policy.
 
 ## Where to see it
 

@@ -1643,15 +1643,10 @@ suite("workExplorer: an action is the verb a person would type", () => {
       (action) => action.id === "dabblerSessionSets.cancel",
     );
 
-  test("Cancel carries --force exactly when the session cannot close", () => {
-    const forced = cancelOf(atCap);
-    assert.deepStrictEqual(forced?.argv, [
-      "dabbler", "session", "cancel", "--sessions-dir", repository.sessionsDir, "--session-number", "7", "--force",
+  test("Cancel names its session, in flight or closed, and needs no other flag", () => {
+    assert.deepStrictEqual(cancelOf(atCap)?.argv, [
+      "dabbler", "session", "cancel", "--sessions-dir", repository.sessionsDir, "--session-number", "7",
     ]);
-    const live = cancelOf(makeSession({ number: 7, status: "in-progress", inFlight: true }));
-    assert.ok(live?.argv !== null && live?.argv !== undefined && !live.argv.includes("--force"));
-    const closed = cancelOf(makeSession({ number: 7, status: "complete", verification: makeVerification({ terminal: "ISSUES_FOUND" }) }));
-    assert.ok(closed?.argv !== null && closed?.argv !== undefined && !closed.argv.includes("--force"));
   });
 
   test("every offered action runs a command or opens a file, never neither and never both", () => {
@@ -1697,16 +1692,15 @@ suite("workExplorer: an action is the verb a person would type", () => {
   });
 
   test("a confirmation's words are the ones the extension shows", () => {
-    const forced = cancelOf(atCap);
-    assert.deepStrictEqual(forced?.confirm, {
+    const asked = cancelOf(atCap);
+    assert.deepStrictEqual(asked?.confirm, {
       title: 'Cancel session 7 "007 · Stuck"?',
       detail:
-        "This session is unresolved at the cap and cannot close, so it is cancelled in flight. Nothing it built " +
-        "lands; its record stays. The reason is recorded on the session, which can be restored later.",
+        "The reason is recorded on the session, which can be restored later.",
       accept: "Cancel Session",
       keep: "Keep",
     });
-    assert.deepStrictEqual(forced?.reason, {
+    assert.deepStrictEqual(asked?.reason, {
       prompt: 'Reason for cancelling "007 · Stuck" (optional)',
       placeholder: "e.g. scope rolled into another session",
       blank: "",

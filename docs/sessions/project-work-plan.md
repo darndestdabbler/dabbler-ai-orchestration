@@ -486,12 +486,13 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 446 | A commit of the framework's own records does not make a release owe a review | no | 2026-12-24 |
 | 447 | What a person owes is one list, shown in one place | no | 2026-12-24 |
 | 448 | A person approves an open item or sends it to a session, and held work is not pushed | no | 2026-12-24 |
-| 449 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
+| 449 | After three rounds a session finishes held, and the endings at the cap go | no | 2026-12-25 |
 | 450 | A plan changed while a session runs is a card a person approves | — | not declared |
 | 451 | Release 4.0.0 (release: 4.0.0) | — | not declared |
 | 452 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
 | 453 | The ten rules are one file, and every refusal names its rule | — | not declared |
-| 454 | Release 4.1.0 (release: 4.1.0) | — | not declared |
+| 454 | Code committed outside a session is an item a person decides | — | not declared |
+| 455 | Release 4.1.0 (release: 4.1.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4779,3 +4780,9 @@ Build the one place that shows what a person owes, read only, from the stops tha
 **Releasable: no.**
 
 Build the path by which work beyond the plan that the author wants to keep reaches a person, beside today's stops and reached by nothing else. The reviewer names such work with a category of its own; where the author rejects that finding it goes to no judgment and no stop, and the reviewer's next reply writes a card for it (a question, the plan sentence it turns on, its concern, where the changed lines are) to which the framework adds the author's reason. A session with an open card runs its tests, commits, does not push, and closes; its row in sessions.json records finished, passed, approved, committed and pushed apart, with its cards. Every place the framework pushes asks one rule whether the push is held. A person chooses Approve or Insert session on each card in the panel of either extension, and one Apply says what will happen, checks that nothing changed since the cards were shown, and acts on the decided cards only, through the router's in-process contract; no command-line verb takes a decision. All approved: the framework pushes, and the record names the person. Any sent to a session: once every card is decided, one section listing them is inserted next in the session plan and committed, and both commits are pushed when that session passes. A start past an undecided card and a release with any open card are refused. The path is walked three ways.
+
+### Session 449 — After three rounds a session finishes held, and the endings at the cap go
+
+**Releasable: no.**
+
+The review loop gets one cap and one ending. The default cap becomes three rounds. When the rounds are used up, every serious finding still open, a final test run still failing, and any change no round read each become a card like session 448's, and the session finishes held: tested, committed, not pushed, closed. The author still answers the last round, so its reason is on each card and a rejection the reviewer kept is still judged at once; an overruled finding gets no card. Below the cap, a dispute the Auxiliary Reviewer cannot be reached for, or one about a change to the plan, becomes a card and the session carries on. What the old cap needed goes: the review past the cap, the unresolved and disputed endings, `verify reopen` in both forms, `verify person-review`, `verify adjudicate`, `verify judge`, `--max-rounds` and the cap's amendment; each refuses with what to do now. A closed session that no review accepted gets a card when a release starts, so the release has a way on. A waiver of a stop where no review could be made finishes the session held with a card. No round is recorded differently for old sessions.

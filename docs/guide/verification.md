@@ -70,10 +70,9 @@ decides it.
 Where the session's section changes during the session, the reviewer is
 shown it as it read at the start and as it reads now, and holds the work
 to the start. A change that removes or weakens what the section asked for
-is a finding, and your judgment settles it: `dabbler verify judge`, or an
-adjudication you call. When you approved the change, the author answers
-the finding by rejecting it with `"judge": true`, and the session stops
-for you to judge it.
+is a finding, and you settle it. When you approved the change, the author
+answers the finding by rejecting it with `"judge": true`. The finding goes
+on a card for you, and the session carries on.
 
 **A Word document.** When a session's plan asks for a `.docx`, the author
 writes the document itself and reads it before reporting the step, rather
@@ -108,46 +107,32 @@ dispute must carry evidence: a reason and at least one file in the
 repository, cited by path and, if it likes, by line range. A dispute made
 of prose alone is refused.
 
-The next round is shown each dispute beside its finding and either upholds
-or withdraws it. All of this happens round after round, without a person,
-up to the cap: seven rounds, unless the repository's configuration sets
+The next round is shown each dispute beside its finding and either keeps
+or withdraws it. A finding the reviewer keeps, and the author disputes
+again, is judged at once by the **Auxiliary Reviewer**, from a provider that
+neither wrote nor reviewed the work. An overruled finding is settled; an
+upheld one is owed as a fix. All of this happens without a person, for up to
+three rounds, unless the repository's configuration sets
 `verification.settings.max_rounds`.
 
-## At the cap
+## When the rounds are used up
 
-When the last round still has blocking findings and the author has changed
-the work to answer them, one more round reviews that change. No one has to
-ask for it, and it sends nothing back to the author:
+After the last round there is no other, and the session does not stop.
+Whatever is still open becomes a card, and the session finishes **held**:
+tested, committed on this machine and not pushed. A card is about one of
+three things:
 
-- **It finds nothing blocking.** The session is verified.
-- **It still finds something blocking.** The session stops for a person,
-  with three ways on: the **Auxiliary Reviewer** judges the findings
-  (`dabbler verify adjudicate`, after recording a dispute against each);
-  more rounds are bought (`dabbler verify reopen`); or the session closes
-  as it is (`dabbler session waive`). A session closed as it is cannot be
-  in any release until it has been reviewed again, with `dabbler verify
-  reopen --session-number N`.
-- **Nothing changed since the last round.** The session is unresolved. The
-  close stays blocked, and the findings are read when the next session is
-  planned.
+- a blocking finding nobody overruled, with the author's answer and any
+  judgment;
+- a final test run that failed;
+- work that changed after the last review, so no review has read it.
 
-If the change that answers a finding is to the session plan alone, that
-last round is shown the plan as it read before and after the change, and
-the decision that changed it. A fix that landed at the cap with no review,
-on a record from before that round existed, reads "ended at the cap,
-unreviewed" and is never called passed.
-
-If every blocking finding at the cap is disputed, the decision goes to a
-person, who can send the disputes to the **Auxiliary Reviewer** with
-`dabbler verify adjudicate`. The auxiliary sees each finding, its dispute
-and the evidence, raises nothing new, and either upholds or overrules each
-one; anything it leaves unclear counts as upheld. If it overrules them all,
-the session is verified. If it upholds any, the session is unresolved.
-Adjudication runs once per session.
-
-A cap is a spent budget, not a judgment, so more rounds can be bought:
-`dabbler verify reopen --rounds N --reason "<why>"`. It buys rounds of
-review and never a verdict, and it is refused after an adjudication.
+You decide each in the **Waiting on You** panel. **Approve** keeps the work,
+and once every card is approved the framework pushes it. **Insert session** has
+a new session work on it and be reviewed. The record names you as the one who
+approved, and never says that the reviewer did. No session starts past an
+undecided card. More is in
+[When the rounds are used up](../driving-a-session.md#when-the-rounds-are-used-up).
 
 ## The record of a review
 

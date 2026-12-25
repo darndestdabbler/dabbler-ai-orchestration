@@ -238,7 +238,6 @@ export {
   restoreReason,
   rollbackConfirmation,
   rollbackDetail,
-  sessionCannotClose,
   sessionRowLabel,
   sessionsDirOf,
   stopReason,

@@ -152,8 +152,6 @@ export interface SessionCancelOptions extends RepositoryTarget {
   readonly sessionNumber: number;
   /** The empty string is a reason and is passed through, never omitted. */
   readonly reason: string;
-  /** Only for a session that cannot close: in flight and unresolved at the cap. */
-  readonly force?: boolean;
 }
 
 export interface SessionRestoreOptions extends RepositoryTarget {
@@ -256,7 +254,6 @@ export interface SessionVerbs {
 }
 
 export interface VerifyRoundOptions extends RepositoryTarget {
-  readonly maxRounds?: number;
   readonly transport?: string;
 }
 
@@ -273,12 +270,6 @@ export interface VerifyDisputeOptions extends RepositoryTarget {
   readonly grounds: string;
   /** Repeatable on the CLI; a file-backed rebuttal is what makes it weighable. */
   readonly evidence: readonly string[];
-}
-
-export interface VerifyAdjudicateOptions extends RepositoryTarget {
-  /** The cap the preconditions check against; `--max-rounds`, as a round takes. */
-  readonly maxRounds?: number;
-  readonly transport?: string;
 }
 
 /**
@@ -388,7 +379,6 @@ export interface VerifyVerbs {
   /** One round of cross-provider verification. There is no skip. */
   round(options: VerifyRoundOptions): Promise<RouterResult<RouterText>>;
   dispute(options: VerifyDisputeOptions): Promise<RouterResult<RouterText>>;
-  adjudicate(options: VerifyAdjudicateOptions): Promise<RouterResult<RouterText>>;
   stepOpen(options: VerifyStepOptions): Promise<RouterResult<RouterText>>;
   stepClose(options: VerifyStepOptions): Promise<RouterResult<RouterText>>;
   stepStatus(options: VerifyStepOptions): Promise<RouterResult<RouterText>>;

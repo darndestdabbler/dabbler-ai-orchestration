@@ -1,6 +1,5 @@
 // The dispute channel's rules: which cited paths a dispute may name, which
-// providers an adjudication excludes, and which blocking findings stand
-// undisputed. Path arithmetic against a temp directory, and the one git
+// providers an adjudication excludes, and what a judgment records. Path arithmetic against a temp directory, and the one git
 // question a config load asks is answered from a table rather than spawned.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,14 +11,10 @@ import {
   judgeDisputeEvidence,
   resolveRepoRelative,
   runAdjudication,
-  runPersonJudgment,
-  undisputedBlockingIndices,
 } from "../src/verify/disputes.ts";
 import { appendDispute, appendRound, readJudgments, readRounds } from "../src/ledger.ts";
 import { capture } from "../src/output.ts";
-import { verifyVerb } from "../src/cli/verify.ts";
-import { EXIT_CALL_FAILED, EXIT_USAGE } from "../src/verify/errors.ts";
-import { asAPersonsClick } from "../src/session.ts";
+import { EXIT_CALL_FAILED } from "../src/verify/errors.ts";
 import type { RouteResult } from "../src/route.ts";
 import type { AnswerRow } from "./support/answers.ts";
 import { DISPUTE_EVIDENCE_INLINE_CAP } from "../src/verify/prompts.ts";
@@ -134,7 +129,7 @@ describe("an adjudication over a chosen third voice", () => {
   });
 });
 
-describe("a judgment before the cap", () => {
+describe("a judgment", () => {
   // Session 2 is in flight after one blocking round with two findings, each
   // disputed by the author with a request to have it judged now.
   function repository(beyondPlan: readonly number[] = []): string {
@@ -219,7 +214,7 @@ describe("a judgment before the cap", () => {
     resetProjectRootCache();
   });
 
-  it("has the Auxiliary Reviewer judge only what the author asked, as judgments rather than a round, and refuses an engine", async () => {
+  it("has the Auxiliary Reviewer judge only what the author asked, as judgments rather than a round", async () => {
     const repo = repository();
     const excludedSeen: string[][] = [];
     const dispatch = (async (_prompt: string, options: { excludeProviders: readonly string[] }) => {
@@ -233,17 +228,7 @@ describe("a judgment before the cap", () => {
       } as unknown as RouteResult;
     }) as unknown as NonNullable<Parameters<typeof runAdjudication>[1]>["dispatch"];
 
-    const refused = await capture(() => runAdjudication(sessions(repo), { engine: true, dispatch }));
-    assert.notEqual(refused.value, 0);
-    assert.match(refused.stderr, /a person's permission, never the engine's/);
-    // A --max-rounds the engine types cannot lower the session's cap past the request.
-    const lowered = await capture(() => runAdjudication(sessions(repo), { engine: true, maxRounds: 1, dispatch }));
-    assert.notEqual(lowered.value, 0);
-    assert.match(lowered.stderr, /a person's permission, never the engine's/);
-    assert.deepEqual(excludedSeen, []);
-    assert.deepEqual(readJudgments(repo, 2), []);
-
-    const run = await capture(() => runAdjudication(sessions(repo), { engine: false, dispatch }));
+    const run = await capture(() => runAdjudication(sessions(repo), { dispatch }));
     assert.equal(run.value, 0, run.stderr);
     assert.deepEqual(excludedSeen, [["anthropic", "openai"]]);
     assert.deepEqual(
@@ -257,120 +242,68 @@ describe("a judgment before the cap", () => {
     assert.equal(readRounds(repo, 2).length, 1);
     assert.equal(verdictOf(repo), null);
     // A finding is judged once.
-    const again = await capture(() => runAdjudication(sessions(repo), { engine: false, dispatch }));
+    const again = await capture(() => runAdjudication(sessions(repo), { dispatch }));
     assert.notEqual(again.value, 0);
   });
 
-  it("never judges work beyond the plan, before the cap or at it: a person decides it, from its card", async () => {
+  it("never judges work beyond the plan: a person decides it, from its card", async () => {
     const prompts: string[] = [];
     const dispatch = (async (prompt: string) => {
       prompts.push(prompt);
       return { content: "Dispute 1: OVERRULE — it says two", model_name: "g", provider: "google", transport: "api", truncated: false } as unknown as RouteResult;
     }) as unknown as NonNullable<Parameters<typeof runAdjudication>[1]>["dispatch"];
-    for (const maxRounds of [null, 1]) {
-      // Nothing else is contested: no call is made, and nothing is recorded.
-      const only = repository([0, 1]);
-      const refused = await capture(() => runAdjudication(sessions(only), { engine: false, maxRounds, dispatch }));
-      assert.notEqual(refused.value, 0);
-      assert.equal(prompts.length, 0);
-      assert.equal(readRounds(only, 2).length, 1);
-      if (maxRounds === 1) assert.match(refused.stderr, /which a person decides[^]*dabbler verify --sessions-dir/);
-
-      // Beside a contested finding, that one is judged and this one is not.
-      const beside = repository([1]);
-      const run = await capture(() => runAdjudication(sessions(beside), { engine: false, maxRounds, dispatch }));
-      assert.equal(run.value, 0, run.stderr);
-      const asked: string[] = prompts.splice(0);
-      assert.equal(asked.length, 1);
-      assert.ok(asked[0]!.includes("a.ts says one") && !asked[0]!.includes("a.ts lacks a header"));
-      if (maxRounds === null) {
-        assert.deepEqual(readJudgments(beside, 2).map((row) => row["finding_index"]), [0]);
-        assert.equal(verdictOf(beside), null);
-      } else {
-        const row = readRounds(beside, 2).at(-1)!;
-        assert.deepEqual((row["outcomes"] as Array<Record<string, unknown>>).map((outcome) => outcome["finding_index"]), [0]);
-        assert.deepEqual((row["cards"] as Array<Record<string, unknown>>).map((card) => card["finding_index"]), [1]);
-        assert.equal(verdictOf(beside), "LEFT_TO_A_PERSON");
-      }
-    }
-  });
-
-  it("takes an empty reply from the Auxiliary Reviewer as a failed call, before the cap and at it, and never as UPHELD", async () => {
-    for (const maxRounds of [null, 1]) {
-      const repo = repository();
-      const calls: RoutedCall[] = [];
-      const restoreRoute = routeAnswers([["google", ""], ["google", ""]], { calls });
-      try {
-        const run = await capture(() => runAdjudication(sessions(repo), { engine: false, maxRounds }));
-        assert.equal(run.value, EXIT_CALL_FAILED, run.stderr);
-        assert.match(run.stderr, /the reviewer answered nothing/);
-      } finally {
-        restoreRoute();
-      }
-      assert.deepEqual(calls.map((call) => call.role), [ROLE_AUXILIARY_REVIEWER, ROLE_AUXILIARY_REVIEWER]);
-      assert.deepEqual(readJudgments(repo, 2), []);
-      assert.equal(readRounds(repo, 2).length, 1);
-    }
-  });
-
-  it("records a person's judgment with who and why, refuses an engine, and is VERIFIED when every finding is overruled", async () => {
-    const repo = repository();
-    const judge = (finding: number, engine: boolean) =>
-      capture(() =>
-        runPersonJudgment(sessions(repo), { finding, outcome: "OVERRULED", reason: "the plan excludes it", engine }),
-      );
-    const refused = await judge(0, true);
+    // Nothing else is contested: no call is made, and nothing is recorded.
+    const only = repository([0, 1]);
+    const refused = await capture(() => runAdjudication(sessions(only), { dispatch }));
     assert.notEqual(refused.value, 0);
-    assert.match(refused.stderr, /never the engine's/);
-    assert.deepEqual(readJudgments(repo, 2), []);
+    assert.equal(prompts.length, 0);
+    assert.equal(readRounds(only, 2).length, 1);
 
-    const first = await judge(0, false);
-    assert.equal(first.value, 0, first.stderr);
-    const row = readJudgments(repo, 2)[0] as Record<string, unknown>;
-    assert.equal(row["judged_by"], "person");
-    assert.equal(row["by"], "Pat Reviewer");
-    assert.equal(row["reasons"], "the plan excludes it");
-    assert.equal(readRounds(repo, 2).length, 1);
-
-    const second = await judge(1, false);
-    assert.equal(second.value, 0, second.stderr);
-    const terminal = readRounds(repo, 2).at(-1) as Record<string, unknown>;
-    assert.equal(terminal["type"], "adjudication");
-    assert.equal(terminal["verdict"], "VERIFIED");
-    assert.equal(terminal["reviewed_by"], "Pat Reviewer");
-    assert.equal(verdictOf(repo), "VERIFIED");
+    // Beside a contested finding, that one is judged and this one is not.
+    const beside = repository([1]);
+    const run = await capture(() => runAdjudication(sessions(beside), { dispatch }));
+    assert.equal(run.value, 0, run.stderr);
+    assert.equal(prompts.length, 1);
+    assert.ok(prompts[0]!.includes("a.ts says one") && !prompts[0]!.includes("a.ts lacks a header"));
+    assert.deepEqual(readJudgments(beside, 2).map((row) => row["finding_index"]), [0]);
+    assert.equal(verdictOf(beside), null);
   });
 
-  it("leaves a tree that moved after the round to the next round, every finding overruled or not", async () => {
+  it("takes an empty reply from the Auxiliary Reviewer as a failed call, and never as UPHELD", async () => {
     const repo = repository();
+    const calls: RoutedCall[] = [];
+    const restoreRoute = routeAnswers([["google", ""], ["google", ""]], { calls });
+    try {
+      const run = await capture(() => runAdjudication(sessions(repo)));
+      assert.equal(run.value, EXIT_CALL_FAILED, run.stderr);
+      assert.match(run.stderr, /the reviewer answered nothing/);
+    } finally {
+      restoreRoute();
+    }
+    assert.deepEqual(calls.map((call) => call.role), [ROLE_AUXILIARY_REVIEWER, ROLE_AUXILIARY_REVIEWER]);
+    assert.deepEqual(readJudgments(repo, 2), []);
+    assert.equal(readRounds(repo, 2).length, 1);
+  });
+
+  it("verifies the session when every finding is overruled, and leaves a tree that moved since to the next round", async () => {
+    const dispatch = (async () =>
+      ({
+        content: "Dispute 1: OVERRULE — a\nDispute 2: OVERRULE — b", model_name: "g", provider: "google", transport: "api", truncated: false,
+      }) as unknown as RouteResult) as unknown as NonNullable<Parameters<typeof runAdjudication>[1]>["dispatch"];
+    const settled = repository();
+    assert.equal((await capture(() => runAdjudication(sessions(settled), { dispatch }))).value, 0);
+    const terminal = readRounds(settled, 2).at(-1) as Record<string, unknown>;
+    assert.deepEqual([terminal["type"], terminal["verdict"]], ["adjudication", "VERIFIED"]);
+    assert.equal(verdictOf(settled), "VERIFIED");
+
+    const moved = repository();
     changedSinceRound = "diff --git a/src/a.ts b/src/a.ts\n-two\n+three\n";
     try {
-      for (const finding of [0, 1]) {
-        const run = await capture(() =>
-          runPersonJudgment(sessions(repo), { finding, outcome: "OVERRULED", reason: "the plan excludes it", engine: false }),
-        );
-        assert.equal(run.value, 0, run.stderr);
-      }
+      assert.equal((await capture(() => runAdjudication(sessions(moved), { dispatch }))).value, 0);
     } finally {
       changedSinceRound = "";
     }
-    assert.equal(readRounds(repo, 2).length, 1);
-    assert.equal(verdictOf(repo), null);
-  });
-
-  it("refuses a finding number that is not wholly a number", async () => {
-    const run = await capture(() =>
-      asAPersonsClick(() => verifyVerb(["judge", "--uphold", "1junk", "--reason", "x", "--sessions-dir", "nowhere"])),
-    );
-    assert.equal(run.value, EXIT_USAGE);
-    assert.match(run.stderr, /say one of --uphold <finding>/);
-  });
-});
-
-describe("which blocking findings stand undisputed", () => {
-  it("indexes the blocking findings of the round no dispute names, by round and index", () => {
-    const latest = { round: 2, findings: [{ blocking: true }, { blocking: false }, { blocking: true }, {}] };
-    assert.deepEqual(undisputedBlockingIndices(latest, []), [0, 2, 3]);
-    assert.deepEqual(undisputedBlockingIndices(latest, [{ round: 2, finding_index: 0 }, { round: 1, finding_index: 2 }]), [2, 3]);
+    assert.equal(readRounds(moved, 2).length, 1);
+    assert.equal(verdictOf(moved), null);
   });
 });

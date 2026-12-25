@@ -23,7 +23,7 @@
     },
     "judgment_requested": {
       "type": "boolean",
-      "description": "The author asked for this dispute to be judged before the round cap. A person agrees or declines; the judgment, if any, is in judgments.jsonl. Absent on a dispute that asked for nothing."
+      "description": "This dispute was sent to judgment: the author asked, or the reviewer kept the finding after seeing it. The judgment is in judgments.jsonl."
     },
     "recorded_at": { "type": "string", "minLength": 1 }
   }

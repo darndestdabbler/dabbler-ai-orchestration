@@ -26,7 +26,7 @@ export type DriverDisposition = {
     finding_index: number;
     action: "fix" | "reject";
     /**
-     * The rebuttal's argument on `reject` -- it becomes the dispute's grounds. Optional on `fix`.
+     * The rebuttal's argument on `reject` -- it becomes the dispute's grounds. Optional on `fix`, except on a blocking finding of the last round: no fix follows there, so it is what the finding's card says for the author, and an answer without it is refused.
      */
     reason?: string;
     /**
@@ -34,7 +34,7 @@ export type DriverDisposition = {
      */
     evidence_paths?: string[];
     /**
-     * On a `reject` of a blocking finding only: the author asks for the dispute to be judged now rather than at the round cap. The session stops for a person, who agrees or declines; a request on a minor finding is refused, because a minor finding never holds a session back.
+     * On a `reject` of a blocking finding only: the author asks for the dispute to be judged now, by the Auxiliary Reviewer. A request on a minor finding is refused, because a minor finding never holds a session back.
      */
     judge?: boolean;
   }>;

@@ -99,7 +99,7 @@ import { SETTING_AUTHORING_MODEL, SETTING_MECHANIC_MODEL, SETTING_TRANSCRIPT } f
 import { namedReviewers, readRawSessionState } from "./sessionState.ts";
 import { repoRootFromSessionsDir } from "./evidence.ts";
 import { startPlanText } from "./approvedPlan.ts";
-import { type LandFacts, type LandSuiteFact, gateIsCandidate, heldForAPerson, heldPush, judgeLandReadiness } from "./land.ts";
+import { type CardedRun, type LandFacts, type LandSuiteFact, cardedRuns, gateIsCandidate, heldForAPerson, heldPush, judgeLandReadiness } from "./land.ts";
 import { detectEcosystems, existingBuildFiles } from "./bootstrap/detect.ts";
 import { type ScaffoldResult, ensureRootFiles, ignoreBuildOutput } from "./ecosystem.ts";
 import { type ProjectGraph, readProjectGraph } from "./projectGraph.ts";
@@ -146,11 +146,12 @@ import {
 } from "./journal.ts";
 import {
   LedgerError,
+  OUTCOME_LEFT_TO_A_PERSON,
   OUTCOME_PUBLISHED,
-  ROW_PERSON_REVIEW,
-  ROW_REMEDIATED_AT_CAP,
+  ROW_ADJUDICATION,
   RUNS_DIRNAME,
   type Row,
+  appendJudgment,
   latestRound,
   readDisputes,
   readJudgments,
@@ -223,20 +224,14 @@ import {
   EXIT_CALL_FAILED,
   EXIT_OK as VERIFY_OK,
   EXIT_UNAVAILABLE,
-  EXIT_UNRESOLVED,
 } from "./verify/errors.ts";
 import { FundsError } from "./transports/api.ts";
 import { EXIT_FUNDS } from "./contracts/exitCodes.ts";
 import {
-  NO_ROUND_CAP_CLEAN,
-  NO_ROUND_CAP_DISPUTED,
-  NO_ROUND_CAP_REVIEWED,
-  NO_ROUND_TERMINAL,
-  PHASE_CAP_REVIEW,
+  type HoldOptions,
+  type NoRoundReason,
   answeredNothing,
-  blockingFindings,
-  capDisputedRefusal,
-  effectiveCap,
+  holdForAPerson,
   noRoundReason,
 } from "./verify/rounds.ts";
 import { readTaskDeclaration, releasabilityOf, sessionIsReleasable } from "./writers.ts";
@@ -401,7 +396,7 @@ const RUN_OF_RECORD_FIX = "fix-run-of-record";
  * carries to the next one. What the stop judged is left as it was written:
  * a red run of record goes back to the run of record, which leaves the
  * waived suite red and runs the ones after it, a verification goes on
- * to the run of record with its verdict what it was, and a close is run
+ * to the run of record with what no review accepted on cards, and a close is run
  * again over gates that read the waiver.
  */
 export function phasePastWaiver(
@@ -434,11 +429,8 @@ export function unservedStopReason(row: Row | undefined): string | null {
   );
 }
 
-/** One run of record a waiver let through: the suite, and when the run was recorded. */
-export interface WaivedRun {
-  readonly suite: string;
-  readonly recordedAt: string;
-}
+/** One red run of record let through: the suite, and when the run was recorded. */
+export type WaivedRun = CardedRun;
 
 /**
  * The red runs of record the standing waivers of tests stops let through:
@@ -482,9 +474,10 @@ export function suitesTheLandHolds(suites: readonly LandSuiteFact[], waived: rea
 
 /**
  * The ask for a round's dispositions. It states the inline cap, because a
- * bare cite of a file over it is refused.
+ * bare cite of a file over it is refused. After the last round no fix follows,
+ * so the answer's reasons are what a person reads on the cards.
  */
-export function dispositionAsk(round: number, sessionNumber: number): string {
+export function dispositionAsk(round: number, sessionNumber: number, last = false): string {
   return (
     `Verification round ${round} found what is listed under \`reasons\`, numbered. Answer ` +
     "with a disposition for every finding marked blocking (and any other you choose), as " +
@@ -497,16 +490,22 @@ export function dispositionAsk(round: number, sessionNumber: number): string {
     `A cited file over ${DISPUTE_EVIDENCE_INLINE_CAP.toLocaleString("en-US")} bytes is cited ` +
     "as path:START-END. A reject becomes a dispute the next round must engage, and a " +
     "dispute without evidence is refused. A reject of a BLOCKING finding may add " +
-    '"judge": true to ask for that dispute to be judged now rather than at the round cap, and ' +
+    '"judge": true to ask for that dispute to be judged now, and ' +
     "a reject of a blocking finding the reviewer kept after your dispute is judged now without " +
-    "asking: the Auxiliary Reviewer judges it at once, and the session carries on. An upheld " +
-    "finding comes back to you as a fix you may not dispute again; a later round re-raises it " +
-    `beginning ${UPHELD_MARKER}, and that is answered "fix". A finding about a change to the ` +
+    "asking: the Auxiliary Reviewer judges it at once, and the session carries on. " +
+    (last
+      ? "This was the session's last review round, so no fix follows and none may be made: each finding left " +
+        "open goes to a person as a card, with your reason on it, and the session finishes held. " +
+        'Give every "fix" a "reason" too, for that person: what the fix would be, and what happens if the work ' +
+        "stays as it is. A finding judged wrong gets no card. "
+      : "An upheld finding comes back to you as a fix you may not dispute again; a later round re-raises it " +
+        `beginning ${UPHELD_MARKER}, and that is answered "fix". `) +
+    "A finding about a change to the " +
     'session plan that a person approved is answered by rejecting it with "judge": true, and a ' +
-    "person judges it, because only they know what they approved. A finding of category " +
+    "person decides it from a card, because only they know what they approved. A finding of category " +
     `"${CATEGORY_BEYOND_PLAN}" is answered "fix" by taking the work out, or "reject" with why it should stay: ` +
-    "the reviewer then writes a card, the session carries on, and its work is not pushed until a person decides. " +
-    "Change no file now: the fixes are asked for as a step after your answer."
+    "it then goes on a card, the session carries on, and its work is not pushed until a person decides. " +
+    (last ? "Change no file." : "Change no file now: the fixes are asked for as a step after your answer.")
   );
 }
 
@@ -622,9 +621,7 @@ export const MECHANIC_ATTEMPTS_PER_SESSION = 2;
  * first. A wait for funds and a person's own interrupt are the person's by
  * what they are; a release is the person's by its session, past a refused
  * publish, which a Mechanic diagnoses without an edit; an unreachable
- * provider is retried, and an edit cannot reach it; a judgment before the
- * cap that the framework could not get, or a dispute at the round limit, is a
- * person's to decide, and an edit decides neither; a step reported blocked at the step a person stopped the
+ * provider is retried, and an edit cannot reach it; a step reported blocked at the step a person stopped the
  * session on (`previous`, the stop before this one) is the person's cancel or
  * rollback; and the budget is one attempt per stop, two per session, never a
  * Mechanic calling a Mechanic.
@@ -644,10 +641,6 @@ export function mechanicHandsBack(
   if (mode !== "unattended") return `dabbler.mechanic is '${mode}'`;
   if (stop.kind === "funds") return "a wait for funds is the person's: nothing in the tree can pay for it";
   if (stop.kind === "interrupted") return "a person asked the session to stop";
-  if (stop.code === "judgment-requested") {
-    return "a judgment the framework could not get, or one of a change to the plan, is a person's: an edit gives neither";
-  }
-  if (stop.code === "cap-disputed") return "the judgment of a dispute at the round limit is not the engine's";
   if (
     stop.kind === "blocked" &&
     previous?.kind === "interrupted" &&
@@ -1623,6 +1616,9 @@ function describeFinding(index: number, finding: Row): string {
  * A request for judgment is refused on a finding the round does not mark
  * blocking: a minor finding never holds a session back, so there is nothing
  * a judge could release.
+ *
+ * After the last round (`last`) no fix follows, so a blocking finding answered
+ * "fix" owes the reason its card carries.
  */
 export function dispositionRefusals(
   repoRoot: string,
@@ -1630,6 +1626,7 @@ export function dispositionRefusals(
   findings: readonly Row[],
   rounds: readonly Row[] = [],
   judgments: readonly Row[] = [],
+  last = false,
 ): string[] {
   // The mark is the reviewer's label; only the upholding judgment or
   // adjudication of an earlier round that it names makes a finding owed.
@@ -1659,7 +1656,18 @@ export function dispositionRefusals(
         "judgment on the record upheld it and the fix did not resolve it, so it is owed as a fix and may not be " +
         'disputed again. Answer it "fix".',
     );
-  return [...evidence, ...minor, ...owed];
+  const unexplained = set.dispositions
+    .filter(
+      (entry) =>
+        last && entry.action === "fix" && findings[entry.finding_index]?.["blocking"] === true && !entry.reason?.trim(),
+    )
+    .map(
+      (entry) =>
+        `finding ${entry.finding_index}: refused -- no round is left to review a fix, so this goes to a person as ` +
+        'a card, and the card carries your reason. Add a "reason" to it: what the fix would be, and what happens ' +
+        "if the work stays as it is.",
+    );
+  return [...evidence, ...minor, ...owed, ...unexplained];
 }
 
 /** The findings of `latest` a judgment upheld: each owed as a fix the author may not dispute again. */
@@ -1667,37 +1675,6 @@ export function upheldByJudgment(latest: Row, judgments: readonly Row[]): number
   return judgments
     .filter((row) => Number(row["round"]) === Number(latest["round"]) && row["outcome"] === "UPHELD")
     .map((row) => Number(row["finding_index"]));
-}
-
-/**
- * What a person needs to judge a standing dispute: each contested finding,
- * the grounds the engine filed against it, and what that argument cites.
- *
- * Read from the record, said in the record's own words, and decided by
- * nothing here. An adjudication is the operator's tie-break between a
- * verifier and an engine, and a summary that leaned either way would be the
- * framework voting in a question it raised.
- */
-export function disputedFindingsBrief(latest: Row, disputes: readonly Row[]): string {
-  const findings = Array.isArray(latest["findings"]) ? (latest["findings"] as Row[]) : [];
-  const round = Number(latest["round"]);
-  const standing = disputes.filter((row) => Number(row["round"]) === round);
-  if (standing.length === 0) return "";
-  const blocks = standing.map((dispute) => {
-    const index = Number(dispute["finding_index"]);
-    const cited = Array.isArray(dispute["evidence_paths"])
-      ? (dispute["evidence_paths"] as unknown[]).map(String)
-      : [];
-    return (
-      `${describeFinding(index, findings[index] ?? {})}\n` +
-      `  Disputed on: ${String(dispute["grounds"] ?? "").trim()}\n` +
-      `  Citing: ${cited.length > 0 ? cited.join(", ") : "(nothing)"}`
-    );
-  });
-  return (
-    `The ${standing.length} dispute(s) standing over round ${round}, as the ` +
-    `record holds them:\n\n${blocks.join("\n\n")}`
-  );
 }
 
 /**
@@ -2677,32 +2654,27 @@ class Driver {
         reason: waiver["reason"],
         goes_on_to: past,
       });
+      if (existing.stop?.kind === "verification") {
+        this.hold({ unreviewed: `A person let this session go on without a review it was owed: ${existing.stop.reason}` });
+      }
     }
     return EXIT_OK;
   }
 
   /**
-   * The round cap and transport this run verifies under.
+   * The transport this run verifies under.
    *
-   * The transport is the run's, not a call's: under the pull the call that
+   * It is the run's, not a call's: under the pull the call that
    * reaches verification is whichever `next` happens to get there, following
    * an `answer_command` that names it, so a transport typed once would
    * otherwise be dropped for the round it was typed for.
    *
-   * The CAP is not typeable here at all. It came off any `next` call and
-   * always won -- so `--max-rounds 1` with four rounds run routed the tree
-   * straight to its at-cap branch, a verification-reducing act with no
-   * reason anywhere on the record and reachable by anyone who typed a
-   * command. It now comes from `verification.settings.max_rounds` and moves
-   * only through `dabbler session plan amend --max-rounds`, which states a
-   * reason beside who was working. What is carried here is what the run already
-   * holds, and nothing else may set it.
+   * The round cap is the configuration's and nothing moves it for one run, so
+   * one an older build recorded on a run is not carried on.
    */
   private verificationSettings(existing: DriverRun["verification"]): DriverRun["verification"] {
-    const maxRounds = existing?.max_rounds ?? null;
     const transport = this.options.transport ?? existing?.transport ?? null;
-    if (maxRounds === null && transport === null) return null;
-    return { max_rounds: maxRounds, transport };
+    return transport === null ? null : { max_rounds: null, transport };
   }
 
   // --- the conversation ------------------------------------------------------
@@ -4088,21 +4060,16 @@ class Driver {
 
   // --- verification ----------------------------------------------------------
 
-  /**
-   * The round past the cap still blocks: stop for the person with what the
-   * reviewer holds. The ways on are the situation's, printed with the stop.
-   */
-  private capReviewedStop(): never {
-    const latest = readRounds(this.repoRoot, this.sessionNumber).at(-1) as Row;
-    const held = blockingFindings(latest)
-      .map((finding) => String(finding["description"] ?? "").split("\n")[0])
-      .join("; ");
-    throw new Stop(
-      "verification",
-      `round ${String(latest["round"])} reviewed the fix made at the cap and still holds ` +
-        `${blockingFindings(latest).length} blocking finding(s): ${held}`,
-      "cap-reviewed",
-    );
+  /** Why this session may have no further review round, or null while it may. */
+  private noRound(): NoRoundReason {
+    return noRoundReason(readRounds(this.repoRoot, this.sessionNumber), verificationRoundCap(this.config()));
+  }
+
+  /** Leave every open item to a person, on cards, so the session finishes held. */
+  private hold(options: HoldOptions = {}): void {
+    const held = holdForAPerson(this.sessionsDir, this.repoRoot, this.sessionNumber, options);
+    if (typeof held === "string") throw new Stop("verification", held, "no-verdict");
+    if (held !== null) this.log("left-to-a-person", { cards: held.added });
   }
 
   private async phaseVerify(): Promise<void> {
@@ -4129,100 +4096,36 @@ class Driver {
       this.setPhase("close");
       return;
     }
-    // Two of the three reasons a further round cannot open are instructions
-    // to ADVANCE, and both are answers the ledger already holds. A terminal
-    // row stands, or the cap is reached over a clean round: `verify` would
-    // refuse, in words that say "close the session", and the driver's next
-    // move is the run of record. Asking first spends no job, and -- before
-    // this -- a session whose run of record failed AFTER a clean at-cap
-    // verification could never close at all: the fix cycles back through
-    // preverify to here, and the refusal is the same one forever.
-    //
-    // The third, disputes at the cap, is still not the driver's to ANSWER
-    // -- adjudication is a person routing findings to a third provider, and
-    // the tie-break between a verifier and an engine is theirs. What the
-    // driver does is put the question, in the place they answer questions,
-    // and stop. It used to fall through to the job, which spawned a verb to
-    // print a refusal the record already implied.
-    const noRound = noRoundReason(
-      this.repoRoot,
-      this.sessionNumber,
-      readRounds(this.repoRoot, this.sessionNumber),
-      this.run.verification?.max_rounds || verificationRoundCap(this.config()),
-    );
-    if (noRound === NO_ROUND_TERMINAL || noRound === NO_ROUND_CAP_CLEAN) {
-      // With one condition, which `verify`'s own message cannot state and
-      // the close's own gate already answers: is this still the tree that
-      // was reviewed? "There is nothing left to verify" is true of an
-      // unmoved tree and false of a repaired one, and routing a repaired
-      // tree onward would carry it to a close that refuses it later and
-      // more confusingly. The gate is ASKED rather than restated -- there
-      // is one rule for "is the tree the verified one" and it lives there.
-      const [clean, why] = checkVerificationClean(this.sessionsDir);
+    // Asked before a job is spent: `verify` would only say the same. A
+    // judgment that overruled every finding settles the tree it judged; work
+    // that changed after it is reviewed again while a round is left.
+    const noRound = this.noRound();
+    const latest = latestRound(this.repoRoot, this.sessionNumber);
+    if (noRound !== null || latest?.["type"] === ROW_ADJUDICATION) {
+      if (
+        latest !== null &&
+        !latest["type"] &&
+        latest["blocking"] === true &&
+        !answeredNothing(latest) &&
+        readDispositions(this.repoRoot, this.sessionNumber)?.round !== Number(latest["round"])
+      ) {
+        // The last round's findings are answered before they go on cards.
+        this.setPhase("dispositions");
+        return;
+      }
+      // The close's own gate is asked rather than restated: there is one rule
+      // for "is this the tree the review ended on".
+      let [clean, why] = checkVerificationClean(this.sessionsDir);
+      if (!clean && noRound !== null) {
+        this.hold();
+        [clean, why] = checkVerificationClean(this.sessionsDir);
+        if (!clean) throw new Stop("verification", why, "no-verdict");
+      }
       if (clean) {
-        // A fix no reviewer read is never called settled: it is said as
-        // what it is, in the events and the terminal that read them.
-        const standing = latestRound(this.repoRoot, this.sessionNumber);
-        if (noRound === NO_ROUND_TERMINAL && standing?.["type"] === ROW_REMEDIATED_AT_CAP) {
-          this.log("verification-unreviewed", { reason: "ended at the cap, unreviewed" });
-        } else if (noRound === NO_ROUND_TERMINAL && standing?.["type"] === ROW_PERSON_REVIEW) {
-          // A person's review is said as theirs, with their name, never as a
-          // round the loop settled.
-          this.log("verification-reviewed", { by: String(standing["reviewed_by"]) });
-        } else {
-          this.log("verification-settled", { reason: noRound });
-        }
+        this.log("verification-settled", { reason: noRound ?? "every finding overruled" });
         this.setPhase("run-of-record");
         return;
       }
-      // The verb named here is `verify reopen`, not `plan amend
-      // --max-rounds`. The amendment moves the cap and is answered only
-      // BEFORE the cap is reached: once a terminal row stands, it is read
-      // ahead of the cap and a raised number changes nothing. Session 137 was sent here, took that advice, had
-      // it accepted and recorded, and did not move.
-      throw new Stop(
-        "verification",
-        `no further verification round may open (${noRound}), and this is not the ` +
-          `tree that was verified: ${why} A cap terminal is a spent round budget ` +
-          "rather than a judgment, so an operator may buy the review this change " +
-          'has not had: `dabbler verify reopen --rounds 1 --reason "<why>"`, ' +
-          "which is recorded as the decision to spend another round that it is. " +
-          "Putting the tree back is the other answer.",
-        "cap-terminal-tree-moved",
-      );
-    }
-    if (noRound === NO_ROUND_CAP_REVIEWED) this.capReviewedStop();
-    // Rounds bought past a round past the cap: its findings go to the author
-    // first, because the next round reviews the answer to them.
-    const latest = latestRound(this.repoRoot, this.sessionNumber);
-    if (
-      noRound === null &&
-      latest?.["phase"] === PHASE_CAP_REVIEW &&
-      latest["blocking"] === true &&
-      !answeredNothing(latest) &&
-      readDispositions(this.repoRoot, this.sessionNumber)?.round !== Number(latest["round"])
-    ) {
-      this.setPhase("dispositions");
-      return;
-    }
-    if (noRound === NO_ROUND_CAP_DISPUTED) {
-      // Asked before anything is spawned, because the answer is on the
-      // record already and the job would only re-read it to print a
-      // refusal. The question goes where the operator answers questions,
-      // carrying what they need to answer it, and the stop that follows
-      // offers the same ways on. Nothing here judges the dispute.
-      const rounds = readRounds(this.repoRoot, this.sessionNumber);
-      const latest = rounds[rounds.length - 1] as Row;
-      throw new Stop(
-        "verification",
-        capDisputedRefusal(
-          this.sessionsDir,
-          this.run.verification?.max_rounds || verificationRoundCap(this.config()),
-          latest["round"],
-        ),
-        "cap-disputed",
-        disputedFindingsBrief(latest, readDisputes(this.repoRoot, this.sessionNumber)),
-      );
     }
     const code = await this.longWork({
       name: "verification",
@@ -4232,10 +4135,7 @@ class Driver {
         "--sessions-dir",
         this.sessionsDir,
         // Off the run, not off this call: the call that reaches this phase
-        // is rarely the one the person typed the flags on.
-        ...(this.run.verification?.max_rounds != null
-          ? ["--max-rounds", String(this.run.verification.max_rounds)]
-          : []),
+        // is rarely the one the person typed the flag on.
         ...(this.run.verification?.transport
           ? ["--transport", this.run.verification.transport]
           : []),
@@ -4255,18 +4155,6 @@ class Driver {
       // has, in the colour of ordinary progress. The verb's own verdict line
       // is above this one, and it is the verb's; this is the driver's.
       this.log("verification-blocking");
-      // The round past the cap sends nothing back: its findings are a
-      // person's to answer, never the engine's to dispose of.
-      if (
-        noRoundReason(
-          this.repoRoot,
-          this.sessionNumber,
-          readRounds(this.repoRoot, this.sessionNumber),
-          this.run.verification?.max_rounds || verificationRoundCap(this.config()),
-        ) === NO_ROUND_CAP_REVIEWED
-      ) {
-        this.capReviewedStop();
-      }
       this.setPhase("dispositions");
       return;
     }
@@ -4285,29 +4173,13 @@ class Driver {
 
     // A reviewer that cannot be reached is said in the start's own sentence,
     // with the repair, rather than as a log tail or a model to choose.
-    if (code !== EXIT_UNRESOLVED) {
-      const unreachable = this.reviewerUnreachable();
-      if (unreachable !== null) throw new Stop("verification", unreachable, "reviewer-unreachable");
-    }
+    const unreachable = this.reviewerUnreachable();
+    if (unreachable !== null) throw new Stop("verification", unreachable, "reviewer-unreachable");
 
     // The stale-evidence heal that stood here went with the targeted
     // selection and the gate that demanded it; `verify` no longer refuses
     // over missing targeted evidence, so there is nothing left for the
     // loop to answer by re-entering preverify.
-
-    // The cap, reached over findings that cannot be shown remediated. It is
-    // terminal by construction and no re-run changes it: the findings and
-    // what they cite are in the reason, and the next planning session is
-    // where they are read. Said in its own words rather than as one more
-    // refusal, because "run it again" is the one thing that will not work.
-    if (code === EXIT_UNRESOLVED) {
-      throw new Stop(
-        "verification",
-        "the round cap is reached and blocking findings cannot be shown " +
-          `remediated; nothing lands but the record. ${reason}`,
-        "cap-unresolved",
-      );
-    }
 
     // The provider could not be reached, which is not a round that failed
     // to produce a verdict: nothing was asked and nothing was written, the
@@ -4359,6 +4231,7 @@ class Driver {
       return;
     }
     const roundNumber = Number(round["round"]);
+    const last = this.noRound() !== null;
     const findings = Array.isArray(round["findings"]) ? (round["findings"] as Row[]) : [];
     let set = readDispositions(this.repoRoot, this.sessionNumber);
     if (set !== null && set.round !== roundNumber) set = null;
@@ -4378,6 +4251,7 @@ class Driver {
         findings,
         readRounds(this.repoRoot, this.sessionNumber),
         readJudgments(this.repoRoot, this.sessionNumber),
+        last,
       );
     let refusals: string[] = set === null ? [] : refusalsOf(set);
     // A set the ledger has already judged still owes its disputes: they are
@@ -4389,7 +4263,7 @@ class Driver {
       const instruction = await this.converse({
         kind: "rejection",
         round: roundNumber,
-        ask: dispositionAsk(roundNumber, this.sessionNumber),
+        ask: dispositionAsk(roundNumber, this.sessionNumber, last),
         reasons: [
           ...findings.map((finding, index) => describeFinding(index, finding)),
           ...refusals,
@@ -4429,22 +4303,18 @@ class Driver {
     this.log("dispositions-accepted", dispositionsAcceptedFields(set));
 
     // A dispute sent to judgment -- one the reviewer kept after its second
-    // look, or one the author asked about -- is judged now, below the cap,
-    // by the Auxiliary Reviewer. At the cap the cap's own stop follows and
-    // offers the adjudication anyway.
+    // look, or one the author asked about -- is judged now by the Auxiliary
+    // Reviewer. After the last round no fix follows: `verify` puts what is
+    // still open on cards.
     const unanswered = requestedUnjudged(
       round,
       readDisputes(this.repoRoot, this.sessionNumber),
       readJudgments(this.repoRoot, this.sessionNumber),
     );
-    const cap = effectiveCap(
-      this.repoRoot,
-      this.sessionNumber,
-      this.run.verification?.max_rounds || verificationRoundCap(this.config()),
-    );
-    if (unanswered.length > 0 && roundNumber < cap) await this.judgeNow(round, unanswered, cap);
+    if (unanswered.length > 0) await this.judgeNow(round, unanswered);
     const upheld = upheldByJudgment(round, readJudgments(this.repoRoot, this.sessionNumber));
-    this.setPhase(set.dispositions.some((entry) => entry.action === "fix") || upheld.length > 0 ? "fix" : "verify");
+    const fixOwed = set.dispositions.some((entry) => entry.action === "fix") || upheld.length > 0;
+    this.setPhase(fixOwed && !last ? "fix" : "verify");
   }
 
   /**
@@ -4475,55 +4345,64 @@ class Driver {
 
   /**
    * The Auxiliary Reviewer judges `asked`, the disputes of `round` sent to
-   * judgment: the one call `dabbler verify adjudicate` makes, and its rows
-   * are the ones that call writes. Where the call cannot be made the session
-   * stops for a person, who has the same three ways on as ever.
+   * judgment. One nobody can judge -- the call cannot be made, or it is about
+   * a change to the plan, which only a person knows they approved -- is left
+   * to a person: the record says so, a card carries it, and nothing stops.
    */
-  private async judgeNow(round: Row, asked: readonly Row[], cap: number): Promise<void> {
+  private async judgeNow(round: Row, asked: readonly Row[]): Promise<void> {
     const roundNumber = Number(round["round"]);
     const roundFindings = Array.isArray(round["findings"]) ? (round["findings"] as Row[]) : [];
     const persons = this.planChangeFindings(asked.map((row) => roundFindings[Number(row["finding_index"])] ?? {}));
-    const findings = asked.map((row) => Number(row["finding_index"])).filter((_index, at) => !persons.includes(at));
-    const stop = (why: string, standing: readonly Row[]): Stop =>
-      new Stop(
-        "verification",
-        `${standing.length} disputed finding(s) of round ${roundNumber} are to be judged before the round cap, ` +
-          `and a person is needed: ${why}`,
-        "judgment-requested",
-        disputedFindingsBrief(round, standing),
-      );
+    const indexes = asked.map((row) => Number(row["finding_index"]));
+    const findings = indexes.filter((_index, at) => !persons.includes(at));
+    const leave = (left: readonly number[], why: string): void => {
+      for (const finding of left) {
+        appendJudgment(this.repoRoot, this.sessionNumber, {
+          round: roundNumber,
+          finding_index: finding,
+          outcome: OUTCOME_LEFT_TO_A_PERSON,
+          reasons: why,
+          judged_by: "nobody",
+          by: "the framework",
+          recorded_at: nowIso("microseconds"),
+        });
+      }
+      this.log("judgment-left-to-a-person", { round: roundNumber, findings: left, why });
+    };
     if (findings.length > 0) {
       this.log("judgment-asked", { round: roundNumber, findings });
-      let exit: number;
+      let unjudged: string | null = null;
       try {
-        exit = await runAdjudication(this.sessionsDir, {
-          maxRounds: cap,
+        const exit = await runAdjudication(this.sessionsDir, {
           transport: this.run.verification?.transport ?? null,
           dispatch: auxiliaryDispatch,
           only: findings,
         });
+        if (exit === EXIT_UNAVAILABLE) {
+          unjudged = "no usable answer came from a third vendor, neither the author's nor a reviewer's.";
+        } else if (exit !== VERIFY_OK) {
+          unjudged = "the call to the Auxiliary Reviewer failed.";
+        }
       } catch (error) {
         if (!(error instanceof FundsError)) throw error;
-        throw stop(`the account that pays for the Auxiliary Reviewer has no funds: ${error.message}`, asked);
+        unjudged = `the account that pays for the Auxiliary Reviewer has no funds: ${error.message}`;
       }
-      if (exit === EXIT_UNAVAILABLE) {
-        throw stop("no third vendor, neither the author's nor a reviewer's, is reachable on this machine", asked);
+      if (unjudged !== null) leave(findings, unjudged);
+      else {
+        const given = readJudgments(this.repoRoot, this.sessionNumber).filter(
+          (row) => Number(row["round"]) === roundNumber && findings.includes(Number(row["finding_index"])),
+        );
+        this.log("judgment-given", {
+          round: roundNumber,
+          by: given.map((row) => String(row["by"])).find(Boolean) ?? null,
+          outcomes: given.map((row) => ({ finding: row["finding_index"], outcome: row["outcome"], reasons: row["reasons"] })),
+        });
       }
-      if (exit !== VERIFY_OK) throw stop(`the call to the Auxiliary Reviewer failed (exit ${exit})`, asked);
-      const given = readJudgments(this.repoRoot, this.sessionNumber).filter(
-        (row) => Number(row["round"]) === roundNumber && findings.includes(Number(row["finding_index"])),
-      );
-      this.log("judgment-given", {
-        round: roundNumber,
-        by: given.map((row) => String(row["by"])).find(Boolean) ?? null,
-        outcomes: given.map((row) => ({ finding: row["finding_index"], outcome: row["outcome"], reasons: row["reasons"] })),
-      });
     }
     if (persons.length > 0) {
-      throw stop(
-        "the finding reports that this session's plan section changed during the session, and only a person " +
-          "knows whether they approved the change",
-        persons.map((at) => asked[at] as Row),
+      leave(
+        persons.map((at) => indexes[at] as number),
+        "it is about a change to this session's plan section, and only a person knows whether they approved that.",
       );
     }
   }
@@ -4577,8 +4456,8 @@ class Driver {
       ...(upheld.length === 0
         ? []
         : [
-            `You disputed the following finding(s) of round ${roundNumber}, and the judgment a ` +
-              "person agreed to UPHELD each: each is owed as a fix, and may not be disputed again:\n" +
+            `You disputed the following finding(s) of round ${roundNumber}, and the Auxiliary ` +
+              "Reviewer UPHELD each: each is owed as a fix, and may not be disputed again:\n" +
               upheld.map((line) => `  ${line}`).join("\n"),
           ]),
     ];
@@ -4642,9 +4521,8 @@ class Driver {
     }
     const records = readRecords(this.repoRoot);
     const sessionSeconds = closedSessionSeconds(readSessionState(this.sessionsDir));
-    // The run of record stops at the first red suite, so a waiver of that
-    // stop covers a suite whose successors never ran: it is left red and
-    // stepped over, and they run. The land holds them to green, as ever.
+    // A red run a person waived, or one left to them on a card, is stepped
+    // over, and the suites after it run. The land holds those to green.
     const waivedRuns = this.waivedRuns(records);
     for (const suite of runs) {
       const jobName = `run of record: ${suite.name}`;
@@ -4740,6 +4618,19 @@ class Driver {
       }
       this.log("tests-failed", { command: suite.command });
       const failed = readRecords(this.repoRoot).filter((row) => row.suite === suite.name && row.stage === stage).at(-1);
+      // A fix is reviewed again. With no round left there is none to make, so
+      // the failure is a person's to decide on and the other suites still run.
+      if (failed !== undefined && this.noRound() !== null) {
+        this.hold({
+          failedRun: {
+            suite: suite.name,
+            recordedAt: failed.recordedAt,
+            command: failed.command || suite.command,
+            log: repoRelativePath(this.repoRoot, jobLogPath(this.repoRoot, this.sessionNumber, jobName)),
+          },
+        });
+        continue;
+      }
       const output = jobLogTail(this.repoRoot, this.sessionNumber, jobName, 40);
       await this.runSynthesisedStep(
         RUN_OF_RECORD_FIX,
@@ -4801,39 +4692,39 @@ class Driver {
         surfaceNow: surfaceDigest(this.repoRoot, suite.covers, { sessionsDir: this.sessionsDir }),
       };
     });
-    // A standing waiver holds the land to the tree the person let through:
-    // a verification's to that tree rather than the round's, a red run of
-    // record by leaving its suite's runs red and unheld. One that no longer
-    // stands -- the tree moved since -- is no waiver here.
-    const verification = standingWaivers(this.sessionsDir)
-      .map(({ row }) => row)
-      .find((row) => (row["stop"] as Row)["kind"] === "verification");
     return {
       treeNow: treeDigest(this.repoRoot, { sessionsDir: this.sessionsDir }),
       suites: suitesTheLandHolds(suites, this.waivedRuns(runs)),
-      moved: this.movedSinceVerified(typeof verification?.["tree"] === "string" ? verification["tree"] : null),
+      moved: this.movedSinceVerified(),
     };
   }
 
-  /** The red runs of record this session's standing waivers of tests stops let through. */
+  /**
+   * The red runs of record of this tree that the land lets through: those a
+   * standing waiver of a tests stop covers, and those left to a person on a card.
+   */
   private waivedRuns(records: readonly TestRunRecord[]): WaivedRun[] {
     const stopsAt = standingWaivers(this.sessionsDir)
       .map(({ row }) => row["stop"] as Row)
       .filter((stop) => stop["kind"] === "tests")
       .map((stop) => String(stop["at"]));
-    if (stopsAt.length === 0) return [];
-    return waivedRedRuns(records, stopsAt, treeDigest(this.repoRoot, { sessionsDir: this.sessionsDir }));
+    const carded = cardedRuns(readRounds(this.repoRoot, this.sessionNumber));
+    if (stopsAt.length === 0 && carded.length === 0) return [];
+    const now = treeDigest(this.repoRoot, { sessionsDir: this.sessionsDir });
+    const ofThisTree = carded.filter((run) =>
+      records.some((row) => row.suite === run.suite && row.recordedAt === run.recordedAt && row.treeDigest === now),
+    );
+    return [...waivedRedRuns(records, stopsAt, now), ...ofThisTree];
   }
 
   /**
-   * The paths that moved since the tree the latest round verified -- or the
-   * tree a person's waiver of the verification let through -- the session's
-   * bookkeeping left out; null when neither names a tree or the diff could
-   * not be taken.
+   * The paths that moved since the tree the latest round ended on, the
+   * session's bookkeeping left out; null when it names no tree or the diff
+   * could not be taken.
    */
-  private movedSinceVerified(letThrough: string | null = null): string[] | null {
+  private movedSinceVerified(): string[] | null {
     const round = latestRound(this.repoRoot, this.sessionNumber);
-    const verifiedTree = letThrough ?? (typeof round?.["completion_tree"] === "string" ? round["completion_tree"] : null);
+    const verifiedTree = typeof round?.["completion_tree"] === "string" ? round["completion_tree"] : null;
     if (verifiedTree === null) return null;
     const now = snapshotWorktreeTree(this.repoRoot);
     if (now === null) return null;

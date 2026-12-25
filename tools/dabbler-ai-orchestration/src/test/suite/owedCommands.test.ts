@@ -61,25 +61,25 @@ suite("owedCommands: taking a way on", () => {
   });
 
   test("a command with a blank runs with what was typed, as one argument, and an empty box runs nothing", async () => {
-    const reopen = way("dabbler verify reopen --reason <why>", { blanks: [{ token: "<why>", prompt: "Why?" }] });
+    const waive = way("dabbler session waive --reason <why>", { blanks: [{ token: "<why>", prompt: "Why?" }] });
     const given = fakeUi({ typed: 'it "moved" $HOME' });
-    await take(reopen, given.ui);
-    assert.deepStrictEqual(given.did, ["ask", 'run verify reopen --reason it "moved" $HOME', "offer"]);
+    await take(waive, given.ui);
+    assert.deepStrictEqual(given.did, ["ask", 'run session waive --reason it "moved" $HOME', "offer"]);
     const empty = fakeUi({ typed: "  " });
-    await take(reopen, empty.ui);
+    await take(waive, empty.ui);
     assert.deepStrictEqual(empty.did, ["ask"]);
   });
 
   test("a command with no blank is asked about first", async () => {
     const { did, ui } = fakeUi({ confirm: false });
-    await take(way("dabbler verify adjudicate"), ui);
+    await take(way("dabbler discovery refresh"), ui);
     assert.deepStrictEqual(did, ["confirm"]);
   });
 
   test("a refused command says so, and does not offer to carry on", async () => {
     const { did, ui } = fakeUi({ confirm: true, codes: [2] });
-    await take(way("dabbler verify adjudicate"), ui);
-    assert.deepStrictEqual(did, ["confirm", "run verify adjudicate", "refused"]);
+    await take(way("dabbler discovery refresh"), ui);
+    assert.deepStrictEqual(did, ["confirm", "run discovery refresh", "refused"]);
   });
 
   test("one that reads a key or runs the whole session opens in a terminal", async () => {
@@ -92,15 +92,15 @@ suite("owedCommands: taking a way on", () => {
   });
 
   test("a preview is run before the blanks are asked, and a refused one asks nothing", async () => {
-    const review = way("dabbler verify person-review --reason <why>", {
-      preview: ["dabbler", "verify", "person-review"], blanks: [{ token: "<why>", prompt: "Why?" }],
+    const review = way("dabbler session waive --reason <why>", {
+      preview: ["dabbler", "session", "waive"], blanks: [{ token: "<why>", prompt: "Why?" }],
     });
     const { did, ui } = fakeUi({ typed: "read it" });
     await take(review, ui);
-    assert.deepStrictEqual(did.slice(0, 3), ["run verify person-review", "ask", "run verify person-review --reason read it"]);
+    assert.deepStrictEqual(did.slice(0, 3), ["run session waive", "ask", "run session waive --reason read it"]);
     const refused = fakeUi({ codes: [1] });
     await take(review, refused.ui);
-    assert.deepStrictEqual(refused.did, ["run verify person-review", "refused"]);
+    assert.deepStrictEqual(refused.did, ["run session waive", "refused"]);
   });
 });
 

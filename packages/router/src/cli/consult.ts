@@ -136,8 +136,7 @@ function describeSession(session: Row, where?: { sessionsDir: string; repoRoot: 
   lines.push(
     `- It is stopped. ${stop}`,
     `- Stopped for: ${actor}.`,
-    "- The forward exits: `dabbler verify reopen --rounds N --reason \"<why>\"` for a spent " +
-      "verification cap; `dabbler session plan amend --remaining-file <path> --reason \"<why>\"`, " +
+    "- The forward exits: `dabbler session plan amend --remaining-file <path> --reason \"<why>\"`, " +
       "the author's own, for steps not yet reported that are the wrong steps; " +
       `${resume}.`,
     "- `dabbler session cancel --force` is the person's verb only. Never run it; name it to them if it is the way.",
@@ -337,7 +336,7 @@ function mandateLines(root: string, memoPath: string | null): string[] {
         '`dabbler session hold-release --reason "<why>"`, `dabbler session cancel --force --reason "<why>"`, ' +
         'and `dabbler session waive --reason "<why>"`, which takes the session past the stop it stands at on the ' +
         "person's authority and is never yours to type.",
-      "- Once the person agrees you may run `dabbler verify reopen --rounds N --reason \"<why>\"`, " +
+      "- Once the person agrees you may run " +
         "`dabbler session plan amend ... --reason \"<why>\"`, and ordinary file edits.",
       "- Commit nothing and push nothing: leave the fix and its log entry in the working tree. The framework takes " +
         "an uncommitted change as the fix, has the Primary Reviewer review it with the session's diff, and lands it.",

@@ -300,61 +300,35 @@ dabbler verify
   `rounds.jsonl` under `.dabbler/runs/s<N>/` — machine-written only, never
   edit it — with the raw reviewer output saved alongside.
 - On blocking findings (`critical`/`major`): remediate, then re-run the
-  same command. The loop suspends at the round cap
-  (`verification.settings.max_rounds`, default 3). `dabbler verify
-  --max-rounds` overrides it for a round you run by hand; inside a driven
-  session the cap is not typeable at all and moves only through `dabbler
-  session plan amend --max-rounds`, which records a reason beside who was
-  working (see [driving-a-session.md](driving-a-session.md)).
+  same command. A session gets three rounds
+  (`verification.settings.max_rounds`), and no command changes that for one
+  session.
 
-### If a blocking finding is contested: dispute → adjudicate
+### If a blocking finding is contested
 
-A finding you believe is wrong is not remediated by grinding rounds.
-The ladder, in order — every refusal along the way prints the next
-rung's exact command:
+**Dispute** it: rebut the finding on the record. Evidence is mandatory (at
+least one existing repo path, optionally with a line range as
+`path:START-END`); prose-only disputes are refused. The next round presents the
+rebuttal beside the finding, and the Primary Reviewer must keep it with reasons
+or withdraw it.
 
-1. **Dispute** — rebut the finding on the record. Evidence is
-   mandatory (at least one existing repo path, optionally with a line
-   range as `path:START-END`); prose-only disputes are refused. The
-   next round presents the rebuttal beside the finding and the
-   Primary Reviewer must UPHOLD it with reasons or WITHDRAW it.
+```
+dabbler verify dispute \
+    --round <R> --finding <F> --grounds "..." --evidence <path>
+```
 
-   ```
-   dabbler verify dispute \
-       --round <R> --finding <F> --grounds "..." --evidence <path>
-   ```
+If the reviewer keeps it, a driven session has the **Auxiliary Reviewer** judge
+it at once: a third provider, neither the author's nor a reviewer's. There is
+nothing to run.
 
-2. **Adjudicate** — at the round cap, with every blocking finding
-   disputed, the **Auxiliary Reviewer** judges them. Its own definition
-   is *not the author and not the primary*, so a third voice is what the
-   role IS rather than a rule bolted on: no provider that orchestrated or
-   reviewed a round is eligible. It judges each dispute
-   (UPHOLD or OVERRULE, with reasons; it may not raise new findings)
-   and writes one terminal ledger row. All overruled → the session is
-   clear to close; any upheld → the session is unresolved. One
-   adjudication per session, ever; no verification round may open
-   after it.
+### When the rounds are used up
 
-   ```
-   dabbler verify adjudicate
-   ```
-
-There is no third rung, and no waiver of a verdict: no verdict a person can
-type exists anywhere in the loop. (A person may let a session past a stop
-with `dabbler session waive`; the record keeps the verdict it truly had.) An undisputed session that reaches the cap
-ends in one of two states the loop decides for itself — re-run the same
-`verify` command and it records whichever the tree says it is:
-
-- **Remediated at the cap** — every blocking finding of the last round
-  was fixed (the tree has moved past the round that raised them) and the
-  fix passed its own targeted tests, but the cap left it unreviewed. The
-  work lands, labelled unreviewed, and the close gate says so.
-- **Unresolved** — the tree has not moved, so nothing was remediated.
-  Nothing lands but the record, and the close stays blocked.
-
-Remediated-at-the-cap is not a waiver. A waiver accepted work over a
-finding that still stood; here nothing stands, and what is unproved is
-the repair rather than the complaint.
+Run the same `verify` command once more. It opens no fourth round. It turns
+each item still open into a card, and the session can then be committed and
+closed **held**, which means it is not pushed. You decide each card in the
+**Waiting on You** panel: **Approve** keeps the work, and **Insert session** has
+a new session work on it. No command takes that decision, and no verdict can be
+typed. See [driving-a-session.md](driving-a-session.md#when-the-rounds-are-used-up).
 
 Then make the run of record, which runs the suite and records what it
 exited with (a result cannot be typed), and commit/push the verified work.

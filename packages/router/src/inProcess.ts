@@ -67,7 +67,6 @@ import {
   type SessionVerbs,
   type SessionWaiveOptions,
   type SessionDefectReportOptions,
-  type VerifyAdjudicateOptions,
   type VerifyDisputeOptions,
   type VerifyRoundOptions,
   type VerifyStepOptions,
@@ -315,11 +314,6 @@ export class InProcessRouter implements Router {
     // omitted: operators dismiss the reason prompt routinely, and the verb
     // writes the blank line so the history file's timestamp pattern stays
     // intact.
-    //
-    // `--force` is added only when the caller says the session cannot
-    // close -- in flight and unresolved at the cap. The verb refuses an
-    // in-flight cancel without it, and that refusal still protects
-    // everything it did, because the flag is never a default.
     cancel: (o: SessionCancelOptions) => {
       const args = [
         "cancel",
@@ -328,7 +322,6 @@ export class InProcessRouter implements Router {
         o.reason,
         ...targetArgs(o),
       ];
-      if (o.force) args.push("--force");
       return this.text("session", args, o.repoRoot);
     },
     restore: (o: SessionRestoreOptions) =>
@@ -411,7 +404,6 @@ export class InProcessRouter implements Router {
     /** One round. `dabbler verify` with no subcommand IS the round. */
     round: (o: VerifyRoundOptions) => {
       const args = targetArgs(o);
-      optional(args, "--max-rounds", o.maxRounds?.toString());
       optional(args, "--transport", o.transport);
       return this.text("verify", args, o.repoRoot);
     },
@@ -429,12 +421,6 @@ export class InProcessRouter implements Router {
       // Repeatable on the command line, and a file-backed rebuttal is what
       // makes a dispute weighable, so every path is sent.
       for (const path of o.evidence) args.push("--evidence", path);
-      return this.text("verify", args, o.repoRoot);
-    },
-    adjudicate: (o: VerifyAdjudicateOptions) => {
-      const args = ["adjudicate", ...targetArgs(o)];
-      optional(args, "--max-rounds", o.maxRounds?.toString());
-      optional(args, "--transport", o.transport);
       return this.text("verify", args, o.repoRoot);
     },
     stepOpen: (o: VerifyStepOptions) => this.step("open", o),

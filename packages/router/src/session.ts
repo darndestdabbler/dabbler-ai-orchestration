@@ -100,7 +100,6 @@ import {
   DRIVER_SCHEMA_VERSION,
   REPORT_SCHEMA,
   WORK_PLAN_SCHEMA,
-  amendRoundCap,
   personsVerb,
   dispositionsPath,
   driverDir,
@@ -189,7 +188,6 @@ import {
   LedgerError,
   MACHINE_DIRNAME,
   OUTCOME_PUBLISHED,
-  ROW_REMEDIATED_AT_CAP,
   RUNS_DIRNAME,
   appendException,
   latestRound,
@@ -232,7 +230,6 @@ import {
   undecidedCards,
 } from "./land.ts";
 import { EXIT_WRITE_FAILED, type CardChoice, type CardsDecided } from "./contracts/router.ts";
-import { reviewerName } from "./verify/personReview.ts";
 import { dumps, pythonRepr, pythonStr } from "./pythonJson.ts";
 import {
   DECIDERS,
@@ -257,12 +254,11 @@ import {
   recordReleaseHold,
   recordRollback,
   releaseHold,
-  reviewableAfterClose,
   WorkBegunError,
   workBegunRefusal,
 } from "./writers.ts";
 import { writeErr, writeOut } from "./output.ts";
-import { VERDICT_REMEDIATED_AT_CAP, sessionVerdict, verdictIsAccepted } from "./verdict.ts";
+import { sessionVerdict, verdictIsAccepted } from "./verdict.ts";
 import { standingFindings } from "./verify/rounds.ts";
 
 /**
@@ -1288,6 +1284,50 @@ export function judgeCardsAtStart(
   return null;
 }
 
+/**
+ * Put a card on each closed session release `number` would publish though no
+ * review accepted it, so a person decides it where they decide every other
+ * one. Its verdict stays as it closed. True when a card was added.
+ */
+export function cardUnacceptedWork(sessionsDir: string, number: number): boolean {
+  const raw = readRawSessionState(sessionsDir);
+  if (raw === null) return false;
+  const root = repoRootFromSessionsDir(sessionsDir);
+  const state = onDiskState(raw);
+  const rows = sessionRows(state);
+  const lastPublished = Math.max(
+    0,
+    ...rows
+      .map((row) => Number(row["number"]))
+      .filter((n) => n < number && readPackaging(root, n).some((run) => run["outcome"] === OUTCOME_PUBLISHED)),
+  );
+  const unaccepted = rows.filter((row) => {
+    const n = Number(row["number"]);
+    if (n <= lastPublished || n >= number || row["status"] !== STATUS_COMPLETE || cardsOf(row).length > 0) return false;
+    const verdict = row["verificationVerdict"] ?? null;
+    // A session that changed nothing has no verdict and nothing to accept.
+    return verdict === null ? row["noChange"] !== true : !verdictIsAccepted(verdict);
+  });
+  if (unaccepted.length === 0) return false;
+  for (const row of unaccepted) {
+    const n = Number(row["number"]);
+    const found = standingFindings(readRounds(root, n).at(-1)).map((finding) => String(finding["description"] ?? "").split("\n")[0]);
+    const card: Card = {
+      id: `s${n}-release`,
+      question: `May the work of session ${sessionDisplayNumber(n)} be released, though no review accepted it?`,
+      plan: "",
+      concern:
+        `The session closed with ${String(row["verificationVerdict"] ?? "no verdict")}.` +
+        (found.length > 0 ? ` Its last review found: ${found.join("; ")}` : ""),
+      reason: `Session ${sessionDisplayNumber(number)} is a release, and it publishes everything closed since the last one.`,
+      where: [],
+    };
+    row["cards"] = [card];
+  }
+  validateAndWriteState(sessionsDir, state);
+  return true;
+}
+
 /** How many names a refusal spells before it stops being readable. */
 const NAMES_IN_A_START_REFUSAL = 12;
 
@@ -1605,23 +1645,10 @@ export function setSessionUseReading(reading: typeof assessSessionUse | null): v
   sessionUseReading = reading ?? assessSessionUse;
 }
 
-/** A closed session a release would publish unverified, and what its record says of it. */
-export interface UnverifiedSession {
-  readonly number: number;
-  /** Its verdict, or null where it carries none. */
-  readonly verdict: string | null;
-  /** What a review after its close found blocking, where the last one did. */
-  readonly blocking: readonly string[];
-  /** `verify reopen --session-number` may review it: `writers.reviewableAfterClose`. */
-  readonly reviewable: boolean;
-}
-
 /** What a release session's start is judged on, read from the repository. */
 export interface ReleaseFacts {
   /** A `packaging:` block is declared: a pack, or a tag release. */
   readonly packagingDeclared: boolean;
-  /** Sessions closed after the last published release that did not verify. */
-  readonly unverified: readonly UnverifiedSession[];
   /**
    * What the version file says, where the version is kept in one; null where
    * it is not. `version` is the one every manifest agrees on, or null with
@@ -1645,7 +1672,7 @@ const REHEARSAL_TAIL_LINES = 15;
 
 /**
  * Why session `number`, a release of `version`, cannot start, with its way
- * forward -- or null. Four questions and no fifth: the pack is run, and
+ * forward -- or null. Three questions and no fourth: the pack is run, and
  * nothing here probes a feed or a credential, which only a real push can
  * answer.
  */
@@ -1656,32 +1683,6 @@ export function judgeReleasePreflight(number: number, version: string, facts: Re
       `session ${shown} releases ${version}, and dabbler.yaml declares no \`packaging:\` block, so there ` +
       "is nothing to publish with. Plan a packaging session before it -- one whose whole job is the " +
       "block -- and start this release after that session closes."
-    );
-  }
-  if (facts.unverified.length > 0) {
-    const named = facts.unverified.map((session) => sessionDisplayNumber(session.number)).join(", ");
-    const ways = facts.unverified.map((session) => {
-      const which = `session ${sessionDisplayNumber(session.number)} carries ${session.verdict ?? "no verdict"}`;
-      if (!session.reviewable) {
-        return (
-          `\n- ${which}, and only a session closed ${VERDICT_REMEDIATED_AT_CAP}, or ISSUES_FOUND short of ` +
-          "an adjudication, is reviewed after its close."
-        );
-      }
-      const review = `  dabbler verify reopen --session-number ${session.number} --reason "<why>"`;
-      const person =
-        `\n  Or review it yourself -- no model is called, and the record names you:\n` +
-        `  dabbler verify person-review --session-number ${session.number} --reason "<why>"`;
-      if (session.blocking.length === 0) return `\n- ${which}: its fix was never reviewed. Review it:\n${review}${person}`;
-      return (
-        `\n- ${which}, and its last review found it blocking:\n` +
-        session.blocking.map((finding) => `    ${finding}\n`).join("") +
-        `  Plan a session that fixes them, then review the session again:\n${review}${person}`
-      );
-    });
-    return (
-      `session(s) ${named} closed after the last published release without a VERIFIED verdict or a ` +
-      `person's review, and a release publishes only work one of them accepted.${ways.join("")}`
     );
   }
   const file = facts.versionFile;
@@ -1728,42 +1729,11 @@ export function rehearseRelease(sessionsDir: string, version: string): ReleaseFa
 }
 
 /** Read the facts a release session's start is judged on. */
-export function readReleaseFacts(sessionsDir: string, number: number): ReleaseFacts {
+export function readReleaseFacts(sessionsDir: string): ReleaseFacts {
   const root = repoRootFromSessionsDir(sessionsDir);
   const config = loadConfig(undefined, root);
   const tag = loadTagRelease(config, null);
   const packagingDeclared = tag !== null || loadDeclaration(config, null) !== null;
-  const rows = readRawSessionState(sessionsDir)?.["sessions"];
-  const records = (Array.isArray(rows) ? rows : []).filter(
-    (row): row is Record<string, unknown> => typeof row === "object" && row !== null,
-  );
-  const published = records
-    .map((row) => Number(row["number"]))
-    .filter((n) => n < number && readPackaging(root, n).some((run) => run["outcome"] === OUTCOME_PUBLISHED));
-  const lastPublished = published.length > 0 ? Math.max(...published) : 0;
-  const unverified = records
-    .filter((row) => {
-      const n = Number(row["number"]);
-      if (n <= lastPublished || n >= number || row["status"] !== "complete") return false;
-      const verdict = row["verificationVerdict"];
-      // A session that changed nothing has no verdict and nothing to verify.
-      if (verdict === undefined || verdict === null) return row["noChange"] !== true;
-      return !verdictIsAccepted(verdict);
-    })
-    .map((row): UnverifiedSession => {
-      const n = Number(row["number"]);
-      const verdict = row["verificationVerdict"];
-      // A cap terminal's findings were fixed, unreviewed; only a round that
-      // reviewed the session after it can have found them still blocking.
-      const last = readRounds(root, n).at(-1);
-      const blocking = last === undefined || last["type"] === ROW_REMEDIATED_AT_CAP ? [] : standingFindings(last);
-      return {
-        number: n,
-        verdict: verdict === undefined || verdict === null ? null : String(verdict),
-        blocking: blocking.map((finding) => `- ${String(finding["description"] ?? "").split("\n")[0]}`),
-        reviewable: reviewableAfterClose(verdict, last),
-      };
-    });
   let versionFile: ReleaseFacts["versionFile"] = null;
   const declared = canonicalVersion(root);
   if (tag !== null) {
@@ -1772,7 +1742,7 @@ export function readReleaseFacts(sessionsDir: string, number: number): ReleaseFa
   } else if (existsSync(join(root, "version.json"))) {
     versionFile = { path: "version.json", version: declared, reason: "it declares no x.y.z version", declared };
   }
-  return { packagingDeclared, unverified, versionFile, rehearsal: null };
+  return { packagingDeclared, versionFile, rehearsal: null };
 }
 
 /** The version file is older than the release, so the release stamps it before anything runs. */
@@ -1791,7 +1761,7 @@ export function releasePreflight(sessionsDir: string, number: number, version: s
     // The stamp is committed and pushed, so this is asked before it.
     const held = heldPush(sessionsDir);
     if (held !== null) return `${held}, and nothing is released over held work: session ${sessionDisplayNumber(number)} releases ${version}`;
-    let facts = readReleaseFacts(sessionsDir, number);
+    let facts = readReleaseFacts(sessionsDir);
     const refused = judgeReleasePreflight(number, version, facts);
     if (refused !== null) return refused;
     if (facts.versionFile !== null && releaseStampOwed(facts.versionFile, version)) {
@@ -1799,7 +1769,7 @@ export function releasePreflight(sessionsDir: string, number: number, version: s
       const failed = stampRelease(repoRootFromSessionsDir(sessionsDir), version, nowIso().slice(0, 10));
       if (failed !== null) return `session ${sessionDisplayNumber(number)} releases ${version}, and its stamp did not finish: ${failed}`;
       writeOut(`start: ${facts.versionFile.path} said ${was}; ${version} is stamped and committed as \`Stamp ${version}\`\n`);
-      facts = readReleaseFacts(sessionsDir, number);
+      facts = readReleaseFacts(sessionsDir);
       const stale = judgeReleasePreflight(number, version, facts);
       if (stale !== null) return stale;
     }
@@ -1960,7 +1930,12 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
     }
     const requested = boundary.requested;
     const releasing = releaseSessionVersion(sessionsDir, requested);
-    const refusedByCards = judgeCardsAtStart(sessionRows(raw), requested, releasing);
+    const carded = releasing !== null && cardUnacceptedWork(sessionsDir, requested);
+    const refusedByCards = judgeCardsAtStart(
+      sessionRows(carded ? readRawSessionState(sessionsDir) : raw),
+      requested,
+      releasing,
+    );
     if (refusedByCards !== null) {
       refuseStart(refusedByCards, options.answer);
       return EXIT_BOUNDARY;
@@ -3063,17 +3038,14 @@ export function plan(sessionsDir: string, options: PlanCliOptions): number {
 // --- plan amend --------------------------------------------------------------
 
 export interface PlanAmendCliOptions {
-  /** The verification round cap this run should verify under. It is not typeable anywhere else. */
-  readonly maxRounds: number | null;
   /** A JSON file holding the steps that replace every step not yet reported. */
-  readonly remainingFile?: string | null;
+  readonly remainingFile: string;
   readonly reason: string;
   readonly sessionNumber?: number | null;
 }
 
 /**
- * Change the driven plan with a reason: the steps not yet reported, or the
- * verification round cap. The plan under `.dabbler/runs/` is machine-owned
+ * Change the driven plan with a reason: the steps not yet reported. The plan under `.dabbler/runs/` is machine-owned
  * like everything else there, and this is the one writer that changes it.
  */
 export function planAmend(sessionsDir: string, options: PlanAmendCliOptions): number {
@@ -3089,35 +3061,7 @@ export function planAmend(sessionsDir: string, options: PlanAmendCliOptions): nu
   const repoRoot = repoRootFromSessionsDir(sessionsDir);
   const by = whoIsWorking(sessionsDir, target);
 
-  // The round cap belongs to the run: how many reviews the tree may still have.
-  if (options.maxRounds !== null) {
-    try {
-      const run = amendRoundCap(
-        repoRoot,
-        target,
-        { cap: options.maxRounds, reason: options.reason, by },
-        nowIso(),
-      );
-      recordAmendment(sessionsDir, {
-        sessionNumber: target,
-        what: `the verification round cap, now ${String(run.verification?.max_rounds)}`,
-        reason: options.reason.trim(),
-        by,
-      });
-      writeOut(
-        `plan amend: the verification round cap for session ${sessionDisplayNumber(target)} is ` +
-          `now ${run.verification?.max_rounds}, amended by ${by}; the reason is on the ` +
-          "record with the rounds already run, and no gate reads it.\n",
-      );
-      return EXIT_OK;
-    } catch (error) {
-      if (!(error instanceof LedgerError)) throw error;
-      writeErr(`plan amend: refused -- ${error.message}\n`);
-      return EXIT_BOUNDARY;
-    }
-  }
-
-  const file = options.remainingFile ?? "";
+  const file = options.remainingFile;
   let steps: unknown;
   try {
     steps = JSON.parse(readFileSync(file, "utf8"));
@@ -3186,26 +3130,6 @@ export interface CloseCliOptions {
  * committed and pushed. A close that pushed before flipping would leave the
  * remote holding a session the record still calls in flight.
  */
-/**
- * What the close says once of a session it closes unverified at the cap --
- * ended there unreviewed, or closed as it was after the round past it still
- * blocked: a release will refuse it, and the review that lifts that. Null for
- * every other close. `last` is the last row of its rounds ledger.
- */
-export function releaseRefusesLine(
-  sessionNumber: number,
-  verdict: unknown,
-  last: Record<string, unknown> | undefined,
-): string | null {
-  if (verdict === null || verdict === undefined || !reviewableAfterClose(verdict, last)) return null;
-  return (
-    `close: a release will refuse session ${sessionDisplayNumber(sessionNumber)} until it has been ` +
-    "reviewed again -- by the Primary Reviewer, or by you:\n" +
-    `  dabbler verify reopen --session-number ${sessionNumber} --reason "<why>"\n` +
-    `  dabbler verify person-review --session-number ${sessionNumber} --reason "<why>"\n`
-  );
-}
-
 export function close(sessionsDir: string, options: CloseCliOptions = {}): number {
   const dryRun = options.dryRun === true;
   const forced = options.forced === true;
@@ -3346,8 +3270,6 @@ export function close(sessionsDir: string, options: CloseCliOptions = {}): numbe
     for (const line of steppedOverLines(sessionsDir, current as number)) {
       writeOut(`${line}\n`);
     }
-    const refusedLater = repoRoot ? releaseRefusesLine(current, verdict, latestRound(repoRoot, current) ?? undefined) : null;
-    if (refusedLater !== null) writeOut(refusedLater);
 
     if (repoRoot) {
       const bookkeeping = SET_BOOKKEEPING_COMMIT_BASENAMES.map((name) =>
@@ -3963,10 +3885,9 @@ export function cardsSection(
     title: `Settle what session ${sessions} left to a person`,
     body: [
       ...(where.length > 0 ? [`Scope: ${where.map((path) => `\`${path}\``).join(", ")}`, ""] : []),
-      `**Why.** Session ${sessions} did work its plan does not ask for, its author wants to keep it, and its ` +
-        `reviewer would not pass it. On ${on}, ${by} sent the question to this session. The work is ` +
-        "committed on this machine and is not pushed; this session starts on top of it, and when this " +
-        "session passes the framework pushes both.",
+      `**Why.** Session ${sessions} finished with work no review accepted. On ${on}, ${by} sent the question ` +
+        "to this session. This session starts on top of that work, and nothing is pushed until it passes; " +
+        "then the framework pushes both.",
       "",
       ...cards.flatMap(({ card }, index) => [
         `**Card ${index + 1} -- ${oneLine(card.question)}**`,
@@ -4172,6 +4093,13 @@ export function decideCards(sessionsDir: string, options: DecideOptions): { read
   } finally {
     releaseLock(lock);
   }
+}
+
+/** The person's name as git knows it, or null: a decision nobody signed is not one. */
+function reviewerName(repoRoot: string): string | null {
+  const name = runGit(repoRoot, ["config", "user.name"]);
+  const value = name.code === 0 ? name.stdout.trim() : "";
+  return value === "" ? null : value;
 }
 
 /** The closed sessions with a commit the remote does not have. */

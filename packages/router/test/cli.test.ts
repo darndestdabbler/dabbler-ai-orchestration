@@ -16,6 +16,7 @@ import { packagingVerb } from "../src/cli/packaging.ts";
 import { HANDLERS } from "../src/cli/registry.ts";
 import { authVerb } from "../src/cli/auth.ts";
 import { sessionVerb } from "../src/cli/session.ts";
+import { verifyVerb } from "../src/cli/verify.ts";
 import { readReport, writeInstruction, writeRun } from "../src/driver.ts";
 import { ENGINE_MARKERS, asAPersonsClick } from "../src/session.ts";
 import { statusVerb } from "../src/cli/status.ts";
@@ -251,6 +252,22 @@ describe("dabbler session, the whole surface", () => {
     assert.match(amend.err, /argument --drop-non-goal: gone/);
   });
 
+  it("refuses each command that ended a review at the cap, and says a card is where it is decided", async () => {
+    for (const command of [
+      () => verifyVerb(["reopen", "--rounds", "1", "--reason", "r"]),
+      () => verifyVerb(["person-review", "--reason", "r"]),
+      () => verifyVerb(["adjudicate"]),
+      () => verifyVerb(["judge", "--decline"]),
+      () => verifyVerb(["--max-rounds", "9"]),
+      () => sessionVerb(["plan", "amend", "--max-rounds", "9", "--reason", "r"]),
+      () => sessionVerb(["next", "--max-rounds=9"]),
+    ]) {
+      const refused = await run(command);
+      assert.equal(refused.code, 2, refused.err);
+      assert.match(refused.err, /gone -- [^]*card[^]*Waiting on You/);
+    }
+  });
+
   it("refuses a subcommand that does not exist, and says so differently", async () => {
     const result = await run(() => sessionVerb(["clsoe"]));
     assert.equal(result.code, 2);
@@ -264,7 +281,7 @@ describe("dabbler session, the whole surface", () => {
     // optional.
     for (const [subcommand, flag, expected] of [
       ["start", "--help", "--engine"],
-      ["plan", "--help", "--max-rounds"],
+      ["plan", "--help", "--remaining-file"],
     ] as const) {
       const result = await run(() => sessionVerb([subcommand, flag]));
       assert.equal(result.code, 0, subcommand);

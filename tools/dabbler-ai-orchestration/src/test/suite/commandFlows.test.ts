@@ -1782,29 +1782,6 @@ suite("commandFlows: cancel at planning time", () => {
     session,
   });
 
-  test("cancel passes --force only for a session in flight and unresolved at the cap", () => {
-    // The CLI refuses an in-flight cancel without --force, and that
-    // refusal is right for live work. An unresolved session cannot close,
-    // so for it cancel is the sanctioned exit; the flag rides on the
-    // record's terminal state, never on a prompt to the operator.
-    const unresolved = cancellableSessionOf(
-      nodeFor(makeSession({ number: 3, status: "in-progress", verification: makeVerification() })),
-    );
-    assert.strictEqual(unresolved?.force, true);
-    const landed = cancellableSessionOf(
-      nodeFor(
-        makeSession({
-          number: 3,
-          status: "complete",
-          verification: makeVerification({ terminal: "REMEDIATED_AT_CAP" }),
-        }),
-      ),
-    );
-    assert.strictEqual(landed?.force, false);
-    const live = cancellableSessionOf(nodeFor(makeSession({ number: 3, status: "in-progress" })));
-    assert.strictEqual(live?.force, false);
-  });
-
 });
 
 suite("Open Existing Folder or Repository", () => {

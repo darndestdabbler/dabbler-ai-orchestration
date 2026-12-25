@@ -634,9 +634,9 @@ describe("a stop, as a person reads it", () => {
       const once = renderStop(stop as never, { ...context, stop_history: history });
       assert.ok(!once.choices.some((choice) => choice.command === "dabbler triage"), once.ways);
     }
-    // A verification's code is the situation: one dispute refused is not the cap disputed.
+    // A verification's code is the situation: one dispute refused is not a round with no verdict.
     const refused = { kind: "verification", code: "dispute-refused", reason: "over the inline cap", step_id: "widget", at: "2026-11-11T10:00:00-05:00" };
-    const disputed = renderStop(refused as never, { ...context, stop_history: [{ ...refused, code: "cap-disputed", at: earlier.at }, { ...refused }] });
+    const disputed = renderStop(refused as never, { ...context, stop_history: [{ ...refused, code: "no-verdict", at: earlier.at }, { ...refused }] });
     assert.ok(!disputed.choices.some((choice) => choice.command === "dabbler triage"), disputed.ways);
   });
 
@@ -661,8 +661,7 @@ describe("a stop, as a person reads it", () => {
     ]) {
       const words = renderStop({ kind, code, reason: "x", step_id: "widget" } as never, { session_number: 7, phase: "verify", engine: "cli" });
       const offered = words.choices.find((choice) => choice.command === WAIVE);
-      // A request for judgment has nothing to go past: declining it carries on for nothing.
-      const somethingToGoPast = waivable.has(kind) && code !== "judgment-requested";
+      const somethingToGoPast = waivable.has(kind);
       assert.equal(offered !== undefined, somethingToGoPast, `${code ?? kind}: ${words.ways}`);
       if (offered === undefined) continue;
       assert.match(offered.label, /yours to run, never the engine's/);
@@ -828,7 +827,7 @@ describe("a stop, as a person reads it", () => {
     const pull = { session_number: 7, phase: "verify", engine: "cli" };
     const push = { session_number: 7, phase: "verify", engine: "claude-code" };
     const engineStop = { kind: "verification", code: "dispute-refused", reason: "over the inline cap" };
-    const operatorStop = { kind: "verification", code: "cap-disputed", reason: "two disputes stand" };
+    const operatorStop = { kind: "verification", code: "reviewer-unreachable", reason: "no key" };
     const eitherStop = { kind: "interrupted", reason: "you asked it to stop" };
 
     assert.equal(renderStop(engineStop, pull).actor, "engine");
@@ -859,49 +858,29 @@ describe("a stop, as a person reads it", () => {
     assert.equal(renderStop(engineStop, push).actor, "engine");
   });
 
-  it("tells the four verification stops apart: four accounts, four sets of moves", () => {
-    // One sentence served all four, and the operator read it as clear as
-    // mud. They are four situations: a round with no verdict, a dispute the
-    // framework would not write, a cap over findings that cannot be shown
-    // remediated, and a cap terminal met by a tree that has moved.
+  it("tells the four verification stops apart: four accounts", () => {
     const run = { session_number: 7, phase: "verify", engine: "cli" };
     const codes = [
       "no-verdict",
       "provider-unreachable",
       "reviewer-unreachable",
       "dispute-refused",
-      "cap-unresolved",
-      "cap-disputed",
-      "cap-reviewed",
-      "cap-terminal-tree-moved",
-      "judgment-requested",
     ];
     const accounts = new Set<string>();
-    const firstMoves = new Set<string>();
     for (const code of codes) {
       const words = renderStop({ kind: "verification", code, reason: "the round said so" }, run);
       accounts.add(words.happened);
-      firstMoves.add(words.choices[0]!.command);
     }
     assert.equal(accounts.size, codes.length);
-    // Not five distinct commands -- two of them are answered by the same
-    // verb -- but no longer one command for all of them, which is what
-    // sent a person to run the engine's `next`.
-    assert.ok(firstMoves.size >= 3, [...firstMoves].join(" | "));
     // The stop with no code renders its kind, which is what every run
     // written before the code carries.
     const uncoded = renderStop({ kind: "verification", reason: "the round said so" }, run);
     assert.match(uncoded.happened, /without a verdict/);
-    // A cap terminal names the verb that buys the round, and never `plan
-    // amend --max-rounds`, which is read after the terminal and does nothing.
-    const capped = renderStop({ kind: "verification", code: "cap-terminal-tree-moved", reason: "the tree moved" }, run);
-    assert.match(capped.choices.map((choice) => choice.command).join(" "), /verify reopen/);
-    assert.doesNotMatch(capped.text, /--max-rounds/);
-    // A standing dispute is judged, not terminated: the adjudication is
-    // the first move offered and it is the operator's.
-    const disputed = renderStop({ kind: "verification", code: "cap-disputed", reason: "one dispute stands" }, run);
-    assert.equal(disputed.actor, "operator");
-    assert.match(disputed.choices[0]!.command, /verify adjudicate/);
+    // A code an older router stopped with has no situation of its own now,
+    // and still has a way on: carrying on puts what is open on cards.
+    const older = renderStop({ kind: "verification", code: "cap-disputed", reason: "one dispute stands" }, run);
+    assert.match(older.happened, /without a verdict/);
+    assert.ok(older.choices.some((choice) => choice.command === "dabbler session next"));
     // A provider that could not be reached is not a round that produced no
     // verdict: nothing was asked, the tree is not the problem, and the
     // moves are to try again or to route the round elsewhere.
@@ -909,54 +888,6 @@ describe("a stop, as a person reads it", () => {
     assert.match(unreachable.happened, /not reached/);
     assert.doesNotMatch(unreachable.happened, /without a verdict/);
     assert.match(unreachable.choices.map((choice) => choice.command).join(" "), /dabbler configure/);
-  });
-
-  it("offers an author's request for judgment exactly three ways on, each the person's", () => {
-    const words = renderStop(
-      { kind: "verification", code: "judgment-requested", reason: "the author asks for 1 disputed finding(s) of round 2 to be judged now" },
-      { session_number: 7, phase: "dispositions", engine: "cli" },
-    );
-    assert.equal(words.actor, "operator");
-    assert.deepEqual(
-      words.choices.map((choice) => choice.command),
-      ["dabbler verify adjudicate", 'dabbler verify judge --uphold <F> --reason "<why>"', "dabbler verify judge --decline"],
-    );
-    assert.match(words.happened, /the author runs none of them/);
-  });
-
-  it("offers a round past the cap that still blocks four ways on, a person's review among them, the last naming the review a release waits for", () => {
-    const words = renderStop(
-      { kind: "verification", code: "cap-reviewed", reason: "round 4 still holds 1 blocking finding(s)" },
-      { session_number: 7, phase: "verify", engine: "cli" },
-    );
-    assert.equal(words.actor, "operator");
-    assert.deepEqual(
-      words.choices.slice(0, 4).map((choice) => choice.command),
-      [
-        "dabbler verify adjudicate",
-        'dabbler verify reopen --rounds 1 --reason "<why>"',
-        'dabbler verify person-review --reason "<why>"',
-        'dabbler session waive --reason "<why>"',
-      ],
-    );
-    assert.match(words.choices[0]!.cost, /dabbler verify dispute/);
-    assert.match(words.choices[2]!.cost, /REVIEWED_BY_PERSON with your name on the record, no model is called/);
-    assert.match(words.choices[3]!.cost, /No release can include it until it has been reviewed again[\s\S]*verify reopen --session-number 7/);
-  });
-
-  it("offers a person's review at every verification stop a person may answer, saying it never replaces VERIFIED", () => {
-    const run = { session_number: 7, phase: "verify", engine: "cli" };
-    for (const code of [
-      "no-verdict", "provider-unreachable", "reviewer-unreachable", "cap-unresolved", "cap-disputed", "cap-terminal-tree-moved",
-    ]) {
-      const review = renderStop({ kind: "verification", code, reason: "r" }, run).choices.find((choice) =>
-        choice.command.includes("person-review"),
-      );
-      assert.equal(review?.command, 'dabbler verify person-review --reason "<why>"', code);
-      assert.match(review?.cost ?? "", /never replaces a VERIFIED verdict/, code);
-    }
-    const engines = renderStop({ kind: "verification", code: "dispute-refused", reason: "r" }, run).choices;
-    assert.ok(!engines.some((choice) => choice.command.includes("person-review")));
   });
 
   it("names the free refresh, never a model to choose, when a seat round has no catalog", () => {
@@ -987,7 +918,7 @@ describe("a stop, as a person reads it", () => {
     // reason to know existed. One formatter, so the stderr line, the status
     // row and the terminal cannot spell the choices differently.
     const words = renderStop(
-      { kind: "verification", code: "cap-unresolved", reason: "two findings cannot be shown remediated" },
+      { kind: "verification", code: "no-verdict", reason: "the reply had no verdict" },
       { session_number: 7, phase: "verify", engine: "cli" },
     );
     assert.ok(words.ways.length > 0);

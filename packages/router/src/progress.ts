@@ -1280,7 +1280,7 @@ export function buildTaskRows(
     rounds.length > 0 ? pyStr(rounds[rounds.length - 1]["recorded_at"]) || null : null;
   const view =
     rounds.length > 0
-      ? buildVerificationView(repoRoot, sessionNumber, verificationCap(repoRoot))
+      ? buildVerificationView(repoRoot, sessionNumber, verificationCap(repoRoot), completedAt === null)
       : null;
   const verified = view !== null && verdictIsAccepted(view["terminal"]);
   const stoppedShort = view !== null && view["terminal"] !== null && !verified;
@@ -1668,6 +1668,7 @@ export function buildVerificationView(
   repoRoot: string,
   sessionNumber: number,
   cap: number | null,
+  inFlight = false,
 ): Record<string, unknown> | null {
   let rounds: Record<string, unknown>[];
   try {
@@ -1708,8 +1709,9 @@ export function buildVerificationView(
   } else {
     const blockingRound = Boolean(latest["blocking"]);
     if (blockingRound) {
+      // In flight, the cap is not an ending: what is still open goes on cards.
       terminal =
-        cap !== null && (latest["round"] as number) >= cap ? VERDICT_ISSUES_FOUND : null;
+        !inFlight && cap !== null && (latest["round"] as number) >= cap ? VERDICT_ISSUES_FOUND : null;
     } else {
       // Nothing blocked, so the session passed whichever word the reviewer
       // wrote; `verdict` below keeps that word.
@@ -1967,6 +1969,7 @@ export function buildProjection(
           repoRoot,
           number as number,
           cap,
+          entry["status"] === STATUS_IN_PROGRESS,
         );
       } catch (error) {
         if (!(error instanceof VerificationRefused)) throw error;

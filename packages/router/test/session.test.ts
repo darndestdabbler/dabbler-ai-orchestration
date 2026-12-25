@@ -68,7 +68,6 @@ import {
   judgeCardsAtStart,
   judgeStartBoundary,
   judgeReleasePreflight,
-  readReleaseFacts,
   MalformedSlugError,
   parseSessionPlans,
   releaseSessionVersion,
@@ -82,10 +81,10 @@ import {
   judgeRollback,
   rollback,
   restore,
-  releaseRefusesLine,
   reviewingVehicleRefusal,
   setSessionUseReading,
   STARTING_POINT,
+  cardUnacceptedWork,
   start,
   steppedOverLines,
   waiveCard,
@@ -99,7 +98,6 @@ import {
   amendmentEntries,
   readTaskDeclaration,
   recordAmendment,
-  recordClosedSessionVerified,
   recordSessionVerification,
   registerSessionStart,
   releasabilityOf,
@@ -1982,51 +1980,21 @@ describe("what the loop's declaration records about a release", () => {
 describe("what a release session's start refuses", () => {
   const CLEAR = {
     packagingDeclared: true,
-    unverified: [],
     versionFile: { path: "version.json", version: "2.0.0", reason: "", declared: "2.0.0" },
     rehearsal: null,
   };
 
-  it("starts a release whose packaging is declared, whose sessions verified and whose version file agrees", () => {
+  it("starts a release whose packaging is declared and whose version file agrees", () => {
     assert.equal(judgeReleasePreflight(7, "2.0.0", CLEAR), null);
     // A version kept in no file is passed to the pack alone, and agrees with nothing.
     assert.equal(judgeReleasePreflight(7, "2.0.0", { ...CLEAR, versionFile: null }), null);
   });
 
-  it("refuses each of the three, naming the cause and the session that fixes it", () => {
+  it("refuses each of the two, naming the cause and the session that fixes it", () => {
     assert.match(
       String(judgeReleasePreflight(7, "2.0.0", { ...CLEAR, packagingDeclared: false })),
       /no `packaging:` block.*Plan a packaging session before it/,
     );
-    const capped = String(
-      judgeReleasePreflight(7, "2.0.0", {
-        ...CLEAR,
-        unverified: [
-          { number: 4, verdict: "REMEDIATED_AT_CAP", blocking: [], reviewable: true },
-          { number: 5, verdict: "REMEDIATED_AT_CAP", blocking: ["- the tab is never closed"], reviewable: true },
-          // Closed as it was after the round past the cap still blocked.
-          { number: 6, verdict: "ISSUES_FOUND", blocking: ["- the pane never docks"], reviewable: true },
-          // Ended by an adjudication, which no review reaches.
-          { number: 3, verdict: "ISSUES_FOUND", blocking: [], reviewable: false },
-        ],
-      }),
-    );
-    assert.match(
-      capped,
-      /session\(s\) 004, 005, 006, 003 closed after the last published release without a VERIFIED verdict or a person's review/,
-    );
-    assert.match(capped, /session 004 carries REMEDIATED_AT_CAP: its fix was never reviewed[\s\S]*verify reopen --session-number 4 --reason "<why>"/);
-    assert.match(capped, /Or review it yourself[\s\S]*dabbler verify person-review --session-number 4 --reason "<why>"/);
-    assert.match(
-      capped,
-      /session 005 carries REMEDIATED_AT_CAP, and its last review found it blocking:\s+- the tab is never closed\s+Plan a session that fixes them, then review the session again:\s+dabbler verify reopen --session-number 5 /,
-    );
-    assert.match(
-      capped,
-      /session 006 carries ISSUES_FOUND, and its last review found it blocking:\s+- the pane never docks[\s\S]*verify reopen --session-number 6 /,
-    );
-    assert.match(capped, /session 003 carries ISSUES_FOUND, and only a session closed REMEDIATED_AT_CAP, or ISSUES_FOUND short of an adjudication, is reviewed/);
-    assert.doesNotMatch(capped, /fixes and verifies it/);
     assert.match(
       String(judgeReleasePreflight(7, "1.9.0", CLEAR)),
       /version\.json says 2\.0\.0, and session 007 releases 1\.9\.0, which is not newer.*change the version in the heading/,
@@ -2038,50 +2006,35 @@ describe("what a release session's start refuses", () => {
     assert.equal(judgeReleasePreflight(7, "2.1.0", { ...CLEAR, versionFile: { ...CLEAR.versionFile, version: null, reason: "stale" } }), null);
   });
 
-  it("stops refusing over a session closed at the cap once a review after its close finds it clean", () => {
+  it("puts a card on each session no review accepted since the last release, once, and refuses the start until it is decided", async () => {
     const state = stateDir();
     try {
+      writeFileSync(join(state.sessionsDir, "session-plan.md"), "### Session 5 of 5: Release 1.0.0 (release: 1.0.0)\n", "utf8");
+      const row = (number: number, verificationVerdict: string | null, extra: Record<string, unknown> = {}) => ({
+        number, title: "Work", status: "complete", verificationVerdict, ...extra,
+      });
       writeFileSync(
         join(state.sessionsDir, "sessions.json"),
         JSON.stringify({
           schemaVersion: 5,
           sessions: [
-            { number: 1, title: "First things", status: "complete", verificationVerdict: "REMEDIATED_AT_CAP" },
-            { number: 2, title: "Second things", status: "not-started" },
+            row(1, "REMEDIATED_AT_CAP"),
+            row(2, "REVIEWED_BY_PERSON"),
+            row(3, null, { noChange: true }),
+            row(4, "VERIFIED"),
+            { number: 5, title: "Release", status: "not-started" },
           ],
         }),
         "utf8",
       );
-      assert.match(
-        String(judgeReleasePreflight(2, "2.0.0", { ...readReleaseFacts(state.sessionsDir, 2), packagingDeclared: true })),
-        /verify reopen --session-number 1 /,
-      );
-      recordClosedSessionVerified(state.sessionsDir, 1, { rounds: 3 });
-      const facts = readReleaseFacts(state.sessionsDir, 2);
-      assert.deepEqual(facts.unverified, []);
-      assert.equal(judgeReleasePreflight(2, "2.0.0", { ...facts, packagingDeclared: true }), null);
-    } finally {
-      state.restore();
-    }
-  });
-
-  it("does not refuse over a session a person reviewed", () => {
-    const state = stateDir();
-    try {
-      writeFileSync(
-        join(state.sessionsDir, "sessions.json"),
-        JSON.stringify({
-          schemaVersion: 5,
-          sessions: [
-            { number: 1, title: "First things", status: "complete", verificationVerdict: "REVIEWED_BY_PERSON" },
-            { number: 2, title: "Second things", status: "not-started" },
-          ],
-        }),
-        "utf8",
-      );
-      const facts = readReleaseFacts(state.sessionsDir, 2);
-      assert.deepEqual(facts.unverified, []);
-      assert.equal(judgeReleasePreflight(2, "2.0.0", { ...facts, packagingDeclared: true }), null);
+      const refused = await run(() => start(state.sessionsDir, { engine: "claude-code", provider: "anthropic" }));
+      assert.equal(refused.code, EXIT_BOUNDARY, refused.err);
+      assert.match(refused.err, /no session starts past an undecided card/);
+      const rows = JSON.parse(readFileSync(join(state.sessionsDir, "sessions.json"), "utf8")).sessions as Array<Record<string, unknown>>;
+      assert.deepEqual(rows.map((entry) => (entry["cards"] as unknown[] | undefined)?.length ?? 0), [1, 0, 0, 0, 0]);
+      // The verdict it closed with stays as it was written.
+      assert.equal(rows[0]!["verificationVerdict"], "REMEDIATED_AT_CAP");
+      assert.equal(cardUnacceptedWork(state.sessionsDir, 5), false);
     } finally {
       state.restore();
     }
@@ -2124,19 +2077,6 @@ describe("what a release session's start refuses", () => {
 });
 
 // --- What the close says was stepped over ----------------------------------------
-
-describe("what the close says of a session closed unverified at the cap", () => {
-  it("says once that a release will refuse it and names the review, and nothing for a verified one", () => {
-    const unreviewed = releaseRefusesLine(373, "REMEDIATED_AT_CAP", { round: 4, type: "remediated_at_cap" });
-    assert.match(String(unreviewed), /a release will refuse session 373 until it has been reviewed again/);
-    assert.match(String(unreviewed), /dabbler verify reopen --session-number 373 --reason "<why>"/);
-    assert.match(String(unreviewed), /dabbler verify person-review --session-number 373 --reason "<why>"/);
-    assert.notEqual(releaseRefusesLine(373, "ISSUES_FOUND", { round: 4, phase: "cap-review" }), null);
-    assert.equal(releaseRefusesLine(373, "ISSUES_FOUND", { round: 4, type: "adjudication" }), null);
-    assert.equal(releaseRefusesLine(373, "VERIFIED", { round: 2 }), null);
-    assert.equal(releaseRefusesLine(373, null, undefined), null);
-  });
-});
 
 describe("what the close says was stepped over", () => {
   it("is one line per amendment with its reason, and nothing for a session with none", () => {
@@ -2561,9 +2501,9 @@ describe("a person hands a stopped session to another AI", () => {
 describe("a defect report of a stop the framework caused", () => {
   const STOP = {
     kind: "verification",
-    code: "cap-unresolved",
+    code: "no-verdict",
     reason:
-      "[cap-unresolved-at-terminal] C:\\Users\\alice\\work\\src\\widget.py still fails; " +
+      "[no-verdict-at-terminal] C:\\Users\\alice\\work\\src\\widget.py still fails; " +
       "remote https://git.example.org/alice/secret.git; reviewed for Alice Example",
     class: "first",
     step_id: null,
@@ -2605,7 +2545,7 @@ describe("a defect report of a stop the framework caused", () => {
         [...report.matchAll(/^## (.+)$/gm)].map((found) => found[1]),
         ["Where", "Problem", "Suggested fix", "Example"],
       );
-      for (const value of ["`verification`", "`cap-unresolved`", "`verify`", "`cap-unresolved-at-terminal`", "dabbler-ai-orchestration 9.9.9", "claude-code"]) {
+      for (const value of ["`verification`", "`no-verdict`", "`verify`", "`no-verdict-at-terminal`", "dabbler-ai-orchestration 9.9.9", "claude-code"]) {
         assert.ok(report.includes(value), value);
       }
       assert.match(report, /Nothing has been sent/);

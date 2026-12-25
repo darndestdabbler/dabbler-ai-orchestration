@@ -85,7 +85,7 @@ roles:
   reviewer:
     prefer: [gpt-5.6-terra, gpt-5.6-sol, gpt-5.4, claude-sonnet-5]
   # The Auxiliary Reviewer: not the author and not the primary. It is reached
-  # only when the primary's findings are disputed at the cap, and its own
+  # only when the author disputes a finding the primary keeps, and its own
   # definition is what makes it a third voice rather than a repeat one.
   auxiliary-reviewer:
     prefer: [gpt-5.6-terra, gpt-5.6-sol, gpt-5.4, claude-sonnet-5]
@@ -247,9 +247,9 @@ verification:
     - architecture
     - documentation
   settings:
-    # The session-verification loop suspends at this bound. The closed
-    # severity vocabulary is the primary control; the cap is the backstop.
-    max_rounds: 7
+    # How many reviews a session gets. When they are used up, each item still
+    # open becomes a card a person decides, and the session finishes held.
+    max_rounds: 3
     # The tests phase runs the authored tests at most this many times before
     # its loop terminates. Separate from max_rounds because a test round
     # runs a suite the framework already has, where a review round buys a

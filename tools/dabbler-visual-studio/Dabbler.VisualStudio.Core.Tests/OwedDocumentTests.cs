@@ -160,10 +160,10 @@ namespace Dabbler.VisualStudio.Core.Tests
         [Fact]
         public void Arguments_is_the_command_with_its_blanks_filled_in()
         {
-            var way = Only(Way("dabbler verify reopen --rounds 1 --reason <why>", blanks: "<why>"));
+            var way = Only(Way("dabbler session waive --reason <why>", blanks: "<why>"));
 
             Assert.Equal(
-                new[] { "verify", "reopen", "--rounds", "1", "--reason", "the \"tree\" moved" },
+                new[] { "session", "waive", "--reason", "the \"tree\" moved" },
                 way.Arguments(() => throw new InvalidOperationException("its blank is its question"), blank => $" the \"tree\" moved{(blank.Token == "<why>" ? "" : "?")} "));
             Assert.Null(way.Arguments(() => true, _ => null));
             Assert.Null(way.Arguments(() => true, _ => "  "));
@@ -172,16 +172,16 @@ namespace Dabbler.VisualStudio.Core.Tests
         [Fact]
         public void Arguments_with_no_blank_runs_only_once_confirmed()
         {
-            var way = Only(Way("dabbler verify adjudicate"));
+            var way = Only(Way("dabbler discovery refresh"));
 
             Assert.Null(way.Arguments(() => false, _ => "x"));
-            Assert.Equal(new[] { "verify", "adjudicate" }, way.Arguments(() => true, _ => "x"));
+            Assert.Equal(new[] { "discovery", "refresh" }, way.Arguments(() => true, _ => "x"));
         }
 
         [Theory]
         [InlineData("dabbler auth set <provider>", true, false)]
         [InlineData("dabbler session run --max-invocations <larger>", true, true)]
-        [InlineData("dabbler verify adjudicate", false, false)]
+        [InlineData("dabbler discovery refresh", false, false)]
         public void NeedsTerminal_is_a_command_that_reads_a_key_or_runs_the_whole_session(string command, bool terminal, bool carriesOn)
         {
             var way = Only(Way(command));

@@ -11,7 +11,6 @@ import {
   restoreReason,
   rollbackConfirmation,
   rollbackDetail,
-  sessionCannotClose,
   sessionRowLabel,
 } from "dabbler-ai-router";
 import { RouterRefusal, productionRouter } from "../router/host";
@@ -24,12 +23,6 @@ export interface CancellableSession {
   root: string;
   number: number;
   name: string;
-  /**
-   * Pass `--force`: the session is in flight and unresolved at the cap,
-   * so it cannot close and cancel is its one exit. Read off the record,
-   * never asked of the operator.
-   */
-  force?: boolean;
   /**
    * A stop the framework recorded stands over this session, the one in
    * flight: the rollback offers to report it first, because the rollback
@@ -51,7 +44,6 @@ export function cancellableSessionOf(arg: unknown): CancellableSession | undefin
     root: node.repository.root,
     number: node.session.number,
     name: sessionRowLabel(node.session),
-    force: sessionCannotClose(node.session),
     stopStands: hasStandingStop(node.repository, node.session),
   };
 }
@@ -120,7 +112,7 @@ export async function runCancelSessionFlow(
   // / "Keep" buttons so the (destructive-ish) action requires an
   // affirmative click. Dismissing the dialog returns undefined and aborts.
   // The words are the router's, the one copy every interface asks with.
-  const words = cancelConfirmation(session.number, session.name, session.force === true);
+  const words = cancelConfirmation(session.number, session.name);
   const choice = await ui.confirm(words.title, words.detail ?? "", words.accept, words.keep ?? "Keep");
   if (choice !== words.accept) return false;
 
@@ -135,7 +127,6 @@ export async function runCancelSessionFlow(
       repoRoot: session.root,
       sessionNumber: session.number,
       reason: reason ?? "",
-      force: session.force === true,
     }),
   );
   if (!result || !result.ok) {

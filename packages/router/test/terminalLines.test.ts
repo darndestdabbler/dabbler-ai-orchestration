@@ -411,16 +411,15 @@ describe("the Dabbler terminal's lines", () => {
       engine: "cli",
       stop: {
         kind: "verification",
-        code: "cap-disputed",
-        reason: "the cap is reached and one blocking finding is disputed",
+        code: "reviewer-unreachable",
+        reason: "no key for a second vendor",
       },
     });
 
     terminal.poll();
     const spoken = plain(written.join(""));
     assert.ok(spoken.includes("who=you"));
-    assert.ok(spoken.includes("dabbler verify adjudicate"));
-    assert.ok(!spoken.includes("dabbler session next"));
+    assert.ok(spoken.includes("dabbler auth set"), spoken);
 
     terminal.dispose();
     rmrf(root);

@@ -33,6 +33,42 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   framework pushes both when it passes. No session starts past an undecided
   card, and no release past an open one. No command takes a decision.
 
+### Changed
+
+- **A review that runs out of rounds no longer stops the session.** A session
+  gets three review rounds instead of seven, and no extra one after them. What
+  is still open then becomes a card in **Waiting on You**: a finding, a final
+  test run that failed, or work no review has read. The session finishes held,
+  committed and not pushed, until you decide each card.
+
+- **A dispute nobody can judge no longer stops the session either.** Where no
+  third vendor can be reached, or the finding is about a change to the plan, it
+  goes on a card.
+
+- **Going past a review that cannot be made finishes the session held.** After
+  `dabbler session waive` at such a stop, a card says which review it went
+  without.
+
+- **A release no longer sends you to buy a review of an older session.** If a
+  session closed since the last release was never accepted by a review, starting
+  the release puts one card on it and waits for your decision.
+
+### Removed
+
+- **Five commands that ended a review at its limit.** Each refuses and says
+  what to do now.
+  - `dabbler verify reopen`: decide the card; **Insert session** is how more
+    review is had.
+  - `dabbler verify person-review`: read the work, then **Approve** its card.
+  - `dabbler verify adjudicate`: nothing to do; the framework has each dispute
+    the reviewer keeps judged by a third provider.
+  - `dabbler verify judge`: decide the card.
+  - `--max-rounds`, on `verify` and `session plan amend`: set
+    `verification.settings.max_rounds` for the repository.
+- **Five stops**: `cap-unresolved`, `cap-disputed`, `cap-reviewed`,
+  `cap-terminal-tree-moved` and `judgment-requested`. A session an older
+  version left at one carries on with `dabbler session next`.
+
 ### Fixed
 
 - **A session stopped because no reviewer can be reached can read the model

@@ -65,7 +65,7 @@ export const VERBS: readonly VerbSpec[] = [
   {
     verb: "verify",
     extensionFacing: true,
-    summary: "one cross-provider round; dispute, adjudicate, step",
+    summary: "one cross-provider round; dispute, step",
   },
   {
     // The cross-repository graph, one edge-set per repository. Extension-

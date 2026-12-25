@@ -3,21 +3,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { appendDispute, appendRound, readRounds } from "../src/ledger.ts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { cardedRuns } from "../src/land.ts";
+import { appendJudgment, appendRound, readRounds } from "../src/ledger.ts";
 import {
   DRIVER_RUNS_THE_REST,
   EmptyReplyError,
-  NO_ROUND_CAP_CLEAN,
-  NO_ROUND_CAP_DISPUTED,
-  NO_ROUND_CAP_REVIEWED,
+  NO_ROUND_CAP,
   NO_ROUND_TERMINAL,
-  PHASE_CAP_REVIEW,
   answeredNothing,
   blockingFindings,
   dispatchVerification,
   droppedParams,
   findingRows,
-  capRefusal,
+  holdForAPerson,
   noRoundReason,
   readReply,
   reportedInputTokens,
@@ -33,7 +34,7 @@ import {
   setRouteSource,
   type RouteResult,
 } from "../src/route.ts";
-import { gitAnswers, tempDir } from "./support/answers.ts";
+import { gitAnswers, seed, tempDir } from "./support/answers.ts";
 
 // A directory with no repository holds no object, so a round's tree is never
 // anchored: that is what git said of a temp directory before, and it is fed
@@ -156,52 +157,97 @@ describe("which findings block", () => {
 });
 
 describe("whether another round may open", () => {
-  const round = (n: number, blocking: boolean, extra: Record<string, unknown> = {}) => ({ round: n, blocking, findings: blocking ? [finding(true)] : [], ...extra });
+  const round = (n: number, blocking: boolean) => ({ round: n, blocking, findings: blocking ? [finding(true)] : [] });
 
-  it("opens the first round and any round under the cap", () => {
-    assert.equal(noRoundReason(tempDir(), 1, [], 3), null);
-    assert.equal(noRoundReason(tempDir(), 1, [round(1, true)], 3), null);
+  it("opens every round under the cap, and none once they are used, whatever the last one found", () => {
+    assert.equal(noRoundReason([], 3), null);
+    assert.equal(noRoundReason([round(1, true), round(2, true)], 3), null);
+    for (const blocking of [true, false]) {
+      assert.equal(noRoundReason([round(1, true), round(2, true), round(3, blocking)], 3), NO_ROUND_CAP);
+    }
   });
 
-  it("stops at a terminal row, and at the cap when the last round left nothing blocking", () => {
-    assert.equal(noRoundReason(tempDir(), 1, [round(1, true), { round: 2, type: "adjudication", blocking: false }], 3), NO_ROUND_TERMINAL);
-    assert.equal(noRoundReason(tempDir(), 1, [round(1, true), round(2, true), round(3, false)], 3), NO_ROUND_CAP_CLEAN);
-  });
-
-  it("at the cap with blocking findings, leaves the round past the cap to open and adjudicates when every one is disputed", () => {
-    const rows = [round(1, true), round(2, true), round(3, true)];
-    assert.equal(noRoundReason(tempDir(), 1, rows, 3), null);
-    const repo = tempDir();
-    appendDispute(repo, 1, { round: 3, finding_index: 0, filed_after_round: 3, grounds: "wrong", evidence_paths: ["a.py"], recorded_at: "2026-01-01T00:00:00+00:00" });
-    assert.equal(noRoundReason(repo, 1, rows, 3), NO_ROUND_CAP_DISPUTED);
-  });
-
-  it("stops for a person when the round past the cap still blocks", () => {
-    const rows = [round(1, true), round(2, true), round(3, true), round(4, true, { phase: PHASE_CAP_REVIEW })];
-    assert.equal(noRoundReason(tempDir(), 1, rows, 3), NO_ROUND_CAP_REVIEWED);
-    // A larger cap from a caller is not the person's grant the stop waits for,
-    // and a dispute recorded against the round routes it to adjudication.
-    assert.equal(noRoundReason(tempDir(), 1, rows, 9), NO_ROUND_CAP_REVIEWED);
-    const repo = tempDir();
-    appendDispute(repo, 1, { round: 4, finding_index: 0, filed_after_round: 4, grounds: "wrong", evidence_paths: ["a.py"], recorded_at: "2026-01-01T00:00:00+00:00" });
-    assert.equal(noRoundReason(repo, 1, rows, 9), NO_ROUND_CAP_DISPUTED);
+  it("opens none after a held row, and counts no judgment as a round", () => {
+    assert.equal(noRoundReason([round(1, true), { round: 2, type: "held", blocking: false }], 3), NO_ROUND_TERMINAL);
+    assert.equal(noRoundReason([round(1, true), { round: 2, type: "adjudication", blocking: false }], 2), null);
   });
 });
 
-describe("work beyond the plan at the cap", () => {
-  const beyond = { ...finding(true), category: "Beyond the plan" };
-  const dispute = (index: number) => ({ round: 3, finding_index: index, filed_after_round: 3, grounds: "wanted", evidence_paths: ["a.py"], recorded_at: "2026-01-01T00:00:00+00:00" });
-
-  it("opens the round that writes its card, where a dispute of any other kind still stops", () => {
+describe("what is still open when the rounds are used", () => {
+  const TREE = "b".repeat(40);
+  /** Session 1 in flight after one blocking round with two findings; `changed` is what moved since. */
+  function repository(changed: () => string): { repo: string; sessionsDir: string; restore: () => void } {
     const repo = tempDir();
-    appendDispute(repo, 1, dispute(0));
-    const alone = [{ round: 3, blocking: true, findings: [beyond] }];
-    assert.equal(noRoundReason(repo, 1, alone, 3), null);
-    assert.equal(capRefusal(repo, repo, 1, alone, 3), null);
-    // The round past the cap may be the one that first raises it.
-    assert.equal(noRoundReason(repo, 1, [{ ...alone[0], phase: PHASE_CAP_REVIEW }], 2), null);
-    appendDispute(repo, 1, dispute(1));
-    assert.equal(noRoundReason(repo, 1, [{ round: 3, blocking: true, findings: [beyond, finding(true)] }], 3), NO_ROUND_CAP_DISPUTED);
+    seed(repo, {
+      "docs/sessions/session-plan.md": "### Session 1 of 1: The fix\nMake it two.\n",
+      "docs/sessions/sessions.json": JSON.stringify({
+        schemaVersion: 5,
+        sessions: [{ number: 1, title: "The fix", status: "in-progress", verificationVerdict: null }],
+      }),
+    });
+    const restore = gitAnswers([
+      [["rev-parse", "--show-toplevel"], { stdout: repo.split("\\").join("/") }],
+      [["rev-parse", "--verify", "HEAD"], { stdout: "d".repeat(40) }],
+      [(args) => args[0] === "cat-file", { code: 128 }],
+      [["read-tree"], { code: 0 }],
+      [["add"], { code: 0 }],
+      [["rm", "--cached"], { code: 0 }],
+      [["write-tree"], { stdout: TREE }],
+      [["diff"], () => ({ stdout: changed() })],
+    ]);
+    appendRound(repo, 1, {
+      round: 1, verdict: "ISSUES_FOUND", blocking: true, reviewer_model: "m", reviewer_provider: "openai",
+      orchestrator_provider: "anthropic", completion_tree: TREE, recorded_at: "2026-12-25T09:00:00.000000-05:00",
+      findings: [{ ...finding(true), description: "a.ts says one" }, { ...finding(true), description: "no header" }, finding(false)],
+    });
+    return { repo, sessionsDir: join(repo, "docs", "sessions"), restore };
+  }
+
+  it("is one card for each blocking finding not overruled, on a held row and the session's own row", () => {
+    const { repo, sessionsDir, restore } = repository(() => "");
+    try {
+      appendJudgment(repo, 1, {
+        round: 1, finding_index: 1, outcome: "OVERRULED", reasons: "not asked for", judged_by: "auxiliary",
+        by: "g/google", recorded_at: "2026-12-25T09:10:00.000000-05:00",
+      });
+      const held = holdForAPerson(sessionsDir, repo, 1);
+      assert.ok(held !== null && typeof held !== "string", String(held));
+      assert.equal(held.added, 1);
+      const row = readRounds(repo, 1).at(-1)!;
+      assert.deepEqual([row["type"], row["round"], row["verdict"], row["blocking"]], ["held", 2, "LEFT_TO_A_PERSON", false]);
+      const [card] = row["cards"] as Record<string, unknown>[];
+      assert.match(String(card!["question"]), /a\.ts says one/);
+      const session = JSON.parse(readFileSync(join(sessionsDir, "sessions.json"), "utf8")).sessions[0];
+      assert.equal(session.verificationVerdict, "LEFT_TO_A_PERSON");
+      assert.equal(session.cards.length, 1);
+      // Asked again with nothing new open, it writes nothing.
+      assert.equal(holdForAPerson(sessionsDir, repo, 1), null);
+      assert.equal(readRounds(repo, 1).length, 2);
+    } finally {
+      restore();
+    }
+  });
+
+  it("is a card for a final run that failed, naming its command and its output, and one for work no review read", () => {
+    let changed = "";
+    const { repo, sessionsDir, restore } = repository(() => changed);
+    try {
+      holdForAPerson(sessionsDir, repo, 1);
+      const failedRun = { suite: "unit", recordedAt: "2026-12-25T09:20:00.000000-05:00", command: "npm test", log: ".dabbler/unit.log" };
+      const run = holdForAPerson(sessionsDir, repo, 1, { failedRun });
+      assert.ok(run !== null && typeof run !== "string");
+      assert.deepEqual([run.added, run.cards.length], [1, 3]);
+      assert.match(String(run.cards.at(-1)!["concern"]), /npm test.*\.dabbler\/unit\.log/);
+      assert.deepEqual(cardedRuns(readRounds(repo, 1)), [{ suite: "unit", recordedAt: failedRun.recordedAt }]);
+      // The run was of the tree as it stood: once that moves its card goes, and the change is a card.
+      changed = "src/a.ts";
+      const moved = holdForAPerson(sessionsDir, repo, 1);
+      assert.ok(moved !== null && typeof moved !== "string");
+      assert.deepEqual(cardedRuns(readRounds(repo, 1)), []);
+      assert.deepEqual(moved.cards.at(-1)!["where"], ["src/a.ts"]);
+    } finally {
+      restore();
+    }
   });
 });
 
@@ -408,7 +454,7 @@ describe("a reply that owes a card", () => {
   const owed = [{
     round: 1, findingIndex: 0,
     finding: { description: "an export nobody asked for", failureScenario: "nobody reviews it", evidencePaths: ["src/export.ts"], severity: "major" },
-    dispute: { grounds: "staff asked for it" },
+    reason: "staff asked for it",
   }];
   const standing = [{ round: 1, finding_index: 4, question: "q", plan: "", concern: "c", reason: "r", where: [] }];
 

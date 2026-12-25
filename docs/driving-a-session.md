@@ -221,31 +221,11 @@ answer now asks, and that a `wait` never reaches the engine.
   before or after: this CLI's usage store is at schema version 11, which
   the reader did not accept that day. It reads versions 6, 7 and 11.
 
-- **The round cap is not typeable on a driving call.** It is
-  `verification.settings.max_rounds` in the configuration, and `next` and
-  `drive` refuse `--max-rounds` rather than accepting it. It moved in both
-  directions and recorded nothing: a cap at or below the rounds already run
-  ends verification on the spot, which is a verification-reducing act
-  reachable by anyone who typed a command and attributable to nobody.
-
-  For one run it moves through one verb, `session plan amend --max-rounds`:
-
-  ```
-  dabbler session plan amend --sessions-dir docs/sessions \
-      --max-rounds 4 --reason "<why this tree is worth another round>"
-  ```
-
-  which writes the cap to `run.json` and appends the before, the after, the
-  rounds already run, the reason and who was working to `amendments.jsonl`.
-  **State what that buys and no more.** Who was working is read from the
-  record `session start` wrote, never typed: a name an engine types proves
-  nothing, so there is no `--approver` — and no gate reads the row. What it
-  buys is that the reason exists, next to the rounds it is being spent
-  past, reviewable at the close, instead of a bare number appearing on
-  `run.json` with no reason at all.
-
-  `dabbler verify --max-rounds` is unchanged: that is the verb's own flag,
-  for a round run by hand outside a driven session.
+- **A session gets three review rounds.** The number is
+  `verification.settings.max_rounds` in the configuration, and no command
+  changes it for one run: `--max-rounds` is refused wherever it used to be
+  taken. What is still open after the last round goes on cards you decide —
+  see [When the rounds are used up](#when-the-rounds-are-used-up).
 
 - **The steps not yet reported are the author's to change.** They are its
   own division of the work, and changing them needs no person and no stop.
@@ -737,9 +717,8 @@ you are asked for a **disposition** per finding — `fix`, or `reject` with
 a reason and evidence paths — as JSON. A `fix` becomes a step named
 `fix-round-<N>`; a `reject` becomes a
 dispute the next round must engage. A `reject` of a blocking finding may
-also carry `"judge": true`, which asks for the dispute to be judged now
-rather than at the cap — see
-[A dispute judged before the cap](#a-dispute-judged-before-the-cap). A red run of record comes back the
+also carry `"judge": true`, which asks for the dispute to be judged now —
+see [How a dispute is judged](#how-a-dispute-is-judged). A red run of record comes back the
 same way, as a step named `fix-run-of-record` that carries the command, the
 end of its output and where the rest is: your fix is reported like any
 step, the whole change is reviewed again, and only then is the run made
@@ -761,9 +740,10 @@ A result cannot be typed. `dabbler test-evidence run --suite <name> --stage
 final-full` runs the declared command and records what it exited with;
 `test-evidence record` refuses.
 
-Where the review that follows such a fix still blocks at the round cap, the
-session stops there as any review at the cap does, and `dabbler verify
-reopen` buys the next round.
+Where no review round is left, no fix is asked for, because nobody could
+review it. The failed run becomes a card that names the suite, its command
+and where its output is, the other suites still run, and the session finishes
+held.
 
 Only a suite the close demands green comes back as that step. A suite
 declared `required_for_close: false` in `dabbler.yaml` is still run as the
@@ -1125,9 +1105,8 @@ Three things that look like a failed review spend no round:
   "(unparseable verifier response)". A session that carries one owes no
   answer to it: call `dabbler session next`, and the next round reviews the
   whole change, as every round does. The recorded round stays as it was
-  written and counts towards the round cap; where it was the last one the
-  cap allows, `dabbler verify reopen --rounds 1 --reason "<why>"` buys the
-  review.
+  written and counts as one of the session's rounds; where it was the last
+  one, the work goes on a card as work no review has read.
 - **A red build or lint is no longer met here.** `verify` runs no declared
   command. They run after a round passes, and a red one is a
   `fix-run-of-record` step.
@@ -1352,8 +1331,10 @@ instead of into it, and what was unmet stays written as unmet:
 - a test run stays a failed run, and the session
   goes on to the run of record, which runs every other suite and does not
   run the waived one again; the land holds the others to green;
-- a verification -- every code of it -- keeps its verdict, none or the
-  findings as they stand, and the session goes on to the run of record;
+- a review that could not be made stays unmade: `session waive` writes no
+  verdict, and the session goes on to the run of record and finishes held,
+  with a card that says which review it
+  went without;
 - a refused close records the gates it named as waived, and completes this
   session and no other.
 
@@ -1651,20 +1632,18 @@ reviewer is told.
 `session-plan.md` differs from the text at the session's start, the
 reviewer is shown both and holds the work to the start. A change that
 removes or weakens what the section asked for is reported as a finding,
-and a person's judgment settles it: `dabbler verify judge`, or an
-adjudication a person called. That finding's acceptance criterion asks for
-the judgment or for the work, and for nothing else. When a person approved
-the change, the author answers the finding by rejecting it with `"judge":
-true`, and the session stops for that person, as below. What a maintained
+and a person settles it. When you approved the change, the author answers
+the finding by rejecting it with `"judge": true`. No model is asked, because
+only you know what you approved: the finding goes on a card and the session
+carries on. What a maintained
 repository's build files are compared with is a separate matter, set out
 under *The build contract*.
 
-### A dispute judged before the cap
+### How a dispute is judged
 
-When the author disputes a finding and the Primary Reviewer upholds it, the
-same finding comes back round after round, and only the cap used to end
-that. Now the framework has the dispute judged before the cap, by the
-Auxiliary Reviewer, and nobody waits for a person to say yes.
+When the author disputes a finding and the Primary Reviewer keeps it, the
+framework has the dispute judged at once by the Auxiliary Reviewer, and
+nobody waits for a person to say yes.
 
 - **Which disputes are judged.** Two answers send a dispute to judgment,
   and only of a **blocking** finding. A minor finding never holds a session
@@ -1683,38 +1662,19 @@ Auxiliary Reviewer, and nobody waits for a person to say yes.
   A dispute the author makes at a first `reject` without asking is not
   judged: the reviewer's second look settles most of them.
 - **What happens next.** The dispute is recorded as it always is, and the
-  framework makes the one call `dabbler verify adjudicate` makes, over
-  those findings only: a provider that has neither written nor reviewed
+  framework makes one call, over those findings only: a provider that has neither written nor reviewed
   the session judges them, and raises none of its own. The session carries
   on. The terminal and the loop log say that a judgment was asked for
   (`judgment-asked`), of which findings, and who gave it and what it was
   (`judgment-given`).
-- **When it stops for you instead.** The session stops (stop code
-  `judgment-requested`) only where the call cannot be made or should not
-  be, and the stop says which:
+- **When nobody can judge it.** The finding is left to you, on a card, and
+  nothing stops. The record says which it was:
   - no third vendor is reachable on this machine;
   - the call failed, or the account that pays for it has no funds;
   - the finding reports that this session's plan section changed during
     the session — the section differs from the one committed at the start,
-    and the finding cites the session plan. Only you know whether you
-    approved the change, so only that finding waits for you, and the
-    others of the round are judged.
-
-  The stop names each finding to be judged, in the reviewer's words,
-  beside the author's grounds and what they cite, and gives three ways on.
-  Running one of them is your decision. The author runs none of them, and
-  each is refused to an engine.
-  1. **The Auxiliary Reviewer judges them**: `dabbler verify adjudicate`,
-     the same call the framework could not make, once what stopped it is
-     put right.
-  2. **You judge them**: `dabbler verify judge --uphold <F> --reason
-     "<why>"`, or `--overrule <F>`, once for each finding. No model is
-     called, and the record carries your name and your reason.
-  3. **Neither**: `dabbler verify judge --decline`. It costs nothing. The
-     next round takes the dispute up beside the reviewer's findings, as it
-     did before.
-
-  Then carry on with `dabbler session next`.
+    and the finding cites the session plan. Only that finding is left to
+    you, and the others of the round are judged.
 - **What a judgment does to the rounds that follow.**
   - An **overruled** finding is settled. Every later round is shown the
     judgment, who gave it and why, and is told not to raise the finding
@@ -1723,21 +1683,20 @@ Auxiliary Reviewer, and nobody waits for a person to say yes.
     may not dispute it again. The next round is shown the judgment and says
     whether the fix resolves it. If the fix does not, the reviewer raises it
     again marked `[UPHELD]`, and the author can only answer that `fix`.
-    The reviewer is told of the mark only where a judgment or an
-    adjudication upheld a finding, and the mark names which —
+    The reviewer is told of the mark only where a judgment upheld a
+    finding, and the mark names which —
     `[UPHELD round 2, finding 0]`. The mark is the reviewer's label and not
     the record: one that names no finding an earlier round's judgment
     upheld is disputed like any other.
   - If **every** blocking finding of the round is overruled, no fix is
     owed, and nothing reviewable has changed since the round, the session
-    is `VERIFIED`, recorded the same way as an adjudication at the cap.
-    Otherwise the rounds carry on, and the next round reads whatever
+    is `VERIFIED`. Otherwise the rounds carry on, and the next round reads whatever
     changed.
-  - A judgment is not a round and does not count toward the cap. A finding
+  - A judgment is not a round and does not use one up. A finding
     is judged once, and a session may hold more than one judgment.
 
-At the cap nothing changes: a dispute in the cap's own round is answered by
-the cap's stop, below.
+A finding upheld in the last round goes on a card with the judgment beside it,
+because no round is left to review a fix.
 
 ### Work beyond the plan that the author wants to keep
 
@@ -1784,190 +1743,61 @@ many cards wait and where. A release refuses while any card is open, one sent
 to a session included. Rolling a held session back takes its commits off the
 branch, never pushes them, and keeps them on a local branch it names.
 
-### At the cap: the last fix is reviewed, once
+### When the rounds are used up
 
-The round cap counts the rounds that may send work back to the author.
-When it is reached with blocking findings the author has answered, the
-framework does not land that answer unread. It opens **one more round**,
-past the cap, over the change since the last one. No report or flag asks
-for it, and it sends nothing back:
+A session gets three review rounds. After the third there is no fourth and
+no stop: whatever is still open becomes a card, and the session finishes
+**held** — tested, committed on this machine and not pushed. Its verdict is
+`LEFT_TO_A_PERSON`, which is never a pass. You decide the cards as set out
+under [Work beyond the plan](#work-beyond-the-plan-that-the-author-wants-to-keep).
 
-- **It finds nothing blocking.** The session is `VERIFIED` and goes on to
-  the run of record and the close, like any clean round.
-- **The tree has not moved since the last round.** Nothing answers the
-  findings, and the session is UNRESOLVED: nothing lands but the record.
-- **It still finds something blocking.** The session stops for a person
-  (stop code `cap-reviewed`). No terminal row is written. The stop names
-  what the reviewer still holds and gives four ways on:
-  1. **The Auxiliary Reviewer judges the findings.** Record a dispute
-     against each finding (`dabbler verify dispute`), then run `dabbler
-     verify adjudicate`. That is one call to a provider that has neither
-     written nor reviewed the session, and its judgment ends the loop.
-  2. **Buy further rounds** with `dabbler verify reopen --rounds N
-     --reason "<why>"`. The findings go back to the author first, and
-     reaching the new cap stops the session again.
-  3. **Review the work yourself** with `dabbler verify person-review`. No
-     model is called; see [A person's review](#a-persons-review) below.
-  4. **Close the session as it is** with `dabbler session waive --reason
-     "<why>"`. The verdict stays `ISSUES_FOUND`, and **no release can
-     include the session until it has been reviewed again**. Once it is
-     closed, `dabbler verify reopen --session-number N` does that.
+The author still answers the last round's findings, and the answer goes on
+the cards as its reason: one that agrees and gives no reason is refused. No
+fix is made, because nobody could review it.
 
-If the author answered a finding by changing `session-plan.md` and no
-other path the findings cited, the round past the cap is told so. It is
-shown the session's section as it read when the finding was made, as it
-reads now, and the decisions and amendments recorded since then. The
-reviewer judges the work against the plan as amended, and says whether the
-amendment answers each finding. Narrowing a plan so that a finding no
-longer applies is a decision about scope, not a fix.
+| What is still open | What its card says |
+|---|---|
+| A blocking finding nobody overruled | the finding, the author's answer, and any judgment |
+| A failed final run of a suite the close demands | the suite, its command, and where its output is |
+| Work that changed after the last review | the files no review has read |
 
-#### A person's review
+**Approve** keeps the work and lets it be pushed. **Insert session** has a new
+session work on it and be reviewed. To drop the work instead, roll the session
+back.
 
-Every other way on from a verification stop costs a model call or leaves
-the session out of every release. You are a reviewer too, and you are not
-paid by the token. At any verification stop you can answer, the stop
-offers:
+#### Going past a review that cannot be made
 
-```
-dabbler verify person-review --reason "<why>"
-```
+Where no reviewer can be reached or no verdict comes back, the session does
+stop, because you can put that right. `dabbler session waive --reason "<why>"`
+goes past it: the session makes its final run and finishes held, with a card
+that says which review it went without.
 
-**Run it without `--reason` first.** It prints what a reviewer would be
-shown and changes nothing:
+#### A release over a session no review accepted
 
-1. the session's section of the session plan;
-2. what the session changed, as a `git diff --stat` from its start
-   commit, with the `git diff` command that shows all of it. New files git
-   does not track yet, which `git diff` does not show, are listed with
-   their size, and each comes with a `git -C <root> diff --no-index --
-   /dev/null <path>` that shows it whole. Every command names the
-   repository root, so it runs from any folder; a name with a space is
-   quoted, and a name holding a character a shell would read is never put
-   in a command — open that file in your editor;
-3. every round's findings, whole: each description in full, with its
-   failure scenario and the paths it cites, and what the author did about
-   each one: fixed, with the step's notes, or disputed, with the reason and
-   any judgment.
+A release publishes everything closed since the last one. If one of those
+sessions was closed with no accepted verdict — an older one, or one closed by
+force — starting the release puts one card on it and refuses, saying where to
+decide it. Approve it, and start the release again. The session's verdict
+stays as it was written.
 
-**Run it with `--reason`** once you have read the work and accept it. It
-records:
+#### Commands and stops that are gone
 
-- a `person_review` row in the session's rounds ledger, with your name as
-  git's `user.name` gives it, your reason, and the tree you reviewed;
-- the verdict `REVIEWED_BY_PERSON`. It is its own verdict, never
-  `VERIFIED` under another name. `dabbler status`, the Work Explorer, the
-  transcript and the Dabbler Terminal all say "reviewed by a person" and
-  name you. `sessions.json` keeps your name, your reason and the tree too,
-  because the rounds ledger never leaves this machine, so another checkout
-  still shows who reviewed the session.
+| Gone | What you do now |
+|---|---|
+| `dabbler verify reopen` | Decide the card. **Insert session** is how more review is had. |
+| `dabbler verify person-review` | Read the work, then **Approve** its card. The record names you. |
+| `dabbler verify adjudicate` | Nothing. The framework has each kept dispute judged, and one nobody could judge is on a card. |
+| `dabbler verify judge` | Decide the card. |
+| `--max-rounds`, on any command | Nothing for one run. `verification.settings.max_rounds` sets it for the repository. |
 
-It never replaces the Primary Reviewer's `VERIFIED`. Every stop that offers
-it says so, and where a session is already verified and its tree moved
-since, the verb refuses: a round reviews the change, through the stop's
-other ways on. A tree is reviewed by a person once.
+Each refuses, and says the same. The stops `cap-unresolved`, `cap-disputed`,
+`cap-reviewed`, `cap-terminal-tree-moved` and `judgment-requested` no longer
+happen. A session an older version stopped at one of them carries on with
+`dabbler session next`, and what was open goes on cards.
 
-The close's `verification_clean` gate and a release start accept
-`REVIEWED_BY_PERSON` as they accept `VERIFIED`. The review is held to the
-tree you read: if the tree changes after it, the gate refuses again, and
-the change needs a review of its own. Then carry on with `dabbler session
-next`.
-
-**An engine can never run it.** The verb is refused to an engine, as
-`session waive` is, and no instruction asks an engine to run it. The
-closed verdict list exists because an engine once wrote its own verdict.
-A person reviewing the work is not that, and the record says who it was.
-Git must know your name (`git config user.name "<your name>"`), or the
-verb refuses: a review nobody signed is not a review.
-
-#### Ended at the cap, unreviewed
-
-A ledger may still carry a `remediated_at_cap` row, written before the
-round past the cap existed: a fix that landed at the cap and that no
-reviewer read. It is never reported as passed. The run's events, the
-Dabbler Terminal, `dabbler status` and the transcript all say "ended at
-the cap, unreviewed". A close that takes it says once, as it closes, that
-a release will refuse the session, and gives the command that reviews it.
-
-#### The one stop with no forward exit, and the verb that is one
-
-A cap that ended over a clean round can still meet a tree that moved
-afterwards. Now the close's `verification_clean` gate says re-run `dabbler
-verify`, and `dabbler verify` says the cap is spent. Raising the cap does
-not help: `session plan amend --max-rounds` refuses once a terminal row
-stands. Session 137, 2026-09-09, sat in that loop. The cap is a spent
-**budget**, not a judgment, so the operator may buy the review it refused:
-
-```
-dabbler verify reopen --rounds 1 --reason "<why>"
-```
-
-That records a grant in `verification-reopens.jsonl` under
-`.dabbler/runs/s<N>/` and reopens the loop. Read what it is carefully,
-because it is easy to mistake for a waiver of the verdict:
-
-- **It buys rounds, never a verdict.** Nothing is verified until a round
-  says so, and `verification_clean` refuses while a grant stands that no
-  round has spent — so a session cannot close on the grant itself.
-- **It buys named rounds, never a mode.** Reaching the new cap stops the
-  session again and needs a new grant. There is no state in which the cap
-  is off.
-- **It never reaches an adjudication.** That is a third provider's judgment
-  of the disputes, and no grant buys a different answer to a judged
-  question. A cap reached with findings still *disputed* goes to `dabbler
-  verify adjudicate` instead.
-- **It is refused where nothing is stuck**, so it cannot quietly become the
-  ordinary way a cap is raised. Before the cap is reached, the cap is what
-  moves: `session plan amend --max-rounds`.
-- **The reason is permanent**, beside who was working as the record from
-  `session start` says it — there is no `--approver`, because a name an
-  engine types proves nothing — and no gate reads either. What the row
-  buys is that the reason exists, beside the rounds it authorised.
-
-#### After the close: a release refused over a session closed at the cap
-
-A session may close at the cap unverified, in one of two ways. Its verdict
-is `REMEDIATED_AT_CAP` (ended at the cap, unreviewed), or `ISSUES_FOUND`
-because a person closed it as it was after the round past the cap still
-blocked. A release publishes only verified work, so the start of the next
-release refuses while such a session stands, and names each one with the
-verdict it carries.
-
-The way on is a review of what that session changed, bought by a person:
-
-```
-dabbler verify reopen --session-number N --reason "<why>"
-```
-
-It runs only while no session is in flight, and an engine is refused it.
-It is refused for a session an adjudication ended, because that is a
-judgment rather than a budget. It buys one round by the Primary Reviewer,
-who is not the provider that wrote the session. The reviewer is shown the
-session's section of the session plan as it reads now, the findings its
-last round left standing, and what the session changed **as the trunk
-holds it now**: the difference from the session's start commit to `HEAD`,
-over the paths its own commit touched. A later session's change to one of
-those paths is in it, because that is the text the release would ship.
-
-The grant and the round go on the session's own record, after the rows
-already there. A round with no blocking finding makes the verdict
-`VERIFIED`, and the router commits and pushes `sessions.json` as a close
-does; start the release again. A round that finds something blocking
-changes no verdict, and the release start then names those findings: plan
-a session that fixes them, and when it closes, review the session again.
-
-Or review it yourself, with no model call:
-
-```
-dabbler verify person-review --session-number N
-dabbler verify person-review --session-number N --reason "<why>"
-```
-
-The first shows you the card described in [A person's
-review](#a-persons-review), over what the session changed as the trunk
-holds it now. The second records `REVIEWED_BY_PERSON` with your name, and
-commits and pushes `sessions.json` as a close does. It runs only while no
-session is in flight, for the same sessions `verify reopen --session-number`
-reaches. Then start the release again.
+Older records keep what they say. A session closed `REMEDIATED_AT_CAP` is
+still shown as "ended at the cap, unreviewed", and one a person signed as
+"reviewed by a person", with their name.
 
 ## The end
 

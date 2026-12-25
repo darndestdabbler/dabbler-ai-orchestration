@@ -607,11 +607,10 @@ describe("the round caps", () => {
     });
   }
 
-  it("ships a cap of seven", () => {
-    // The ledger's answer, not a guess: of 159 sessions with a round count,
-    // 16 needed more than three rounds and 15 of those finished within
-    // seven, and every reopen a person was ever asked for was granted.
-    assert.equal(verificationRoundCap(parse(readFileSync(BUNDLED, "utf8"))), 7);
+  it("ships a cap of three", () => {
+    // Of 319 sessions with rounds here, 16 took more than three. What is
+    // still open after the third is a card, so none is left without a way on.
+    assert.equal(verificationRoundCap(parse(readFileSync(BUNDLED, "utf8"))), 3);
   });
 
   it("meters the test phase separately", () => {

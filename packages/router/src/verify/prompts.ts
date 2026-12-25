@@ -24,13 +24,13 @@ import { repoRelativePath } from "../journal.ts";
 import { runInWords } from "../testEvidence.ts";
 import { type ContractReading, type ControlFact, compareContracts, isContractFile, readContract } from "../facts.ts";
 import type { DriverEvent } from "../generated/index.ts";
-import type { Row } from "../ledger.ts";
+import { OUTCOME_LEFT_TO_A_PERSON, type Row } from "../ledger.ts";
 import { dumps } from "../pythonJson.ts";
 import { SolutionDepsError, buildFilesIn, readBuildFile } from "../solutionDeps.ts";
 import { findingResponse } from "../transcript.ts";
 import { roundCards } from "../land.ts";
 import { isBeyondPlan } from "../verdict.ts";
-import { amendmentEntries, amendmentLine, decisionEntries } from "../writers.ts";
+import { decisionEntries } from "../writers.ts";
 
 /**
  * The session's section as committed at its start commit, which is what the
@@ -65,9 +65,8 @@ export function specExcerpt(sessionsDir: string, sessionNumber: number, repoRoot
     now ?? "(the working tree's session plan has no section for this session)",
     "",
     "A difference relaxes nothing by being there: where the text now removes or weakens something " +
-      "the text at the start asked for, report that as a finding. A person's judgment on that finding " +
-      "-- given with `dabbler verify judge`, or at an adjudication a person called -- is what settles " +
-      "it: its acceptance criterion asks for that judgment or for the work, and for nothing that does " +
+      "the text at the start asked for, report that as a finding. A person settles it, from a card, when the session ends: " +
+      "its acceptance criterion asks for that decision or for the work, and for nothing that does " +
       "not exist.",
   ].join("\n");
 }
@@ -176,7 +175,7 @@ export interface DisputeSplit {
   /** Keyed `"<round>:<findingIndex>"`. */
   readonly pending: Map<string, Row>;
   readonly settled: Map<string, number>;
-  /** Disputes a judgment before the cap decided -- UPHELD or OVERRULED -- by their judgment row. */
+  /** Disputes a judgment decided -- UPHELD or OVERRULED -- by their judgment row. */
   readonly judged: Map<string, Row>;
 }
 
@@ -192,8 +191,8 @@ function disputeKey(round: unknown, findingIndex: unknown): string {
  * this channel exists to end.
  *
  * A dispute a judgment decided is neither: the judgment is the answer, and
- * no round re-weighs it. A DECLINED request decided nothing, so its dispute
- * goes before the next round as any other does.
+ * no round re-weighs it. A row that decided nothing -- nobody could judge it,
+ * or a person declined to -- leaves its dispute to go before the next round.
  */
 export function splitDisputes(
   rounds: readonly Row[],
@@ -270,22 +269,34 @@ export function upholdingRecords(rounds: readonly Row[], judgments: readonly Row
   return [...judged, ...adjudicated];
 }
 
-/** Work beyond the plan the author wants to keep, which the next reply answers with a card. */
+/** A finding a person decides, which the next reply answers with a card. */
 export interface CardOwed {
   readonly round: number;
   readonly findingIndex: number;
   readonly finding: Row;
-  readonly dispute: Row;
+  /** Why the author would leave it as it is. */
+  readonly reason: string;
+  /** The judgment row about it, where one was asked for and did not overrule it. */
+  readonly judgment?: Row;
 }
 
-/** The rejected findings of work beyond the plan that no round has yet been shown the rejection of. */
+/**
+ * The rejected findings a person decides that no round has yet been shown the
+ * rejection of: work beyond the plan, and a dispute nobody could judge.
+ */
 export function cardsOwed(rounds: readonly Row[], disputes: readonly Row[], judgments: readonly Row[] = []): CardOwed[] {
   return [...splitDisputes(rounds, disputes, judgments).pending.values()].flatMap((dispute) => {
     const round = Number(dispute["round"]);
     const findingIndex = Number(dispute["finding_index"]);
     const finding = findingsOf(rounds.find((row) => Number(row["round"]) === round) ?? {})[findingIndex];
-    return finding !== undefined && finding["blocking"] !== false && isBeyondPlan(finding)
-      ? [{ round, findingIndex, finding, dispute }]
+    const judgment = judgments.find(
+      (row) =>
+        row["outcome"] === OUTCOME_LEFT_TO_A_PERSON &&
+        Number(row["round"]) === round &&
+        Number(row["finding_index"]) === findingIndex,
+    );
+    return finding !== undefined && finding["blocking"] !== false && (isBeyondPlan(finding) || judgment !== undefined)
+      ? [{ round, findingIndex, finding, reason: String(dispute["grounds"]), ...(judgment === undefined ? {} : { judgment }) }]
       : [];
   });
 }
@@ -361,17 +372,18 @@ export function priorFindingsBlock(
     lines.splice(
       2,
       0,
-      "A finding marked CARD OWED is of work beyond the plan, and the author wants to keep " +
-        "that work. A person decides it, not you and not the author. Read the author's reason, " +
+      "A finding marked CARD OWED is one a person decides, not you and not the author: the " +
+        "author wants to keep work beyond the plan, or disputes the finding and nobody could " +
+        "judge the dispute. Read the author's reason, " +
         "then answer it in one of two ways, and never as an Issue. Where the reason persuades " +
-        "you that the plan does ask for the work or needs it, withdraw the finding with a line " +
+        "you that the finding is wrong, or that the plan does ask for the work or needs it, withdraw the finding with a line " +
         "of its own: `Withdrawn (round R, finding I)`. Otherwise write its card, for a person " +
         "who has read neither the change nor this review:",
       "",
       "Card (round R, finding I)",
       "- Question: <the one thing the person decides, as a question in one plain sentence>",
       "- Plan: <the sentence of the plan it turns on, quoted>",
-      "- Concern: <why you would not keep the work, in two sentences>",
+      "- Concern: <why you would not leave the work as it is, in two sentences>",
       "- Where: <the changed lines, as path:START-END, comma-separated>",
       "",
       "A card is not an Issue and does not change your verdict: a change with nothing wrong but " +
@@ -414,7 +426,7 @@ export function priorFindingsBlock(
       2,
       0,
       "A finding marked OVERRULED was disputed by the author and judged wrong " +
-        "before the round cap: it is settled, and you may not raise it again in " +
+        "by the Auxiliary Reviewer or a person: it is settled, and you may not raise it again in " +
         "any form.",
       "",
     );
@@ -459,9 +471,9 @@ export function priorFindingsBlock(
       } else if (judgment) {
         lines.push(
           judgment["outcome"] === "OVERRULED"
-            ? `  - (judged before the cap and OVERRULED by ${judgeOf(judgment)}: ` +
+            ? `  - (judged and OVERRULED by ${judgeOf(judgment)}: ` +
                 `${String(judgment["reasons"])} — settled; do not raise it again)`
-            : `  - (judged before the cap and UPHELD by ${judgeOf(judgment)}: ` +
+            : `  - (judged and UPHELD by ${judgeOf(judgment)}: ` +
                 `${String(judgment["reasons"])} — owed as a fix; say whether the fix resolves it, ` +
                 `and re-raise it beginning ${upheldMark({ round: Number(row["round"]), findingIndex: index })} if it does not)`,
         );
@@ -581,84 +593,6 @@ export function decisionsBlock(sessionsDir: string, sessionNumber: number): stri
     );
   }
   return lines.join("\n");
-}
-
-/**
- * For the round past the cap: where the findings of the round before it were
- * answered by changing the session plan and no other path they cited, the
- * plan change shown as one -- the section as it read when the findings were
- * made, as it reads now, and what was recorded for the session since. Empty
- * for any other answer.
- *
- * Without it, the reviewer of a plan-only answer saw the new plan as the plan,
- * and a finding ended by relabelling what it was measured against read as a
- * finding fixed.
- */
-export function planChangeBlock(
-  sessionsDir: string,
-  sessionNumber: number,
-  repoRoot: string,
-  previous: Row,
-  changed: readonly string[],
-): string {
-  const planPath = repoRelativePath(repoRoot, join(sessionsDir, SESSION_PLAN_FILENAME));
-  const paths = changed.map((path) => path.replace(/\\/g, "/"));
-  if (!paths.includes(planPath)) return "";
-  const findings = (Array.isArray(previous["findings"]) ? (previous["findings"] as Row[]) : []).filter(
-    (finding) => finding["blocking"] !== false,
-  );
-  // Finding by finding: one answered in its own cited code is a fix, and
-  // does not hide another that only the plan change answers.
-  const planOnly = findings.filter((finding) => {
-    const cited = (Array.isArray(finding["evidencePaths"]) ? (finding["evidencePaths"] as string[]) : [])
-      .map((path) => String(path).replace(/\\/g, "/").replace(/\/+$/, ""))
-      .filter((path) => path !== "" && path !== planPath);
-    return !paths.some(
-      (path) => path !== planPath && cited.some((site) => path === site || path.startsWith(`${site}/`)),
-    );
-  });
-  if (planOnly.length === 0) return "";
-
-  const shown = runGit(repoRoot, ["show", `${String(previous["completion_tree"])}:${planPath}`]);
-  const before = shown.code === 0 ? planSection(shown.stdout, sessionNumber) : null;
-  let now: string | null;
-  try {
-    now = planSection(readFileSync(join(sessionsDir, SESSION_PLAN_FILENAME), "utf8"), sessionNumber);
-  } catch {
-    now = null;
-  }
-  const since = Date.parse(String(previous["recorded_at"] ?? ""));
-  const after = (stamp: unknown): boolean => Number.isNaN(since) || Date.parse(String(stamp ?? "")) > since;
-  const records = [
-    ...decisionEntries(sessionsDir, sessionNumber)
-      .filter((entry) => after(entry["recordedAt"]))
-      .map((entry) => `- ${String(entry["decisionId"])} -- ${String(entry["headline"])}: ${sliceCodePoints(String(entry["body"] ?? "").trim(), 800)}`),
-    ...amendmentEntries(sessionsDir, sessionNumber)
-      .filter((entry) => after(entry["dateTime"]))
-      .map((entry) => `- ${amendmentLine(entry)}`),
-  ];
-  return [
-    "#### The findings were answered by changing the plan",
-    "",
-    `The fix since round ${String(previous["round"])} changes ${planPath}, and for the finding(s) below no ` +
-      "other path each one cited: the work was not changed to meet them, the plan the work is measured " +
-      "against was. Judge the work against the plan as amended, and for each of these findings say whether " +
-      "the amendment answers it -- a plan narrowed so a finding no longer applies is a decision about " +
-      "scope, not a fix, and is answered only where the record below shows it was decided.",
-    "",
-    ...planOnly.map((finding) => `- ${sliceCodePoints(String(finding["description"] ?? "").split("\n")[0] ?? "", 300)}`),
-    "",
-    `The section when round ${String(previous["round"])} made its findings:`,
-    "",
-    before ?? "(the plan at that round could not be read)",
-    "",
-    "The section now:",
-    "",
-    now ?? "(the session plan has no section for this session now)",
-    "",
-    "Recorded for this session since that round:",
-    ...(records.length > 0 ? records : ["(nothing: no decision or amendment records the change)"]),
-  ].join("\n");
 }
 
 /** Build files that set a target for every project under them, so one added or deleted moves it. */
@@ -820,7 +754,6 @@ export function buildTaskBlock(
   warnings: readonly string[] = [],
   failedRunOfRecord: FailedRunOfRecord | null = null,
   contract: ControlFact | null = null,
-  planChange = "",
   judgments: readonly Row[] = [],
 ): string {
   const parts: string[] = [];
@@ -839,7 +772,6 @@ export function buildTaskBlock(
   if (framework) parts.push(framework);
   const decisions = decisionsBlock(sessionsDir, sessionNumber);
   if (decisions) parts.push(decisions);
-  if (planChange) parts.push(planChange);
   const warned = warningsBlock(warnings);
   if (warned) parts.push(warned);
   const failed = runOfRecordBlock(failedRunOfRecord);
@@ -872,8 +804,8 @@ export function adjudicationPrompt(
 ): string {
   const lines: string[] = [
     "You are the ADJUDICATOR for a verification session with disputed " +
-      "blocking findings, called in by a person -- at the round cap, or " +
-      "before it where the orchestrator asked. Two parties disagree: the " +
+      "blocking findings, called in because the verifier kept a finding the " +
+      "orchestrator disputes, or because the orchestrator asked. Two parties disagree: the " +
       "verifier maintains each finding below; the orchestrator has recorded " +
       "an evidence-backed dispute against each. Your task is to judge each " +
       "dispute on its merits.",

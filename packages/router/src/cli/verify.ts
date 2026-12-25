@@ -1,10 +1,9 @@
 // `dabbler verify …` -- the cross-provider verification loop's command line.
 //
-// Eight commands share one entry point: the bare round, `dispute`,
-// `adjudicate`, `judge`, `prepare`, `reopen`, `person-review` and `step`.
-// A ninth, `waive`, exists only to be refused by name -- a person's review
-// replaces it, and "invalid choice" would read like an oversight rather than
-// a decision.
+// Four commands share one entry point: the bare round, `dispute`, `prepare`
+// and `step`. The ones that ended the loop at the cap are refused by name,
+// each with what a person does now, because "invalid choice" would read like
+// an oversight rather than a decision.
 
 import { SessionsRootNotFoundError, resolveSessionsDir } from "../evidence.ts";
 import { VALID_TRANSPORTS } from "../config.ts";
@@ -12,13 +11,9 @@ import {
   EXIT_OK,
   EXIT_USAGE,
 } from "../verify/errors.ts";
-import { recordDispute, runAdjudication, runPersonJudgment } from "../verify/disputes.ts";
-import { OUTCOME_OVERRULED, OUTCOME_UPHELD } from "../verdict.ts";
+import { DECIDE_WHERE } from "../land.ts";
+import { recordDispute } from "../verify/disputes.ts";
 import { runPrepare } from "../verify/prepare.ts";
-import { reviewClosedSession, runReopen } from "../verify/reopen.ts";
-import { runPersonReview } from "../verify/personReview.ts";
-import { personIsPresent } from "../session.ts";
-import { APPROVER_FLAG, APPROVER_GONE } from "./session.ts";
 import { runRound } from "../verify/rounds.ts";
 import {
   runStepAmend,
@@ -46,12 +41,9 @@ const SWITCHES = new Set(["-h", "--help"]);
  *
  * argparse does BOTH, and the port has to do both or it is drift in one of
  * two directions. It errors on an unrecognized argument, which is the
- * behaviour worth keeping: `--max-rnds` would otherwise run the loop at the
- * DEFAULT cap while the operator believed they had lowered it, and nothing
- * in the record would say the flag was ignored. It also accepts any
- * unambiguous prefix, so `--max-round` IS `--max-rounds` on the Python side
- * -- and a router that refused it would turn a working command line into an
- * error for the same words.
+ * behaviour worth keeping: a flag that did nothing would leave the operator
+ * believing it had, and nothing in the record would say it was ignored. It
+ * also accepts any unambiguous prefix.
  */
 function resolveFlag(
   name: string,
@@ -119,38 +111,16 @@ const SESSIONS_DIR = "--sessions-dir";
 
 function usage(): string {
   return [
-    "usage: dabbler verify [--sessions-dir DIR] [--max-rounds N] [--transport T]",
+    "usage: dabbler verify [--sessions-dir DIR] [--transport T]",
     "       dabbler verify dispute --round N --finding F --grounds TEXT --evidence PATH",
-    "       dabbler verify adjudicate [--max-rounds N] [--transport T]",
-    "       dabbler verify judge (--uphold F | --overrule F) --reason TEXT",
-    "       dabbler verify judge --decline",
     "       dabbler verify prepare [--claims FILE]",
-    "       dabbler verify reopen --rounds N --reason TEXT",
-    "       dabbler verify reopen --session-number N --reason TEXT",
-    "       dabbler verify person-review [--session-number N] [--reason TEXT]",
     "       dabbler verify step <open|close|status|amend|guard-commit>",
     "",
     "one cross-provider verification round; the loop continues on re-invocation",
     "",
-    "reopen buys further rounds past a cap that has already ended the loop --",
-    "the operator's answer when the cap stopped a review the tree still needs.",
-    "It buys rounds, never a verdict, and never reaches an adjudication.",
-    "With --session-number, a person buys one review of a CLOSED session that",
-    "ended at the cap unverified -- REMEDIATED_AT_CAP, or ISSUES_FOUND short of an",
-    "adjudication -- of what it changed as the trunk holds it now; a clean round",
-    "makes its verdict VERIFIED.",
-    "",
-    "person-review is a person's own review of the work, never an engine's: at a",
-    "verification stop of the session in flight, or with --session-number on a",
-    "closed session that ended at the cap unverified. Without --reason it shows",
-    "what a reviewer would be shown and changes nothing; with it, the verdict is",
-    "REVIEWED_BY_PERSON, signed with git's user.name, which a release accepts.",
-    "",
-    "judge answers the author's request to have a dispute judged before the cap,",
-    "and is a person's, never an engine's: --uphold sends the finding back to the",
-    "author as a fix, --overrule closes it to every later round, and --decline",
-    "leaves the dispute to the next round. adjudicate below the cap has the",
-    "Auxiliary Reviewer answer the same request instead.",
+    "A session gets the rounds its configuration says, three unless it says",
+    "otherwise. When they are used up, each item still open becomes a card a",
+    "person decides, and the session finishes held: committed, and not pushed.",
     "",
   ].join("\n");
 }
@@ -227,59 +197,6 @@ async function disputeMain(argv: readonly string[]): Promise<number> {
   }).exit;
 }
 
-async function adjudicateMain(argv: readonly string[]): Promise<number> {
-  const parsed = parseArgs(argv, [SESSIONS_DIR, "--max-rounds", "--transport"]);
-  if (typeof parsed === "string") {
-    writeErr(`dabbler verify adjudicate: ${parsed}\n`);
-    return EXIT_USAGE;
-  }
-  const maxRounds = integerFlag(parsed, "--max-rounds");
-  if (maxRounds === "invalid") {
-    writeErr("dabbler verify adjudicate: --max-rounds takes an integer\n");
-    return EXIT_USAGE;
-  }
-  const transport = transportFlag(parsed);
-  if (transport === "invalid") return transportRefusal("dabbler verify adjudicate");
-  const resolved = resolvedSessions("verify adjudicate", parsed);
-  if ("code" in resolved) return resolved.code;
-  return runAdjudication(resolved.dir, { maxRounds, transport, engine: !personIsPresent() });
-}
-
-async function judgeMain(argv: readonly string[]): Promise<number> {
-  // `--decline` is this command's one switch, taken out before the shared
-  // parser, which knows no switch but help.
-  const decline = argv.includes("--decline");
-  const parsed = parseArgs(
-    argv.filter((token) => token !== "--decline"),
-    [SESSIONS_DIR, "--uphold", "--overrule", "--reason"],
-  );
-  if (typeof parsed === "string") {
-    writeErr(`dabbler verify judge: ${parsed}\n`);
-    return EXIT_USAGE;
-  }
-  const uphold = parsed.values.get("--uphold");
-  const overrule = parsed.values.get("--overrule");
-  const chosen = [decline, uphold !== undefined, overrule !== undefined].filter(Boolean).length;
-  // Strictly a number: `1junk` names no finding, and reading it as 1 would judge one nobody named.
-  const written = uphold ?? overrule ?? "";
-  const finding = /^\d+$/.test(written) ? Number(written) : Number.NaN;
-  if (chosen !== 1 || (!decline && Number.isNaN(finding))) {
-    writeErr(
-      "dabbler verify judge: say one of --uphold <finding>, --overrule <finding> (each with --reason), " +
-        "or --decline\n",
-    );
-    return EXIT_USAGE;
-  }
-  const resolved = resolvedSessions("verify judge", parsed);
-  if ("code" in resolved) return resolved.code;
-  return runPersonJudgment(resolved.dir, {
-    finding: decline ? null : finding,
-    outcome: decline ? null : uphold !== undefined ? OUTCOME_UPHELD : OUTCOME_OVERRULED,
-    reason: parsed.values.get("--reason") ?? null,
-    engine: !personIsPresent(),
-  });
-}
-
 async function prepareMain(argv: readonly string[]): Promise<number> {
   // There is no --change-id flag, and this is the message that says so:
   // "unrecognized arguments" would read like an oversight.
@@ -305,69 +222,33 @@ async function prepareMain(argv: readonly string[]): Promise<number> {
   });
 }
 
-async function reopenMain(argv: readonly string[]): Promise<number> {
-  if (argv.includes(APPROVER_FLAG)) {
-    writeErr(`dabbler verify reopen: ${APPROVER_GONE}\n`);
-    return EXIT_USAGE;
-  }
-  const parsed = parseArgs(argv, [SESSIONS_DIR, "--rounds", "--reason", "--session-number"]);
-  if (typeof parsed === "string") {
-    writeErr(`dabbler verify reopen: ${parsed}\n`);
-    return EXIT_USAGE;
-  }
-  const reason = parsed.values.get("--reason");
-  if (reason === undefined) {
-    writeErr("dabbler verify reopen: the following arguments are required: --reason\n");
-    return EXIT_USAGE;
-  }
-  const sessionNumber = integerFlag(parsed, "--session-number");
-  if (sessionNumber !== null) {
-    // A closed session's review is one round, always: what it buys is the
-    // review the cap refused, and a count would make it a budget again.
-    if (sessionNumber === "invalid" || parsed.values.has("--rounds")) {
-      writeErr(
-        "dabbler verify reopen: --session-number takes a session's number, and buys one round " +
-          "with no --rounds\n",
-      );
-      return EXIT_USAGE;
-    }
-    const closed = resolvedSessions("verify reopen", parsed);
-    if ("code" in closed) return closed.code;
-    return reviewClosedSession(closed.dir, { sessionNumber, reason, engine: !personIsPresent() });
-  }
-  // Defaulted, and to one. A grant is for the review in front of the
-  // operator, and a number they did not type is the number that buys the
-  // least: reaching the new cap stops the session again, where an
-  // over-generous default would quietly spend rounds nobody asked for.
-  const rounds = integerFlag(parsed, "--rounds");
-  if (rounds === "invalid") {
-    writeErr("dabbler verify reopen: --rounds takes an integer\n");
-    return EXIT_USAGE;
-  }
-  const resolved = resolvedSessions("verify reopen", parsed);
-  if ("code" in resolved) return resolved.code;
-  return runReopen(resolved.dir, { rounds: rounds ?? 1, reason });
-}
+/** What a card is, and what deciding it does: the end of every sentence below. */
+const DECIDE =
+  `Decide it ${DECIDE_WHERE}: Approve keeps the work, and Insert session has a new session work on it and be reviewed.`;
 
-async function personReviewMain(argv: readonly string[]): Promise<number> {
-  const parsed = parseArgs(argv, [SESSIONS_DIR, "--session-number", "--reason"]);
-  if (typeof parsed === "string") {
-    writeErr(`dabbler verify person-review: ${parsed}\n`);
-    return EXIT_USAGE;
-  }
-  const sessionNumber = integerFlag(parsed, "--session-number");
-  if (sessionNumber === "invalid") {
-    writeErr("dabbler verify person-review: --session-number takes a session's number\n");
-    return EXIT_USAGE;
-  }
-  const resolved = resolvedSessions("verify person-review", parsed);
-  if ("code" in resolved) return resolved.code;
-  return runPersonReview(resolved.dir, {
-    sessionNumber,
-    reason: parsed.values.get("--reason") ?? null,
-    engine: !personIsPresent(),
-  });
-}
+/** The commands that ended the loop at the cap, each with what a person does now. */
+const REMOVED: ReadonlyMap<string, string> = new Map([
+  [
+    "reopen",
+    `no session gets more rounds, and no closed session is reviewed again. What was still open is on a card. ${DECIDE}`,
+  ],
+  ["person-review", `your sign-off is a decision on a card. Read the work, then decide. ${DECIDE}`],
+  [
+    "adjudicate",
+    "there is nothing to run. The framework has the Auxiliary Reviewer judge a dispute as soon as the reviewer keeps " +
+      `its finding, and one nobody could judge is on a card. ${DECIDE}`,
+  ],
+  ["judge", `a dispute the Auxiliary Reviewer could not judge is on a card. ${DECIDE}`],
+  [
+    "waive",
+    `what no review accepted is on a card. ${DECIDE} Where a session is stopped because no review can be made, ` +
+      '`dabbler session waive --reason "<why>"` lets it finish held.',
+  ],
+]);
+
+const MAX_ROUNDS_GONE =
+  "argument --max-rounds: gone -- a session gets the rounds `verification.settings.max_rounds` says, three unless " +
+  `it says otherwise. What is open after the last is on a card. ${DECIDE}`;
 
 const STEP_VERBS = ["open", "close", "status", "amend", "guard-commit"];
 
@@ -432,27 +313,19 @@ async function stepMain(argv: readonly string[]): Promise<number> {
 export async function verifyVerb(argv: string[]): Promise<number> {
   const [first, ...rest] = argv;
   if (first === "dispute") return disputeMain(rest);
-  if (first === "adjudicate") return adjudicateMain(rest);
-  if (first === "judge") return judgeMain(rest);
-  if (first === "waive") {
-    writeErr(
-      "verify waive: refused -- there is no waiver. A waiver " +
-        "accepted work over a finding that still stood; a person who has " +
-        "read the work signs a review of it instead, at a verification " +
-        "stop: `dabbler verify person-review`. At the cap the loop decides " +
-        "for itself: a fix made to the last round's findings is reviewed " +
-        "by one round past the cap, and a tree that did not move is " +
-        "UNRESOLVED. Re-run the loop and it will do whichever it is:\n" +
-        "  dabbler verify --sessions-dir <dir>\n",
-    );
+  const removed = REMOVED.get(first ?? "");
+  if (removed !== undefined) {
+    writeErr(`dabbler verify ${first}: gone -- ${removed}\n`);
     return EXIT_USAGE;
   }
   if (first === "prepare") return prepareMain(rest);
-  if (first === "reopen") return reopenMain(rest);
-  if (first === "person-review") return personReviewMain(rest);
   if (first === "step") return stepMain(rest);
 
-  const parsed = parseArgs(argv, [SESSIONS_DIR, "--max-rounds", "--transport"]);
+  if (argv.some((token) => token === "--max-rounds" || token.startsWith("--max-rounds="))) {
+    writeErr(`dabbler verify: ${MAX_ROUNDS_GONE}\n`);
+    return EXIT_USAGE;
+  }
+  const parsed = parseArgs(argv, [SESSIONS_DIR, "--transport"]);
   if (typeof parsed === "string") {
     writeErr(`dabbler verify: ${parsed}\n`);
     return EXIT_USAGE;
@@ -468,14 +341,9 @@ export async function verifyVerb(argv: string[]): Promise<number> {
     );
     return EXIT_USAGE;
   }
-  const maxRounds = integerFlag(parsed, "--max-rounds");
-  if (maxRounds === "invalid") {
-    writeErr("dabbler verify: --max-rounds takes an integer\n");
-    return EXIT_USAGE;
-  }
   const transport = transportFlag(parsed);
   if (transport === "invalid") return transportRefusal("dabbler verify");
   const resolved = resolvedSessions("verify", parsed);
   if ("code" in resolved) return resolved.code;
-  return runRound(resolved.dir, { maxRounds, transport });
+  return runRound(resolved.dir, { transport });
 }

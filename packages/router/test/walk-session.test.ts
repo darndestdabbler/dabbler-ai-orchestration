@@ -274,7 +274,6 @@ describe("one session, walked from next to done", () => {
       Promise.resolve(
         planAmend(sessionsDir, {
           remainingFile: remaining,
-          maxRounds: null,
           reason: "the plan guessed the value the work needs",
         }),
       ),
@@ -1932,7 +1931,7 @@ describe("one loop, and a suite a step declares while it runs", () => {
     const change = (steps: unknown): void => {
       const path = join(tempDir("amend-"), "steps.json");
       writeFileSync(path, JSON.stringify(steps), "utf8");
-      assert.equal(planAmend(sessionsDir, { remainingFile: path, maxRounds: null, reason: "it was wrong" }), EXIT_OK);
+      assert.equal(planAmend(sessionsDir, { remainingFile: path, reason: "it was wrong" }), EXIT_OK);
     };
     const asked: string[] = [];
     const engine: Engine = {
@@ -2742,9 +2741,9 @@ describe("a stop a person waived, gone past", () => {
     const waived = await capture(() => Promise.resolve(waiveStop(sessionsDir, { reason: "the check is wrong here" })));
     assert.equal(waived.value, EXIT_OK, waived.stderr);
   };
-  it("goes on from a waived verification to the run of record with the verdict and findings as they stood", async () => {
+  it("goes on from a waived verification to the run of record, what no review accepted left on cards beside the rounds as they stood", async () => {
     const { repo, sessionsDir } = standingAt(
-      { kind: "verification", code: "cap-unresolved", reason: "blocking findings stand at the cap", step_id: null, at: AT },
+      { kind: "verification", code: "no-verdict", reason: "the reply had no verdict", step_id: null, at: AT },
       "verify",
       ["one"],
     );
@@ -2760,7 +2759,14 @@ describe("a stop a person waived, gone past", () => {
     const waived = readDriverEvents(repo, 1).find((event) => event.event === "stop-waived");
     assert.equal((waived?.fields as Record<string, unknown>)["goes_on_to"], "run-of-record", resumed.err);
     assert.notEqual(readRun(repo, 1)!.phase, "verify");
-    assert.deepEqual(readRounds(repo, 1), before);
+    // The review's own tree is not in this clone, which stops nothing either.
+    const rows = readRounds(repo, 1);
+    assert.deepEqual(rows.slice(0, -1), before);
+    assert.equal(rows.at(-1)!["type"], "held");
+    const cards = rows.at(-1)!["cards"] as Record<string, unknown>[];
+    assert.equal(cards.length, 2);
+    assert.match(String(cards[0]!["question"]), /the widget returns 1/);
+    assert.match(String(cards[1]!["concern"]), /without a review it was owed: the reply had no verdict/);
   });
 });
 
@@ -2889,6 +2895,72 @@ describe("a person's decisions on held work", () => {
       assert.equal(free.code, EXIT_OK, free.err);
     });
   }
+
+  it("finishes held after three rounds with a finding open and its final runs red, and is pushed once a person approves each card", async () => {
+    setProviderKeys();
+    resetRouter();
+    resetRuntimeMode();
+    const repo = makeRepo(SEED, { origin: true });
+    const sessionsDir = join(repo, "docs", "sessions");
+    const WRONG = "ISSUES FOUND\n\nIssue 1: the widget returns the wrong number.\nSeverity: Major\nEvidence paths: src/widget.py\n";
+    const REASON = "It should return 2, and callers read a word until it does.";
+    // A fourth answer that would pass: it is never asked for.
+    configure([WRONG, WRONG, WRONG, VERIFIED]);
+    const started = await capture(() => Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })));
+    assert.equal(started.value, EXIT_OK, started.stderr);
+    const origin = (): string => gitOut(repo, "ls-remote", "origin", "refs/heads/main").split(/\s/)[0]!;
+    const before = origin();
+
+    const asked: string[] = [];
+    const deadline = Date.now() + 180_000;
+    for (;;) {
+      assert.ok(Date.now() < deadline, asked.join(", "));
+      const { instruction, err } = await next(sessionsDir);
+      assert.ok(instruction !== null, err);
+      if (instruction.kind === "done") {
+        assert.match(String(instruction.ask), /not pushed/);
+        break;
+      }
+      if (instruction.kind === "wait") {
+        await settleJobs();
+        continue;
+      }
+      asked.push(String(instruction.step_id ?? instruction.kind));
+      if (instruction.step_id === "plan") {
+        assert.equal(await answerPlan(sessionsDir, instruction.seq, PLAN), EXIT_OK);
+      } else if (instruction.kind === "step") {
+        writeFileSync(join(repo, "src", "widget.py"), `def widget():\n    return "broken ${asked.length}"\n`, "utf8");
+        assert.equal((await answerStep(sessionsDir, instruction.seq, String(instruction.step_id))).code, EXIT_OK);
+      } else {
+        const answerFile = join(tempDir("answer-"), "answer.json");
+        writeFileSync(answerFile, JSON.stringify({
+          session_number: 1, round: readRounds(repo, 1).length,
+          dispositions: [{ finding_index: 0, action: "fix", ...(readRounds(repo, 1).length === 3 ? { reason: REASON } : {}) }],
+        }), "utf8");
+        const answered = await capture(() => Promise.resolve(report(sessionsDir, { seq: instruction.seq, answerFile })));
+        assert.equal(answered.value, EXIT_OK, answered.stderr);
+      }
+    }
+    // The third round is answered and not fixed, and no red run asks for a fix nobody could review.
+    assert.deepEqual(asked, ["plan", "widget", "rejection", "fix-round-1", "rejection", "fix-round-2", "rejection"]);
+    assert.equal(readRounds(repo, 1).filter((row) => !row["type"]).length, 3);
+    const row = (): Record<string, unknown> => (readRawSessionState(sessionsDir)?.["sessions"] as Array<Record<string, unknown>>)[0]!;
+    assert.deepEqual([row()["status"], row()["verificationVerdict"]], ["complete", "LEFT_TO_A_PERSON"]);
+    const cards = row()["cards"] as Array<Record<string, unknown>>;
+    assert.equal(cards.length, 3, JSON.stringify(cards));
+    assert.match(String(cards[0]!["question"]), /the widget returns the wrong number/);
+    assert.equal(cards[0]!["reason"], REASON);
+    assert.deepEqual(cards.slice(1).map((entry) => /unit|integration/.exec(String(entry["question"]))?.[0]), ["unit", "integration"]);
+    assert.equal(origin(), before);
+    assert.equal(gitOut(repo, "status", "--porcelain").trim(), "");
+
+    const decided = await createInProcessRouter().session.decide({
+      repoRoot: repo, sessionsDir, asOf: shownMark(repo, [row()]),
+      decisions: cards.map((entry) => ({ card: String(entry["id"]), choice: "approve" as const })),
+    });
+    assert.ok(decided.ok && decided.value.pushed, JSON.stringify(decided));
+    assert.equal(origin(), gitOut(repo, "rev-parse", "HEAD").trim());
+  });
 
   it("pushes once every card is approved, records who approved, and only says so when asked to preview", async () => {
     const at = heldRepo("a", "b");

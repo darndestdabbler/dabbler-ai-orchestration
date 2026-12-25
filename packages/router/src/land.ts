@@ -42,6 +42,23 @@ export function roundCards(rounds: readonly Row[]): Record<string, unknown>[] {
   return (rounds.filter((row) => Array.isArray(row["cards"])).at(-1)?.["cards"] as Record<string, unknown>[] | undefined) ?? [];
 }
 
+/** One failed final run a card leaves to a person: the suite, and when the run was recorded. */
+export interface CardedRun {
+  readonly suite: string;
+  readonly recordedAt: string;
+}
+
+/**
+ * The failed runs on a session's cards. The land and the close let each
+ * through while the tree is the one it ran against: the push is what waits.
+ */
+export function cardedRuns(rounds: readonly Row[]): CardedRun[] {
+  return roundCards(rounds).flatMap((card) => {
+    const run = card["run"] as Row | undefined;
+    return run === undefined ? [] : [{ suite: String(run["suite"]), recordedAt: String(run["recorded_at"]) }];
+  });
+}
+
 /** Those cards as the session's row holds them: named, and with no decision yet. */
 export function cardsForRow(sessionNumber: number, rounds: readonly Row[]): Card[] {
   return roundCards(rounds).map((card) => ({

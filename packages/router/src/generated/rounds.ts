@@ -8,10 +8,10 @@
 export type Rounds = {
   round: number;
   /**
-   * full for a round, cap-review for the one past the cap. fix-delta stands only on rows recorded before every round showed the whole change.
+   * full for a round. cap-review and fix-delta stand only on rows recorded before every round showed the whole change and three rounds ended the review.
    */
   phase?: "full" | "fix-delta" | "cap-review";
-  verdict: "VERIFIED" | "ISSUES_FOUND" | "WAIVED" | "REMEDIATED_AT_CAP" | "REVIEWED_BY_PERSON";
+  verdict: "VERIFIED" | "ISSUES_FOUND" | "WAIVED" | "REMEDIATED_AT_CAP" | "REVIEWED_BY_PERSON" | "LEFT_TO_A_PERSON";
   blocking: boolean;
   /**
    * The model that reviewed this round. Rows written before the role was renamed carry 'verifier_model' instead; readers take both, because archived rows are not rewritten.
@@ -39,11 +39,11 @@ export type Rounds = {
     blocking?: boolean;
   }>;
   /**
-   * The cards open after this round: work beyond the plan that the author wants to keep, each for a person to decide. The whole list as it stands, not what this round added. Absent on a row written before cards existed and on a terminal row that changed none.
+   * The cards open after this row, each for a person to decide: work beyond the plan that the author wants to keep, a finding nobody could judge, and on a held row whatever was still open. The whole list as it stands, not what this row added. Absent on a row written before cards existed and on a terminal row that changed none.
    */
   cards?: {
     /**
-     * The round whose finding this is.
+     * The round whose finding this is; on a card of the framework's own, the held row's.
      */
     round: number;
     finding_index: number;
@@ -67,6 +67,17 @@ export type Rounds = {
      * The changed lines, as path or path:START-END.
      */
     where: string[];
+    /**
+     * The failed final run this card is about. The land and the close let that one run through; the push still waits for the person.
+     */
+    run?: {
+      suite: string;
+      recorded_at: string;
+    };
+    /**
+     * This card is about work no review has read.
+     */
+    unreviewed?: true;
   }[];
   /**
    * Historical only. Dollars are not computed anywhere in this framework -- tokens are the record and the vendor's console is the reconciliation -- so no writer emits this key; it stays readable because older ledgers carry it.
@@ -145,7 +156,7 @@ export type Rounds = {
       reason?: string;
     }>;
   };
-  type?: "adjudication" | "waive" | "remediated_at_cap" | "person_review";
+  type?: "adjudication" | "waive" | "remediated_at_cap" | "person_review" | "held";
   /**
    * On a 'person_review' row: the person who reviewed the work, as their git user.name read when they ran `dabbler verify person-review`. On an 'adjudication' row: the person whose judgment before the cap overruled the last blocking finding, through `dabbler verify judge`, in place of a reviewer model. An engine is refused both verbs, so this is never a model.
    */

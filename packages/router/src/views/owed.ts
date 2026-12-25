@@ -24,7 +24,6 @@ const BLANK_PROMPTS: Readonly<Record<string, string>> = {
   "<id>": "The model id the Primary Reviewer uses from now on. `dabbler configuration options` lists what this machine can reach.",
   "<provider>": "The provider whose key to store: anthropic, openai or gemini. It must not be the author's own.",
   "<vehicle>": "What the reviewers are reached through: api or copilot-cli. `dabbler configuration options` says which this machine can reach.",
-  "<F>": "The number of the finding you are judging, as the findings list it.",
 };
 
 /** The Work Explorer action a stop's command is, by the verb it starts with. */
@@ -51,8 +50,8 @@ function wayOf(choice: StopChoice, offered: ReadonlySet<string>): OwedWay {
     argv,
     by: choice.command.startsWith("dabbler session next") ? "ai" : "person",
     action: action !== null && offered.has(action) ? action : null,
-    // Run without its reason, a person's review prints the work and records nothing.
-    preview: choice.command.startsWith("dabbler verify person-review") ? argv.slice(0, argv.indexOf("--reason")) : null,
+    // No way on has a dry run of its own; an action brings its own.
+    preview: null,
     blanks,
   };
 }

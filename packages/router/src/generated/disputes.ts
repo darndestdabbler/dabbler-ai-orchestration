@@ -12,7 +12,7 @@ export type Disputes = {
   grounds: string;
   evidence_paths: string[];
   /**
-   * The author asked for this dispute to be judged before the round cap. A person agrees or declines; the judgment, if any, is in judgments.jsonl. Absent on a dispute that asked for nothing.
+   * This dispute was sent to judgment: the author asked, or the reviewer kept the finding after seeing it. The judgment is in judgments.jsonl.
    */
   judgment_requested?: boolean;
   recorded_at: string;

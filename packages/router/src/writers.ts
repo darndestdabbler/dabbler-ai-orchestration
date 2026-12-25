@@ -53,8 +53,6 @@ import {
 import { dumps } from "./pythonJson.ts";
 import { loadSchemaFile, schemaFailure } from "./schema/validate.ts";
 import {
-  VERDICT_ISSUES_FOUND,
-  VERDICT_REMEDIATED_AT_CAP,
   VERDICT_REVIEWED_BY_PERSON,
   VERDICT_VERIFIED,
   sessionVerdict,
@@ -80,7 +78,7 @@ export const WORK_PLAN_FILENAME = "project-work-plan.md";
 export const KIND_DECISION = "decision";
 export { KIND_TASK_DECLARATION };
 export const KIND_PROJECT_PLAN = "project-plan";
-/** A step, a round cap or a verification loop moved after the plan was accepted, with its reason. */
+/** A step moved after the plan was accepted, with its reason. */
 export const KIND_AMENDMENT = "amendment";
 /** A person rolled back to the start of a session: it and every session after it discarded, back at not-started. */
 export const KIND_ROLLBACK = "rollback";
@@ -644,68 +642,6 @@ export function recordSessionVerification(
   validateAndWriteState(sessionsDir, raw);
 }
 
-/** The closed verdicts a review bought after the close may turn into VERIFIED. */
-const REVIEWABLE_AFTER_CLOSE: ReadonlySet<unknown> = new Set([VERDICT_REMEDIATED_AT_CAP, VERDICT_ISSUES_FOUND]);
-
-/**
- * Whether a closed session may be reviewed again after its close: it closed
- * REMEDIATED_AT_CAP, or ISSUES_FOUND with a reviewer's round last -- never an
- * adjudication, which is a third provider's judgment and not a budget.
- * `last` is the last row of its rounds ledger.
- */
-export function reviewableAfterClose(verdict: unknown, last: Record<string, unknown> | undefined): boolean {
-  if (verdict === VERDICT_REMEDIATED_AT_CAP) return true;
-  return verdict === VERDICT_ISSUES_FOUND && last !== undefined && last["type"] !== "adjudication";
-}
-
-/**
- * The one write to a CLOSED session's verdict: REMEDIATED_AT_CAP or
- * ISSUES_FOUND becomes VERIFIED, once a review bought after the close found
- * nothing blocking, or REVIEWED_BY_PERSON, once a person reviewed it. No other
- * verdict may be written, and every other session -- open, or closed with any
- * other verdict -- is refused.
- */
-export function recordClosedSessionVerified(
-  sessionsDir: string,
-  sessionNumber: number,
-  summary: Record<string, unknown>,
-  verdict: string = VERDICT_VERIFIED,
-): void {
-  if (verdict !== VERDICT_VERIFIED && verdict !== VERDICT_REVIEWED_BY_PERSON) {
-    throw new SessionStateInvariantError(
-      2,
-      `a closed session's verdict becomes ${VERDICT_VERIFIED} or ${VERDICT_REVIEWED_BY_PERSON}, never '${verdict}'`,
-    );
-  }
-  const raw = readRawSessionState(sessionsDir);
-  const sessions = Array.isArray(raw?.["sessions"]) ? (raw["sessions"] as unknown[]) : [];
-  const record = sessions.find(
-    (row): row is Record<string, unknown> => isRecord(row) && row["number"] === sessionNumber,
-  );
-  if (
-    raw === null ||
-    record === undefined ||
-    record["status"] !== STATUS_COMPLETE ||
-    !REVIEWABLE_AFTER_CLOSE.has(record["verificationVerdict"])
-  ) {
-    throw new SessionStateInvariantError(
-      2,
-      `session ${sessionNumber} is not a session closed ${VERDICT_REMEDIATED_AT_CAP} or ` +
-        `${VERDICT_ISSUES_FOUND} under ${sessionsDir}, and no other closed verdict is ever rewritten`,
-    );
-  }
-  record["verificationVerdict"] = verdict;
-  record["verification"] = summary;
-  if (isRecord(record["outcome"])) {
-    record["outcome"] = {
-      ...record["outcome"],
-      passed: verdict === VERDICT_VERIFIED,
-      approved: verdict === VERDICT_REVIEWED_BY_PERSON,
-    };
-  }
-  validateAndWriteState(sessionsDir, raw);
-}
-
 /**
  * Close the in-flight session: complete it and stamp the verdict.
  *
@@ -1106,7 +1042,7 @@ export function recordProjectPlan(sessionsDir: string, body: string): Entry {
 
 export interface AmendmentOptions {
   readonly sessionNumber: number;
-  /** What moved, in one clause: the remaining steps, the round cap, a reopened loop. */
+  /** What moved, in one clause: the remaining steps. */
   readonly what: string;
   readonly reason: string;
   /** Who was working, as the record from `start` says. */
@@ -1117,10 +1053,9 @@ export interface AmendmentOptions {
  * Fold an amendment into the activity log, beside the events it already
  * records.
  *
- * `amendments.jsonl` and `verification-reopens.jsonl` are the driver's own
- * journals under `.dabbler/runs/`, which `bootstrap` ignores; a step whose
- * checks were changed, or a loop bought past its cap, left no trace in the
- * pushed history. The activity log is committed with the session, so this
+ * `amendments.jsonl` is the driver's own journal under `.dabbler/runs/`,
+ * which `bootstrap` ignores; a changed step left no trace in the pushed
+ * history. The activity log is committed with the session, so this
  * entry is what `project-work-plan.md` and the landed commit carry.
  */
 export function recordAmendment(sessionsDir: string, options: AmendmentOptions): Entry {

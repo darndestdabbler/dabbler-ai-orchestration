@@ -1,10 +1,9 @@
 // One repository, walked through the verification loop over scripted
 // responses. Session 1 is the loop entire: a round that finds a Major, a dispute filed from the record, the fix at the
 // cited site, and the second round that presents the rebuttal, verifies,
-// and stamps the session. The framework allows one adjudication per session
-// and treats it as terminal, so the two adjudication branches -- UPHOLD
-// keeping a finding, OVERRULE clearing one -- are walked in sessions 2 and
-// 3 of the same repository and plan. Beside them: the
+// and stamps the session. The two ways a dispute is judged -- UPHOLD keeping
+// a finding, OVERRULE clearing one -- are walked in sessions 2 and 3 of the
+// same repository and plan, and a session that uses its rounds up in 7 and 8. Beside them: the
 // approved plan's envelope over a real change set. Every model
 // answer is a file; every milestone stops the walk when it fails.
 import assert from "node:assert/strict";
@@ -19,7 +18,7 @@ import { CONFIG_ENV_VAR } from "../src/config.ts";
 import { EXIT_BLOCKING, EXIT_CALL_FAILED } from "../src/contracts/exitCodes.ts";
 import { checkVerificationClean } from "../src/gates.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
-import { TERMINAL_ROW_TYPES, appendRound, readDisputes, readRounds, standingReopen } from "../src/ledger.ts";
+import { appendRound, readDisputes, readJudgments, readRounds } from "../src/ledger.ts";
 import { readSessionState } from "../src/progress.ts";
 import { resetForTests } from "../src/route.ts";
 import { resetForTests as resetRuntimeMode } from "../src/runtimeMode.ts";
@@ -27,8 +26,7 @@ import { EXIT_OK, EXIT_USAGE } from "../src/session.ts";
 import { readRecords, recordRun, type SuiteSpec } from "../src/testEvidence.ts";
 import { recordDispute, runAdjudication } from "../src/verify/disputes.ts";
 import { splitDisputes } from "../src/verify/prompts.ts";
-import { runReopen } from "../src/verify/reopen.ts";
-import { NO_ROUND_CAP_REVIEWED, PHASE_CAP_REVIEW, noRoundReason, runRound } from "../src/verify/rounds.ts";
+import { runRound } from "../src/verify/rounds.ts";
 import { setHttpSource } from "../src/transports/api.ts";
 import { flipStateToClosed, registerSessionStart } from "../src/writers.ts";
 import { makeConfig, routeAnswers, seedApiCatalog, setProviderKeys, tempDir, type RoutedCall } from "./support/answers.ts";
@@ -149,7 +147,7 @@ async function adjudicate(judgment: string): Promise<{ code: number; out: string
   // so its one answer comes through the route seam.
   const restore = routeAnswers([["google", judgment]]);
   try {
-    return await captured(() => runAdjudication(sessionsDir, { maxRounds: 1 }));
+    return await captured(() => runAdjudication(sessionsDir));
   } finally {
     restore();
   }
@@ -242,42 +240,51 @@ describe("a repository walked through the verification loop", () => {
     assert.equal(verdictOf(1), "VERIFIED");
   });
 
-  milestone("session 2: a disputed Major at the cap goes to adjudication; UPHOLD keeps it, the session stays blocked, and no further round may open", async () => {
+  /** The cards on a session's own row, which is where a person decides them. */
+  const cardsOf = (session: number): Record<string, unknown>[] =>
+    (((readSessionState(sessionsDir)?.["sessions"] as Record<string, unknown>[])[session - 1] ?? {})["cards"] as Record<string, unknown>[] | undefined) ?? [];
+  const disputeJudged = async (grounds: string, answer: string): Promise<{ code: number; out: string; err: string }> => {
+    const filed = await captured(() =>
+      recordDispute(sessionsDir, { roundNumber: 1, findingIndex: 0, grounds, evidence: ["tests/test_widget.py"], judgmentRequested: true }).exit,
+    );
+    assert.equal(filed.code, EXIT_OK, filed.err);
+    return adjudicate(answer);
+  };
+
+  milestone("session 2: UPHOLD keeps a disputed Major, and with no round left the finding is a card that carries the judgment", async () => {
     flipStateToClosed(sessionsDir, { verdict: "VERIFIED" });
     registerSessionStart(sessionsDir, 2, { engine: "claude-code", provider: "anthropic" });
+    reconfigure({ verification: { settings: { max_rounds: 1 } } });
     widget(4);
     recordRun(sessionsDir, UNIT, "passed", { ...TARGETED, sessionNumber: 2 });
-    assert.equal((await captured(() => runRound(sessionsDir, { maxRounds: 1 }))).code, EXIT_BLOCKING);
-    assert.equal((await captured(() => recordDispute(sessionsDir, { roundNumber: 1, findingIndex: 0, grounds: "the test proves it", evidence: ["tests/test_widget.py"] }).exit)).code, EXIT_OK);
-    const refused = await captured(() => runRound(sessionsDir, { maxRounds: 1 }));
-    assert.equal(refused.code, EXIT_USAGE);
-    assert.match(refused.err, /carries disputed blocking finding\(s\)/);
-    const judged = await adjudicate("Dispute 1: UPHOLD — the widget still returns the wrong number and the cite shows it\n");
-    const rows = readRounds(repo, 2);
-    const adjudication = rows[rows.length - 1];
-    assert.equal(adjudication["type"], "adjudication", judged.out + judged.err);
-    assert.equal((adjudication["outcomes"] as Record<string, unknown>[])[0]["outcome"], "UPHELD");
-    assert.equal(adjudication["blocking"], true);
-    assert.notEqual(judged.code, EXIT_OK);
-    const terminal = await captured(() => runRound(sessionsDir));
-    assert.equal(terminal.code, EXIT_USAGE);
-    assert.match(terminal.err, /already carries its adjudication row/);
+    assert.equal((await captured(() => runRound(sessionsDir))).code, EXIT_BLOCKING);
+    const judged = await disputeJudged("the test proves it", "Dispute 1: UPHOLD — the widget still returns the wrong number and the cite shows it\n");
+    assert.equal(judged.code, EXIT_OK, judged.err);
+    assert.deepEqual(readJudgments(repo, 2).map((row) => row["outcome"]), ["UPHELD"]);
+    assert.equal(readRounds(repo, 2).length, 1, "a judgment is not a round");
+
+    const before = dispatches();
+    const held = await captured(() => runRound(sessionsDir));
+    assert.equal(held.code, EXIT_OK, held.err);
+    assert.equal(dispatches(), before, "nothing is asked of a reviewer once the rounds are used");
+    assert.equal(readRounds(repo, 2).at(-1)!["type"], "held");
+    assert.equal(verdictOf(2), "LEFT_TO_A_PERSON");
+    assert.equal(cardsOf(2).length, 1);
+    assert.match(JSON.stringify(cardsOf(2)[0]), /still returns the wrong number and the cite shows it/);
   });
 
   milestone("session 3: the same dispute, OVERRULED by the adjudicator, clears the finding and verifies the session", async () => {
-    flipStateToClosed(sessionsDir, { verdict: "ISSUES_FOUND" });
+    flipStateToClosed(sessionsDir, { verdict: "LEFT_TO_A_PERSON" });
     registerSessionStart(sessionsDir, 3, { engine: "claude-code", provider: "anthropic" });
     widget(5);
     recordRun(sessionsDir, UNIT, "passed", { ...TARGETED, sessionNumber: 3 });
-    assert.equal((await captured(() => runRound(sessionsDir, { maxRounds: 1 }))).code, EXIT_BLOCKING);
-    assert.equal((await captured(() => recordDispute(sessionsDir, { roundNumber: 1, findingIndex: 0, grounds: "the test proves it", evidence: ["tests/test_widget.py"] }).exit)).code, EXIT_OK);
-    const judged = await adjudicate("Dispute 1: OVERRULE — the cited test proves the widget right\n");
+    assert.equal((await captured(() => runRound(sessionsDir))).code, EXIT_BLOCKING);
+    const judged = await disputeJudged("the test proves it", "Dispute 1: OVERRULE — the cited test proves the widget right\n");
     assert.equal(judged.code, EXIT_OK, judged.out + judged.err);
-    const rows = readRounds(repo, 3);
-    const adjudication = rows[rows.length - 1];
-    assert.equal((adjudication["outcomes"] as Record<string, unknown>[])[0]["outcome"], "OVERRULED");
-    assert.equal(adjudication["blocking"], false);
+    assert.deepEqual(readJudgments(repo, 3).map((row) => row["outcome"]), ["OVERRULED"]);
+    assert.equal(readRounds(repo, 3).at(-1)!["blocking"], false);
     assert.equal(verdictOf(3), "VERIFIED");
+    assert.deepEqual(cardsOf(3), []);
   });
 
   milestone("session 4: the setting is on, the reviewer asks for a file outside its scope, and the refusal is on the record while its verdict still stands", async () => {
@@ -430,131 +437,57 @@ describe("a repository walked through the verification loop", () => {
     assert.ok(existsSync(join(repo, ".dabbler", "test-output", "control_lint-final-full.log")));
   });
 
-  milestone("session 7: a fix at the cap is reviewed by one round past it, a further repair needs a grant, and the grant is the way out", async () => {
-    // Session 137, 2026-09-09, and session 370 after it: a blocking finding
-    // fixed at the cap used to land unread, under a terminal no verb could
-    // move past. Now the fix is read by one round past the cap, and only a
-    // repair made after THAT round needs a person to buy its review.
+  milestone("session 7: work that changes after the last round passed it is a card, never a silent pass and never another round", async () => {
+    // Session 137, 2026-09-09: a repair made after the last round landed
+    // unread, under an ending no verb could move past.
     flipStateToClosed(sessionsDir, { verdict: "VERIFIED" });
     registerSessionStart(sessionsDir, 7, { engine: "claude-code", provider: "anthropic" });
-    // The cap is the repository's, so the verb that buys past it reads the same one.
-    reconfigure({ verification: { settings: { max_rounds: 1 } } });
-    queue(
-      ISSUE,
-      "VERIFIED\n\nThe fix answers the finding.\n",
-      "VERIFIED\n\nThe repair is right and the tree is the one I was shown.\n",
-    );
+    reconfigure({ verification: { settings: { max_rounds: 2 } } });
+    queue(ISSUE, "VERIFIED\n\nThe fix answers the finding.\n");
     widget(9);
     recordRun(sessionsDir, UNIT, "passed", { ...TARGETED, sessionNumber: 7 });
-    assert.equal((await captured(() => runRound(sessionsDir, { maxRounds: 1 }))).code, EXIT_BLOCKING);
-
-    // The fix, at the cap: exactly one round opens past it, unasked, and a
-    // clean one is VERIFIED with no terminal row anywhere.
+    assert.equal((await captured(() => runRound(sessionsDir))).code, EXIT_BLOCKING);
     widget(2);
     recordRun(sessionsDir, UNIT, "passed", { ...TARGETED, sessionNumber: 7 });
-    const capReview = await captured(() => runRound(sessionsDir, { maxRounds: 1 }));
-    assert.equal(capReview.code, EXIT_OK, capReview.err);
-    const reviewedFix = readRounds(repo, 7);
-    assert.equal(reviewedFix.length, 2, "exactly one round past the cap");
-    assert.equal(reviewedFix[1]?.["phase"], PHASE_CAP_REVIEW);
-    assert.equal(reviewedFix.some((row) => TERMINAL_ROW_TYPES.has(String(row["type"]))), false);
+    assert.equal((await captured(() => runRound(sessionsDir))).code, EXIT_OK);
     assert.equal(verdictOf(7), "VERIFIED");
     assert.ok(checkVerificationClean(sessionsDir)[0], "the tree it reviewed closes");
 
-    // A repair to the repair -- 137's second bug in the same fix. The cap is
-    // spent over a clean round, so no further round opens by itself, and
-    // both verbs name the one that buys it.
     widget(3);
     recordRun(sessionsDir, UNIT, "passed", { ...TARGETED, sessionNumber: 7 });
     const [clean, why] = checkVerificationClean(sessionsDir);
     assert.equal(clean, false);
     assert.match(why, /the working tree changed after verification round 2/);
-    assert.match(why, /dabbler verify/);
-    const stranded = await captured(() => runRound(sessionsDir, { maxRounds: 1 }));
-    assert.equal(stranded.code, EXIT_USAGE, "no round opens past a spent cap");
-    assert.match(stranded.err, /the cap \(1\) is reached/);
-    assert.match(stranded.err, /dabbler verify reopen/);
-
-    // The grant, and what it does and does not buy.
-    const granted = await captured(() =>
-      runReopen(sessionsDir, {
-        rounds: 1,
-        reason: "the repair to the release path landed unreviewed",
-      }),
-    );
-    assert.equal(granted.code, EXIT_OK, granted.err);
-    assert.equal(standingReopen(repo, 7)?.cap, 3);
-    // A grant is not a verdict: the gate refuses until a round has run.
-    const [afterGrant, sinceGrant] = checkVerificationClean(sessionsDir);
-    assert.equal(afterGrant, false);
-    assert.match(sinceGrant, /claude-code \(anthropic\) reopened verification after round 2/);
-
-    // The bought round runs, over the flag that says one, and settles it.
-    const reviewed = await captured(() => runRound(sessionsDir, { maxRounds: 1 }));
-    assert.equal(reviewed.code, EXIT_OK, reviewed.err);
-    const rows = readRounds(repo, 7);
-    assert.equal(rows.length, 3);
-    assert.equal(rows[2]["round"], 3);
-    assert.equal(rows[2]["blocking"], false);
-    assert.ok(checkVerificationClean(sessionsDir)[0], "the reviewed tree closes");
-    assert.equal(verdictOf(7), "VERIFIED");
-
-    // And the cap is still a cap. The grant bought round 3 and nothing
-    // beyond it, so a fourth round is refused at the new cap exactly as the
-    // third was refused at the old one -- there is no state in which the
-    // budget has been switched off. The refusal names the same exit, which
-    // is what keeps the escape one an operator decides each time rather
-    // than a mode a session slips into.
-    widget(4);
-    recordRun(sessionsDir, UNIT, "passed", { ...TARGETED, sessionNumber: 7 });
-    const spent = await captured(() => runRound(sessionsDir, { maxRounds: 9 }));
-    assert.equal(spent.code, EXIT_USAGE);
-    assert.match(spent.err, /the cap \(3\) is reached/);
-    assert.match(spent.err, /dabbler verify reopen/);
+    const held = await captured(() => runRound(sessionsDir));
+    assert.equal(held.code, EXIT_OK, held.err);
+    assert.equal(verdictOf(7), "LEFT_TO_A_PERSON");
+    assert.deepEqual(cardsOf(7).map((card) => card["where"]), [["src/widget.py"]]);
+    const [passes, says] = checkVerificationClean(sessionsDir);
+    assert.ok(passes, says);
+    assert.match(says, /This is not a pass/);
   });
 
-  milestone("session 8: a fix at the cap that the round past it still finds blocking stops for a person, with three ways on and no terminal", async () => {
-    flipStateToClosed(sessionsDir, { verdict: "VERIFIED" });
+  milestone("session 8: three rounds by default; a third that still blocks leaves its finding on one card, and no fourth opens", async () => {
+    flipStateToClosed(sessionsDir, { verdict: "LEFT_TO_A_PERSON" });
     registerSessionStart(sessionsDir, 8, { engine: "claude-code", provider: "anthropic" });
-    reconfigure({ verification: { settings: { max_rounds: 1 } } });
-    queue(ISSUE, ISSUE);
-    widget(5);
-    recordRun(sessionsDir, UNIT, "passed", { ...TARGETED, sessionNumber: 8 });
-    assert.equal((await captured(() => runRound(sessionsDir, { maxRounds: 1 }))).code, EXIT_BLOCKING);
-
-    widget(6);
-    recordRun(sessionsDir, UNIT, "passed", { ...TARGETED, sessionNumber: 8 });
-    const held = await captured(() => runRound(sessionsDir, { maxRounds: 1 }));
-    assert.equal(held.code, EXIT_BLOCKING, held.err);
-    const rows = readRounds(repo, 8);
-    assert.equal(rows.length, 2, "one round past the cap, and no more");
-    assert.equal(rows.some((row) => TERMINAL_ROW_TYPES.has(String(row["type"]))), false);
-    assert.equal(noRoundReason(repo, 8, rows, 1), NO_ROUND_CAP_REVIEWED);
-    for (const way of [
-      /dabbler verify adjudicate/,
-      /dabbler verify reopen --rounds 1/,
-      /dabbler session waive/,
-      /No release can include this session until it has been reviewed again/,
-      /dabbler verify reopen --session-number 8/,
-    ]) {
-      assert.match(held.out, way);
+    reconfigure({});
+    queue(ISSUE, ISSUE, ISSUE);
+    for (const returns of [5, 6, 7]) {
+      widget(returns);
+      recordRun(sessionsDir, UNIT, "passed", { ...TARGETED, sessionNumber: 8 });
+      assert.equal((await captured(() => runRound(sessionsDir))).code, EXIT_BLOCKING);
     }
-
-    // Asked again -- with a cap that would let a round open -- the verb says
-    // the same and spends nothing: only a person's grant buys past it.
-    const again = await captured(() => runRound(sessionsDir, { maxRounds: 9 }));
-    assert.equal(again.code, EXIT_USAGE);
-    assert.match(again.err, /dabbler verify adjudicate/);
-    assert.equal(readRounds(repo, 8).length, 2);
-
-    // A dispute recorded against the round past the cap routes to
-    // adjudication; it is not a grant either, whatever cap is passed.
-    const filed = await captured(() => recordDispute(sessionsDir, { roundNumber: 2, findingIndex: 0, grounds: "six is right", evidence: ["src/widget.py"] }).exit);
-    assert.equal(filed.code, EXIT_OK, filed.err);
-    const disputed = await captured(() => runRound(sessionsDir, { maxRounds: 9 }));
-    assert.equal(disputed.code, EXIT_USAGE);
-    assert.match(disputed.err, /dabbler verify adjudicate/);
-    assert.equal(readRounds(repo, 8).length, 2, "no round was appended");
+    const before = dispatches();
+    const held = await captured(() => runRound(sessionsDir));
+    assert.equal(held.code, EXIT_OK, held.err);
+    assert.deepEqual(readRounds(repo, 8).map((row) => row["type"] ?? "round"), ["round", "round", "round", "held"]);
+    assert.equal(cardsOf(8).length, 1);
+    assert.match(String(cardsOf(8)[0]!["question"]), /the widget returns the wrong number/);
+    // Asked again, it writes nothing more.
+    const again = await captured(() => runRound(sessionsDir));
+    assert.equal(again.code, EXIT_USAGE, again.out);
+    assert.equal(readRounds(repo, 8).length, 4);
+    assert.equal(dispatches(), before);
   });
 
   milestone("session 9: an empty reply is asked for again, and twice is a stop with no round and no finding; the next answer is round 1, over the whole diff", async () => {
@@ -586,7 +519,7 @@ describe("a repository walked through the verification loop", () => {
   milestone("session 10: every later round carries the whole change since the session's start, a commit between rounds included, after rounds an older router recorded", async () => {
     flipStateToClosed(sessionsDir, { verdict: "VERIFIED" });
     registerSessionStart(sessionsDir, 10, { engine: "claude-code", provider: "anthropic", startCommit: gitOut(repo, "rev-parse", "HEAD") });
-    reconfigure({});
+    reconfigure({ verification: { settings: { max_rounds: 4 } } });
     widget(51);
     // A round of changes and an empty reply, as older builds wrote them.
     const older = {

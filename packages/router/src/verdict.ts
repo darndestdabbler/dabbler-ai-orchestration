@@ -19,17 +19,16 @@ export const VERDICT_VERIFIED = "VERIFIED";
 export const VERDICT_ISSUES_FOUND = "ISSUES_FOUND";
 export const VERDICT_REMEDIATED_AT_CAP = "REMEDIATED_AT_CAP";
 export const VERDICT_REVIEWED_BY_PERSON = "REVIEWED_BY_PERSON";
-/** Nothing else blocks, and what the reviewer would not pass is on cards a person decides. */
+/** What no review accepted is on cards a person decides. */
 export const VERDICT_LEFT_TO_A_PERSON = "LEFT_TO_A_PERSON";
 
 /**
  * The closed allowlist for any verdict a writer persists (session-state's
  * verificationVerdict, the rounds ledger). Every token but one is produced by
- * the loop. REVIEWED_BY_PERSON is a person's own verdict, written only by
- * `verify person-review`, which refuses an engine: a person who read the work
- * signed it, and the row names them. It is never VERIFIED under another name,
- * and no engine can ever write it -- the v1 incident this list exists against
- * was an engine typing its own verdict, never a person reviewing work.
+ * the loop. REVIEWED_BY_PERSON is a person's own verdict, on sessions they
+ * signed before a decision on a card replaced it: written by nothing now, and
+ * still read. The v1 incident this list exists against was an engine typing
+ * its own verdict.
  *
  * REMEDIATED_AT_CAP is not a waiver and must never be read as one. A waiver
  * accepted work over a finding that still stood; this is the opposite --

@@ -178,7 +178,6 @@ describe("verification_clean: the rounds, then the tree", () => {
       ledgerError: null,
       currentTree: "u",
       changedSinceLatest: [],
-      unspentGrant: null,
       setRel: SESSIONS,
       ...overrides,
     });
@@ -204,6 +203,15 @@ describe("verification_clean: the rounds, then the tree", () => {
     assert.equal(row[0], true);
     assert.match(row[1], /ended at the cap, unreviewed: the fix to 2 blocking finding\(s\) from round 3/);
     assert.match(row[1], /no reviewer read it\. This is not a pass/);
+  });
+
+  it("passes a session held for a person, saying it is not a pass, and refuses once the tree moves", () => {
+    const latest = { round: 4, type: "held", verdict: "LEFT_TO_A_PERSON", blocking: false, cards: [{}, {}] };
+    assert.equal(judgeLatestRound([latest], 7, SESSIONS), null);
+    const row = judgeTreeSinceRound(latest, [], SESSIONS, SESSIONS);
+    assert.equal(row[0], true);
+    assert.match(row[1], /left to a person: 2 card\(s\).*not a pass/);
+    assert.equal(judgeTreeSinceRound(latest, ["src/a.ts"], SESSIONS, SESSIONS)[0], false);
   });
 
   it("passes a person's review over the tree it reviewed, naming the person, and refuses once the tree moves", () => {

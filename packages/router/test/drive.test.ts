@@ -50,7 +50,6 @@ import {
   sessionNext,
   endedAsk,
   judgeSessionEnded,
-  disputedFindingsBrief,
   dispositionRefusals,
   dispositionsAcceptedFields,
   reportAcceptedFields,
@@ -112,8 +111,8 @@ import {
 } from "../src/drive.ts";
 import { type SuiteSpec, type TestRunRecord, surfaceDigest, treeDigest } from "../src/testEvidence.ts";
 import { beginJobRecord, jobRecord, jobStatusPath, setJobStarter } from "../src/jobs.ts";
-import { EXIT_BLOCKING, EXIT_FUNDS } from "../src/contracts/exitCodes.ts";
-import { appendDispute, appendException, appendJudgment, appendReopen, appendRound, readDisputes, readJudgments, readRounds } from "../src/ledger.ts";
+import { EXIT_FUNDS } from "../src/contracts/exitCodes.ts";
+import { appendDispute, appendException, appendJudgment, appendRound, readDisputes, readJudgments, readRounds } from "../src/ledger.ts";
 import type { AuxiliaryDispatch } from "../src/verify/disputes.ts";
 import { NoCandidateError, RouterError, type RouteResult } from "../src/route.ts";
 import { SANDBOX_SEED } from "./support/repo.ts";
@@ -122,7 +121,6 @@ import { judgeLandReadiness, type LandSuiteFact } from "../src/land.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
 import { readProjectGraph } from "../src/projectGraph.ts";
 import { SERVED_WAIT_SECONDS } from "../src/packaging.ts";
-import { PHASE_CAP_REVIEW, capDisputedRefusal } from "../src/verify/rounds.ts";
 import type { DriverInstruction, DriverReport } from "../src/generated/index.ts";
 import { gitAnswers, makeAnsweredSandbox, seed, tempDir } from "./support/answers.ts";
 import { recordHandover, registerSessionStart } from "../src/writers.ts";
@@ -485,65 +483,26 @@ describe("the one run after the review", () => {
   });
 });
 
-describe("a round past the cap that still blocks", () => {
-  it("stops for the person with code cap-reviewed, never sending its findings to dispositions", async () => {
+describe("a third round that still blocks", () => {
+  it("has its findings answered, then one card each and no fourth round, and the session goes on", async () => {
     const { repo, sessionsDir } = makeAnsweredSandbox();
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
     writeRun(repo, 1, {
       schema_version: 1, session_number: 1, engine: "cli", phase: "verify", seq: 2,
       invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
-      stop: null, lease_epoch: 1, verification: { max_rounds: 1, transport: null },
+      stop: null, lease_epoch: 1, verification: { max_rounds: null, transport: null },
       started_at: "2026-10-21T10:00:00-04:00", updated_at: "2026-10-21T10:00:00-04:00",
     });
-    const held = { description: "the widget still returns 3", severity: "major", blocking: true };
-    const row = (round: number, phase: string) => ({
-      round, phase, verdict: "ISSUES_FOUND", blocking: true, findings: [held],
-      reviewer_model: "o-gpt", reviewer_provider: "openai", orchestrator_provider: "anthropic",
-      completion_tree: "a".repeat(40), recorded_at: "2026-10-21T10:00:00.000000-04:00",
-      ...(round > 1 ? { previous_tree: "a".repeat(40) } : {}),
-    });
-    appendRound(repo, 1, row(1, "full"));
-    // verify, as the round past the cap answers: its row, and EXIT_BLOCKING.
-    const restore = setJobStarter((root, session, options) => {
-      appendRound(root, session, row(2, PHASE_CAP_REVIEW));
-      const { log, status } = beginJobRecord(root, session, options.name);
-      writeFileSync(log, "verify: round 2 reviewed the fix made at the cap and still holds 1 blocking finding(s)\n");
-      writeFileSync(status, JSON.stringify({ exit: EXIT_BLOCKING, ended_at: new Date().toISOString() }));
-      return jobRecord(root, session, options, process.pid);
-    });
-    try {
-      await capture(() => sessionNext(sessionsDir, {}));
-    } finally {
-      restore();
+    const tree = snapshotWorktreeTree(repo);
+    for (const round of [1, 2, 3]) {
+      appendRound(repo, 1, {
+        round, verdict: "ISSUES_FOUND", blocking: true,
+        findings: [{ description: "the widget still returns 3", severity: "major", blocking: true }],
+        reviewer_model: "o-gpt", reviewer_provider: "openai", orchestrator_provider: "anthropic",
+        completion_tree: tree, recorded_at: "2026-10-21T10:00:00.000000-04:00",
+        ...(round > 1 ? { previous_tree: tree } : {}),
+      });
     }
-    const stopped = readRun(repo, 1)!;
-    assert.equal(stopped.stop?.code, "cap-reviewed");
-    assert.match(stopped.stop?.reason ?? "", /still holds 1 blocking finding\(s\): the widget still returns 3/);
-    assert.equal(stopped.phase, "verify");
-  });
-
-  it("sends its findings to the author once a person buys rounds past it, before any round opens", async () => {
-    const { repo, sessionsDir } = makeAnsweredSandbox();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeRun(repo, 1, {
-      schema_version: 1, session_number: 1, engine: "cli", phase: "verify", seq: 2,
-      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
-      stop: null, lease_epoch: 1, verification: { max_rounds: 1, transport: null },
-      started_at: "2026-10-21T10:00:00-04:00", updated_at: "2026-10-21T10:00:00-04:00",
-    });
-    const row = (round: number, phase: string) => ({
-      round, phase, verdict: "ISSUES_FOUND", blocking: true,
-      findings: [{ description: "the widget still returns 3", severity: "major", blocking: true }],
-      reviewer_model: "o-gpt", reviewer_provider: "openai", orchestrator_provider: "anthropic",
-      completion_tree: "a".repeat(40), recorded_at: "2026-10-21T10:00:00.000000-04:00",
-      ...(round > 1 ? { previous_tree: "a".repeat(40) } : {}),
-    });
-    appendRound(repo, 1, row(1, "full"));
-    appendRound(repo, 1, row(2, PHASE_CAP_REVIEW));
-    appendReopen(repo, 1, {
-      schema_version: 1, session_number: 1, after_round: 2, terminal: "cap-reviewed", cap: 3,
-      reason: "one more", by: "a person", recorded_at: "2026-10-21T10:05:00-04:00",
-    });
     const started: string[] = [];
     const restore = setJobStarter((root, session, options) => {
       started.push(options.name);
@@ -551,15 +510,33 @@ describe("a round past the cap that still blocks", () => {
     });
     try {
       await capture(() => sessionNext(sessionsDir, {}));
+      assert.equal(readRun(repo, 1)!.phase, "dispositions");
+      const asked = JSON.parse(readFileSync(instructionPath(repo, 1), "utf8")) as { seq: number };
+      writeDispositions(repo, 1, {
+        schema_version: 1, session_number: 1, seq: asked.seq, round: 3,
+        dispositions: [{ finding_index: 0, action: "fix", reason: "it needs a guard" }],
+        recorded_at: "2026-10-21T10:05:00-04:00",
+      });
+      await capture(() => sessionNext(sessionsDir, {}));
+    } catch {
+      // The land's own git, which is not what is under test.
     } finally {
       restore();
     }
-    assert.deepEqual(started, []);
-    assert.equal(readRun(repo, 1)!.phase, "dispositions");
+    assert.ok(!started.includes("verification"), started.join(", "));
+    const rows = readRounds(repo, 1);
+    assert.deepEqual(rows.map((row) => row["type"] ?? "round"), ["round", "round", "round", "held"]);
+    const cards = rows.at(-1)!["cards"] as Record<string, unknown>[];
+    assert.equal(cards.length, 1);
+    assert.match(String(cards[0]!["question"]), /the widget still returns 3/);
+    assert.equal(cards[0]!["reason"], "it needs a guard");
+    const run = readRun(repo, 1)!;
+    assert.equal(run.stop?.kind === "verification", false, run.stop?.reason);
+    assert.ok(!["verify", "dispositions", "fix"].includes(run.phase), run.phase);
   });
 });
 
-describe("an author's request to have a dispute judged before the cap", () => {
+describe("an author's request to have a dispute judged", () => {
   /** Round 1 of 3 holds one blocking finding, and the stored answer rejects it asking for judgment. */
   function requested(
     findings: readonly Record<string, unknown>[] = [{ description: "the widget must return 2", severity: "major", blocking: true }],
@@ -681,9 +658,9 @@ describe("an author's request to have a dispute judged before the cap", () => {
     );
   });
 
-  it("stops for a person, saying why, where no third vendor is reachable or the call fails", async () => {
+  it("leaves the dispute to a person, saying why, and stops nothing, where no third vendor is reachable or the call fails", async () => {
     const cases = [
-      [new NoCandidateError("no eligible model"), /no third vendor/],
+      [new NoCandidateError("no eligible model"), /third vendor/],
       [new RouterError("fetch failed"), /the call to the Auxiliary Reviewer failed/],
     ] as const;
     for (const [error, why] of cases) {
@@ -691,21 +668,19 @@ describe("an author's request to have a dispute judged before the cap", () => {
       const restore = setAuxiliaryDispatch((async () => {
         throw error;
       }) as unknown as AuxiliaryDispatch);
-      let said: string;
       try {
-        said = await next(sessionsDir);
+        await next(sessionsDir);
       } finally {
         restore();
       }
-      const run = readRun(repo, 1)!;
-      assert.equal(run.stop?.code, "judgment-requested");
-      assert.match(run.stop?.reason ?? "", why);
-      assert.match(said, /Disputed on: the plan asks for 1/);
-      assert.deepEqual(readJudgments(repo, 1), []);
+      const [row, ...rest] = readJudgments(repo, 1);
+      assert.deepEqual([row!["outcome"], row!["judged_by"], rest.length], ["LEFT_TO_A_PERSON", "nobody", 0]);
+      assert.match(String(row!["reasons"]), why);
+      assert.equal(readRun(repo, 1)!.stop, null);
     }
   });
 
-  it("stops for a person over a finding that reports a change to the plan, and judges the rest", async () => {
+  it("leaves a finding that reports a change to the plan to a person, and judges the rest", async () => {
     const changed = SANDBOX_SEED["docs/sessions/session-plan.md"]!.replace("Make it real.", "Make it real, or not.");
     const { repo, sessionsDir } = requested(
       [
@@ -721,14 +696,11 @@ describe("an author's request to have a dispute judged before the cap", () => {
     } finally {
       judge.restore();
     }
-    const run = readRun(repo, 1)!;
-    assert.equal(run.stop?.code, "judgment-requested", said);
-    assert.match(run.stop?.reason ?? "", /plan section changed during the session/);
-    assert.match(said, /the plan was weakened/);
+    assert.equal(readRun(repo, 1)!.stop, null, said);
     assert.equal(judge.asked.length, 1);
     assert.deepEqual(
-      readJudgments(repo, 1).map((row) => [row["finding_index"], row["outcome"]]),
-      [[1, "OVERRULED"]],
+      readJudgments(repo, 1).map((row) => [row["finding_index"], row["outcome"]]).sort(),
+      [[0, "LEFT_TO_A_PERSON"], [1, "OVERRULED"]],
     );
     // The plan finding still stands unjudged, so nothing is VERIFIED yet.
     assert.deepEqual(readRounds(repo, 1).map((row) => row["type"] ?? null), [null]);
@@ -774,80 +746,6 @@ describe("an author's request to have a dispute judged before the cap", () => {
   });
 });
 
-describe("a fix that landed at the cap unread", () => {
-  it("is logged as ended at the cap, unreviewed, never as settled or passed", async () => {
-    const { repo, sessionsDir } = makeAnsweredSandbox();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeRun(repo, 1, {
-      schema_version: 1, session_number: 1, engine: "cli", phase: "verify", seq: 2,
-      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
-      stop: null, lease_epoch: 1, verification: { max_rounds: 1, transport: null },
-      started_at: "2026-10-21T10:00:00-04:00", updated_at: "2026-10-21T10:00:00-04:00",
-    });
-    const tree = snapshotWorktreeTree(repo) ?? "a".repeat(40);
-    const finding = { description: "the widget still returns 3", severity: "major", blocking: true };
-    appendRound(repo, 1, {
-      round: 1, phase: "full", verdict: "ISSUES_FOUND", blocking: true, findings: [finding],
-      reviewer_model: "o-gpt", reviewer_provider: "openai", orchestrator_provider: "anthropic",
-      completion_tree: tree, recorded_at: "2026-10-21T10:00:00.000000-04:00",
-    });
-    appendRound(repo, 1, {
-      round: 2, type: "remediated_at_cap", verdict: "REMEDIATED_AT_CAP", blocking: false, findings: [],
-      remediated: { reviewed_round: 1, findings: [finding], fix_paths: ["src/widget.ts"] },
-      completion_tree: tree, previous_tree: tree, recorded_at: "2026-10-21T10:05:00.000000-04:00",
-    });
-    const restore = setJobStarter((root, session, options) => jobRecord(root, session, options, process.pid));
-    try {
-      await capture(() => sessionNext(sessionsDir, {}));
-    } finally {
-      restore();
-    }
-    const events = readDriverEvents(repo, 1).map((event) => String(event["event"]));
-    assert.ok(events.includes("verification-unreviewed"), events.join(" "));
-    assert.ok(!events.includes("verification-settled") && !events.includes("verification-passed"), events.join(" "));
-  });
-});
-
-describe("a person's review", () => {
-  it("takes the session on to the run of record, logged as the person's, never as settled", async () => {
-    const { repo, sessionsDir } = makeAnsweredSandbox();
-    registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
-    writeRun(repo, 1, {
-      schema_version: 1, session_number: 1, engine: "cli", phase: "verify", seq: 2,
-      invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,
-      stop: null, lease_epoch: 1, verification: { max_rounds: 3, transport: null },
-      started_at: "2026-11-20T10:00:00-05:00", updated_at: "2026-11-20T10:00:00-05:00",
-    });
-    const tree = snapshotWorktreeTree(repo) ?? "a".repeat(40);
-    appendRound(repo, 1, {
-      round: 1, phase: "full", verdict: "ISSUES_FOUND", blocking: true,
-      findings: [{ description: "the widget still returns 3", severity: "major", blocking: true }],
-      reviewer_model: "o-gpt", reviewer_provider: "openai", orchestrator_provider: "anthropic",
-      completion_tree: tree, recorded_at: "2026-11-20T10:00:00.000000-05:00",
-    });
-    appendRound(repo, 1, {
-      round: 2, type: "person_review", verdict: "REVIEWED_BY_PERSON", blocking: false, findings: [],
-      reviewed_by: "Pat", reason: "3 is right here", completion_tree: tree, previous_tree: tree,
-      recorded_at: "2026-11-20T10:05:00.000000-05:00",
-    });
-    const started: string[] = [];
-    const restore = setJobStarter((root, session, options) => {
-      started.push(options.name);
-      return jobRecord(root, session, options, process.pid);
-    });
-    try {
-      await capture(() => sessionNext(sessionsDir, {}));
-    } finally {
-      restore();
-    }
-    const events = readDriverEvents(repo, 1);
-    const reviewed = events.find((event) => event["event"] === "verification-reviewed");
-    assert.equal((reviewed?.["fields"] as Record<string, unknown> | undefined)?.["by"], "Pat");
-    assert.ok(!events.some((event) => event["event"] === "verification-settled"));
-    assert.ok(!started.some((name) => /verif/.test(name)), started.join(" "));
-  });
-});
-
 describe("the Mechanic, called in without the person", () => {
   it("hands back a funds wait, an interrupt, an unreachable provider, a release past its publish, and a spent budget without calling one", () => {
     const stop = { kind: "verification", reason: "the round failed" };
@@ -875,12 +773,6 @@ describe("the Mechanic, called in without the person", () => {
   });
 
   it("hands a stop only a person can decide back", () => {
-    const disputed = { kind: "verification", reason: "disputed" };
-    assert.match(
-      String(mechanicHandsBack({ ...disputed, code: "judgment-requested" }, "unattended", false, [])),
-      /a person's: an edit gives neither/,
-    );
-    assert.match(String(mechanicHandsBack({ ...disputed, code: "cap-disputed" }, "unattended", false, [])), /round limit/);
     const blocked = { kind: "blocked", reason: "asked to cancel", step_id: "two" };
     assert.match(
       String(mechanicHandsBack(blocked, "unattended", false, [], { kind: "interrupted", step_id: "two" })),
@@ -2340,54 +2232,6 @@ describe("a close refused on an earlier phase's evidence", () => {
   });
 });
 
-describe("the question a standing dispute puts to the operator", () => {
-  const ROUND = {
-    round: 2,
-    findings: [
-      { severity: "major", blocking: true, description: "the widget is unreachable", evidencePaths: ["src/widget.ts"] },
-      { severity: "minor", blocking: false, description: "a stale comment" },
-    ],
-  };
-  const DISPUTES = [
-    {
-      round: 2,
-      finding_index: 0,
-      grounds: "the call site is the extension's, and the test covers it",
-      evidence_paths: ["packages/router/test/widget.test.ts:12-40"],
-    },
-  ];
-
-  it("carries the finding, the grounds and what the argument cites, and judges none of it", () => {
-    // The operator is the tie-break between a verifier and an engine, and
-    // until now they were told to "put it right" over a stop whose reason
-    // named neither the finding nor the argument against it.
-    const brief = disputedFindingsBrief(ROUND, DISPUTES);
-    assert.match(brief, /1 dispute\(s\) standing over round 2/);
-    assert.match(brief, /\[0\] major, blocking: the widget is unreachable/);
-    assert.match(brief, /Disputed on: the call site is the extension's/);
-    assert.match(brief, /Citing: packages\/router\/test\/widget\.test\.ts:12-40/);
-    // The finding nobody disputed is not the question, and no word here
-    // says which way the tie-break should go.
-    assert.doesNotMatch(brief, /stale comment/);
-    assert.doesNotMatch(brief, /UPHOLD|OVERRULE|should be|recommend/);
-  });
-
-  it("says nothing where nothing is disputed, or where the disputes belong to another round", () => {
-    assert.equal(disputedFindingsBrief(ROUND, []), "");
-    assert.equal(disputedFindingsBrief(ROUND, [{ ...DISPUTES[0]!, round: 1 }]), "");
-  });
-
-  it("is put in the words `verify` itself refuses in, from one sentence rather than two", () => {
-    // The driver reads this state off the record before it spawns anything,
-    // and `verify` run by hand reads it too. Two spellings of one refusal
-    // is how a session ends up between two verbs that each name the other.
-    const refusal = capDisputedRefusal("docs/sessions", 3, 2);
-    assert.match(refusal, /the cap \(3\) is reached and round 2 carries disputed blocking finding\(s\)/);
-    assert.match(refusal, /judged rather than terminated/);
-    assert.match(refusal, /dabbler verify adjudicate --sessions-dir docs\/sessions/);
-  });
-});
-
 describe("a disposition set judged before its disputes are written", () => {
   it("refuses a bare cite over the inline cap naming the range form, and accepts the same cite as a range", () => {
     // Session 198's dispute cited the session plan whole: the phase accepted
@@ -2431,6 +2275,27 @@ describe("a disposition set judged before its disputes are written", () => {
     const refusals = dispositionRefusals(repo, set, [{ blocking: true }, { blocking: false }]);
     assert.equal(refusals.length, 1);
     assert.match(refusals[0]!, /^finding 1: refused -- a judgment is asked only of a blocking finding/);
+  });
+
+  it("refuses a fix with no reason on a blocking finding of the last round, because its card carries the reason", () => {
+    const set = (reason?: string) => ({
+      schema_version: 1 as const,
+      session_number: 1,
+      seq: 7,
+      round: 3,
+      dispositions: [
+        { finding_index: 0, action: "fix" as const, ...(reason === undefined ? {} : { reason }) },
+        { finding_index: 1, action: "fix" as const },
+      ],
+      recorded_at: "2026-12-25T09:00:00-05:00",
+    });
+    const findings = [{ blocking: true }, { blocking: false }];
+    const refused = (reason: string | undefined, last: boolean) =>
+      dispositionRefusals(tempDir(), set(reason), findings, [], [], last).map((line) => line.slice(0, 18));
+    assert.deepEqual(refused(undefined, true), ["finding 0: refused"]);
+    assert.deepEqual(refused("  ", true), ["finding 0: refused"]);
+    assert.deepEqual(refused("the widget needs a guard", true), []);
+    assert.deepEqual(refused(undefined, false), []);
   });
 
   it("refuses to dispute again a finding the reviewer re-raised as upheld", () => {

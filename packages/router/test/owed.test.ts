@@ -92,7 +92,7 @@ describe("dabbler view owed", () => {
     }
   });
 
-  it("says which ways the AI runs, which the Work Explorer has, and what is read first", async () => {
+  it("says which ways the AI runs, and which the Work Explorer has", async () => {
     const root = inFlight();
     writeRun(root, 1, { ...RUN, stop: { kind: "verification", code: "no-verdict", reason: "No verdict.", at: AT, step_id: null } });
     const ways = (await owedIn(root)).groups[1]!.items[0]!.ways;
@@ -100,8 +100,6 @@ describe("dabbler view owed", () => {
     assert.equal(wayTo(ways, "dabbler session cancel")?.action, "dabblerSessionSets.cancel");
     assert.equal(wayTo(ways, "dabbler session rollback")?.action, "dabblerSessionSets.rollback");
     assert.equal(wayTo(ways, "dabbler session waive")?.action, "dabbler.reviewException");
-    const review = wayTo(ways, "dabbler verify person-review");
-    assert.deepEqual([review?.by, review?.action, review?.preview], ["person", null, ["dabbler", "verify", "person-review"]]);
   });
 
   it("is in what `dabbler status` prints", async () => {

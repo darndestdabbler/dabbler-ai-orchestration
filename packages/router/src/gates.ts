@@ -61,12 +61,12 @@ import {
   LIFECYCLE_WRITTEN_FILES,
   LedgerError,
   OUTCOME_PUBLISHED,
+  ROW_HELD,
   ROW_PERSON_REVIEW,
   ROW_REMEDIATED_AT_CAP,
   readPackaging,
   readExceptions,
   readRounds,
-  standingReopen,
   type Row,
 } from "./ledger.ts";
 import { releasabilityOf } from "./writers.ts";
@@ -74,13 +74,17 @@ import { readSessionState } from "./progress.ts";
 import { readRawSessionState } from "./sessionState.ts";
 import { pythonRepr, pythonStr } from "./pythonJson.ts";
 import {
+  STAGE_FINAL_FULL,
+  STAGE_FINAL_TARGETED,
   evaluateFreshness,
   loadSuitesChecked,
+  readRecords,
+  treeDigest,
   type FreshnessVerdict,
   type SuiteLoadResult,
 } from "./testEvidence.ts";
 import { controlSuites } from "./facts.ts";
-import { heldPush } from "./land.ts";
+import { cardedRuns, heldPush } from "./land.ts";
 import { SESSION_VERDICTS } from "./verdict.ts";
 
 /**
@@ -260,10 +264,9 @@ function currentSession(sessionsDir: string): unknown {
  * not changed since that round (outside the session's own bookkeeping),
  * and `sessions.json` was written only by the sanctioned writers.
  *
- * A blocking latest round is the *unresolved* terminal state: nothing lands
- * but the record. A `remediated_at_cap` row is the other cap terminal -- it
- * is non-blocking, so it passes here, and the gate says so out loud rather
- * than letting unreviewed work read as verified.
+ * A `held` row passes here, because what no review accepted is on its cards
+ * and holds the push instead; the gate says so rather than letting it read
+ * as verified. An older record's `remediated_at_cap` row is said the same way.
  */
 export function checkVerificationClean(sessionsDir: string): Check {
   return judgeVerification(readVerificationFacts(sessionsDir), sessionsDir);
@@ -284,12 +287,6 @@ export interface VerificationFacts {
   readonly currentTree: string | null;
   /** Paths changed since the latest round's tree; null when the diff failed. */
   readonly changedSinceLatest: readonly string[] | null;
-  /**
-   * An operator's grant of further rounds that no round has yet spent, or
-   * null. The grant reopened a cap terminal, so that terminal's own "this is
-   * as reviewed as it gets" no longer holds and the gate must not read it.
-   */
-  readonly unspentGrant: { readonly afterRound: number; readonly by: string } | null;
   readonly setRel: string;
 }
 
@@ -305,7 +302,6 @@ export function readVerificationFacts(sessionsDir: string): VerificationFacts {
     ledgerError: null,
     currentTree: null,
     changedSinceLatest: null,
-    unspentGrant: null,
     setRel: sessionsDir,
   };
   const root = facts.root;
@@ -324,16 +320,6 @@ export function readVerificationFacts(sessionsDir: string): VerificationFacts {
     if (!(error instanceof LedgerError)) throw error;
     facts.ledgerError = error.message;
     return facts;
-  }
-  const grant = standingReopen(root, facts.current as number);
-  if (grant !== null && facts.rounds.length > 0) {
-    const latestRound = Number(
-      (facts.rounds[facts.rounds.length - 1] as Record<string, unknown>)["round"],
-    );
-    if (latestRound <= grant.afterRound) {
-      facts.unspentGrant = { afterRound: grant.afterRound, by: grant.by };
-      return facts;
-    }
   }
   if (judgeLatestRound(facts.rounds, facts.current, sessionsDir) !== null) return facts;
   const latest = facts.rounds[facts.rounds.length - 1];
@@ -366,18 +352,6 @@ export function judgeVerification(facts: VerificationFacts, sessionsDir: string)
       false,
       `the run ledger is unreadable or invalid (${facts.ledgerError ?? ""}); failing ` +
         "closed rather than trusting a tampered record",
-    ];
-  }
-  // Before the rounds are judged at all. The newest row is still the cap
-  // terminal a grant reopened, and reading it would answer with the very
-  // "ended at the cap, unreviewed" line the operator spent a grant to get past.
-  if (facts.unspentGrant !== null) {
-    return [
-      false,
-      `${facts.unspentGrant.by} reopened verification after round ` +
-        `${facts.unspentGrant.afterRound} and no round has run since. The ` +
-        "grant bought a review; it is not one. Run it: " +
-        verifyCommand(sessionsDir),
     ];
   }
   const standing = judgeLatestRound(facts.rounds, facts.current, sessionsDir);
@@ -421,9 +395,8 @@ export function judgeLatestRound(
       `round ${pythonStr(latest["round"])} ended with blocking findings ` +
         `(${pythonStr(latest["verdict"])}); remediate and re-run: ` +
         verifyCommand(sessionsDir) +
-        " — at the round cap that same command records the terminal " +
-        "state instead of opening a round, and an unresolved session " +
-        "lands nothing but its record",
+        " — once every round is used, that same command leaves what is " +
+        "still open to a person, as cards, and opens no round",
     ];
   }
   return null;
@@ -461,6 +434,10 @@ export function judgeTreeSinceRound(
         `round ${pythonStr(remediated["reviewed_round"])} landed and no reviewer read it. ` +
         "This is not a pass",
     ];
+  }
+  if (latest["type"] === ROW_HELD) {
+    const cards = (latest["cards"] as unknown[]).length;
+    return [true, `left to a person: ${cards} card(s) say what no review accepted. This is not a pass`];
   }
   if (latest["type"] === ROW_PERSON_REVIEW) {
     return [true, `reviewed by a person: ${pythonStr(latest["reviewed_by"])}, at round ${pythonStr(latest["round"])}`];
@@ -779,7 +756,24 @@ export function checkTestRunFresh(
   // Driven: the framework runs the suite itself after verification, so the
   // row inside a session states what it measured and no way to satisfy it.
   const driven = inFlight && readRun(root, current) !== null;
-  return judgeFreshness(evaluateFreshness(sessionsDir, null, [...controls, ...loaded.suites], { driven }));
+  const verdicts = evaluateFreshness(sessionsDir, null, [...controls, ...loaded.suites], { driven });
+  const carded = inFlight ? cardedRuns(readRounds(root, current)) : [];
+  if (root === null || carded.length === 0) return judgeFreshness(verdicts);
+  // A failed run left to a person does not hold the close, while the tree is
+  // the one it ran against and no later run of the suite stands.
+  const now = treeDigest(root, { sessionsDir });
+  const records = readRecords(root);
+  const left = (suite: string): boolean => {
+    const latest = records
+      .filter((row) => row.suite === suite && (row.stage === STAGE_FINAL_FULL || row.stage === STAGE_FINAL_TARGETED))
+      .at(-1);
+    return (
+      latest !== undefined &&
+      latest.treeDigest === now &&
+      carded.some((run) => run.suite === suite && run.recordedAt === latest.recordedAt)
+    );
+  };
+  return judgeFreshness(verdicts.filter((verdict) => !left(verdict.suite)));
 }
 
 // --- published_when_releasable ------------------------------------------------
@@ -1105,7 +1099,6 @@ export function rewindPhaseFor(
 /** The gate whose evidence each waivable stop is about. A close's are the gates its stop names. */
 const GATE_OF_WAIVED_STOP: Readonly<Record<string, string>> = {
   tests: "test_run_fresh",
-  verification: "verification_clean",
   unserved: GATE_PUBLISHED_WHEN_RELEASABLE,
 };
 

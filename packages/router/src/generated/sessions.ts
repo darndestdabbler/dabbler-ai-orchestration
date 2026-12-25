@@ -36,7 +36,7 @@ export type SessionsSessionRecord = {
    */
   handovers?: SessionsHandover[];
   /**
-   * Canonical tokens are VERIFIED / ISSUES_FOUND / REMEDIATED_AT_CAP / LEFT_TO_A_PERSON (nothing else blocks, and what the reviewer would not pass is on cards a person decides) / REVIEWED_BY_PERSON (a person's own review, written only by `verify person-review`, which refuses an engine; plus the retired WAIVED, still read from historical records and refused by every writer). Typed string rather than enum because operators have shipped extension tokens that readers PREFIX-MATCH; the sanctioned writer (verdict.validate_session_verdict) fails closed against an exact allowlist, so a confabulated non-verdict can never persist here. Readers stay lenient; the writer is strict.
+   * Canonical tokens are VERIFIED / ISSUES_FOUND / REMEDIATED_AT_CAP / LEFT_TO_A_PERSON (what no review accepted is on cards a person decides) / REVIEWED_BY_PERSON (a person's own review, written by nothing now and still read; plus the retired WAIVED, still read from historical records and refused by every writer). Typed string rather than enum because operators have shipped extension tokens that readers PREFIX-MATCH; the sanctioned writer (verdict.validate_session_verdict) fails closed against an exact allowlist, so a confabulated non-verdict can never persist here. Readers stay lenient; the writer is strict.
    */
   verificationVerdict?: string | null;
   /**
@@ -77,7 +77,7 @@ export type SessionsSessionRecord = {
     sentTo?: string;
   };
   /**
-   * Work beyond the plan that the author wants to keep and the reviewer would not, each for a person to decide. Taken from the last round that passed the session; absent where it left none.
+   * What no review accepted, each for a person to decide: work beyond the plan, a finding still open when the rounds were used up or nobody could judge, a failed final run, work no review read, or a closed session a release would publish unaccepted. Absent where there is none.
    */
   cards?: Array<{
     id: string;

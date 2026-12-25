@@ -1,5 +1,6 @@
-// One verification round, and what the cap does to the loop: a fix made at
-// the cap is reviewed once more, by a round that sends nothing back.
+// One verification round, and what ends the loop when the rounds are used up:
+// each item still open becomes a card a person decides, and the session
+// finishes held.
 //
 // Every round's evidence is the session's whole change since the commit it
 // started on: `git status`, the complete diff, and untracked file contents.
@@ -53,12 +54,8 @@ import {
   type RouterConfig,
 } from "../config.ts";
 import { namedReviewingVehicle } from "../sessionState.ts";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
-  SESSION_PLAN_FILENAME,
   changedPathsBetween,
-  planSection,
   repoRootFor,
   runGit,
   snapshotWorktreeTree,
@@ -68,7 +65,6 @@ import {
   EvidenceTooLargeError,
   FactsError,
   assembleEvidence,
-  assembleRangeEvidence,
   contractFact,
   controlSuites,
 } from "../facts.ts";
@@ -81,15 +77,15 @@ import { DRIVEN_MARKER } from "../jobs.ts";
 import { nowIso, repoRelativePath } from "../journal.ts";
 import { isSetBookkeeping } from "../checks.ts";
 import {
+  OUTCOME_LEFT_TO_A_PERSON,
   ROW_ADJUDICATION,
+  ROW_HELD,
   ROW_REMEDIATED_AT_CAP,
   TERMINAL_ROW_TYPES,
   appendRound,
   readDisputes,
   readJudgments,
   readRounds,
-  standingReopen,
-  type ReopenGrant,
   saveRawOutput,
   type Row,
 } from "../ledger.ts";
@@ -97,6 +93,9 @@ import { readSessionState } from "../progress.ts";
 import { DispatchError, NoCandidateError, RouterError, type RouteResult } from "../route.ts";
 import {
   CATEGORY_BEYOND_PLAN,
+  OUTCOME_OVERRULED,
+  OUTCOME_UPHELD,
+  VERDICT_LEFT_TO_A_PERSON,
   VERDICT_VERIFIED,
   classifyBlocking,
   normalizeSeverity,
@@ -108,7 +107,9 @@ import {
   sessionVerdict,
 } from "../verdict.ts";
 import { buildVerificationPrompt } from "../verifyjob.ts";
-import { roundCards } from "../land.ts";
+import { DECIDE_WHERE, roundCards } from "../land.ts";
+import { readDispositions } from "../driver.ts";
+import { runInWords } from "../testEvidence.ts";
 import { appendChangeLogBlock, recordSessionVerification } from "../writers.ts";
 import {
   EXIT_BLOCKING,
@@ -116,14 +117,13 @@ import {
   EXIT_OK,
   EXIT_STATE,
   EXIT_UNAVAILABLE,
-  EXIT_UNRESOLVED,
   EXIT_USAGE,
   VerifyError,
 } from "./errors.ts";
 import { EXIT_FUNDS } from "../contracts/exitCodes.ts";
 import { FundsError } from "../transports/api.ts";
-import { type CardOwed, type FailedRunOfRecord, buildTaskBlock, cardsOwed, planChangeBlock, reviewerWarnings, sliceCodePoints } from "./prompts.ts";
-import { cardsAfter, hasContestedFinding, undisputedBlockingIndices } from "./disputes.ts";
+import { type CardOwed, type FailedRunOfRecord, buildTaskBlock, cardsOwed, reviewerWarnings, sliceCodePoints } from "./prompts.ts";
+import { cardsAfter } from "./disputes.ts";
 
 /**
  * The reviewer answered, and said nothing. It is a failed call and never a
@@ -377,189 +377,185 @@ export function answeredNothing(row: Row): boolean {
 
 // --- May another round open? -------------------------------------------------
 //
-// Asked twice: by `runRound`, which refuses when the answer is no, and by
-// the driver, which must not spend a verification job to be told. It is one
-// question and it is answered here, because the reason a session cannot
-// verify again decides what happens next -- two of the three answers mean
-// ADVANCE, and a caller that only saw the refusal treated all three as a
-// wall. A second statement of it in `drive.ts` is the drift ground rule 3
-// exists against.
+// Asked twice: by `runRound`, and by the driver, which must not spend a
+// verification job to be told. It is one question and it is answered here.
 
-/** A terminal row already stands: adjudication, remediation at the cap, a waiver. */
+/** The review is over: a row that ends it already stands. */
 export const NO_ROUND_TERMINAL = "terminal-row";
-/** The cap is reached and the last round left no blocking finding. */
-export const NO_ROUND_CAP_CLEAN = "cap-clean";
-/** The cap is reached and blocking findings are disputed rather than fixed. */
-export const NO_ROUND_CAP_DISPUTED = "cap-disputed";
-/** The round past the cap reviewed the last fix and still found it blocking. */
-export const NO_ROUND_CAP_REVIEWED = "cap-reviewed";
+/** Every round the session may have has been used. */
+export const NO_ROUND_CAP = "rounds-used-up";
 
-export type NoRoundReason =
-  | typeof NO_ROUND_TERMINAL
-  | typeof NO_ROUND_CAP_CLEAN
-  | typeof NO_ROUND_CAP_DISPUTED
-  | typeof NO_ROUND_CAP_REVIEWED
-  | null;
-
-/**
- * The phase of the one round that opens past the cap: it reviews the fix the
- * author made to the last round's findings, and it sends nothing back.
- */
-export const PHASE_CAP_REVIEW = "cap-review";
-
-/**
- * The cap in force: a standing grant's, or the one the caller resolved.
- *
- * The grant wins outright rather than by `max`, and that is the whole of its
- * authority: a number an operator signed for, which a config file edited
- * afterwards must not quietly undo. It can only ever raise, because the verb
- * refuses to record a grant that buys no round.
- */
-export function effectiveCap(repoRoot: string, current: number, baseCap: number): number {
-  return standingReopen(repoRoot, current)?.cap ?? baseCap;
-}
-
-/**
- * A terminal row that no grant has reopened, or null.
- *
- * A grant neutralises every terminal at or before the round it names, and
- * nothing after it: a session that spends its bought rounds and reaches the
- * cap again writes a new terminal beyond the grant, and stops again. There
- * is no state in which the cap has been switched off.
- *
- * Adjudication is never in the neutralised set whatever a grant says. The
- * verb refuses to write such a grant, and this refuses to honour one -- two
- * statements of one rule, deliberately, because the ledger is append-only
- * and a row written by an older or patched build must not become authority
- * over a judgment.
- */
-export function standingTerminal(
-  priorRounds: readonly Row[],
-  grant: ReopenGrant | null,
-): Row | undefined {
-  return priorRounds.find((row) => {
-    const type = String(row["type"]);
-    if (!TERMINAL_ROW_TYPES.has(type)) return false;
-    if (type === ROW_ADJUDICATION) return true;
-    return grant === null || Number(row["round"]) > grant.afterRound;
-  });
-}
+export type NoRoundReason = typeof NO_ROUND_TERMINAL | typeof NO_ROUND_CAP | null;
 
 /**
  * Why no further verification round may open, or null when one may.
  *
- * Null covers both the ordinary case and the one path at the cap that still
- * has work to do: the cap reached with undisputed blocking findings that no
- * round past the cap has reviewed, which `capRefusal` resolves into that
- * round or an UNRESOLVED refusal. That decision needs the tree, so it is not
- * asked here -- this answers only what the ledger alone can settle.
- *
- * `cap` is what the caller resolved; an operator's grant is read here rather
- * than by the caller, so no call site can ask this question having missed
- * one. Session 137, 2026-09-09: the terminal check ran BEFORE the cap and
- * returned unconditionally, so `plan amend --max-rounds` was accepted,
- * recorded, and could not reopen the loop it was raised to reopen -- and
- * `verify` then named `close` while `close` named `verify`.
+ * Only a review spends a round. A judgment that overruled every finding ends
+ * nothing by itself: work that changes after it is reviewed again while
+ * rounds are left.
  */
-export function noRoundReason(
+export function noRoundReason(priorRounds: readonly Row[], cap: number): NoRoundReason {
+  const ended = priorRounds.some(
+    (row) => TERMINAL_ROW_TYPES.has(String(row["type"])) && !(row["type"] === ROW_ADJUDICATION && row["blocking"] === false),
+  );
+  if (ended) return NO_ROUND_TERMINAL;
+  return priorRounds.filter((row) => !row["type"]).length >= cap ? NO_ROUND_CAP : null;
+}
+
+// --- The one ending ------------------------------------------------------------
+
+export interface HoldOptions {
+  /** A final run that failed with no round left to review a fix of it. */
+  readonly failedRun?: {
+    readonly suite: string;
+    readonly recordedAt: string;
+    readonly command: string;
+    /** Where its output is, repository-relative. */
+    readonly log: string;
+  };
+  /** Why the work goes on without a review it was owed. */
+  readonly unreviewed?: string;
+}
+
+/** Why the author would leave an open finding as it is, from what it answered. */
+function authorsReason(
   repoRoot: string,
-  current: number,
-  priorRounds: readonly Row[],
-  cap: number,
-): NoRoundReason {
-  const grant = standingReopen(repoRoot, current);
-  if (standingTerminal(priorRounds, grant) !== undefined) return NO_ROUND_TERMINAL;
-  if (priorRounds.length === 0) return null;
-  const latest = priorRounds[priorRounds.length - 1] as Row;
-  // A round past the cap that still blocks holds whatever cap a caller
-  // passes: only a person's grant made after it buys another round.
-  const capReviewHeld =
-    latest["phase"] === PHASE_CAP_REVIEW &&
-    latest["blocking"] === true &&
-    (grant === null || grant.afterRound < Number(latest["round"]));
-  if (!capReviewHeld && Number(latest["round"]) + 1 <= (grant?.cap ?? cap)) return null;
-  if (!latest["blocking"]) return NO_ROUND_CAP_CLEAN;
-  const disputes = readDisputes(repoRoot, current);
-  if (hasContestedFinding(latest, disputes)) return NO_ROUND_CAP_DISPUTED;
-  return latest["phase"] === PHASE_CAP_REVIEW && !owesOnlyCards(latest, disputes) ? NO_ROUND_CAP_REVIEWED : null;
-}
-
-/**
- * Whether every blocking finding of `latest` is work beyond the plan that the
- * author wants to keep. The next round is then the reply that writes the
- * cards, so it opens past the cap and over a tree that did not move.
- */
-function owesOnlyCards(latest: Row, disputes: readonly Row[]): boolean {
-  return (
-    blockingFindings(latest).length > 0 &&
-    undisputedBlockingIndices(latest, disputes).length === 0 &&
-    !hasContestedFinding(latest, disputes)
-  );
-}
-
-/**
- * What the round past the cap still holds, and the three ways on, said once:
- * `verify` prints it when that round blocks, and the driver stops in it.
- * Each way is a person's, and each says what it costs.
- */
-export function capReviewedWays(sessionsDir: string, sessionNumber: number, row: Row): string {
-  const round = String(row["round"]);
-  const held = blockingFindings(row)
-    .map(
-      (finding) =>
-        `  - [${String(finding["severity"])}] ` +
-        `${sliceCodePoints(String(finding["description"] ?? ""), 200)}\n` +
-        `    cited: ${((finding["evidencePaths"] as string[]) ?? []).join(", ") || "(no path cited)"}\n`,
-    )
-    .join("");
-  return (
-    `verify: round ${round} reviewed the fix made at the cap and still holds ` +
-    `${blockingFindings(row).length} blocking finding(s):\n${held}` +
-    "This round sends nothing back: the session stops for a person, and there are four ways on.\n" +
-    "  1. The Auxiliary Reviewer judges the findings. One call to a provider that has neither " +
-    "written nor reviewed this session; its judgment ends the loop either way. Record the grounds " +
-    "against each finding, then route them:\n" +
-    `       dabbler verify dispute --sessions-dir ${sessionsDir} --round ${round} --finding <F> ` +
-    '--grounds "..." --evidence <path>\n' +
-    `       dabbler verify adjudicate --sessions-dir ${sessionsDir}\n` +
-    "  2. Buy further rounds. Each is one more review by the Primary Reviewer, the fix goes back " +
-    "to the author, and reaching the new cap stops the session again:\n" +
-    `       dabbler verify reopen --rounds 1 --reason "<why>" --sessions-dir ${sessionsDir}\n` +
-    "  3. Review the work yourself. No model is called: without --reason it shows you the plan, what " +
-    "changed and every finding with how it was answered, and changes nothing; with your reason the " +
-    "verdict is REVIEWED_BY_PERSON, with your name on the record, and a release accepts it:\n" +
-    `       dabbler verify person-review --sessions-dir ${sessionsDir} --reason "<why>"\n` +
-    "  4. Close the session as it is. The findings stay written as they stand, beside your reason. " +
-    "No release can include this session until it has been reviewed again, and once it is closed " +
-    "this is the command that does that:\n" +
-    `       dabbler session waive --reason "<why>"\n` +
-    `       dabbler verify reopen --session-number ${sessionNumber} --reason "<why>"\n` +
-    `       dabbler verify person-review --session-number ${sessionNumber} --reason "<why>"\n`
-  );
-}
-
-/**
- * Why no further round opens over a standing dispute, said once.
- *
- * `verify` refuses in these words when a person runs it, and the driver
- * stops in them when it reads the same state off the record before spawning
- * anything. Written twice they would drift, and the two readers of a state
- * disagreeing about what it is is exactly what sent one session between two
- * verbs that each named the other.
- */
-export function capDisputedRefusal(
-  sessionsDir: string,
-  cap: number,
-  round: unknown,
+  sessionNumber: number,
+  round: number,
+  index: number,
+  disputes: readonly Row[],
+  moved: boolean,
 ): string {
-  return (
-    `verify: refused -- the cap (${cap}) is reached and round ` +
-    `${String(round)} carries disputed blocking finding(s). A ` +
-    "dispute says a finding is wrong, not that it was fixed, so it " +
-    "is judged rather than terminated. Route the disputes to a " +
-    "third provider:\n" +
-    `  dabbler verify adjudicate --sessions-dir ${sessionsDir}`
+  const dispute = disputes.find((row) => Number(row["round"]) === round && Number(row["finding_index"]) === index);
+  if (dispute !== undefined) return String(dispute["grounds"]);
+  const set = readDispositions(repoRoot, sessionNumber);
+  const answer = set?.round === round ? set.dispositions.find((entry) => entry.finding_index === index) : undefined;
+  if (answer?.reason) return answer.reason;
+  if (moved) return "The author changed the work after this finding, and no review has read the change.";
+  return answer?.action === "fix" ? "The author agrees with the finding and has not fixed it." : "The author gave no reason.";
+}
+
+/**
+ * Every item still open, each as a card a person decides, on one `held` row,
+ * and the session's verdict with it. A string is why nothing could be
+ * written; null is that nothing is open.
+ *
+ * Open is: a blocking finding of the last review that no judgment overruled,
+ * the final run in `failedRun`, and work no review has read.
+ */
+export function holdForAPerson(
+  sessionsDir: string,
+  repoRoot: string,
+  sessionNumber: number,
+  options: HoldOptions = {},
+): { readonly cards: readonly Row[]; readonly added: number } | string | null {
+  const rounds = readRounds(repoRoot, sessionNumber);
+  const latest = rounds.at(-1);
+  const tree = snapshotWorktreeTree(repoRoot);
+  if (tree === null) return "the working tree could not be read, so nothing was recorded";
+  const changed = latest === undefined ? [] : changedPathsBetween(repoRoot, String(latest["completion_tree"]), tree);
+  const setRel = repoRelativePath(repoRoot, sessionsDir);
+  // A review whose tree is gone from this clone is one nothing can be compared with: the work counts as unread.
+  const incomparable = changed === null;
+  const moved = (changed ?? []).map((path) => path.replace(/\\/g, "/")).filter((path) => !isSetBookkeeping(path, setRel));
+
+  const disputes = readDisputes(repoRoot, sessionNumber);
+  const judgments = readJudgments(repoRoot, sessionNumber);
+  // A run is of the tree it was made against, and work read by nobody is one item however often it grows.
+  const before = roundCards(rounds);
+  const standing = before.filter((card) => {
+    const run = card["run"] as Row | undefined;
+    if (run !== undefined) return !incomparable && moved.length === 0 && run["suite"] !== options.failedRun?.suite;
+    return card["unreviewed"] !== true || (!incomparable && moved.length === 0 && options.unreviewed === undefined);
+  });
+
+  const reviewed = rounds.filter((row) => !row["type"]).at(-1);
+  const round = Number(reviewed?.["round"]);
+  const judgedAs = (index: number): Row | undefined =>
+    judgments.find((row) => Number(row["round"]) === round && Number(row["finding_index"]) === index) ??
+    rounds
+      .filter((row) => row["type"] === ROW_ADJUDICATION && Number(row["round"]) === round + 1)
+      .flatMap((row) => (row["outcomes"] as Row[] | undefined) ?? [])
+      .find((outcome) => Number(outcome["finding_index"]) === index);
+  const open = (reviewed?.["blocking"] === true ? ((reviewed["findings"] as Row[] | undefined) ?? []) : []).flatMap(
+    (finding, index): CardOwed[] => {
+      const judged = judgedAs(index);
+      const carded = before.some((card) => Number(card["round"]) === round && Number(card["finding_index"]) === index);
+      if (finding["blocking"] === false || carded || judged?.["outcome"] === OUTCOME_OVERRULED) return [];
+      return [
+        {
+          round,
+          findingIndex: index,
+          finding,
+          reason: authorsReason(repoRoot, sessionNumber, round, index, disputes, incomparable || moved.length > 0),
+          ...(judged?.["outcome"] === OUTCOME_UPHELD || judged?.["outcome"] === OUTCOME_LEFT_TO_A_PERSON
+            ? { judgment: judged }
+            : {}),
+        },
+      ];
+    },
   );
+
+  const heldRound = latest === undefined ? 1 : Number(latest["round"]) + 1;
+  const own: Row[] = [];
+  const run = options.failedRun;
+  if (run !== undefined) {
+    own.push({
+      question: `Should this work stay, though its last ${runInWords(run.suite)} failed?`,
+      plan: "",
+      concern: `\`${run.command}\` failed on this work. Its output is in ${run.log} on the machine that ran the session.`,
+      reason: "No review round was left to check a fix, so none was made.",
+      where: [],
+      run: { suite: run.suite, recorded_at: run.recordedAt },
+    });
+  }
+  if (incomparable || moved.length > 0 || options.unreviewed !== undefined) {
+    const earlier = before.filter((card) => card["unreviewed"] === true);
+    const where = [...new Set([...earlier.flatMap((card) => card["where"] as string[]), ...moved])];
+    own.push({
+      question: "Should this work stay, though no review has read all of it?",
+      plan: "",
+      concern:
+        options.unreviewed ??
+        (incomparable ? "The work the last review read is not in this clone, so nothing can say what changed after it." : null) ??
+        `These files changed after the last review: ${where.slice(0, 8).join(", ")}${where.length > 8 ? ` (+${where.length - 8} more)` : ""}.`,
+      reason: "The session had no review round left to read it.",
+      where,
+      unreviewed: true,
+    });
+  }
+  const added = [
+    ...cardsAfter([], open, parseCards("")),
+    ...own.map((card, index): Row => ({ round: heldRound, finding_index: index, ...card })),
+  ];
+  if (added.length === 0) return null;
+  const cards = [...standing, ...added];
+
+  const spent = rounds.filter((row) => !row["type"]).length;
+  appendRound(repoRoot, sessionNumber, {
+    round: heldRound,
+    type: ROW_HELD,
+    verdict: VERDICT_LEFT_TO_A_PERSON,
+    blocking: false,
+    findings: [],
+    cards,
+    completion_tree: tree,
+    ...(latest === undefined ? {} : { previous_tree: latest["completion_tree"] }),
+    head_commit: headCommit(repoRoot),
+    recorded_at: nowIso("microseconds"),
+  });
+  recordSessionVerification(sessionsDir, sessionNumber, VERDICT_LEFT_TO_A_PERSON, {
+    rounds: spent,
+    ...(reviewed?.["reviewer_model"] ? { verifierModel: reviewed["reviewer_model"] } : {}),
+    ...(reviewed?.["reviewer_provider"] ? { verifierProvider: reviewed["reviewer_provider"] } : {}),
+    ...(reviewed?.["transport"] ? { transport: reviewed["transport"] } : {}),
+  });
+  appendChangeLogBlock(
+    sessionsDir,
+    `## Session ${sessionNumber} verification — ${VERDICT_LEFT_TO_A_PERSON} after ${spent} round(s)\n\n` +
+      added.map((card) => `- For a person: ${String(card["question"]).split("\n")[0]}\n`).join(""),
+  );
+  return { cards, added: added.length };
 }
 
 /** What a verdict is followed by when the driver spawned this verb. */
@@ -618,93 +614,6 @@ export async function runOfRecordLines(
 }
 
 /**
- * The cap is reached. Why no round opens, as an exit code -- or null, when
- * the one round past the cap opens over the author's last fix.
- *
- * A contested finding has already been refused by the caller, to
- * adjudication: a dispute says the finding is wrong rather than fixed.
- * Otherwise the tree answers it: a tree that moved since the reviewed round
- * carries an answer, and that answer is reviewed once more -- a fix made at
- * the cap and landed unread is the work no reviewer saw being called done. A
- * tree that did not move carries nothing, and is UNRESOLVED.
- */
-export function capRefusal(
-  repoRoot: string,
-  sessionsDir: string,
-  current: number,
-  priorRounds: readonly Row[],
-  cap: number,
-): number | null {
-  const latest = priorRounds[priorRounds.length - 1] as Row;
-  const noRound = noRoundReason(repoRoot, current, priorRounds, cap);
-  if (noRound === NO_ROUND_CAP_CLEAN) {
-    writeErr(
-      `verify: refused -- round ${String(latest["round"])} left no blocking ` +
-        `finding and the cap (${cap}) is reached; there is nothing ` +
-        "left to verify. Close the session:\n" +
-        `  dabbler session close --sessions-dir ${sessionsDir}\n` +
-        "\n\"Nothing left to verify\" is true of the tree that round saw. If " +
-        "the tree has moved since, the close refuses it and this is the verb " +
-        "that buys the round the cap will not:\n" +
-        `  dabbler verify reopen --rounds 1 --reason "<why>" --sessions-dir ${sessionsDir}\n`,
-    );
-    return EXIT_USAGE;
-  }
-
-  if (owesOnlyCards(latest, readDisputes(repoRoot, current))) return null;
-
-  const completionTree = snapshotWorktreeTree(repoRoot);
-  if (completionTree === null) {
-    writeErr(
-      "verify: could not snapshot the working tree; nothing recorded " +
-        "(failing closed).\n",
-    );
-    return EXIT_CALL_FAILED;
-  }
-  const fixPaths = changedPathsBetween(
-    repoRoot,
-    String(latest["completion_tree"]),
-    completionTree,
-  );
-  if (fixPaths === null) {
-    writeErr(
-      "verify: could not diff the working tree against round " +
-        `${String(latest["round"])}; nothing recorded (failing closed).\n`,
-    );
-    return EXIT_CALL_FAILED;
-  }
-  // What the close itself commits is not an answer to a finding.
-  const setRel = repoRelativePath(repoRoot, sessionsDir);
-  if (fixPaths.some((path) => !isSetBookkeeping(path.replace(/\\/g, "/"), setRel))) return null;
-
-  const unreviewed = blockingFindings(latest);
-  const listing = unreviewed
-    .map(
-      (finding) =>
-        `  - [${String(finding["severity"])}] ` +
-        `${sliceCodePoints(String(finding["description"] ?? ""), 160)}\n` +
-        `    cited: ` +
-        (((finding["evidencePaths"] as string[]) ?? []).join(", ") ||
-          "(no path cited)") +
-        "\n",
-    )
-    .join("");
-  writeErr(
-    `verify: UNRESOLVED -- the cap (${cap}) is reached and ` +
-      `${unreviewed.length} blocking finding(s) from ` +
-      `round ${String(latest["round"])} stand, and the tree has not moved since that round, ` +
-      `so nothing answers them:\n${listing}` +
-      "Nothing lands but the record; the close stays BLOCKED and these " +
-      "findings are read at the next planning session.\n",
-  );
-  // Its own code, never BLOCKING: no round is written here, so there is
-  // nothing to dispose of. An orchestrator told "blocking" sends the engine
-  // back to the disposition set it already acted on, and arrives here again
-  // -- a cycle that reads as ordinary progress and cannot break.
-  return EXIT_UNRESOLVED;
-}
-
-/**
  * The findings a session's last round leaves standing: what a cap terminal
  * left unreviewed, or what a round found blocking.
  */
@@ -715,86 +624,6 @@ export function standingFindings(row: Row | undefined): Row[] {
     return Array.isArray(remediated?.["findings"]) ? (remediated["findings"] as Row[]) : [];
   }
   return row["blocking"] === true ? blockingFindings(row) : [];
-}
-
-/**
- * What a review of a CLOSED session is shown: its section of the session
- * plan as it reads now, the findings its last round left standing, and what
- * it changed as the trunk holds it now -- the difference from its start
- * commit to HEAD over the paths its own `Session N: ` commit touched. A later
- * session's change to one of those paths is in it, because the review is of
- * the text that would ship; a path the session never touched is not.
- */
-export function closedSessionReview(
-  repoRoot: string,
-  sessionsDir: string,
-  sessionNumber: number,
-  startCommit: string,
-  rounds: readonly Row[],
-): { readonly task: string; readonly evidence: string } {
-  const landed = runGit(repoRoot, ["log", "-1", "--format=%H", "-E", `--grep=^Session ${sessionNumber}: `, "HEAD"]);
-  if (landed.code !== 0 || landed.stdout.trim() === "") {
-    throw new VerifyError(
-      `no commit on this branch is session ${sessionNumber}'s own ("Session ${sessionNumber}: ..."), ` +
-        "so what it changed cannot be read; nothing was written",
-    );
-  }
-  const commit = landed.stdout.trim();
-  const touched = runGit(repoRoot, ["diff-tree", "--no-commit-id", "--name-only", "-r", "-z", commit]);
-  const paths = touched.stdout.split("\0").filter((path) => path.trim() !== "");
-  if (touched.code !== 0 || paths.length === 0) {
-    throw new VerifyError(`session ${sessionNumber}'s commit ${commit.slice(0, 12)} names no path; nothing was written`);
-  }
-  // The plan is what the work is held to: a review without it is refused
-  // rather than run against nothing.
-  let plan: string;
-  try {
-    plan = readFileSync(join(sessionsDir, SESSION_PLAN_FILENAME), "utf8");
-  } catch {
-    plan = "";
-  }
-  const section = planSection(plan, sessionNumber);
-  if (section === null) {
-    throw new VerifyError(
-      `the session plan has no section for session ${sessionNumber}, so there is nothing to hold its ` +
-        "work to; nothing was written",
-    );
-  }
-  const evidence = assembleRangeEvidence(
-    repoRoot,
-    startCommit,
-    paths,
-    `What session ${sessionNumber} changed, as the trunk holds it now: the difference from its start ` +
-      `commit ${startCommit.slice(0, 12)} to HEAD, over the ${paths.length} path(s) its own commit ` +
-      `${commit.slice(0, 12)} touched. A later session's change to one of these paths is shown too: ` +
-      "this is the text that would ship.",
-  );
-  const last = rounds[rounds.length - 1];
-  const findings = standingFindings(last);
-  const ending =
-    last?.["type"] === ROW_REMEDIATED_AT_CAP
-      ? "its verification ended at the round cap with the fix to the findings below unreviewed"
-      : "it closed with the findings below still standing";
-  const task = [
-    `Session ${sessionNumber} is closed, and ${ending}. ` +
-      "This is that review, bought by a person after the close. Review " +
-      "what the session changed against its plan; for each finding below say whether the text now " +
-      "resolves it, and raise anything the plan requires that the text does not do.",
-    "",
-    "The session's section of the session plan, as it reads now:",
-    "",
-    section,
-    "",
-    "#### Findings the last round left standing",
-    "",
-    ...(findings.length === 0
-      ? ["(none recorded)"]
-      : findings.map(
-          (finding) =>
-            `- [${String(finding["severity"] ?? "major")}] ${sliceCodePoints(String(finding["description"] ?? ""), 700)}`,
-        )),
-  ].join("\n");
-  return { task, evidence };
 }
 
 /** The commit HEAD stands at, or null. */
@@ -844,7 +673,6 @@ export function readReply(
 }
 
 export interface RoundOptions {
-  readonly maxRounds?: number | null;
   readonly transport?: string | null;
 }
 
@@ -886,67 +714,30 @@ export async function runRound(
   // one: the grant below is a property of the vehicle the round is dispatched
   // on, and the dispatch reads the same record.
   const config = withSessionVehicle(loadConfig(), namedReviewingVehicle(repoRoot, current));
-  const cap = effectiveCap(repoRoot, current, options.maxRounds || verificationRoundCap(config));
+  const cap = verificationRoundCap(config);
   const priorRounds = readRounds(repoRoot, current);
-  if (priorRounds.some((row) => row["type"] === "adjudication")) {
-    writeErr(
-      `verify: refused -- session ${current} already carries its ` +
-        "adjudication row. Adjudication is terminal: one per session, " +
-        "ever, and no further verification rounds may open after it.\n",
+  if (noRoundReason(priorRounds, cap) !== null) {
+    const held = holdForAPerson(sessionsDir, repoRoot, current);
+    if (typeof held === "string") {
+      writeErr(`verify: ${held} (failing closed).\n`);
+      return EXIT_CALL_FAILED;
+    }
+    if (held === null) {
+      writeErr(
+        `verify: refused -- the review of session ${current} is over and nothing is left to review. Close the session:\n` +
+          `  dabbler session close --sessions-dir ${sessionsDir}\n`,
+      );
+      return EXIT_USAGE;
+    }
+    writeOut(
+      `verify: no round is left, so ${held.added} open item(s) of session ${current} are for a person to decide, ` +
+        `${DECIDE_WHERE}. The session finishes held: committed, and not pushed until they are decided.\n` +
+        (await runOfRecordLines(sessionsDir, config)) +
+        "\n",
     );
-    return EXIT_USAGE;
+    return EXIT_OK;
   }
-  const terminal =
-    noRoundReason(repoRoot, current, priorRounds, cap) === NO_ROUND_TERMINAL
-      ? standingTerminal(priorRounds, standingReopen(repoRoot, current))
-      : undefined;
-  if (terminal !== undefined) {
-    // Two exits, and the message names both because naming only the close
-    // is what made session 137's deadlock: the close's own gate refuses a
-    // tree that moved since the round and says "re-run verify", and verify
-    // said "close the session", and neither sentence mentioned the verb
-    // that breaks the tie.
-    const reopenable = String(terminal["type"]) !== ROW_ADJUDICATION;
-    writeErr(
-      `verify: refused -- session ${current} already carries its ` +
-        `terminal '${String(terminal["type"])}' row ` +
-        `(${String(terminal["verdict"])}); no further verification round ` +
-        "may open after it. Close the session:\n" +
-        `  dabbler session close --sessions-dir ${sessionsDir}\n` +
-        (reopenable
-          ? "\nThat terminal is a spent round budget, not a judgment. If the " +
-            "tree has moved since it was written -- so the close refuses it " +
-            "too -- an operator may buy the review neither verb can give " +
-            "you:\n" +
-            `  dabbler verify reopen --rounds 1 --reason "<why>" --sessions-dir ${sessionsDir}\n`
-          : ""),
-    );
-    return EXIT_USAGE;
-  }
-  const roundNumber =
-    priorRounds.length > 0
-      ? Number((priorRounds[priorRounds.length - 1] as Row)["round"]) + 1
-      : 1;
-  // Asked before the cap is compared, because a larger --max-rounds is not
-  // the person's decision this stop waits for.
-  // A dispute recorded against it routes to adjudication, and is no more a
-  // grant than the cap is.
-  const held = noRoundReason(repoRoot, current, priorRounds, cap);
-  if (held === NO_ROUND_CAP_REVIEWED) {
-    writeErr(capReviewedWays(sessionsDir, current, priorRounds[priorRounds.length - 1] as Row));
-    return EXIT_USAGE;
-  }
-  if (held === NO_ROUND_CAP_DISPUTED) {
-    writeErr(`${capDisputedRefusal(sessionsDir, cap, (priorRounds[priorRounds.length - 1] as Row)["round"])}\n`);
-    return EXIT_USAGE;
-  }
-  // Past the cap one round still opens, over the author's answer to the
-  // last round's findings, and it sends nothing back.
-  const pastCap = roundNumber > cap;
-  if (pastCap) {
-    const refused = capRefusal(repoRoot, sessionsDir, current, priorRounds, cap);
-    if (refused !== null) return refused;
-  }
+  const roundNumber = Number(priorRounds.at(-1)?.["round"] ?? 0) + 1;
 
   // Not HEAD: a commit made between two rounds would take its work out of
   // every round after it.
@@ -1046,15 +837,6 @@ export async function runRound(
       postureOf(config) === "maintenance"
         ? contractFact(repoRoot, "maintenance", approvedContractChange(repoRoot, sessionsDir, current), start)
         : null,
-      pastCap && previous !== null
-        ? planChangeBlock(
-            sessionsDir,
-            current,
-            repoRoot,
-            previous,
-            workingTreeChanges(repoRoot, String(previous["completion_tree"])) ?? [],
-          )
-        : "",
       readJudgments(repoRoot, current),
     ),
     "session-verification",
@@ -1159,7 +941,7 @@ export async function runRound(
 
   const row: Row = {
     round: roundNumber,
-    phase: pastCap ? PHASE_CAP_REVIEW : "full",
+    phase: "full",
     verdict,
     blocking: classification.blocking,
     reviewer_model: result.model_name,
@@ -1213,24 +995,20 @@ export async function runRound(
   if (substituted !== null) writeErr(substituted);
 
   if (classification.blocking) {
-    const said =
-      `verify: round ${roundNumber} — ${verdict} with ` +
-      `${classification.blockingIssues.length} blocking finding(s) ` +
-      `(verifier ${result.model_name}/${result.provider}). Raw output: ` +
-      `${rawPath}\n` +
-      `${summaryLine(agencyRecord)}\n`;
-    if (pastCap) {
-      // No terminal is written: the record says what the reviewer holds,
-      // and what follows is a person's.
-      writeOut(said + capReviewedWays(sessionsDir, current, row));
-      return EXIT_BLOCKING;
-    }
+    const last = noRoundReason([...priorRounds, row], cap) !== null;
     writeOut(
-      said +
-        "Fix what the findings cite, then re-run " +
-        `\`dabbler verify --sessions-dir ${sessionsDir}\`: the next round ` +
-        "reviews the whole change again, and the complete suite remains the run of " +
-        "record after the final verified tree.\n",
+      `verify: round ${roundNumber} — ${verdict} with ` +
+        `${classification.blockingIssues.length} blocking finding(s) ` +
+        `(verifier ${result.model_name}/${result.provider}). Raw output: ` +
+        `${rawPath}\n` +
+        `${summaryLine(agencyRecord)}\n` +
+        (last
+          ? `That was the last of ${cap} round(s). \`dabbler verify --sessions-dir ${sessionsDir}\` now leaves each ` +
+            "finding still open to a person, as a card, and the session finishes held.\n"
+          : "Fix what the findings cite, then re-run " +
+            `\`dabbler verify --sessions-dir ${sessionsDir}\`: the next round ` +
+            "reviews the whole change again, and the complete suite remains the run of " +
+            "record after the final verified tree.\n"),
     );
     return EXIT_BLOCKING;
   }

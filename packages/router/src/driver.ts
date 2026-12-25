@@ -35,7 +35,6 @@ import type {
 import { MACHINE_DIRNAME, runGit } from "./journal.ts";
 import {
   LedgerError,
-  TERMINAL_ROW_TYPES,
   type Row,
   appendJsonl,
   atomicWriteJsonIndented,
@@ -679,98 +678,6 @@ export function replaceRemainingSteps(
   return amended;
 }
 
-export interface RoundCapInput {
-  readonly cap: number;
-  readonly reason: string;
-  /** Who was working when it was amended, as the record from `start` says. */
-  readonly by: string;
-}
-
-/**
- * Move the verification round cap this run verifies under.
- *
- * The cap used to come off any `next` call -- `--max-rounds` always won over
- * the persisted value and recorded nothing -- and it moves in BOTH
- * directions: a cap at or below the rounds already run ends the loop on the
- * spot, which is a verification-reducing act. Reachable by anyone who typed
- * a command, attributable to nobody.
- *
- * So it moves here, where the change carries a reason and who was working,
- * read from the record `start` wrote rather than typed: a name an engine
- * types proves nothing, and asking for one was a question whose answer
- * changed nothing. No gate reads either. What the row buys is that the
- * reason EXISTS, next to the rounds already run, reviewable at the close,
- * instead of a bare number appearing on `run.json` with no reason at all.
- */
-export function amendRoundCap(
-  repoRoot: string,
-  sessionNumber: number,
-  input: RoundCapInput,
-  amendedAt: string,
-): DriverRun {
-  const reason = input.reason.trim();
-  if (reason === "") {
-    throw new LedgerError(
-      "an amendment carries a reason; a cap moved for no stated reason is the bare " +
-        "number this replaces",
-    );
-  }
-  if (!Number.isInteger(input.cap) || input.cap < 1) {
-    throw new LedgerError(
-      `a round cap is a whole number of rounds, at least one; '${input.cap}' is not`,
-    );
-  }
-  const run = readRun(repoRoot, sessionNumber);
-  if (run === null) {
-    throw new LedgerError(
-      `session ${sessionNumber} was never driven; there is no run whose cap this could move`,
-    );
-  }
-  // A cap the operator believes they set is worse than one they were told
-  // they cannot -- the rule this file already states about `--max-rounds` on
-  // a driving call, and this is the other place it applies. Once the loop
-  // has written a cap terminal, `noRoundReason` reads that row ahead of the
-  // cap, so a raised number here is accepted, recorded in `amendments.jsonl`
-  // and inert. Session 137, 2026-09-09, raised the cap from 3 to 5 twenty
-  // seconds after the terminal was written and never opened round 5.
-  const terminal = readRounds(repoRoot, sessionNumber).find((row) =>
-    TERMINAL_ROW_TYPES.has(String(row["type"])),
-  );
-  if (terminal !== undefined) {
-    throw new LedgerError(
-      `session ${sessionNumber} already carries its terminal ` +
-        `'${String(terminal["type"])}' row at round ${String(terminal["round"])}, and ` +
-        "a cap raised past a terminal changes nothing: the terminal is read " +
-        "before the cap is. Rounds past a terminal are BOUGHT, with a reason as " +
-        'this amendment carries one: `dabbler verify reopen --rounds <N> --reason "<why>"`',
-    );
-  }
-  const before = run.verification?.max_rounds ?? null;
-  const amended = writeRun(repoRoot, sessionNumber, {
-    ...run,
-    verification: {
-      max_rounds: input.cap,
-      transport: run.verification?.transport ?? null,
-    },
-    updated_at: amendedAt,
-  });
-  appendJsonl(amendmentsPath(repoRoot, sessionNumber), {
-    schema_version: DRIVER_SCHEMA_VERSION,
-    session_number: sessionNumber,
-    step_id: null,
-    reason,
-    by: input.by,
-    amended_at: amendedAt,
-    // Beside the change, because a cap is only readable against the rounds
-    // it is being moved past: 4 after three rounds buys a review, and 1
-    // after three ends one.
-    rounds_run: readRounds(repoRoot, sessionNumber).length,
-    before: { max_rounds: before },
-    after: { max_rounds: input.cap },
-  });
-  return amended;
-}
-
 // --- Shaping a report --------------------------------------------------------
 
 export interface ReportInput {
@@ -1148,13 +1055,12 @@ export interface StopRecord {
   /**
    * Which refusal this was, where the kind is too coarse to act on.
    *
-   * A kind is the bound the loop met, and four unlike things meet the
-   * `verification` bound: a round that ended without a verdict, a dispute
-   * the framework refused to write, a cap reached over findings that
-   * cannot be shown remediated, and a cap terminal met by a tree that has
-   * moved. They have four actors and four next moves, and keying the
-   * words on the kind alone is what printed one sentence for all of them.
-   * Absent is not a fifth situation: it means the kind is the whole of
+   * A kind is the bound the loop met, and unlike things meet the
+   * `verification` bound: a round that ended without a verdict, a call or a
+   * reviewer that could not be reached, and a dispute the framework refused
+   * to write. They have their own actors and next moves. A code of an older
+   * router's cap is still read, and worded by its kind.
+   * Absent is not another situation: it means the kind is the whole of
    * what this stop is, which is true of every run written before this.
    */
   readonly code?: string | null;
@@ -1336,7 +1242,7 @@ const WAIVE_TESTS = waiveChoice(
   "The session goes back to the run of record still failed: the failed suite is left red and not run again, every other suite runs, and the close's suite gate reads the waiver instead of refusing.",
 );
 const WAIVE_VERIFICATION = waiveChoice(
-  "The session goes on to the run of record with the verdict as it stands -- none, or the findings as they are -- and the close's verification gate reads the waiver instead of refusing.",
+  "The session goes on to the run of record with no more review and finishes held: what no review accepted goes on cards, and nothing is pushed until you decide them.",
 );
 const WAIVE_CLOSE = waiveChoice(
   "The gates this close named are recorded as waived, and the close completes this session and no other.",
@@ -1344,22 +1250,6 @@ const WAIVE_CLOSE = waiveChoice(
 const WAIVE_UNSERVED = waiveChoice(
   "The release goes on to the close with its tag on origin and the identities the Marketplace did not serve named in the record, and the close's publication gate reads the waiver instead of refusing.",
 );
-
-/**
- * Reviewing the work yourself: a way on from a verification stop that costs
- * no model call and leaves the session one a release can carry. A person's,
- * because the verdict it records is theirs and names them.
- */
-const PERSON_REVIEW: StopChoice = {
-  label: "Review the work yourself -- yours to run, never the engine's",
-  cost:
-    "Your time: run it without --reason first, and it shows you what a reviewer would see -- the plan, " +
-    "what changed, every finding and how it was answered -- and changes nothing. With your reason, the " +
-    "verdict is REVIEWED_BY_PERSON with your name on the record, no model is called, and a release accepts it. " +
-    "It never replaces a VERIFIED verdict: where the Primary Reviewer verified the session, it refuses and " +
-    "a round reviews what changed since.",
-  command: 'dabbler verify person-review --reason "<why>"',
-};
 
 /**
  * What the record will say once a stop of this kind is waived: the waiver's
@@ -1430,12 +1320,6 @@ function carryOn(parts: MoveParts, label: string, cost: string): StopChoice {
 }
 
 /** The verb that buys a verification round a cap refused, with what it costs. */
-const REOPEN_COMMAND = 'dabbler verify reopen --rounds 1 --reason "<why>"';
-const REOPEN_COST =
-  "One more verification round -- a provider call for the verifier and the " +
-  "round's own clock -- recorded as your decision to spend it. It buys " +
-  "rounds and never a verdict.";
-
 const SITUATIONS: Readonly<Record<string, StopSituation>> = {
   budget: {
     what: "The loop reached its invocation bound.",
@@ -1634,7 +1518,7 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
       cancelChoice(),
     ],
   },
-  // The `verification` bound, which is four situations rather than one.
+  // The `verification` bound, which is several situations rather than one.
   verification: {
     what: "A verification round ended without a verdict the framework could act on.",
     actor: "either",
@@ -1645,7 +1529,6 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
         "One more verification round: a provider call for the verifier, and " +
           "the round's own clock.",
       ),
-      PERSON_REVIEW,
       WAIVE_VERIFICATION,
       rollbackChoice(),
       cancelChoice(),
@@ -1661,7 +1544,6 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
         "One more verification round: a provider call for the verifier, and " +
           "the round's own clock. Nothing already verified is re-verified.",
       ),
-      PERSON_REVIEW,
       WAIVE_VERIFICATION,
       rollbackChoice(),
       cancelChoice(),
@@ -1689,7 +1571,6 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
           "environment, never in a file.",
         command: "dabbler configure --reviewer-model <id>",
       },
-      PERSON_REVIEW,
       WAIVE_VERIFICATION,
       rollbackChoice(),
       cancelChoice(),
@@ -1724,7 +1605,6 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
         cost: "Verification stays cross-provider on every vehicle; what changes is how the round is reached.",
         command: "dabbler configure --reviewer-transport <vehicle>",
       },
-      PERSON_REVIEW,
       WAIVE_VERIFICATION,
       rollbackChoice(),
       cancelChoice(),
@@ -1756,139 +1636,6 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
       WAIVE_VERIFICATION,
       // No cancel: this stop is the engine's to clear, and ending a session is
       // never the engine's.
-    ],
-  },
-  "cap-unresolved": {
-    what:
-      "The verification cap is reached and blocking findings cannot be shown " +
-      "remediated, so nothing lands but the record.",
-    actor: "operator",
-    moves: () => [
-      {
-        label: "Buy the review this change has not had",
-        cost: REOPEN_COST,
-        command: REOPEN_COMMAND,
-      },
-      PERSON_REVIEW,
-      WAIVE_VERIFICATION,
-      rollbackChoice(),
-      cancelChoice(),
-    ],
-  },
-  "cap-disputed": {
-    what:
-      "The verification cap is reached with blocking findings still disputed. " +
-      "A dispute says a finding is wrong rather than fixed, so it is judged " +
-      "rather than terminated -- and the judgment is not the engine's to make.",
-    actor: "operator",
-    moves: () => [
-      {
-        label: "Route the disputes to a third provider",
-        cost:
-          "One adjudication call to a provider that has neither orchestrated " +
-          "nor verified this session. It judges the disputes it is given and " +
-          "may raise no new finding; its outcome is terminal.",
-        command: "dabbler verify adjudicate",
-      },
-      // No second move: a dispute is never withdrawn -- the ledger keeps it --
-      // and `verify reopen` refuses a cap reached over disputes, so offering
-      // either would print a command that refuses.
-      PERSON_REVIEW,
-      WAIVE_VERIFICATION,
-      rollbackChoice(),
-      cancelChoice(),
-    ],
-  },
-  "cap-reviewed": {
-    what:
-      "The round past the cap reviewed the fix made at the cap and still found it " +
-      "blocking. That round sends nothing back, so what follows is a person's.",
-    actor: "operator",
-    moves: (parts) => [
-      {
-        label: "Have the Auxiliary Reviewer judge the findings",
-        cost:
-          "One call to a provider that has neither written nor reviewed this session, " +
-          "once a dispute is recorded against each finding with `dabbler verify dispute`. " +
-          "Its judgment ends the loop either way: every finding overruled is VERIFIED, " +
-          "any upheld stands.",
-        command: "dabbler verify adjudicate",
-      },
-      {
-        label: "Buy further rounds",
-        cost:
-          `${REOPEN_COST} The findings go back to the author, and reaching the new cap ` +
-          "stops the session again.",
-        command: REOPEN_COMMAND,
-      },
-      PERSON_REVIEW,
-      waiveChoice(
-        "The session closes as it is, its verdict ISSUES_FOUND. No release can include it " +
-          "until it has been reviewed again, which once it is closed is " +
-          `\`dabbler verify reopen --session-number ${parts.session} --reason "<why>"\`.`,
-      ),
-    ],
-  },
-  "judgment-requested": {
-    what:
-      "A disputed blocking finding is to be judged before the round cap, and the framework could " +
-      "not have the Auxiliary Reviewer judge it: no third vendor is reachable, the call failed or " +
-      "the account has no funds, or the finding is about a change to this session's plan, which only " +
-      "a person can judge -- the reason above says which. Running one of these is your decision, and " +
-      "the author runs none of them.",
-    actor: "operator",
-    moves: (parts) => [
-      {
-        label: "Have the Auxiliary Reviewer judge the findings",
-        cost:
-          "One call to a provider that has neither written nor reviewed this session. It judges " +
-          "only the findings the author asked about and raises none of its own. An upheld finding " +
-          "goes back to the author as a fix it may not dispute again; an overruled one is closed " +
-          "to every later round; every blocking finding overruled is VERIFIED. It is not a round " +
-          `and does not count toward the cap. Then carry on: \`${parts.resume}\`.`,
-        command: "dabbler verify adjudicate",
-      },
-      {
-        label: "Judge them yourself -- yours to run, never the engine's",
-        cost:
-          "Your time and no model call: one finding at a time, upheld as here or overruled with " +
-          "`--overrule <F>`, with your reason and your name on the record, to the same effect as " +
-          `the Auxiliary Reviewer's judgment. Then carry on: \`${parts.resume}\`.`,
-        command: 'dabbler verify judge --uphold <F> --reason "<why>"',
-      },
-      {
-        label: "Judge nothing now",
-        cost:
-          "Nothing. The session carries on, and the next round takes the dispute up beside the " +
-          `reviewer's findings, as it always has. Then carry on: \`${parts.resume}\`.`,
-        command: "dabbler verify judge --decline",
-      },
-    ],
-  },
-  "cap-terminal-tree-moved": {
-    what:
-      "A terminal verification row stands, and this is not the tree that was " +
-      "verified. A cap terminal is a spent round budget rather than a judgment.",
-    actor: "operator",
-    moves: (parts) => [
-      {
-        label: "Buy the review this change has not had",
-        cost: REOPEN_COST,
-        command: REOPEN_COMMAND,
-      },
-      carryOn(
-        parts,
-        "Put the tree back to the one that was verified, then carry on",
-        "The repair is given up. Nothing is spent, and the session closes on " +
-          "the tree the round actually saw.",
-      ),
-      // Offered: the terminal here is most often a cap ending that no one
-      // reviewed. Where it is a VERIFIED round the verb refuses, and its
-      // cost says so.
-      PERSON_REVIEW,
-      WAIVE_VERIFICATION,
-      rollbackChoice(),
-      cancelChoice(),
     ],
   },
 };
@@ -1953,7 +1700,7 @@ function actorSentence(actor: StopActor, resume: string, resumable = true): stri
   const pull = resume === PULL_RESUME;
   if (actor === "operator") {
     // Carrying on leads wherever it is a way on; a stop whose moves do not
-    // include it (a disputed cap is adjudicated) says only who.
+    // include it says only who.
     return pull && resumable ? `Next: you -- once it is put right, ${RESUME_SESSION}.` : "Next: you.";
   }
   if (actor === "engine") {

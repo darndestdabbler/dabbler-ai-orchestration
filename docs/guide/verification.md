@@ -44,17 +44,19 @@ during the session, and the list of changed source files that have no test
 named after them. The prompt template is
 `packages/router/prompt-templates/verification.md`.
 
-- **Round 1** is shown the whole change: the complete diff of the working
-  tree against the last commit, and the content of every new file.
-- **Each later round** is shown only the fix: the diff from the tree the
-  previous round saw. The previous findings come back with it, and for
-  each blocking one the reviewer answers whether the acceptance criterion
-  it wrote then now passes; where it passes, the finding is resolved. A
-  new finding is allowed only inside the lines the fix changed, with one
-  exception: a harder case of the same thing, which the first criterion
-  was too weak to reach, may be raised as a new finding. It is not the old
-  one re-raised, and it blocks only if it clears the "so what?" test by
-  itself.
+- **Every round** is shown the whole change: the complete diff of the
+  working tree against the commit the session started on, and the content
+  of every new file. A later round costs about what the first did.
+- **Each later round** is also shown the earlier findings, with what the
+  author answered and any judgment, and the reviewer says whether each one
+  is answered. A new finding may concern any part of the change.
+
+A large change is shown with fewer unchanged lines around each edit, until
+the whole prompt fits the reviewer it is going to. No changed line is left
+out. A change that still does not fit stops the session before anything is
+sent. The stop says how large the prompt is, how large it may be, and the
+two ways on: make the session smaller, or choose a reviewer with a larger
+window.
 
 Before a round is sent, the repository's compile, typecheck and lint
 controls run, and a red one refuses the round without sending it.

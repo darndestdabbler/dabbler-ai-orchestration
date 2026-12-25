@@ -224,7 +224,7 @@ describe("a Word document's text in the evidence", () => {
 });
 
 describe("the evidence cap", () => {
-  it("refuses over the cap naming the largest files and .gitignore before the variable that raises it, and falls back when the variable is not an integer", () => {
+  it("refuses over the cap naming the largest files and .gitignore before the variable that raises it, and has no limit where the variable is unset or not an integer", () => {
     process.env[CAP_ENV] = "10";
     try {
       assert.throws(() => checkEvidenceCap("x".repeat(11)), EvidenceTooLargeError);
@@ -237,6 +237,8 @@ describe("the evidence cap", () => {
       assert.throws(() => checkEvidenceCap(bundle), /\.gitignore.*AI_ROUTER_VERIFY_MAX_EVIDENCE_CHARS/s);
       process.env[CAP_ENV] = "600k";
       assert.doesNotThrow(() => checkEvidenceCap("x".repeat(1000)));
+      delete process.env[CAP_ENV];
+      assert.doesNotThrow(() => checkEvidenceCap("x".repeat(700_000)));
     } finally {
       delete process.env[CAP_ENV];
     }

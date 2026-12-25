@@ -2931,3 +2931,10 @@
 - Judged by: gemini-helium (google) over copilot-cli
 - Round 2 finding 0: OVERRULED — `testEvidence.ts` (lines 350–358), `redSuitesOwingAFix` in `drive.ts` (lines 535–548), and `docs/driving-a-session.md` (lines 747–754) all establish that `required_for_close: false` is pre-existing, intentional behavior: the suite runs and its red result is recorded and logged (`run-of-record-red-not-required`), never owes a fix, and does not stop the session. Step 3 of `docs/sessions/session-plan.md` turns a failing final run into a card where no review round remains to handle it; an informational suite never owed a fix at any round, so carding it only at the cap would change the declared contract and hold round-three sessions over results that pass at round one.
 - Round 2 finding 1: OVERRULED — `judgedWhenKept` in `drive.ts` (lines 1232–1259) matches the documented session 423 contract verbatim: `docs/driving-a-session.md` (lines 1648–1668) explicitly specifies that `[KEPT round R, finding I]` is only a reviewer label and "what sends the dispute to judgment is the record, not the mark." The acceptance criterion asks for a mark-keyed rule that contradicts that design and falls outside this session's plan (`docs/sessions/session-plan.md`, step 4: "as session 423 built it"; non-goal: "Any change to who judges a dispute").
+
+## Session 450 verification — VERIFIED after 1 round(s)
+
+- Verifier: mai-code-2 (microsoft) over copilot-cli
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: 9 read(s), 0 search(es), 0 listing(s); 1 not confined to scope; 1 read(s) of the transport's own handoff file, not counted
+- Raw round output: `.dabbler/runs/s450/`

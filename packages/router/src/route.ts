@@ -148,7 +148,17 @@ function failureDetail(metadata: Readonly<Record<string, unknown>>): string {
  * handoff acknowledgement -- appended by the transport after prompting --
  * still validates, so a truncated review returns a clean-looking verdict.
  */
-export class PromptTooLargeError extends RouterError {}
+export class PromptTooLargeError extends RouterError {
+  /** The prompt's size and the most it may be, both in characters. */
+  readonly chars: number;
+  readonly limit: number;
+
+  constructor(message: string, chars: number, limit: number) {
+    super(message);
+    this.chars = chars;
+    this.limit = limit;
+  }
+}
 
 // --- Prompt rendering -------------------------------------------------------
 
@@ -204,6 +214,8 @@ export function buildPrompt(
         `${estimatedTokens - budgetTokens} tokens. The moves are to ` +
         "split the session, or to route to a model with a larger window. " +
         "The prompt is never silently truncated to fit.",
+      userMessage.length,
+      budgetTokens * CHARS_PER_TOKEN,
     );
   }
 

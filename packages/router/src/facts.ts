@@ -38,7 +38,6 @@ import {
 import { LIFECYCLE_WRITTEN_FILES } from "./ledger.ts";
 import { CONTROL_RUN, type SuiteSpec } from "./testEvidence.ts";
 
-export const DEFAULT_EVIDENCE_CHAR_CAP = 600 * 1024;
 const UNTRACKED_INLINE_CAP = 64 * 1024;
 
 export const DEFAULT_DIFF_EXCLUDES: readonly string[] = [
@@ -82,12 +81,11 @@ const IRREVERSIBLE_DELETE = "--irreversible-delete";
  *
  * The ladder is not a choice between a wider window and a narrower one: it
  * is a choice between a wider window and a round that fails outright on a
- * large session. A bundle that will not fit the cap at 24 is rendered again
- * at 12, then 6, then 3, and only a bundle too large for git's own default
- * still raises -- which is exactly what happens today, with the same message
- * and the same escape hatch.
+ * large session. A round whose prompt does not fit its reviewer at 24 is put
+ * together again at 12, then 6, then 3, and only one too large at git's own
+ * default stops. A changed line is in the bundle at every width.
  */
-const DIFF_CONTEXT_LADDER: readonly number[] = [24, 12, 6, 3];
+export const DIFF_CONTEXT_LADDER: readonly number[] = [24, 12, 6, 3];
 
 /** Code points, not UTF-16 units -- `checkEvidenceCap` measures the same. */
 function evidenceLength(rendered: string): number {
@@ -102,10 +100,11 @@ function evidenceLength(rendered: string): number {
  */
 function renderWidestThatFits(
   renderAt: (context: number) => string,
+  widest: number,
 ): string {
   const cap = evidenceCharCap();
   let rendered = "";
-  for (const context of DIFF_CONTEXT_LADDER) {
+  for (const context of DIFF_CONTEXT_LADDER.filter((rung) => rung <= widest)) {
     rendered = renderAt(context);
     if (evidenceLength(rendered) <= cap) return rendered;
   }
@@ -180,14 +179,19 @@ export class EvidenceTooLargeError extends FactsError {
 
 // --- The changed surface ----------------------------------------------------
 
+/**
+ * The limit a person set on the evidence alone. Unset there is none: what
+ * bounds a round is its whole prompt against the reviewer's window, which
+ * `route.buildPrompt` measures.
+ */
 export function evidenceCharCap(): number {
   const raw = process.env["AI_ROUTER_VERIFY_MAX_EVIDENCE_CHARS"];
-  if (!raw) return DEFAULT_EVIDENCE_CHAR_CAP;
+  if (!raw) return Infinity;
   // Python's `int()` takes surrounding whitespace and a sign and nothing
-  // else; a float string raises and falls back to the default.
+  // else; anything else is no limit.
   return /^[+-]?\d+$/.test(raw.trim())
     ? Number.parseInt(raw.trim(), 10)
-    : DEFAULT_EVIDENCE_CHAR_CAP;
+    : Infinity;
 }
 
 /**
@@ -613,9 +617,15 @@ export function changeIsEmpty(
 
 /**
  * What every round shows: the working tree's whole change since `start`, the
- * commit the session started on, whatever was committed after it.
+ * commit the session started on, whatever was committed after it. `widest`
+ * is the most context to show around each change, a rung of
+ * `DIFF_CONTEXT_LADDER`.
  */
-export function assembleEvidence(repoRoot: string, start: string): string {
+export function assembleEvidence(
+  repoRoot: string,
+  start: string,
+  widest: number = DIFF_CONTEXT_LADDER[0]!,
+): string {
   const pathspecs = buildDiffPathspecs();
   const statusRun = runGit(repoRoot, ["status", "--short"]);
   if (statusRun.code !== 0) {
@@ -653,6 +663,7 @@ export function assembleEvidence(repoRoot: string, start: string): string {
       allBookkeeping,
       texts,
     ),
+    widest,
   );
   checkEvidenceCap(rendered);
   return rendered;
@@ -676,7 +687,7 @@ export function checkEvidenceCap(rendered: string): void {
 }
 
 /** The files that take most of a bundle, by the chars of their diff or inlined contents. */
-function largestFiles(rendered: string, count = 5): string[] {
+export function largestFiles(rendered: string, count = 5): string[] {
   const sizes = new Map<string, number>();
   let current: string | null = null;
   for (const line of rendered.split("\n")) {

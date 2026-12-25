@@ -487,12 +487,13 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 447 | What a person owes is one list, shown in one place | no | 2026-12-24 |
 | 448 | A person approves an open item or sends it to a session, and held work is not pushed | no | 2026-12-24 |
 | 449 | After three rounds a session finishes held, and the endings at the cap go | no | 2026-12-25 |
-| 450 | A plan changed while a session runs is a card a person approves | — | not declared |
-| 451 | Release 4.0.0 (release: 4.0.0) | — | not declared |
-| 452 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
-| 453 | The ten rules are one file, and every refusal names its rule | — | not declared |
-| 454 | Code committed outside a session is an item a person decides | — | not declared |
-| 455 | Release 4.1.0 (release: 4.1.0) | — | not declared |
+| 450 | A large change's review fits the reviewer, and the guide says what a round is sent | no | 2026-12-25 |
+| 451 | A plan changed while a session runs is a card a person approves | — | not declared |
+| 452 | Release 4.0.0 (release: 4.0.0) | — | not declared |
+| 453 | The Mechanic's code, and two features nothing uses, are deleted | — | not declared |
+| 454 | The ten rules are one file, and every refusal names its rule | — | not declared |
+| 455 | Code committed outside a session is an item a person decides | — | not declared |
+| 456 | Release 4.1.0 (release: 4.1.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4786,3 +4787,9 @@ Build the path by which work beyond the plan that the author wants to keep reach
 **Releasable: no.**
 
 The review loop gets one cap and one ending. The default cap becomes three rounds. When the rounds are used up, every serious finding still open, a final test run still failing, and any change no round read each become a card like session 448's, and the session finishes held: tested, committed, not pushed, closed. The author still answers the last round, so its reason is on each card and a rejection the reviewer kept is still judged at once; an overruled finding gets no card. Below the cap, a dispute the Auxiliary Reviewer cannot be reached for, or one about a change to the plan, becomes a card and the session carries on. What the old cap needed goes: the review past the cap, the unresolved and disputed endings, `verify reopen` in both forms, `verify person-review`, `verify adjudicate`, `verify judge`, `--max-rounds` and the cap's amendment; each refuses with what to do now. A closed session that no review accepted gets a card when a release starts, so the release has a way on. A waiver of a stop where no review could be made finishes the session held with a card. No round is recorded differently for old sessions.
+
+### Session 450 — A large change's review fits the reviewer, and the guide says what a round is sent
+
+**Releasable: no.**
+
+Make a large change's review fit the reviewer it is going to. The context around each changed line is narrowed (24, 12, 6, 3 lines) until the whole prompt, not the evidence alone, fits the window the call is really checked against; the existing AI_ROUTER_VERIFY_MAX_EVIDENCE_CHARS variable still caps the evidence where a person sets it, and where nobody does the evidence has no separate number of its own. A change still too large at the narrowest context stops with how large the prompt is, how large it may be, and the two ways on (a smaller session, or a reviewer with a larger window), and not as a reviewer that could not be reached. The guide pages that say a later round is sent only the fix are corrected: every round is sent the whole change.

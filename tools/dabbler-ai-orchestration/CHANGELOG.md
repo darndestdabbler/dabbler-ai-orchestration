@@ -71,6 +71,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- **A large change's review fits the reviewer it is sent to.** The size of
+  the change was measured by itself, so one that fitted could still make a
+  prompt too large, and the session stopped saying the reviewer's service had
+  not answered. Now the unchanged lines around each edit are reduced until the
+  whole prompt fits, and no changed line is left out. A change that still does
+  not fit stops with its size, the most it may be, and the two ways on: a
+  smaller session, or a reviewer with a larger window. The change has no fixed
+  limit of its own any more, unless `AI_ROUTER_VERIFY_MAX_EVIDENCE_CHARS` is
+  set.
+
 - **A session stopped because no reviewer can be reached can read the model
   list.** That stop names `dabbler discovery refresh` as a way on, and the
   command refused because a session was in flight. It now runs from that stop,

@@ -231,6 +231,11 @@ describe("a repository walked through the record one session leaves", () => {
       const wide = assembleEvidence(repo, "HEAD");
       assert.match(wide, /@@ -\d+,49 \+\d+,49 @@/);
 
+      // Asked for less, it shows less, and the same changed line.
+      const asked = assembleEvidence(repo, "HEAD", 6);
+      assert.match(asked, /@@ -\d+,13 \+\d+,13 @@/);
+      assert.match(asked, /^\+line 200 CHANGED$/m);
+
       // A cap the widest render misses by a single character drops the
       // bundle one rung: what comes back is UNDER the cap, at 12 lines of
       // context, instead of an exception.

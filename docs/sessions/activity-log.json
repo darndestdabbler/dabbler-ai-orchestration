@@ -14680,6 +14680,13 @@
       "dateTime": "2026-12-25T03:07:17.546000-05:00",
       "task": "The review loop gets one cap and one ending. The default cap becomes three rounds. When the rounds are used up, every serious finding still open, a final test run still failing, and any change no round read each become a card like session 448's, and the session finishes held: tested, committed, not pushed, closed. The author still answers the last round, so its reason is on each card and a rejection the reviewer kept is still judged at once; an overruled finding gets no card. Below the cap, a dispute the Auxiliary Reviewer cannot be reached for, or one about a change to the plan, becomes a card and the session carries on. What the old cap needed goes: the review past the cap, the unresolved and disputed endings, `verify reopen` in both forms, `verify person-review`, `verify adjudicate`, `verify judge`, `--max-rounds` and the cap's amendment; each refuses with what to do now. A closed session that no review accepted gets a card when a release starts, so the release has a way on. A waiver of a stop where no review could be made finishes the session held with a card. No round is recorded differently for old sessions.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 450,
+      "dateTime": "2026-12-25T05:47:38.629000-05:00",
+      "task": "Make a large change's review fit the reviewer it is going to. The context around each changed line is narrowed (24, 12, 6, 3 lines) until the whole prompt, not the evidence alone, fits the window the call is really checked against; the existing AI_ROUTER_VERIFY_MAX_EVIDENCE_CHARS variable still caps the evidence where a person sets it, and where nobody does the evidence has no separate number of its own. A change still too large at the narrowest context stops with how large the prompt is, how large it may be, and the two ways on (a smaller session, or a reviewer with a larger window), and not as a reviewer that could not be reached. The guide pages that say a later round is sent only the fix are corrected: every round is sent the whole change.",
+      "releasable": false
     }
   ]
 }

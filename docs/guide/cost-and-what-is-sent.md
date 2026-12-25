@@ -93,8 +93,9 @@ November 2026. It is one person's experience, not a price list.
   `unattended` the framework may call the Mechanic in by itself, up to twice
   a session; `attended` leaves it to you. `dabbler configure --mechanic off`
   ends either.
-- **The size of the change.** The first round is sent the whole diff, and
-  each later round only the fix, so a large change costs more to review.
+- **The size of the change.** Every round is sent the whole change, so a
+  large change costs more to review, and each later round costs about what
+  the first did.
 
 ## What the record shows of the cost
 
@@ -124,8 +125,9 @@ Every round, the reviewer is sent:
 - the session's section of the plan, word for word;
 - the work plan's task;
 - the decisions recorded during the session;
-- the diff: on round 1, the whole change and the content of every new
-  file; on each later round, only the fix, with the previous findings;
+- the diff: the whole change since the session started and the content of
+  every new file, on every round; a later round adds the earlier findings
+  and what the author answered;
 - the list of changed source files that have no test named after them;
 - a prompt that tells it to assume the work is flawed and try to prove it.
 

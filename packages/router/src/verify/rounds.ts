@@ -61,12 +61,14 @@ import {
   snapshotWorktreeTree,
 } from "../evidence.ts";
 import {
+  DIFF_CONTEXT_LADDER,
   EvidenceEmptyError,
   EvidenceTooLargeError,
   FactsError,
   assembleEvidence,
   contractFact,
   controlSuites,
+  largestFiles,
 } from "../facts.ts";
 import {
   IdentityResolutionError,
@@ -90,7 +92,7 @@ import {
   type Row,
 } from "../ledger.ts";
 import { readSessionState } from "../progress.ts";
-import { DispatchError, NoCandidateError, RouterError, type RouteResult } from "../route.ts";
+import { DispatchError, NoCandidateError, PromptTooLargeError, RouterError, type RouteResult } from "../route.ts";
 import {
   CATEGORY_BEYOND_PLAN,
   OUTCOME_OVERRULED,
@@ -822,25 +824,20 @@ export async function runRound(
 
   const reviewed = priorRounds.filter((row) => !answeredNothing(row));
   const previous = priorRounds.at(-1) ?? null;
-  const promptBody = buildVerificationPrompt(
-    String(config["_verification_template"] ?? ""),
-    buildTaskBlock(
-      sessionsDir,
-      current,
-      roundNumber,
-      reviewed,
-      disputes,
-      repoRoot,
-      grant,
-      warnings,
-      failedRunOfRecord,
-      postureOf(config) === "maintenance"
-        ? contractFact(repoRoot, "maintenance", approvedContractChange(repoRoot, sessionsDir, current), start)
-        : null,
-      readJudgments(repoRoot, current),
-    ),
-    "session-verification",
-    evidence,
+  const taskBlock = buildTaskBlock(
+    sessionsDir,
+    current,
+    roundNumber,
+    reviewed,
+    disputes,
+    repoRoot,
+    grant,
+    warnings,
+    failedRunOfRecord,
+    postureOf(config) === "maintenance"
+      ? contractFact(repoRoot, "maintenance", approvedContractChange(repoRoot, sessionsDir, current), start)
+      : null,
+    readJudgments(repoRoot, current),
   );
 
   const exclude = [orchestrator.effectiveProvider];
@@ -848,25 +845,69 @@ export async function runRound(
   // words. It goes on the round's row, so a call that had to be made twice
   // is readable afterwards rather than lost behind the one that worked.
   const dispatchFailures: string[] = [];
+  const dispatchShowing = (shown: string): Promise<RouteResult> =>
+    dispatchVerification(
+      buildVerificationPrompt(
+        String(config["_verification_template"] ?? ""),
+        taskBlock,
+        "session-verification",
+        shown,
+      ),
+      {
+        excludeProviders: exclude,
+        authorModel: orchestrator.model,
+        sessionNumber: current,
+        transport: options.transport ?? null,
+        repoRoot,
+        followUp,
+        onFailed: (message, provider) => {
+          const said = `the call to ${provider ?? "the chosen reviewer"} failed: ${message}`;
+          dispatchFailures.push(said);
+          writeErr(
+            `verify: ${said}\nRetrying the same reviewer once: a service that did not ` +
+              "answer is not a reason to review with somebody else.\n",
+          );
+        },
+      },
+    );
+  // The dispatch measures the whole prompt against the reviewer it is going
+  // to, and refuses one that does not fit before it is sent. So the refusal
+  // is what narrows the context, and no size is predicted here.
+  const dispatchWidestThatFits = async (): Promise<RouteResult> => {
+    let refused: PromptTooLargeError | null = null;
+    for (const context of DIFF_CONTEXT_LADDER) {
+      if (refused !== null) {
+        const narrower = assembleEvidence(repoRoot, start, context);
+        if (narrower === evidence) continue;
+        evidence = narrower;
+      }
+      try {
+        return await dispatchShowing(evidence);
+      } catch (error) {
+        if (!(error instanceof PromptTooLargeError)) throw error;
+        refused = error;
+      }
+    }
+    throw refused;
+  };
   let result: RouteResult;
   try {
-    result = await dispatchVerification(promptBody, {
-      excludeProviders: exclude,
-      authorModel: orchestrator.model,
-      sessionNumber: current,
-      transport: options.transport ?? null,
-      repoRoot,
-      followUp,
-      onFailed: (message, provider) => {
-        const said = `the call to ${provider ?? "the chosen reviewer"} failed: ${message}`;
-        dispatchFailures.push(said);
-        writeErr(
-          `verify: ${said}\nRetrying the same reviewer once: a service that did not ` +
-            "answer is not a reason to review with somebody else.\n",
-        );
-      },
-    });
+    result = await dispatchWidestThatFits();
   } catch (error) {
+    // Not a failed call: asked again, it is refused again. One line, because
+    // the driver's stop leads with the last one.
+    if (error instanceof PromptTooLargeError) {
+      writeErr(
+        "verify: the change is too large for this reviewer. With the least context around each " +
+          `change, the prompt is ${error.chars} characters and may be at most ${error.limit}. ` +
+          `No round was spent. The largest files: ${largestFiles(evidence).join(", ")}. ` +
+          "There are two ways on: make the session smaller, by moving part of its work to a " +
+          "session of its own and keeping build output in .gitignore; or choose a reviewer with " +
+          "a larger window, with `dabbler configure --reviewer-model <id>`. Then run " +
+          "verification again.\n",
+      );
+      return EXIT_UNAVAILABLE;
+    }
     if (error instanceof NoCandidateError) {
       writeErr(verificationUnavailable(sessionsDir, orchestrator.effectiveProvider, error));
       return EXIT_UNAVAILABLE;

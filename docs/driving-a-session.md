@@ -779,9 +779,19 @@ started on, work committed on the way included. A later round also shows
 each earlier finding with what the author answered and any judgment, and
 the reviewer says whether each one is answered. A new finding may concern
 any part of the change. Generated output and the framework's own files are
-left out, and a change over the size limit is refused, at every round
-alike. A session started under an older version gets the whole change at
-its next round.
+left out at every round alike. A session started under an older version
+gets the whole change at its next round.
+
+**A large change is narrowed until its prompt fits the reviewer.** Each
+edit is shown with 24 unchanged lines either side, then 12, 6 and 3, until
+the whole prompt, plan and earlier findings included, fits the window of
+the reviewer it is going to. No changed line is dropped at any width. One
+that does not fit at 3 stops as `verification` with the code `no-verdict`,
+and no round is spent. The reason gives the prompt's size, the most it may
+be, the largest files, and the two ways on: move part of the work to a
+session of its own, or choose a reviewer with a larger window with
+`dabbler configure --reviewer-model <id>`. Then call `dabbler session next`
+again.
 
 A round on the **Copilot seat** holds three tools — list, search, read —
 and the CLI runs them in its own process, so the framework can only

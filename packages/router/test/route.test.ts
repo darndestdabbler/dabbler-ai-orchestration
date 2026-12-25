@@ -634,6 +634,7 @@ describe("a prompt over the model's input budget", () => {
       buildPrompt("x".repeat(5000), "", "code-review", { max_context_tokens: 1000 }, {});
     assert.throws(failing, PromptTooLargeError);
     assert.throws(failing, /an overrun of 450 tokens/);
+    assert.throws(failing, { chars: 5000, limit: 3200 });
     assert.throws(failing, /split the session/);
   });
 

@@ -15,7 +15,8 @@ import { stringify as stringifyYaml } from "yaml";
 import { approvePlan, compareToEnvelope, needsAmendment, newPlan, writePlan } from "../src/approvedPlan.ts";
 import { testEvidenceVerb } from "../src/cli/testEvidence.ts";
 import { CONFIG_ENV_VAR } from "../src/config.ts";
-import { EXIT_BLOCKING, EXIT_CALL_FAILED } from "../src/contracts/exitCodes.ts";
+import { EXIT_BLOCKING, EXIT_CALL_FAILED, EXIT_UNAVAILABLE } from "../src/contracts/exitCodes.ts";
+import { assembleEvidence } from "../src/facts.ts";
 import { checkVerificationClean } from "../src/gates.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
 import { appendRound, readDisputes, readJudgments, readRounds } from "../src/ledger.ts";
@@ -560,6 +561,62 @@ describe("a repository walked through the verification loop", () => {
     const rows = readRounds(repo, 10);
     assert.deepEqual(rows.map((row) => row["phase"]), ["full", "fix-delta", "full", "full"]);
     assert.deepEqual(rows.slice(0, 2), recorded);
+  });
+
+  milestone("session 11: a change whose prompt is over the reviewer's window is sent with less code around it, and every changed line", async () => {
+    flipStateToClosed(sessionsDir, { verdict: "VERIFIED" });
+    // Over the wire, because only the wire shows what was sent.
+    reconfigure({
+      transport: { profile: "api" },
+      provider_defaults: { openai: { max_context_tokens: 200000, max_output_tokens: 32000 } },
+    });
+    seedApiCatalog(config);
+    const plan = join(sessionsDir, "session-plan.md");
+    // The instructions around the evidence are what takes the prompt over.
+    const asked = "Keep every line of the table. ".repeat(2000);
+    writeFileSync(plan, `${readFileSync(plan, "utf8")}\n### Session 11 of 11: The table\n${asked}\n`, "utf8");
+    const lines = Array.from({ length: 980 }, (_, index) => `row ${index} `.padEnd(599, "."));
+    writeFiles(repo, { "table.txt": `${lines.join("\n")}\n` });
+    git(repo, "add", "-A");
+    git(repo, "commit", "-q", "-m", "a long table");
+    registerSessionStart(sessionsDir, 11, { engine: "claude-code", provider: "anthropic", startCommit: gitOut(repo, "rev-parse", "HEAD") });
+    for (let index = 20; index < lines.length; index += 40) lines[index] = `CHANGED ${lines[index]}`;
+    writeFiles(repo, { "table.txt": `${lines.join("\n")}\n` });
+    // The evidence alone fits the 640,000 characters the whole prompt may be.
+    assert.ok(assembleEvidence(repo, "HEAD").length < 640_000);
+
+    const sent: string[] = [];
+    const restoreHttp = setHttpSource((_url, init) => {
+      sent.push(String((JSON.parse(String(init.body ?? "{}")) as Record<string, unknown>)["input"]));
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ output_text: "VERIFIED\n\nEvery row that changed is there, and nothing blocks.\n", usage: { input_tokens: 100, output_tokens: 120 }, status: "completed", model: "o-gpt" }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      );
+    });
+    try {
+      // Every row changed is too large at any width: a stop, and nothing sent.
+      const changed = [...lines];
+      writeFiles(repo, { "table.txt": `${lines.map((line) => `CHANGED ${line}`).join("\n")}\n` });
+      const stopped = await captured(() => runRound(sessionsDir));
+      assert.equal(stopped.code, EXIT_UNAVAILABLE, stopped.err);
+      assert.match(stopped.err, /too large for this reviewer.*the prompt is \d{7} characters and may be at most 640000\..*table\.txt.*make the session smaller.*larger window/);
+      assert.doesNotMatch(stopped.err, /call failed|service answers/);
+      assert.equal(sent.length, 0);
+      assert.deepEqual(readRounds(repo, 11), []);
+
+      writeFiles(repo, { "table.txt": `${changed.join("\n")}\n` });
+      const { code, err } = await captured(() => runRound(sessionsDir));
+      assert.equal(code, EXIT_OK, err);
+    } finally {
+      restoreHttp();
+    }
+    assert.equal(sent.length, 1, "a prompt that does not fit is never sent");
+    // One rung narrower, the first that fits, with every changed line in it.
+    assert.match(sent[0]!, /@@ -\d+,25 \+\d+,25 @@/);
+    assert.equal([...sent[0]!.matchAll(/^\+CHANGED row \d+ /gm)].length, 24);
+    assert.equal([...sent[0]!.matchAll(/^-row \d+ /gm)].length, 24);
   });
 
   milestone("the approved plan's envelope is compared against what git says changed: inside, outside, and a dependency change named as its own kind", () => {

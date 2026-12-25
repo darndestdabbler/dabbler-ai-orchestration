@@ -494,7 +494,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 454 | The Mechanic's code, and two features nothing uses, are deleted | no | 2026-12-25 |
 | 455 | The ten rules are one file, and every refusal names its rule | no | 2026-12-25 |
 | 456 | Code committed outside a session is an item a person decides | no | 2026-12-25 |
-| 457 | Release 4.1.0 (release: 4.1.0) | — | not declared |
+| 457 | Release 4.1.0 (release: 4.1.0) | yes | 2026-12-25 |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4830,3 +4830,9 @@ Write the ten rules and the five warnings to docs/rules.md, make every policy st
 **Releasable: no.**
 
 Make code committed outside a session visible as one item a person decides. Every commit the framework makes on a branch carries one trailer line. A session start reads the commits since the last one looked at, and lists each that has no trailer and changes a file outside the sessions root and the session records; it refuses nothing. All of them not yet decided are one item in the decisions group of the owed list, belonging to the repository and to no session. A person approves it with a reason, recorded with their name, or sends it to a session inserted next in the plan, whose review starts before the oldest of those commits. A release refuses while the item is open. Rule 1 and the managed body say that code changes happen in a session.
+
+### Session 457 — Release 4.1.0 (release: 4.1.0)
+
+**Releasable: yes.**
+
+Release 4.1.0: the framework packs and publishes what is on the trunk.

@@ -14729,6 +14729,13 @@
       "dateTime": "2026-12-25T11:51:14.109000-05:00",
       "task": "Make code committed outside a session visible as one item a person decides. Every commit the framework makes on a branch carries one trailer line. A session start reads the commits since the last one looked at, and lists each that has no trailer and changes a file outside the sessions root and the session records; it refuses nothing. All of them not yet decided are one item in the decisions group of the owed list, belonging to the repository and to no session. A person approves it with a reason, recorded with their name, or sends it to a session inserted next in the plan, whose review starts before the oldest of those commits. A release refuses while the item is open. Rule 1 and the managed body say that code changes happen in a session.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 457,
+      "dateTime": "2026-12-25T12:53:42.664000-05:00",
+      "task": "Release 4.1.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

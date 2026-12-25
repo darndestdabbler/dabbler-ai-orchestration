@@ -25136,7 +25136,7 @@ The framework publishes session 431 as 3.46.2, both extensions, and
 nothing else: a patch, because a reply that was never a review is no
 longer recorded as one and nothing else changes.
 
-## Why sessions 433–454 exist: 195 rules, cut to ten
+## Why sessions 433–455 exist: 195 rules, cut to ten
 
 **The framework enforces 195 rules and the framework author can no
 longer explain them** (2026-12-23, the operator, after session 431).
@@ -25179,6 +25179,8 @@ rest of it.
 Sessions 447 to 450 build the approval list beside
 today's stops, and remove the stops only once the list works. Sessions
 452 and 453 delete what was switched off and fix the count of rules.
+Session 454 was added on 2026-12-25: code committed outside a session
+passes every rule, and it puts that code on the approval list.
 
 **Three places to stop.**
 
@@ -25223,10 +25225,10 @@ closes.
 3.47.0 in 436 (new choices, nothing removed that a session depends on);
 3.48.0 in 445 (step checks go, and a session's tests run once);
 4.0.0 in 451 (when work is pushed changes, and a person decides in a
-panel); 4.1.0 in 454 (the Mechanic's code goes, and every refusal names
-its rule).
+panel); 4.1.0 in 455 (the Mechanic's code goes, every refusal names its
+rule, and a start lists code committed outside a session).
 
-### Session 433 of 454: The Mechanic is not called unless somebody turns it on
+### Session 433 of 455: The Mechanic is not called unless somebody turns it on
 
 Scope: `packages/router/src/config.ts` (the Mechanic's default),
 `packages/router/src/drive.ts` (only where the default is read and
@@ -25284,7 +25286,7 @@ row when it is off.
 
 **Releasable.** Yes, as 3.47.0 in session 436.
 
-### Session 434 of 454: A long job, and an unanswered instruction, say how they are going
+### Session 434 of 455: A long job, and an unanswered instruction, say how they are going
 
 Scope: `packages/router/src/views/terminalLines.ts`,
 `packages/router/src/progress.ts`, `packages/router/src/drive.ts` (only
@@ -25349,7 +25351,7 @@ extension's tests show the row.
 
 **Releasable.** Yes, as 3.47.0 in session 436.
 
-### Session 435 of 454: The author's effort and context size are chosen, and are what the engine is given
+### Session 435 of 455: The author's effort and context size are chosen, and are what the engine is given
 
 Scope: `packages/router/src/engines.ts` (the launch of each engine),
 `packages/router/src/session.ts` and `packages/router/src/cli/session.ts`
@@ -25431,7 +25433,7 @@ tests show the two choices in the pane.
 
 **Releasable.** Yes, as 3.47.0 in session 436.
 
-### Session 436 of 454: Release 3.47.0 (release: 3.47.0)
+### Session 436 of 455: Release 3.47.0 (release: 3.47.0)
 
 The framework publishes sessions 433 to 435 as 3.47.0, both extensions,
 and nothing else: a minor version, because the author's effort and
@@ -25443,7 +25445,7 @@ operator has run it in at least three of his other projects, at least
 one session of them with a Copilot seat author, and read the numbers.
 See the introduction.
 
-### Session 437 of 454: Every review round is of the whole change
+### Session 437 of 455: Every review round is of the whole change
 
 Scope: `packages/router/src/verify/rounds.ts`,
 `packages/router/src/verify/prompts.ts`, `packages/router/src/facts.ts`
@@ -25503,7 +25505,7 @@ verify walks pass with no round of changes anywhere.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 438 of 454: The reviewer says whether the work serves the plan, and a plan's references travel
+### Session 438 of 455: The reviewer says whether the work serves the plan, and a plan's references travel
 
 Scope: `packages/router/prompt-templates/verification.md`,
 `packages/router/src/verify/prompts.ts`,
@@ -25563,7 +25565,7 @@ gives a commit message as today.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 439 of 454: A Google account out of credit pauses for funds, and a Copilot session's cost can be read
+### Session 439 of 455: A Google account out of credit pauses for funds, and a Copilot session's cost can be read
 
 Scope: `packages/router/src/transports/api.ts`,
 `packages/router/src/seatCost.ts`,
@@ -25614,7 +25616,7 @@ Copilot session's cost is read with this repository's own build: `npm
 run build -w dabbler-ai-router`, then `node
 packages/router/dist/dabbler.cjs seat-cost <id>`.
 
-### Session 440 of 454: An engine and its model are chosen together, and a session in flight keeps its own
+### Session 440 of 455: An engine and its model are chosen together, and a session in flight keeps its own
 
 Scope: `packages/router/src/cli/configure.ts`,
 `packages/router/src/config.ts` (reading the authoring model),
@@ -25672,7 +25674,7 @@ refused.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 441 of 454: A model named with an engine is checked against that engine
+### Session 441 of 455: A model named with an engine is checked against that engine
 
 Scope: `packages/router/src/cli/configure.ts`,
 `tools/dabbler-ai-orchestration/CHANGELOG.md`, and the tests named
@@ -25715,7 +25717,7 @@ the Mechanic's model is held to the same rule.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 442 of 454: A step is reported done or blocked, and nothing is run or refused at it
+### Session 442 of 455: A step is reported done or blocked, and nothing is run or refused at it
 
 Scope: `packages/router/src/drive.ts` and
 `packages/router/src/driver.ts` (taking a step's report),
@@ -25788,7 +25790,7 @@ anywhere.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 443 of 454: The build, the lint and the tests run once, after the review passes
+### Session 443 of 455: The build, the lint and the tests run once, after the review passes
 
 Scope: `packages/router/src/drive.ts` (the phases between the last
 step and the commit), `packages/router/src/verify/rounds.ts` and
@@ -25855,14 +25857,14 @@ with no review; a typed result of record is refused. The walks pass.
 
 **Releasable.** Yes, as 3.48.0 in session 445.
 
-### Session 444 of 454: Release 3.48.0 (release: 3.48.0)
+### Session 444 of 455: Release 3.48.0 (release: 3.48.0)
 
 Cancelled on 2026-12-24 without publishing. The four whole suites passed.
 While they ran, the framework's own record files were committed by hand
 (`b5e23c8c`), and the release then asked for a review of nothing. Session
 445 makes the release, and session 446 removes the trap.
 
-### Session 445 of 454: Release 3.48.0 (release: 3.48.0)
+### Session 445 of 455: Release 3.48.0 (release: 3.48.0)
 
 The framework publishes sessions 437 to 443 as 3.48.0, both extensions,
 and nothing else: a minor version, because every review is of the whole
@@ -25880,7 +25882,7 @@ After this release the operator checks, in the sessions that follow on
 any machine, that what was reviewed, what was tested and what was
 committed are the same files. See the introduction.
 
-### Session 446 of 454: A commit of the framework's own records does not make a release owe a review
+### Session 446 of 455: A commit of the framework's own records does not make a release owe a review
 
 Scope: `packages/router/src/gates.ts` (`readNoChangeFacts`,
 `judgeNoChange`), `docs/driving-a-session.md`,
@@ -25921,7 +25923,7 @@ one whose commits cannot be read did.
 
 **Releasable.** Yes, as 4.0.0 in session 451.
 
-### Session 447 of 454: What a person owes is one list, shown in one place
+### Session 447 of 455: What a person owes is one list, shown in one place
 
 Scope: `packages/router/src/views/` (a new view beside the Work
 Explorer's), `packages/router/src/projection.ts` and
@@ -25975,7 +25977,7 @@ an item's actions.
 
 **Releasable.** Yes, as 4.0.0 in session 451.
 
-### Session 448 of 454: A person approves an open item or sends it to a session, and held work is not pushed
+### Session 448 of 455: A person approves an open item or sends it to a session, and held work is not pushed
 
 Scope: `packages/router/src/drive.ts` (the phases from a verdict to the
 push, and a session's close), `packages/router/src/land.ts`,
@@ -26063,7 +26065,7 @@ statement.
 
 **Releasable.** Yes, as 4.0.0 in session 451.
 
-### Session 449 of 454: After three rounds a session finishes held, and the endings at the cap go
+### Session 449 of 455: After three rounds a session finishes held, and the endings at the cap go
 
 Scope: `packages/router/src/verify/rounds.ts`,
 `packages/router/src/verify/disputes.ts`,
@@ -26133,7 +26135,7 @@ walks pass with no ending at the cap but held.
 
 **Releasable.** Yes, as 4.0.0 in session 451.
 
-### Session 450 of 454: A plan changed while a session runs is a card a person approves
+### Session 450 of 455: A plan changed while a session runs is a card a person approves
 
 Scope: `packages/router/src/session.ts` (the plan as it stood at the
 start, and amending it), `packages/router/src/drive.ts` (telling the
@@ -26197,7 +26199,7 @@ plan to a card and no push.
 
 **Releasable.** Yes, as 4.0.0 in session 451.
 
-### Session 451 of 454: Release 4.0.0 (release: 4.0.0)
+### Session 451 of 455: Release 4.0.0 (release: 4.0.0)
 
 The framework publishes sessions 446 to 450 as 4.0.0, both extensions,
 and nothing else: a major version, because when a session's work is
@@ -26208,7 +26210,7 @@ After this release one recorded case of work pushed with a decision
 owed, or of a decision made by anything but a person, is enough to
 undo. See the introduction.
 
-### Session 452 of 454: The Mechanic's code, and two features nothing uses, are deleted
+### Session 452 of 455: The Mechanic's code, and two features nothing uses, are deleted
 
 Scope: every file under `packages/router/src/` that exists only for the
 Mechanic, and the parts of `drive.ts`, `config.ts`, `preferences.ts`,
@@ -26256,9 +26258,9 @@ files named after the source: a stop is reached with no Mechanic code
 on the path; a checkout naming a retired setting starts, and is told
 once.
 
-**Releasable.** Yes, as 4.1.0 in session 454.
+**Releasable.** Yes, as 4.1.0 in session 455.
 
-### Session 453 of 454: The ten rules are one file, and every refusal names its rule
+### Session 453 of 455: The ten rules are one file, and every refusal names its rule
 
 Scope: `docs/rules.md` (new), `packages/router/src/` wherever a session
 is stopped or an answer refused, `packages/router/scripts/` (one
@@ -26310,10 +26312,97 @@ remove or a dated exception in the file.
 carries its rule's number and sentence; the check fails on a refusal
 with no number and on a number the file lacks, and passes on the tree.
 
-**Releasable.** Yes, as 4.1.0 in session 454.
+**Releasable.** Yes, as 4.1.0 in session 455.
 
-### Session 454 of 454: Release 4.1.0 (release: 4.1.0)
+### Session 454 of 455: Code committed outside a session is an item a person decides
 
-The framework publishes sessions 452 and 453 as 4.1.0, both extensions,
+Scope: `packages/router/src/session.ts` (the start),
+`packages/router/src/drive.ts`, `packages/router/src/land.ts`,
+`packages/router/src/cli/configure.ts`,
+`packages/router/src/cli/transcript.ts`,
+`packages/router/src/cli/bootstrap.ts`,
+`packages/router/src/packaging.ts`,
+`packages/router/src/verify/reopen.ts` (every place the framework
+commits), `packages/router/src/verify/rounds.ts` (what a review starts
+from), `packages/router/src/views/owed.ts`,
+`packages/router/src/contracts/router.ts`,
+`packages/router/src/bootstrap/templates.ts`, `docs/rules.md`,
+`AGENTS.md`, `tools/dabbler-ai-orchestration/`,
+`tools/dabbler-visual-studio/`, `docs/driving-a-session.md`,
+`docs/quick-start.md`, `tools/dabbler-ai-orchestration/CHANGELOG.md`,
+and the tests named after the source files changed
+
+**Why.** Rules 2 to 8 apply inside a session. Code committed outside
+one passes all of them, and nothing has ever checked for it: the rule
+is one sentence in the managed body. On 2026-12-24 in `dabbler-tracker`
+an AI committed `78dd8ee`, five lines in four files, between sessions 23
+and 24, and the operator let it. Session 24 started four minutes later
+and said nothing. The commit was found a day later only by reading
+subjects by eye. Letting it through was reasonable. That the record
+does not show it is the fault.
+
+**Step 1 -- the framework marks its own commits.** Every commit the
+framework makes carries one trailer line that says so. The step lists
+every place the framework commits first, and the report gives them.
+
+**Step 2 -- a start notices the others.** At `session start` the
+framework reads the commits since the last one it has already looked
+at. A commit with no trailer that changes a file outside the sessions
+root and the session records is unreviewed. The start is not refused
+and nobody is stopped. This differs from a card of session 448, which a
+start does not go past: a card is work a reviewer questioned, and this
+is work a person may well have meant.
+
+**Step 3 -- they are one item.** All unreviewed commits not yet decided
+are one item in the decisions group of the owed list. It belongs to the
+repository and to no session. It names each commit, who made it, its
+subject and its files. Later ones join the same item until it is
+decided.
+
+**Step 4 -- a person decides, as for a card.** The decision is taken in
+the panel, through the router's in-process contract, as session 448
+built it. Approve takes a reason, and the record says a person let
+those commits through unreviewed, by name. Insert session writes one
+section next in the plan that names the commits. That session's review
+starts from the commit before the oldest of them, so the reviewer sees
+them as part of the whole change. A release refuses while the item is
+open.
+
+**Step 5 -- the rule is stated.** Rule 1 in `docs/rules.md` is widened
+to say that code changes happen in a session, and what no session
+committed has not been reviewed. The managed body's sentence is
+reworded to match.
+
+**Step 6 -- the case is walked as a person.** In a scratch repository:
+a commit is made by hand between two sessions, the next session is
+started, the item is approved. Then again, sent to a session.
+
+**Non-goals.**
+
+- Refusing a commit, a push or a start.
+- Stopping an AI that forges the trailer. This notices drift, not a
+  deliberate bypass.
+- Changes a person commits at a start with `--commit-changes`. That is
+  already a person's answer, and its commit carries the trailer.
+- Commits made before the first start on this version.
+- Telling code from prose. A commit that changes only documents outside
+  the sessions root is listed like any other.
+- An eleventh rule.
+
+**Tests.** In the files named after the source: a commit the framework
+makes carries the trailer; a start after a commit without one lists it,
+and is not refused; a commit that changes only the sessions root is not
+listed; two such commits are one item; approving records the reason and
+clears it; sending it to a session inserts one section, and that
+session's review starts before the oldest commit; a release with the
+item open is refused. One walk carries a hand-made commit to each
+decision.
+
+**Releasable.** Yes, as 4.1.0 in session 455.
+
+### Session 455 of 455: Release 4.1.0 (release: 4.1.0)
+
+The framework publishes sessions 452 to 454 as 4.1.0, both extensions,
 and nothing else: a minor version, because a refusal now names the rule
-it serves, and the Mechanic's settings are retired.
+it serves, a start lists code committed outside a session, and the
+Mechanic's settings are retired.

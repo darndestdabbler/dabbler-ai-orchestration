@@ -8,14 +8,17 @@
 // scripted files, and the seat with its spawner seam filled by a fake
 // process. Nothing is mocked.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Readable } from "node:stream";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
 
 import { deliverFileRequests, grantForTransport } from "../src/agency.ts";
 import { CONFIG_ENV_VAR } from "../src/config.ts";
 import { loadMetrics } from "../src/metrics.ts";
+import { ASSET_DIR } from "../src/paths.ts";
 import { writePreferences } from "../src/preferences.ts";
 import {
   CAUSE_NO_KEY,
@@ -932,7 +935,7 @@ describe("dispatching over the seat", () => {
           wait: () => Promise.resolve(exitCode),
         }),
       }),
-      [seatEntry("claude-x", "anthropic"), seatEntry("gpt-x", "openai")],
+      [seatEntry("claude-x", "anthropic"), seatEntry("gpt-x", "openai"), seatEntry("mai-x", "microsoft")],
     );
   }
 
@@ -959,6 +962,21 @@ describe("dispatching over the seat", () => {
     await assert.rejects(
       () => route("x".repeat(272000 * 4), { role: "generator", transport: "copilot-cli" }),
       /input budget of 217600 tokens/,
+    );
+  });
+
+  it("holds a Microsoft model to the window the shipped configuration states, not the default", async () => {
+    const shipped = parse(readFileSync(join(ASSET_DIR, "router-config.yaml"), "utf8")) as Record<string, unknown>;
+    configOnDisk(
+      makeConfig({
+        provider_defaults: shipped["provider_defaults"],
+        roles: { generator: { prefer: ["mai-x"] } },
+      }),
+    );
+    installFakeSeat(SEAT_ANSWER);
+    await assert.rejects(
+      () => route("x".repeat(922_000 * 4), { role: "generator", transport: "copilot-cli" }),
+      /input budget of 737600 tokens/,
     );
   });
 

@@ -67,6 +67,41 @@ suite("WorkExplorerTreeProvider: the step in hand", () => {
   });
 });
 
+suite("WorkExplorerTreeProvider: a record this window cannot read", () => {
+  const session = makeSession({
+    number: 2,
+    status: "in-progress",
+    tasksRefused: "must have required property 'files'",
+  });
+  const repository = makeRepository({ currentSession: 2, sessions: [session] });
+
+  const shown = async (other: { running: string; installed: string } | null) => {
+    const provider = new WorkExplorerTreeProvider(vscode.Uri.file("/ext"), () => other);
+    const node = { kind: "session", repository, session } as const;
+    const [child] = await provider.getChildren(node);
+    const tooltip = (item: vscode.TreeItem): string => (item.tooltip as vscode.MarkdownString).value;
+    const row = provider.getTreeItem(child);
+    const parent = provider.getTreeItem(node);
+    provider.dispose();
+    return { label: row.label, description: row.description, tooltip: tooltip(row), parent: tooltip(parent) };
+  };
+
+  test("says to reload, with both versions, where dabbler runs another build", async () => {
+    const row = await shown({ running: "3.47.0", installed: "3.48.0" });
+    assert.strictEqual(row.label, "Reload this window");
+    for (const text of [String(row.description), row.tooltip, row.parent]) {
+      assert.ok(text.includes("3.47.0") && text.includes("3.48.0"), text);
+      assert.ok(!/unreadable/i.test(text), text);
+    }
+  });
+
+  test("says the record is unreadable where dabbler runs this window's own build", async () => {
+    const row = await shown(null);
+    assert.strictEqual(row.label, "Execution record unreadable");
+    assert.ok(row.parent.includes("Execution record unreadable"));
+  });
+});
+
 // The rows' actions are the router's; which menu item shows on which row is
 // this extension's manifest, matched against the tokens the rows carry.
 const finished = makeRepository({

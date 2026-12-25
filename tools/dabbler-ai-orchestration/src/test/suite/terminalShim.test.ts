@@ -14,6 +14,7 @@ import {
   cmdLauncherText,
   installTerminalShim,
   launchers,
+  otherBuild,
   resolveRouterCli,
   shLauncherText,
 } from "../../router/terminalShim";
@@ -113,5 +114,27 @@ suite("the terminal shim", () => {
     assert.strictEqual(prepended[0]?.variable, "PATH");
     assert.ok(prepended[0]?.value.startsWith(directory as string));
     fs.rmSync(storage, { recursive: true, force: true });
+  });
+
+  test("names both versions where the launcher runs another build, and nothing where it runs this one", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "dabbler-builds-"));
+    const build = (version: string): string => {
+      const dist = path.join(root, version, "dist");
+      fs.mkdirSync(dist, { recursive: true });
+      fs.writeFileSync(path.join(root, version, "package.json"), JSON.stringify({ version }), "utf8");
+      return path.join(dist, "dabbler.cjs");
+    };
+    const older = build("3.47.0");
+    const newer = build("3.48.0");
+    assert.strictEqual(otherBuild(root, older), null, "no launcher to read");
+
+    fs.writeFileSync(path.join(root, "dabbler"), shLauncherText("node", newer), "utf8");
+    assert.deepStrictEqual(otherBuild(root, older), { running: "3.47.0", installed: "3.48.0" });
+    assert.strictEqual(otherBuild(root, newer), null);
+
+    // An installed build that is gone says nothing about the difference.
+    fs.rmSync(path.join(root, "3.48.0"), { recursive: true, force: true });
+    assert.strictEqual(otherBuild(root, older), null);
+    fs.rmSync(root, { recursive: true, force: true });
   });
 });

@@ -14701,6 +14701,13 @@
       "dateTime": "2026-12-25T08:03:38.282000-05:00",
       "task": "Release 4.0.0: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 453,
+      "dateTime": "2026-12-25T08:51:44.536000-05:00",
+      "task": "Hold a prompt sent to a Microsoft model through the Copilot seat to Microsoft's own window instead of the 200,000-token default, and make a VS Code window still running an older build of the extension say to reload rather than call a sound record unreadable. The window is read from the seat's own model list, which bills nothing: provider_defaults gains a microsoft entry with max_context_tokens and nothing else, and the comments saying the seat reads none of that block are corrected. In the extension, the shared launcher says which build it runs; where that is not this window's own build, a session record the window cannot read is shown as Reload this window with both versions, and otherwise it is shown as unreadable, as today. How a prompt is sized, narrowed or refused does not change, and no record changes.",
+      "releasable": false
     }
   ]
 }

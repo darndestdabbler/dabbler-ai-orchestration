@@ -24,6 +24,7 @@ import {
   type SessionsRepository,
   type WorkExplorerNode,
 } from "dabbler-ai-router";
+import { otherBuild, type OtherBuild } from "../router/terminalShim";
 import { ScanResult, scanRepositories } from "../utils/fileSystem";
 import { ProjectionCache } from "../utils/projection";
 
@@ -62,7 +63,10 @@ export class WorkExplorerTreeProvider
   /** Told what the scan found, for the badge and the toast. See `onScan`. */
   private scanned: ((repositories: readonly SessionsRepository[]) => void) | undefined;
 
-  constructor(private readonly extensionUri: vscode.Uri) {}
+  constructor(
+    private readonly extensionUri: vscode.Uri,
+    private readonly installedBuild: () => OtherBuild | null = otherBuild,
+  ) {}
 
   public onDiagnostic(sink: (message: string | undefined) => void): void {
     this.diagnostic = sink;
@@ -126,6 +130,10 @@ export class WorkExplorerTreeProvider
   }
 
   public getTreeItem(node: WorkExplorerNode): vscode.TreeItem {
+    if (holdsUnreadRecord(node)) {
+      const other = this.installedBuild();
+      if (other !== null) return this.toTreeItem(reloadDescriptor(node, other), node);
+    }
     return this.toTreeItem(descriptorFor(node), node);
   }
 
@@ -227,6 +235,43 @@ export class WorkExplorerTreeProvider
       dark: vscode.Uri.joinPath(this.extensionUri, "media", "dark", icon.slug),
     };
   }
+}
+
+/** The rows that can say a session's record could not be read. */
+type UnreadNode = Extract<WorkExplorerNode, { kind: "refusal" | "session" }>;
+
+/** Whether this row says that a session's record could not be read. */
+function holdsUnreadRecord(node: WorkExplorerNode): node is UnreadNode {
+  return (
+    node.kind === "refusal" ||
+    (node.kind === "session" &&
+      Boolean(node.session.tasksRefused || node.session.verificationRefused))
+  );
+}
+
+/**
+ * The row for a record this window could not read while `dabbler` runs
+ * another build of the extension. The record is that build's, so what the
+ * person is told is to reload, not that the record is damaged.
+ */
+function reloadDescriptor(node: UnreadNode, other: OtherBuild): RowDescriptor {
+  const says =
+    `This window runs version ${other.running} of the extension, and version ` +
+    `${other.installed} is installed. Run "Developer: Reload Window" to read this session.`;
+  if (node.kind === "session") {
+    const readable = { ...node.session, tasksRefused: null, verificationRefused: null };
+    return {
+      ...descriptorFor(node),
+      tooltip: `${descriptorFor({ ...node, session: readable }).tooltip ?? ""}\n\n${says}`,
+    };
+  }
+  return {
+    ...descriptorFor(node),
+    label: "Reload this window",
+    description: `running ${other.running}, installed ${other.installed}`,
+    tooltip: `**Reload this window**\n\n${says}\n\nWhat this window could not read: ${node.reason}`,
+    icon: { kind: "theme", id: "refresh" },
+  };
 }
 
 /**

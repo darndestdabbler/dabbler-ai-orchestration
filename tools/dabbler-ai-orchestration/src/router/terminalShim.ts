@@ -124,6 +124,52 @@ export function installedShimDirectory(): string | null {
   return installed;
 }
 
+/** Two builds of this extension: the one in this window, and the one `dabbler` runs. */
+export interface OtherBuild {
+  readonly running: string;
+  readonly installed: string;
+}
+
+/** The version of the extension whose `dist/` holds *cli*, or null where it cannot be read. */
+function versionOf(cli: string): string | null {
+  try {
+    const manifest = path.join(path.dirname(cli), "..", "package.json");
+    const version: unknown = JSON.parse(fs.readFileSync(manifest, "utf8")).version;
+    return typeof version === "string" ? version : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The build the shared launcher runs, where it is not this window's own.
+ *
+ * Every window shares one launcher, and the last window to activate wrote
+ * it. A window not reloaded since an update still runs the older build, and
+ * is not the build that writes the record. Null when the two are the same,
+ * and when either cannot be read: nothing is then known about the difference.
+ */
+export function otherBuild(
+  directory: string | null = installed,
+  own: string | null = resolveRouterCli(),
+): OtherBuild | null {
+  if (directory === null || own === null) return null;
+  let named: string | undefined;
+  try {
+    // The POSIX launcher, because every platform has one.
+    const text = fs.readFileSync(path.join(directory, COMMAND_NAME), "utf8");
+    named = /exec "[^"]*" "([^"]*)"/.exec(text)?.[1];
+  } catch {
+    return null;
+  }
+  // `relative` compares as the platform does: on Windows, without regard to
+  // case or to which slash the launcher was written with.
+  if (named === undefined || path.relative(named, own) === "") return null;
+  const running = versionOf(own);
+  const installedVersion = versionOf(named);
+  return running === null || installedVersion === null ? null : { running, installed: installedVersion };
+}
+
 /**
  * Write the launcher and prepend its directory to the terminal PATH.
  *

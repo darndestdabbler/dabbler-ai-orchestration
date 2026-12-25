@@ -78,7 +78,7 @@
     },
     "provider_defaults": {
       "type": "object",
-      "description": "What a direct-API dispatch needs that the catalog does not state: how much output to ask for, how large a prompt may get, which system prompt to send, and the provider's own generation knobs. There are NO MODEL NAMES in this block, which is the point of it -- a block with no model names in it cannot go stale the week a vendor ships a model nobody has added. The seat reads none of it: the CLI exposes no knobs.",
+      "description": "What a dispatch needs that the catalog does not state: how much output to ask for, how large a prompt may get, which system prompt to send, and the provider's own generation knobs. There are NO MODEL NAMES in this block, which is the point of it -- a block with no model names in it cannot go stale the week a vendor ships a model nobody has added. The seat reads max_context_tokens and nothing else: the CLI exposes no other knob.",
       "additionalProperties": {
         "type": "object",
         "properties": {

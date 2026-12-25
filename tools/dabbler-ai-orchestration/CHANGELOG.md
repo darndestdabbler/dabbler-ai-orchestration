@@ -12,6 +12,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A window still running an older version says to reload.** After an update,
+  a window you had not reloaded could show "Execution record unreadable" for a
+  session whose record was sound. It now shows **Reload this window**, with the
+  version running and the version installed. A record that really is damaged is
+  shown as before.
+
+- **A review by a Microsoft model is no longer refused as too large when it
+  fits.** A prompt sent to one of Microsoft's models through the Copilot seat
+  was held to a general limit of 200,000 tokens. It is now held to Microsoft's
+  own, 922,000.
+
 ## [4.0.0] — 2026-12-25
 
 ### Added

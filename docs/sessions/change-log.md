@@ -2950,3 +2950,10 @@
 
 - Judged by: gemini-helium (google) over copilot-cli
 - Round 3 finding 0: OVERRULED — At the round cap, `planMovedSinceReview` (`packages/router/src/approvedPlan.ts:763-774`) detects a pre-feature pass lacking `plan_digest` when an approval changes the plan (`approval !== null && planDigest(start) !== planDigest(approved)`), `checkVerificationClean` (`packages/router/src/gates.ts:368-374`) refuses it, and `holdForAPerson` (`packages/router/src/verify/rounds.ts:474,526-573`) replaces it with a `ROW_HELD` row whose verdict is `LEFT_TO_A_PERSON` (`verdictIsAPass` returns `false`, `packages/router/src/verdict.ts:59-61`) and a card stating no review held the work to the revised plan. The row's `plan_digest` prevents duplicate cards rather than restoring the pass. Requiring review before `run-of-record` or rejecting a held row contradicts `docs/sessions/session-plan.md` Step 3 ("The session gets no more rounds for it"), its non-goal ("More rounds for a session whose plan changed"), and `docs/driving-a-session.md` ("When the rounds are used up").
+
+## Session 453 verification — VERIFIED after 1 round(s)
+
+- Verifier: mai-code-2 (microsoft) over copilot-cli
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: 18 read(s), 0 search(es), 0 listing(s); 1 read(s) of the transport's own handoff file, not counted
+- Raw round output: `.dabbler/runs/s453/`

@@ -134,8 +134,10 @@ discovery:
 # here, and `max_context_tokens` is the SMALLEST window that provider serves,
 # because the only thing it does is refuse a prompt early.
 #
-# The seat reads none of this: `route.ts` returns `{}` for both model config
-# and generation params on that transport, because the CLI exposes no knobs.
+# The seat reads `max_context_tokens` and nothing else here: the CLI exposes no
+# other knob. Microsoft is reached through the seat only, so its entry is the
+# window alone -- the prompt limit the seat's own `models.list` states for every
+# Microsoft model it lists.
 provider_defaults:
   anthropic:
     max_context_tokens: 200000
@@ -158,6 +160,8 @@ provider_defaults:
     system_prompt_file: prompt-templates/system-prompts.md
     generation_params:
       thinking_budget: -1
+  microsoft:
+    max_context_tokens: 922000
 
 # Per task type, the generation knobs that task wants, keyed by PROVIDER --
 # the same re-keying as provider_defaults and for the same reason. These were

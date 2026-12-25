@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 433 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 433 transcript</h1>
+<p class="stamp">Rendered 2026-12-23T16:14:47.105Z by dabbler-ai-router 3.46.0 at 95cf890b67510d0f35adc0636a9aa6a4189dbb60.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-23T10:54:00.775-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 433 of 449: The Mechanic is not called unless somebody turns it on</h3>
+<p>Scope: <code>packages/router/src/config.ts</code> (the Mechanic's default), <code>packages/router/src/drive.ts</code> (only where the default is read and where a stop names the Mechanic among its ways on), <code>packages/router/src/cli/consult.ts</code> (the brief's lines about a called Mechanic), <code>packages/router/src/bootstrap/templates.ts</code>, <code>packages/router/src/views/</code> and <code>tools/dabbler-ai-orchestration/src/</code> (the Mechanic's rows, terminal and settings entry), <code>tools/dabbler-visual-studio/</code> (the same, where it shows any), <code>docs/driving-a-session.md</code>, <code>docs/quick-start.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> See the introduction above. In the record, 22 of the 29 waits for a person began after a Mechanic had already handed the stop back.</p>
+<p><strong>Step 1 -- the rescues are read first.</strong> From the run records on this machine the session lists every Mechanic call that cleared a stop with no person, and the kind of stop each cleared. The report gives the list. Those are the stops that will now reach a person. If a kind of stop recurs in that list, the session says so and names it for the operator. It builds nothing for it.</p>
+<p><strong>Step 2 -- off is the default.</strong> A repository and a machine that name no choice get <code>off</code>. A repository or a machine that names <code>unattended</code> or <code>attended</code> keeps it, and the Mechanic still works there. Nothing in <code>dabbler configuration explain</code> or <code>options</code> is removed in this session.</p>
+<p><strong>Step 3 -- the interface and the instructions stop offering it.</strong> The extension shows no Mechanic row, terminal or settings entry where the Mechanic is off. A stop's ways on do not name it where it is off. The managed guidance <code>bootstrap</code> writes, and the consult brief, do not mention it. The pages say it is retired and what a stop now does.</p>
+<p><strong>Step 4 -- a stop is walked as a person.</strong> With the Mechanic off, one stop of each kind the Mechanic used to be called at is walked from the message to its way on, and each way on works.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Deleting the Mechanic's code, tests, settings or log. That is session 447, one release later.</li><li>Any other rescue in its place.</li><li>Any change to what stops a session, or to a stop's ways on beyond no longer naming the Mechanic.</li><li><code>dabbler.mechanicModel</code>. It is read only where the Mechanic runs.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source: with no choice named, a stop the Mechanic was called at reaches a person and no Mechanic is launched; with <code>unattended</code> named, it is launched as today; the stop's ways on name no Mechanic when it is off; the managed guidance and the consult brief do not mention it. The extension's tests show no Mechanic row when it is off.</p>
+<p><strong>Releasable.</strong> Yes, as 3.47.0 in session 436.</p>
+<h2>Work Plan</h2>
+<p>Make the Mechanic off unless a repository or a machine names <code>unattended</code> or <code>attended</code>. Where it is off, a stop goes straight to the person, its ways on do not name the Mechanic, the Configuration and the Work Explorer show no Mechanic row or action, and the managed guidance and the consult brief do not mention it. Where it is named it works as today, and <code>configuration explain</code> and <code>configuration options</code> keep every row. The pages say it is retired and what a stop now does, and the kinds of stop the Mechanic was called at are walked to their ways on with it off. The rescues are read from the run records first and listed in the first step's report. Nothing of the Mechanic's code, tests, settings or log is deleted.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/c97eb68f3c4ebe9c7bcae9e9c312a7abec4afe6b"><code>c97eb68f3c4ebe9c7bcae9e9c312a7abec4afe6b</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Off by default</td><td><p>Read every Mechanic call in this machine's run records and list in the report each one that cleared a stop with no person, by kind of stop. Then make <code>off</code> the default in config.ts, for a repository and a machine that name nothing and for a value that cannot be read; a named <code>unattended</code> or <code>attended</code> is kept. The help of <code>dabbler configure</code> says the default. Tests that exercise the Mechanic name <code>unattended</code> themselves.</p></td><td></td><td><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router</code><br><code>node --test packages/router/test/config.test.ts packages/router/test/configuration.test.ts</code></td><td>yes</td></tr>
+<tr><td>Stops do not name it</td><td><p>A stop's ways on name the Mechanic only where its mode is <code>unattended</code> or <code>attended</code>; a rendering that was told no mode names none. The two renderings that never passed the mode, the waiter's no-loop message and the Dabbler terminal's paused line, pass it, so a repository that turned the Mechanic on still sees it there.</p></td><td></td><td><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router</code><br><code>node --test packages/router/test/driver.test.ts</code></td><td>yes</td></tr>
+<tr><td>Configuration rows hidden</td><td><p>The Configuration shows no Mechanic row, and its Authoring AI row offers no Mechanic action, where the Mechanic is off. Where it is on, or its value cannot be read, both are there as today. <code>dabbler configuration options --json</code> keeps the rows either way. The VS Code tree and its menus follow the router's rows.</p></td><td></td><td><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router</code><br><code>node node_modules/typescript/bin/tsc --noEmit -p tools/dabbler-ai-orchestration</code><br><code>node --test packages/router/test/configurationView.test.ts</code></td><td>yes</td></tr>
+<tr><td>No open a mechanic</td><td><p>The Work Explorer offers Open a Mechanic on the session in flight only where the Mechanic is on. Both extensions draw their menus from this list.</p></td><td></td><td><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router</code><br><code>node --test packages/router/test/workExplorer.test.ts</code></td><td>yes</td></tr>
+<tr><td>Guidance and brief</td><td><p>The managed guidance no longer mentions the Mechanic, and this repository's AGENTS.md is refreshed to match. The consult brief names the exception request's file only where a request of this stop stands in it.</p></td><td></td><td><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router</code><br><code>node --test packages/router/test/templates.test.ts packages/router/test/consult.test.ts</code><br><code>node -e process.exit(require('fs').readFileSync('AGENTS.md','utf8').includes('--mechanic')?1:0)</code></td><td>yes</td></tr>
+<tr><td>Visual studio option</td><td><p>The Visual Studio extension's engine option stops naming a Mechanic in its description. Its rows and menus are the router's and need no change.</p></td><td></td><td><code>node -e process.exit(/mechanic/i.test(require('fs').readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/EngineOptionsPage.cs','utf8'))?1:0)</code></td><td>yes</td></tr>
+<tr><td>Stops walked</td><td><p>With no choice named, walk one stop of each kind the records show the Mechanic was called at (tree, blocked, verification), and a refused publish, from the message to its way on: the stop reaches the person, no Mechanic is launched, the message names none, and the way on works. The existing waiver walks run with no choice named too.</p></td><td></td><td><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router</code></td><td>yes</td></tr>
+<tr><td>Pages and changelog</td><td><p>The pages say the Mechanic is retired and off unless named, and what a stop does now: it comes to the person with its ways on. Correct every page that calls <code>unattended</code> the default. The changelog has an entry.</p></td><td></td><td><code>node -e const f=require('fs');const r=p=&gt;f.readFileSync(p,'utf8');const miss=[];for(const p of ['docs/driving-a-session.md','docs/quick-start.md','docs/guide/configuration.md','docs/guide/consult-and-mechanic.md','docs/guide/cost-and-what-is-sent.md'])if(!/retired/i.test(r(p))||!/Mechanic/.test(r(p)))miss.push(p);for(const p of ['docs/guide/configuration.md','docs/guide/cost-and-what-is-sent.md'])if(/unattended`\s+\(the\s+default\)/.test(r(p)))miss.push(p+' default');for(const p of ['README.md','tools/dabbler-ai-orchestration/README.md'])if(/By default a fresh AI/.test(r(p)))miss.push(p);if(!/Mechanic/.test(r('tools/dabbler-ai-orchestration/CHANGELOG.md').split('## [Unreleased]')[1].split('\n## [')[0]))miss.push('changelog');if(miss.length){console.error(miss.join('; '));process.exit(1)}</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[15:54:00]</span> <span class="muted">run-started</span> session=433 mode=pull</div>
+<div class="line"><span class="at">[15:54:00]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[15:56:34]</span> <span class="muted">run-resumed</span> session=433 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[15:56:34]</span> <span class="muted">answer-taken</span> seq=1 steps=8</div>
+<div class="line"><span class="at">[15:56:34]</span> <span class="muted">plan-accepted</span> steps=[&quot;off-by-default&quot;,&quot;stops-do-not-name-it&quot;,&quot;configuration-rows-hidden&quot;,&quot;no-open-a-mechanic&quot;,&quot;guidance-and-brief&quot;,&quot;visual-studio-option&quot;,&quot;stops-walked&quot;,&quot;pages-and-changelog&quot;]</div>
+<div class="line"><span class="at">[15:56:34]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[15:56:34]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=off-by-default</div>
+<div class="line"><span class="at">[15:57:52]</span> <span class="muted">run-resumed</span> session=433 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:57:52]</span> <span class="muted">answer-taken</span> seq=2 step=off-by-default status=done notes=Rescues: none. This machine's run records hold 40 Mechanic calls in 8 repositories and none cleared a stop: 37 handed back, 1 undone (s407, engine), 2 never started (chromatic-notation-trainer s107 blocked, lilypond-chromatic-notation-base s48 verification); no record has a mechanic-fixed or mechanic-cleared event. So no kind of stop recurs as a rescue. The calls were at tree, blocked, verification and engine stops. off is now the default.</div>
+<div class="line"><span class="at">[15:57:52]</span> <span class="muted">check-started</span> step=off-by-default argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;]</div>
+<div class="line"><span class="at">[15:57:56]</span> <span class="muted">check-ended</span> step=off-by-default argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[15:57:56]</span> <span class="muted">check-started</span> step=off-by-default argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/config.test.ts&quot;,&quot;packages/router/test/configuration.test.ts&quot;]</div>
+<div class="line"><span class="at">[15:58:02]</span> <span class="muted">check-ended</span> step=off-by-default argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/config.test.ts&quot;,&quot;packages/router/test/configuration.test.ts&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[15:58:02]</span> <span class="muted">check-started</span> step=off-by-default suite=typescript command=node scripts/suite.mjs container packages/router/test/config.test.ts packages/router/test/configuration.test.ts packages/router/test/configure.test.ts packages/router/test/schema.test.ts packages/router/test/walk-session.test.ts</div>
+<div class="line"><span class="at">[15:59:12]</span> <span class="muted">check-ended</span> step=off-by-default suite=typescript command=node scripts/suite.mjs container packages/router/test/config.test.ts packages/router/test/configuration.test.ts packages/router/test/configure.test.ts packages/router/test/schema.test.ts packages/router/test/walk-session.test.ts outcome=<span class="good">passed</span> seconds=70</div>
+<div class="line"><span class="at">[15:59:13]</span> <span class="muted">report-accepted</span> seq=2 step=off-by-default files=[] notes=Rescues: none. This machine's run records hold 40 Mechanic calls in 8 repositories and none cleared a stop: 37 handed back, 1 undone (s407, engine), 2 never started (chromatic-notation-trainer s107 blocked, lilypond-chromatic-notation-base s48 verification); no record has a mechanic-fixed or mechanic-cleared event. So no kind of stop recurs as a rescue. The calls were at tree, blocked, verification and engine stops. off is now the default.</div>
+<div class="line"><span class="at">[15:59:13]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=stops-do-not-name-it</div>
+<div class="line"><span class="at">[15:59:53]</span> <span class="muted">run-resumed</span> session=433 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:59:53]</span> <span class="muted">answer-taken</span> seq=3 step=stops-do-not-name-it status=done notes=renderStop names the Mechanic only on unattended or attended; the waiter's message and the terminal's paused line now pass the mode</div>
+<div class="line"><span class="at">[15:59:53]</span> <span class="muted">check-started</span> step=stops-do-not-name-it argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;]</div>
+<div class="line"><span class="at">[15:59:57]</span> <span class="muted">check-ended</span> step=stops-do-not-name-it argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[15:59:57]</span> <span class="muted">check-started</span> step=stops-do-not-name-it argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/driver.test.ts&quot;]</div>
+<div class="line"><span class="at">[15:59:59]</span> <span class="muted">check-ended</span> step=stops-do-not-name-it argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/driver.test.ts&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[15:59:59]</span> <span class="muted">check-started</span> step=stops-do-not-name-it suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/driver.test.ts packages/router/test/terminalLines.test.ts</div>
+<div class="line"><span class="at">[16:01:07]</span> <span class="muted">check-ended</span> step=stops-do-not-name-it suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/driver.test.ts packages/router/test/terminalLines.test.ts outcome=<span class="good">passed</span> seconds=68</div>
+<div class="line"><span class="at">[16:01:08]</span> <span class="muted">report-accepted</span> seq=3 step=stops-do-not-name-it files=[] notes=renderStop names the Mechanic only on unattended or attended; the waiter's message and the terminal's paused line now pass the mode</div>
+<div class="line"><span class="at">[16:01:08]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=configuration-rows-hidden</div>
+<div class="line"><span class="at">[16:02:47]</span> <span class="muted">run-resumed</span> session=433 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:02:47]</span> <span class="muted">answer-taken</span> seq=4 step=configuration-rows-hidden status=done notes=The router's Configuration rows leave the Mechanic out where it is off; options --json asks for every row; the VS Code tree passes the context and the Authoring AI row's menu follows it</div>
+<div class="line"><span class="at">[16:02:48]</span> <span class="muted">check-started</span> step=configuration-rows-hidden argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;]</div>
+<div class="line"><span class="at">[16:02:53]</span> <span class="muted">check-ended</span> step=configuration-rows-hidden argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:02:53]</span> <span class="muted">check-started</span> step=configuration-rows-hidden argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;tools/dabbler-ai-orchestration&quot;]</div>
+<div class="line"><span class="at">[16:02:56]</span> <span class="muted">check-ended</span> step=configuration-rows-hidden argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;tools/dabbler-ai-orchestration&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[16:02:56]</span> <span class="muted">check-started</span> step=configuration-rows-hidden argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/configurationView.test.ts&quot;]</div>
+<div class="line"><span class="at">[16:02:58]</span> <span class="muted">check-ended</span> step=configuration-rows-hidden argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/configurationView.test.ts&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[16:02:58]</span> <span class="muted">check-started</span> step=configuration-rows-hidden suite=typescript command=node scripts/suite.mjs container packages/router/test/configuration.test.ts packages/router/test/configurationView.test.ts packages/router/test/schema.test.ts</div>
+<div class="line"><span class="at">[16:03:04]</span> <span class="muted">check-ended</span> step=configuration-rows-hidden suite=typescript command=node scripts/suite.mjs container packages/router/test/configuration.test.ts packages/router/test/configurationView.test.ts packages/router/test/schema.test.ts outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[16:03:04]</span> <span class="muted">check-started</span> step=configuration-rows-hidden suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/solutionTreeModel.test.ts tools/dabbler-ai-orchestration/src/test/suite/solutionTreeProvider.test.ts</div>
+<div class="line"><span class="at">[16:03:19]</span> <span class="muted">check-ended</span> step=configuration-rows-hidden suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/solutionTreeModel.test.ts tools/dabbler-ai-orchestration/src/test/suite/solutionTreeProvider.test.ts outcome=<span class="good">passed</span> seconds=15</div>
+<div class="line"><span class="at">[16:03:19]</span> <span class="muted">report-accepted</span> seq=4 step=configuration-rows-hidden files=[] notes=The router's Configuration rows leave the Mechanic out where it is off; options --json asks for every row; the VS Code tree passes the context and the Authoring AI row's menu follows it</div>
+<div class="line"><span class="at">[16:03:19]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=no-open-a-mechanic</div>
+<div class="line"><span class="at">[16:04:12]</span> <span class="muted">run-resumed</span> session=433 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:04:12]</span> <span class="muted">answer-taken</span> seq=5 step=no-open-a-mechanic status=done notes=Open a Mechanic is offered only where the repository or the machine turned the Mechanic on</div>
+<div class="line"><span class="at">[16:04:13]</span> <span class="muted">check-started</span> step=no-open-a-mechanic argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;]</div>
+<div class="line"><span class="at">[16:04:18]</span> <span class="muted">check-ended</span> step=no-open-a-mechanic argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:04:18]</span> <span class="muted">check-started</span> step=no-open-a-mechanic argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/workExplorer.test.ts&quot;]</div>
+<div class="line"><span class="at">[16:04:19]</span> <span class="muted">check-ended</span> step=no-open-a-mechanic argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/workExplorer.test.ts&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[16:04:19]</span> <span class="muted">check-started</span> step=no-open-a-mechanic suite=typescript command=node scripts/suite.mjs container packages/router/test/workExplorer.test.ts</div>
+<div class="line"><span class="at">[16:04:25]</span> <span class="muted">check-ended</span> step=no-open-a-mechanic suite=typescript command=node scripts/suite.mjs container packages/router/test/workExplorer.test.ts outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:04:25]</span> <span class="muted">report-accepted</span> seq=5 step=no-open-a-mechanic files=[] notes=Open a Mechanic is offered only where the repository or the machine turned the Mechanic on</div>
+<div class="line"><span class="at">[16:04:25]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=guidance-and-brief</div>
+<div class="line"><span class="at">[16:05:08]</span> <span class="muted">run-resumed</span> session=433 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:05:08]</span> <span class="muted">answer-taken</span> seq=6 step=guidance-and-brief status=done notes=Managed body and consult brief no longer mention the Mechanic; AGENTS.md refreshed to the whole managed body, which also brought in two rules sessions 408 and 417 had added to the template (the cancel wording, Keep what a project is)</div>
+<div class="line"><span class="at">[16:05:09]</span> <span class="muted">check-started</span> step=guidance-and-brief argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;]</div>
+<div class="line"><span class="at">[16:05:13]</span> <span class="muted">check-ended</span> step=guidance-and-brief argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[16:05:13]</span> <span class="muted">check-started</span> step=guidance-and-brief argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/templates.test.ts&quot;,&quot;packages/router/test/consult.test.ts&quot;]</div>
+<div class="line"><span class="at">[16:05:14]</span> <span class="muted">check-ended</span> step=guidance-and-brief argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/templates.test.ts&quot;,&quot;packages/router/test/consult.test.ts&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[16:05:14]</span> <span class="muted">check-started</span> step=guidance-and-brief argv=[&quot;node&quot;,&quot;-e&quot;,&quot;process.exit(require('fs').readFileSync('AGENTS.md','utf8').includes('--mechanic')?1:0)&quot;]</div>
+<div class="line"><span class="at">[16:05:15]</span> <span class="muted">check-ended</span> step=guidance-and-brief argv=[&quot;node&quot;,&quot;-e&quot;,&quot;process.exit(require('fs').readFileSync('AGENTS.md','utf8').includes('--mechanic')?1:0)&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[16:05:15]</span> <span class="muted">check-started</span> step=guidance-and-brief suite=typescript command=node scripts/suite.mjs container packages/router/test/consult.test.ts packages/router/test/templates.test.ts</div>
+<div class="line"><span class="at">[16:05:20]</span> <span class="muted">check-ended</span> step=guidance-and-brief suite=typescript command=node scripts/suite.mjs container packages/router/test/consult.test.ts packages/router/test/templates.test.ts outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:05:20]</span> <span class="muted">report-accepted</span> seq=6 step=guidance-and-brief files=[] notes=Managed body and consult brief no longer mention the Mechanic; AGENTS.md refreshed to the whole managed body, which also brought in two rules sessions 408 and 417 had added to the template (the cancel wording, Keep what a project is)</div>
+<div class="line"><span class="at">[16:05:20]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=visual-studio-option</div>
+<div class="line"><span class="at">[16:05:29]</span> <span class="muted">run-resumed</span> session=433 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:05:29]</span> <span class="muted">answer-taken</span> seq=7 step=visual-studio-option status=done notes=The engine option's description no longer names a Mechanic; the extension's rows and menus come from the router. The Visual Studio project itself was not built here; the change is one string</div>
+<div class="line"><span class="at">[16:05:29]</span> <span class="muted">check-started</span> step=visual-studio-option argv=[&quot;node&quot;,&quot;-e&quot;,&quot;process.exit(/mechanic/i.test(require('fs').readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/EngineOptionsPage.cs','utf8'))?1:0)&quot;]</div>
+<div class="line"><span class="at">[16:05:30]</span> <span class="muted">check-ended</span> step=visual-studio-option argv=[&quot;node&quot;,&quot;-e&quot;,&quot;process.exit(/mechanic/i.test(require('fs').readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/EngineOptionsPage.cs','utf8'))?1:0)&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[16:05:30]</span> <span class="muted">check-started</span> step=visual-studio-option suite=typescript command=node scripts/suite.mjs container packages/router/test/schema.test.ts</div>
+<div class="line"><span class="at">[16:05:35]</span> <span class="muted">check-ended</span> step=visual-studio-option suite=typescript command=node scripts/suite.mjs container packages/router/test/schema.test.ts outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[16:05:35]</span> <span class="muted">report-accepted</span> seq=7 step=visual-studio-option files=[] notes=The engine option's description no longer names a Mechanic; the extension's rows and menus come from the router. The Visual Studio project itself was not built here; the change is one string</div>
+<div class="line"><span class="at">[16:05:35]</span> <span class="muted">instruction-issued</span> seq=8 kind=step step=stops-walked</div>
+<div class="line"><span class="at">[16:07:10]</span> <span class="muted">run-resumed</span> session=433 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:07:10]</span> <span class="muted">answer-taken</span> seq=8 step=stops-walked status=done notes=With no choice named, tree, blocked, verification, engine and refused-publish stops are each walked from message to way on: no Mechanic launched or named, each way on works. The engine kind was added because s407's record holds one. The waiver walks run with no choice named too</div>
+<div class="line"><span class="at">[16:07:11]</span> <span class="muted">check-started</span> step=stops-walked argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;]</div>
+<div class="line"><span class="at">[16:07:20]</span> <span class="muted">run-resumed</span> session=433 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:07:20]</span> <span class="muted">answer-taken</span> seq=8 step=stops-walked status=done notes=With no choice named, tree, blocked, verification, engine and refused-publish stops are each walked from message to way on: no Mechanic launched or named, each way on works. The engine kind was added because s407's record holds one. The waiver walks run with no choice named too</div>
+<div class="line"><span class="at">[16:07:20]</span> <span class="muted">check-started</span> step=stops-walked argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;]</div>
+<div class="line"><span class="at">[16:07:24]</span> <span class="muted">check-ended</span> step=stops-walked argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[16:07:24]</span> <span class="muted">check-started</span> step=stops-walked suite=typescript command=node scripts/suite.mjs container packages/router/test/walk-session.test.ts</div>
+<div class="line"><span class="at">[16:08:30]</span> <span class="muted">check-ended</span> step=stops-walked suite=typescript command=node scripts/suite.mjs container packages/router/test/walk-session.test.ts outcome=<span class="good">passed</span> seconds=66</div>
+<div class="line"><span class="at">[16:08:30]</span> <span class="muted">report-accepted</span> seq=8 step=stops-walked files=[] notes=With no choice named, tree, blocked, verification, engine and refused-publish stops are each walked from message to way on: no Mechanic launched or named, each way on works. The engine kind was added because s407's record holds one. The waiver walks run with no choice named too</div>
+<div class="line"><span class="at">[16:08:30]</span> <span class="muted">instruction-issued</span> seq=9 kind=step step=pages-and-changelog</div>
+<div class="line"><span class="at">[16:09:19]</span> <span class="muted">run-resumed</span> session=433 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:09:19]</span> <span class="muted">answer-taken</span> seq=9 step=pages-and-changelog status=done notes=Every page that called unattended the default is corrected, both READMEs included; the pages say what a stop does now and that the Mechanic is retired; changelog entry added</div>
+<div class="line"><span class="at">[16:09:20]</span> <span class="muted">check-started</span> step=pages-and-changelog argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const f=require('fs');const r=p=&gt;f.readFileSync(p,'utf8');const miss=[];for(const p of ['docs/driving-a-session.md','docs/quick-start.md','docs/guide/configuration.md','docs/guide/consult-and-mechanic.md','docs/guide/cost-and-what-is-sent.md'])if(!/retired/i.test(r(p))||!/Mechanic/.test(r(p)))miss.push(p);for(const p of ['docs/guide/configuration.md','docs/guide/cost-and-what-is-sent.md'])if(/unattended`\\s+\\(the\\s+default\\)/.test(r(p)))miss.push(p+' default');for(const p of ['README.md','tools/dabbler-ai-orchestration/README.md'])if(/By default a fresh AI/.test(r(p)))miss.push(p);if(!/Mechanic/.test(r('tools/dabbler-ai-orchestration/CHANGELOG.md').split('## [Unreleased]')[1].split('\\n## [')[0]))miss.push('changelog');if(miss.length){console.error(miss.join('; '));process.exit(1)}&quot;]</div>
+<div class="line"><span class="at">[16:09:21]</span> <span class="muted">check-ended</span> step=pages-and-changelog argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const f=require('fs');const r=p=&gt;f.readFileSync(p,'utf8');const miss=[];for(const p of ['docs/driving-a-session.md','docs/quick-start.md','docs/guide/configuration.md','docs/guide/consult-and-mechanic.md','docs/guide/cost-and-what-is-sent.md'])if(!/retired/i.test(r(p))||!/Mechanic/.test(r(p)))miss.push(p);for(const p of ['docs/guide/configuration.md','docs/guide/cost-and-what-is-sent.md'])if(/unattended`\\s+\\(the\\s+default\\)/.test(r(p)))miss.push(p+' default');for(const p of ['README.md','tools/dabbler-ai-orchestration/README.md'])if(/By default a fresh AI/.test(r(p)))miss.push(p);if(!/Mechanic/.test(r('tools/dabbler-ai-orchestration/CHANGELOG.md').split('## [Unreleased]')[1].split('\\n## [')[0]))miss.push('changelog');if(miss.length){console.error(miss.join('; '));process.exit(1)}&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[16:09:21]</span> <span class="muted">report-accepted</span> seq=9 step=pages-and-changelog files=[] notes=Every page that called unattended the default is corrected, both READMEs included; the pages say what a stop does now and that the Mechanic is retired; changelog entry added</div>
+<div class="line"><span class="at">[16:09:21]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[16:09:21]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[16:09:21]</span> <span class="muted">job-started</span> name=verification pid=48492 log=.dabbler/runs/s433/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:12:05]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s433/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:12:05]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[16:12:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[16:12:05]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[16:12:05]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=42320 log=.dabbler/runs/s433/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[16:12:10]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s433/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[16:12:10]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[16:12:10]</span> <span class="muted">job-started</span> name=run of record: typescript pid=36116 log=.dabbler/runs/s433/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[16:14:05]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s433/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[16:14:05]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[16:14:05]</span> <span class="muted">job-started</span> name=run of record: extension pid=40864 log=.dabbler/runs/s433/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[16:14:25]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s433/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[16:14:25]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[16:14:25]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=42920 log=.dabbler/runs/s433/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[16:14:33]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s433/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[16:14:33]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[16:14:34]</span> <span class="muted">committing</span> subject=Session 433: The Mechanic is not called unless somebody turns it on</div>
+<div class="line"><span class="at">[16:14:35]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[16:14:38]</span> <span class="muted">landed</span> commit=c97eb68f3c4ebe9c7bcae9e9c312a7abec4afe6b</div>
+<div class="line"><span class="at">[16:14:38]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[16:14:39]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[16:14:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[16:14:39]</span> <span class="muted">job-started</span> name=close pid=38848 log=.dabbler/runs/s433/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:14:47]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s433/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:14:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[16:14:47]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>8 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/src/views/configuration.ts`, `showsMechanic` checks `context.everyRow === true || context.mechanic !== &quot;off&quot;`, so an omitted `context.mechanic` (`undefined`) renders the Mechanic rows as on, whereas `renderStop` in `packages/router/src/driver.ts` treats omitted `run.mechanic` as `&quot;off&quot;`. All production callers go through `configurationContext`, which populates `mechanic` (`&quot;off&quot; | &quot;unattended&quot; | &quot;attended&quot; | null`), so this does not break production, but matching `renderStop`'s fail-closed default (`context.mechanic !== undefined &amp;&amp; context.mechanic !== &quot;off&quot;`, which still draws `null` for an unreadable config) would avoid surprises for direct callers of `configurationChildren`/`configurationDescriptor` (with `solutionTreeProvider.test.ts` passing `{ mechanic: &quot;attended&quot; }` explicitly on a fixture that wants Mechanic rows).</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `tools/dabbler-ai-orchestration/package.json` only shows a hunk for `contributes.menus[&quot;view/item/context&quot;]`; if `contributes.configuration.properties` in that file (outside the diff) declares `dabbler.mechanic` with `&quot;default&quot;: &quot;unattended&quot;`, its declared schema default and description would now disagree with `MECHANIC_DEFAULT = &quot;off&quot;` in `packages/router/src/config.ts`. Worth checking outside this diff.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit (test proposal — `packages/router/src/views/terminalLines.ts`):** `TerminalLines` was changed to pass `mechanic: mechanicModeOrDefault(this.repoRoot)` into `renderStop`, and `terminalLines.test.ts` is not in the diff (so it is not visible whether this path is tested there). A case pinning the wiring:</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Precondition:** A temp repo with a `run.json` carrying a standing `verification` stop, first with no `.vscode/settings.json` and then with `{ &quot;dabbler.mechanic&quot;: &quot;attended&quot; }`.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Input:** Feed the run into `TerminalLines` for each repo state.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Expectation:** The emitted `paused` line's `ways` excludes `dabbler consult --mechanic` when unset and includes it when set to `&quot;attended&quot;` (without the `terminalLines.ts` change, `renderStop`'s new default would omit it in both states).</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit (test proposal — `packages/router/test/walk-session.test.ts`):** The new `&quot;a stop with no Mechanic turned on, from its message to its way on&quot;` suite walks `tree`, `engine`, and `publish`, and neighbouring suites walk `verification` and `blocked`, while `standingAt` seeds a pre-written `rejected-thrice` stop directly for `waiveStop`. If `tests`, `rejected-thrice`, `land`, and `close` stops are not already walked from stop-message to way-on elsewhere in `walk-session.test.ts` (not visible in the diff), adding cases that start with no `dabbler.mechanic` setting, trigger a failing run-of-record test suite (`tests`) and a thrice-refused step (`rejected-thrice`), assert `launched === 0` and `!/mechanic/i` on the emitted stop message, and execute the offered way on (`waive` or fix + `next`) would pin those remaining stop kinds end-to-end as well.</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Nit (test proposal — `packages/router/test/configurationView.test.ts`):** Because `configurationView(scope, config)` now omits Mechanic rows by default, the loop in `&quot;every choice on a row names a command the configure parser accepts...&quot;` no longer parses the `--mechanic` and `--mechanic-model` `argv`/`mineArgv` choices from `view` (even though `options --json` still outputs them). Running the command-parser check over the `everyRow: true` view would keep those configure flags verified by `parseConfigureArgs` as well.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>3s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>115s</td><td>1853</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>19s</td><td>196</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>7s</td><td>115</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

@@ -8911,9 +8911,9 @@
     {
       "number": 448,
       "title": "A person approves an open item or sends it to a session, and held work is not pushed",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-24T17:34:58.451000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-25T02:46:48.501000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

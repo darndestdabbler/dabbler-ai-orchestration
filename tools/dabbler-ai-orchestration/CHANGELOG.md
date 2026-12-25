@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [4.1.0] — 2026-12-25
+
 ### Added
 
 - **Code committed outside a session is yours to decide.** A session start

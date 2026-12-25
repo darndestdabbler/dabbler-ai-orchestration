@@ -96,15 +96,19 @@ import {
 import { readSessionState } from "../progress.ts";
 import { DispatchError, NoCandidateError, RouterError, type RouteResult } from "../route.ts";
 import {
+  CATEGORY_BEYOND_PLAN,
+  VERDICT_VERIFIED,
   classifyBlocking,
   normalizeSeverity,
   isPlaceholderAlone,
   type Finding,
+  parseCards,
   parseVerificationResponse,
   saysNothing,
   sessionVerdict,
 } from "../verdict.ts";
 import { buildVerificationPrompt } from "../verifyjob.ts";
+import { roundCards } from "../land.ts";
 import { appendChangeLogBlock, recordSessionVerification } from "../writers.ts";
 import {
   EXIT_BLOCKING,
@@ -118,8 +122,8 @@ import {
 } from "./errors.ts";
 import { EXIT_FUNDS } from "../contracts/exitCodes.ts";
 import { FundsError } from "../transports/api.ts";
-import { type FailedRunOfRecord, buildTaskBlock, planChangeBlock, reviewerWarnings, sliceCodePoints } from "./prompts.ts";
-import { undisputedBlockingIndices } from "./disputes.ts";
+import { type CardOwed, type FailedRunOfRecord, buildTaskBlock, cardsOwed, planChangeBlock, reviewerWarnings, sliceCodePoints } from "./prompts.ts";
+import { cardsAfter, hasContestedFinding, undisputedBlockingIndices } from "./disputes.ts";
 
 /**
  * The reviewer answered, and said nothing. It is a failed call and never a
@@ -476,10 +480,21 @@ export function noRoundReason(
   if (!capReviewHeld && Number(latest["round"]) + 1 <= (grant?.cap ?? cap)) return null;
   if (!latest["blocking"]) return NO_ROUND_CAP_CLEAN;
   const disputes = readDisputes(repoRoot, current);
-  if (undisputedBlockingIndices(latest, disputes).length < blockingFindings(latest).length) {
-    return NO_ROUND_CAP_DISPUTED;
-  }
-  return latest["phase"] === PHASE_CAP_REVIEW ? NO_ROUND_CAP_REVIEWED : null;
+  if (hasContestedFinding(latest, disputes)) return NO_ROUND_CAP_DISPUTED;
+  return latest["phase"] === PHASE_CAP_REVIEW && !owesOnlyCards(latest, disputes) ? NO_ROUND_CAP_REVIEWED : null;
+}
+
+/**
+ * Whether every blocking finding of `latest` is work beyond the plan that the
+ * author wants to keep. The next round is then the reply that writes the
+ * cards, so it opens past the cap and over a tree that did not move.
+ */
+function owesOnlyCards(latest: Row, disputes: readonly Row[]): boolean {
+  return (
+    blockingFindings(latest).length > 0 &&
+    undisputedBlockingIndices(latest, disputes).length === 0 &&
+    !hasContestedFinding(latest, disputes)
+  );
 }
 
 /**
@@ -636,6 +651,8 @@ export function capRefusal(
     return EXIT_USAGE;
   }
 
+  if (owesOnlyCards(latest, readDisputes(repoRoot, current))) return null;
+
   const completionTree = snapshotWorktreeTree(repoRoot);
   if (completionTree === null) {
     writeErr(
@@ -784,6 +801,46 @@ export function closedSessionReview(
 export function headCommit(repoRoot: string): string | null {
   const result = runGit(repoRoot, ["rev-parse", "--verify", "HEAD"]);
   return result.code === 0 && result.stdout ? result.stdout : null;
+}
+
+/**
+ * A reply as a round records it: its verdict and findings, and the cards open
+ * after it. An item of a card raised again as an Issue is the card's and not a
+ * finding; a card for a finding nobody was asked about is a finding, so that
+ * the author answers it as any other.
+ */
+export function readReply(
+  content: string,
+  standing: readonly Row[],
+  owed: readonly CardOwed[],
+): { readonly verdict: string; readonly issues: Finding[]; readonly cards: Row[] } {
+  const reply = parseCards(content);
+  const [said, found] = parseVerificationResponse(reply.rest);
+  const onCard = (round: number, index: number): boolean =>
+    owed.some((item) => item.round === round && item.findingIndex === index) ||
+    standing.some((card) => Number(card["round"]) === round && Number(card["finding_index"]) === index);
+  const strays = reply.cards
+    .filter((card) => !onCard(card.round, card.findingIndex))
+    .map((card): Finding => ({
+      description: card.question || card.concern || "A card with nothing written on it.",
+      category: CATEGORY_BEYOND_PLAN,
+      severity: "major",
+      ...(card.concern === "" ? {} : { failureScenario: card.concern }),
+    }));
+  const own = found.filter((issue) => {
+    const mark = /^[\s*_#>-]*\[KEPT\s+round\s+(\d+),\s*finding\s+(\d+)\]/i.exec(String(issue.description));
+    return mark === null || !onCard(Number(mark[1]), Number(mark[2]));
+  });
+  // "ISSUES FOUND" over nothing but cards holds nothing else against the work.
+  const onlyCards =
+    said !== VERDICT_VERIFIED &&
+    strays.length === 0 &&
+    (own.length === 0 || (isPlaceholderAlone(own) && reply.rest.trim() !== "" && reply.cards.length + reply.withdrawn.length > 0));
+  return {
+    verdict: onlyCards ? VERDICT_VERIFIED : said,
+    issues: onlyCards ? [] : [...own, ...strays],
+    cards: cardsAfter(standing, owed, reply),
+  };
 }
 
 export interface RoundOptions {
@@ -1072,7 +1129,8 @@ export async function runRound(
   // Raw output first, before any parsing or display.
   const rawPath = saveRawOutput(repoRoot, current, roundNumber, result.content);
 
-  const [verdict, issues] = parseVerificationResponse(result.content);
+  const owed = cardsOwed(reviewed, disputes, readJudgments(repoRoot, current));
+  const { verdict, issues, cards } = readReply(result.content, roundCards(reviewed), owed);
   const classification = classifyBlocking(verdict, issues);
   const findings = findingRows(issues, classification.blockingIssues);
 
@@ -1108,6 +1166,7 @@ export async function runRound(
     reviewer_provider: result.provider,
     orchestrator_provider: orchestrator.effectiveProvider,
     findings,
+    cards,
     completion_tree: completionTree,
     head_commit: headCommit(repoRoot),
     recorded_at: nowIso("microseconds"),
@@ -1177,9 +1236,9 @@ export async function runRound(
   }
 
   // Loop finished: stamp the session record and the change-log summary with
-  // the gate's decision. Nothing blocked, so the session is VERIFIED
+  // the gate's decision. Nothing blocked, so the session passed
   // whatever word the reviewer wrote; the row above keeps that word.
-  const passed = sessionVerdict(verdict, false);
+  const passed = sessionVerdict(verdict, false, cards.length);
   recordSessionVerification(sessionsDir, current, passed, {
     rounds: roundNumber,
     verifierModel: result.model_name,
@@ -1200,7 +1259,9 @@ export async function runRound(
   writeOut(
     `verify: round ${roundNumber} — ${passed} ` +
       `(verifier ${result.model_name}/${result.provider}); ` +
-      `session ${current} is verified.\n` +
+      (cards.length > 0
+        ? `nothing else blocks session ${current}, and a person decides ${cards.length} card(s) after it closes.\n`
+        : `session ${current} is verified.\n`) +
       (await runOfRecordLines(sessionsDir, config)) +
       "\n",
   );

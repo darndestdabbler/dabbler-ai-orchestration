@@ -297,7 +297,7 @@
       "properties": {
         "terminal": {
           "type": ["string", "null"],
-          "description": "VERIFIED, ISSUES_FOUND (unresolved at the cap), REMEDIATED_AT_CAP or REVIEWED_BY_PERSON (a person reviewed the work; reviewedBy names them); null while the loop is still open."
+          "description": "VERIFIED, ISSUES_FOUND (unresolved at the cap), REMEDIATED_AT_CAP, LEFT_TO_A_PERSON (nothing else blocks, and cards wait for a person) or REVIEWED_BY_PERSON (a person reviewed the work; reviewedBy names them); null while the loop is still open."
         },
         "headline": {
           "type": "string",
@@ -370,6 +370,25 @@
           "type": "string",
           "minLength": 1,
           "description": "Who reviewed the session, where its verdict is REVIEWED_BY_PERSON: read from sessions.json, which travels with the repository, so a checkout without this machine's rounds ledger still names the person."
+        },
+        "outcome": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["finished", "passed", "approved", "committed", "pushed"],
+          "description": "The five facts the close recorded, as sessions.json holds them. Present only on a session closed since they were recorded.",
+          "properties": {
+            "finished": { "type": "boolean" },
+            "passed": { "type": "boolean" },
+            "approved": { "type": "boolean" },
+            "committed": { "type": ["string", "null"] },
+            "pushed": { "type": "boolean" },
+            "sentTo": { "type": "string", "minLength": 1 }
+          }
+        },
+        "held": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why this closed session's commit is not pushed: how many of its cards wait, and for what. Present only while it is held."
         },
         "modules": {
           "type": "array",

@@ -49,8 +49,12 @@ import {
   OUTCOME_UPHELD,
   VERDICT_ISSUES_FOUND,
   VERDICT_VERIFIED,
+  isBeyondPlan,
   parseAdjudicationResponse,
+  parseCards,
+  type CardReply,
 } from "../verdict.ts";
+import { roundCards } from "../land.ts";
 import { appendChangeLogBlock, recordSessionVerification } from "../writers.ts";
 import {
   EXIT_BLOCKING,
@@ -63,8 +67,10 @@ import {
 import {
   DISPUTE_EVIDENCE_INLINE_CAP,
   adjudicationPrompt,
+  cardsOwed,
   sliceCodePoints,
   splitEvidenceRange,
+  type CardOwed,
   type DisputedFinding,
 } from "./prompts.ts";
 
@@ -338,9 +344,23 @@ export function undisputedBlockingIndices(
 }
 
 /**
+ * Whether a blocking finding of `latest` is disputed that a judgment answers.
+ * Work beyond the plan is not one: the author's rejection of it is a person's
+ * to decide, from the card the next round writes.
+ */
+export function hasContestedFinding(latest: Row, disputes: readonly Row[]): boolean {
+  const undisputed = undisputedBlockingIndices(latest, disputes);
+  const findings = Array.isArray(latest["findings"]) ? (latest["findings"] as Row[]) : [];
+  return findings.some(
+    (finding, index) => finding["blocking"] !== false && !undisputed.includes(index) && !isBeyondPlan(finding),
+  );
+}
+
+/**
  * The disputes over `latest` that the author asked to have judged before the
  * cap and that no judgment answers yet. A decline answers one too: the
- * person has said nobody judges it now.
+ * person has said nobody judges it now. Work beyond the plan is never among
+ * them, whatever the dispute asked: a person decides it, from its card.
  */
 export function requestedUnjudged(
   latest: Row,
@@ -348,6 +368,7 @@ export function requestedUnjudged(
   judgments: readonly Row[],
 ): Row[] {
   const round = Number(latest["round"]);
+  const findings = Array.isArray(latest["findings"]) ? (latest["findings"] as Row[]) : [];
   const answered = new Set(
     judgments.filter((row) => Number(row["round"]) === round).map((row) => Number(row["finding_index"])),
   );
@@ -355,8 +376,37 @@ export function requestedUnjudged(
     (row) =>
       Number(row["round"]) === round &&
       row["judgment_requested"] === true &&
+      !isBeyondPlan(findings[Number(row["finding_index"])]) &&
       !answered.has(Number(row["finding_index"])),
   );
+}
+
+/**
+ * The cards open after a round: those open before it, and one for each owed,
+ * less what the reply withdrew. A card the reviewer left out, or left partly
+ * blank, is made from the finding's own words: silence never decides for the
+ * person.
+ */
+export function cardsAfter(standing: readonly Row[], owed: readonly CardOwed[], reply: CardReply): Row[] {
+  const withdrawn = (round: unknown, index: unknown): boolean =>
+    reply.withdrawn.some((item) => item.round === Number(round) && item.findingIndex === Number(index));
+  const written = owed
+    .filter((item) => !withdrawn(item.round, item.findingIndex))
+    .map((item): Row => {
+      const words = reply.cards.find((card) => card.round === item.round && card.findingIndex === item.findingIndex);
+      const description = String(item.finding["description"] ?? "").trim();
+      const where = (words?.where ?? "").split(",").map((path) => path.replace(/[`*]/g, "").trim()).filter((path) => path !== "");
+      return {
+        round: item.round,
+        finding_index: item.findingIndex,
+        question: words?.question || `Should this stay, though the plan does not ask for it? ${description}`,
+        plan: words?.plan ?? "",
+        concern: words?.concern || String(item.finding["failureScenario"] || description),
+        reason: String(item.dispute["grounds"]),
+        where: where.length > 0 ? where : ((item.finding["evidencePaths"] as string[] | undefined) ?? []),
+      };
+    });
+  return [...standing.filter((card) => !withdrawn(card["round"], card["finding_index"])), ...written];
 }
 
 /** The refusal an engine meets at a judgment before the cap: the permission is a person's. */
@@ -867,9 +917,11 @@ export async function runAdjudication(
   const findings = Array.isArray(latest["findings"])
     ? (latest["findings"] as Row[])
     : [];
+  // Work beyond the plan goes to a card, never to this judgment.
+  const owed = cardsOwed(rounds, disputes, readJudgments(repoRoot, current));
   const blockingIndices: number[] = [];
   findings.forEach((finding, index) => {
-    if (finding["blocking"] !== false) blockingIndices.push(index);
+    if (finding["blocking"] !== false && !isBeyondPlan(finding)) blockingIndices.push(index);
   });
   const undisputed = undisputedBlockingIndices(latest, disputes);
   if (undisputed.length > 0) {
@@ -881,6 +933,16 @@ export async function runAdjudication(
         `  dabbler verify dispute --sessions-dir ` +
         `${sessionsDir} --round ${String(latest["round"])} --finding <F> ` +
         '--grounds "..." --evidence <path>\n',
+    );
+    return EXIT_STATE;
+  }
+
+  if (blockingIndices.length === 0) {
+    writeErr(
+      "verify adjudicate: refused -- there is nothing here to judge: every blocking finding of round " +
+        `${String(latest["round"])} is work beyond the plan, which a person decides. The next round writes ` +
+        "a card for each, at the cap too:\n" +
+        `  dabbler verify --sessions-dir ${sessionsDir}\n`,
     );
     return EXIT_STATE;
   }
@@ -931,6 +993,7 @@ export async function runAdjudication(
     previous_tree: latest["completion_tree"],
     recorded_at: nowIso("microseconds"),
     transport: result.transport,
+    ...(owed.length > 0 ? { cards: cardsAfter(roundCards(rounds), owed, parseCards("")) } : {}),
   };
   appendRound(repoRoot, current, row);
 

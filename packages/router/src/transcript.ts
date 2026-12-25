@@ -41,7 +41,7 @@ import { STATUS_CANCELLED, sessionAuthors, sessionDisplayNumber } from "./progre
 import { readRawSessionState } from "./sessionState.ts";
 import { readRecords, type TestRunRecord } from "./testEvidence.ts";
 import { totalsOf, type TestTotals } from "./testOutput.ts";
-import { TERMINAL_HEADLINES, VERDICT_REMEDIATED_AT_CAP, VERDICT_REVIEWED_BY_PERSON } from "./verdict.ts";
+import { TERMINAL_HEADLINES, VERDICT_LEFT_TO_A_PERSON, VERDICT_REMEDIATED_AT_CAP, VERDICT_REVIEWED_BY_PERSON } from "./verdict.ts";
 import { VERSION } from "./version.ts";
 import type { DriverEvent, DriverRun, DriverWorkPlan } from "./generated/index.ts";
 
@@ -831,7 +831,9 @@ function renderRounds(
           ? TERMINAL_HEADLINES[VERDICT_REMEDIATED_AT_CAP]
           : person
             ? TERMINAL_HEADLINES[VERDICT_REVIEWED_BY_PERSON]
-            : text(round["verdict"]);
+            : round["blocking"] === false && Array.isArray(round["cards"]) && round["cards"].length > 0
+              ? TERMINAL_HEADLINES[VERDICT_LEFT_TO_A_PERSON]
+              : text(round["verdict"]);
       const count = found(round);
       // The toggle hides the row after it by the stylesheet alone; a round
       // still owed a fix opens, a settled one does not.

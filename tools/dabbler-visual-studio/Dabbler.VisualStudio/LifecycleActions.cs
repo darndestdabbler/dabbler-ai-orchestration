@@ -214,7 +214,27 @@ namespace Dabbler.VisualStudio
         /// one is given, and returns to the main thread with what it did; null
         /// where Node or the router is not there to run.
         /// </summary>
-        internal async Task<Result?> RunRouterAsync(string repositoryRoot, IReadOnlyList<string> args, TimeSpan? limit, string? waiting)
+        internal Task<Result?> RunRouterAsync(string repositoryRoot, IReadOnlyList<string> args, TimeSpan? limit, string? waiting) =>
+            RunAsync(router => Run(router, repositoryRoot, args, limit), waiting);
+
+        /// <summary>Takes a person's decisions on cards, or with a preview's request says what would happen, as <see cref="RunRouterAsync"/> runs a verb.</summary>
+        internal Task<Result?> DecideAsync(string repositoryRoot, string request, string? waiting) =>
+            RunAsync(
+                router =>
+                {
+                    try
+                    {
+                        var (done, words) = router.Decide(repositoryRoot, request);
+                        return new Result(done, words, words);
+                    }
+                    catch (RouterFailure failure)
+                    {
+                        return new Result(false, failure.Message, failure.Message);
+                    }
+                },
+                waiting);
+
+        private async Task<Result?> RunAsync(Func<Router, Result> run, string? waiting)
         {
             await package.JoinableTaskFactory.SwitchToMainThreadAsync();
             if (!await package.EnsureNodeAsync()) return null;
@@ -222,7 +242,7 @@ namespace Dabbler.VisualStudio
             if (router == null) return null;
             var progress = waiting != null ? await StartProgressAsync(waiting) : null;
             await TaskScheduler.Default;
-            var result = Run(router, repositoryRoot, args, limit);
+            var result = run(router);
             await package.JoinableTaskFactory.SwitchToMainThreadAsync();
             progress?.Dispose();
             return result;

@@ -88,6 +88,7 @@ import {
   waitingRecord,
   waitingForInstruction,
   gateSetBound,
+  judgedWhenKept,
   recordDisputesFor,
   dispositionAsk,
   jobDeadlineSeconds,
@@ -1142,6 +1143,26 @@ describe("a stop the framework can cure", () => {
     assert.match(String(written.refusals[0]), /over the inline cap/);
   });
 
+  it("sends work beyond the plan to no judgment, asked for or kept by the reviewer", () => {
+    const set = {
+      round: 2,
+      seq: 7,
+      dispositions: [
+        { finding_index: 0, action: "reject", reason: "wanted", evidence_paths: ["a.md"], judge: true },
+        { finding_index: 1, action: "reject", reason: "wrong", evidence_paths: ["a.md"] },
+      ],
+    } as unknown as Parameters<typeof judgedWhenKept>[0];
+    const rounds = [
+      { round: 1, findings: [] },
+      { round: 2, findings: [{ category: "Beyond the plan", blocking: true }, { category: "Correctness", blocking: true }] },
+    ];
+    const shown = [{ round: 1, finding_index: 0, filed_after_round: 1 }];
+    assert.deepEqual(
+      judgedWhenKept(set, rounds, shown, []).dispositions.map((entry) => entry.judge),
+      [false, true],
+    );
+  });
+
   it("hands the author's request for judgment to the dispute it writes", () => {
     const root = tempDir("dispute-judge-");
     const set = {
@@ -2032,6 +2053,13 @@ describe("closedAsk", () => {
     assert.match(ask, /007 is closed/);
     assert.match(ask, /Stop/);
     assert.doesNotMatch(ask, /dabbler/);
+  });
+
+  it("says held work is not pushed, why, and that a person decides", () => {
+    const ask = closedAsk(7, "1 card of session 7 waits for a person's decision");
+    assert.match(ask, /not pushed, because 1 card of session 7 waits/);
+    assert.match(ask, /Waiting on You/);
+    assert.doesNotMatch(ask, /landed/);
   });
 });
 

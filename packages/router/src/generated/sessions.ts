@@ -36,7 +36,7 @@ export type SessionsSessionRecord = {
    */
   handovers?: SessionsHandover[];
   /**
-   * Canonical tokens are VERIFIED / ISSUES_FOUND / REMEDIATED_AT_CAP / REVIEWED_BY_PERSON (a person's own review, written only by `verify person-review`, which refuses an engine; plus the retired WAIVED, still read from historical records and refused by every writer). Typed string rather than enum because operators have shipped extension tokens that readers PREFIX-MATCH; the sanctioned writer (verdict.validate_session_verdict) fails closed against an exact allowlist, so a confabulated non-verdict can never persist here. Readers stay lenient; the writer is strict.
+   * Canonical tokens are VERIFIED / ISSUES_FOUND / REMEDIATED_AT_CAP / LEFT_TO_A_PERSON (nothing else blocks, and what the reviewer would not pass is on cards a person decides) / REVIEWED_BY_PERSON (a person's own review, written only by `verify person-review`, which refuses an engine; plus the retired WAIVED, still read from historical records and refused by every writer). Typed string rather than enum because operators have shipped extension tokens that readers PREFIX-MATCH; the sanctioned writer (verdict.validate_session_verdict) fails closed against an exact allowlist, so a confabulated non-verdict can never persist here. Readers stay lenient; the writer is strict.
    */
   verificationVerdict?: string | null;
   /**
@@ -47,6 +47,70 @@ export type SessionsSessionRecord = {
    * The round summary that must ride with the verdict: verifier identity, round count, cost. Shape owned by the verification writer.
    */
   verification?: Record<string, unknown> | null;
+  /**
+   * The five things that can be true of a closed session's work, recorded apart because each can be true without the next. Written at the close; absent on a row closed before it was recorded. Work committed and not pushed because a person owes a decision is held.
+   */
+  outcome?: {
+    /**
+     * The author is done.
+     */
+    finished: boolean;
+    /**
+     * The Primary Reviewer passed all of it. False where the reviewer left a card to a person, whatever the person then decides.
+     */
+    passed: boolean;
+    /**
+     * A person approved what the reviewer did not pass: every card, or the whole work in a review of their own.
+     */
+    approved: boolean;
+    /**
+     * The commit the work is in; null where it changed nothing or was closed by force.
+     */
+    committed: string | null;
+    /**
+     * The work is on the remote's trunk.
+     */
+    pushed: boolean;
+    /**
+     * The candidate branch held work went up on once a person approved it, where a gate moves the trunk. Dropped when the next session to close finds the trunk moved and records `pushed`.
+     */
+    sentTo?: string;
+  };
+  /**
+   * Work beyond the plan that the author wants to keep and the reviewer would not, each for a person to decide. Taken from the last round that passed the session; absent where it left none.
+   */
+  cards?: Array<{
+    id: string;
+    question: string;
+    /**
+     * The sentence of the plan it turns on; empty where the reviewer quoted none.
+     */
+    plan: string;
+    /**
+     * Why the reviewer would not keep it.
+     */
+    concern: string;
+    /**
+     * Why the author would.
+     */
+    reason: string;
+    /**
+     * The changed lines, as path or path:START-END.
+     */
+    where: string[];
+    decision?: {
+      choice: "approve" | "insert";
+      /**
+       * The person who decided, by name.
+       */
+      by: string;
+      at: string;
+      /**
+       * The session the card was sent to, once it is in the plan.
+       */
+      session?: number;
+    };
+  }>;
   commit?: string | null;
   /**
    * The router version that registered this session, as its own manifest declares it. Additive and absent on every row written before it existed: a record cannot be back-filled with a version nobody can check, and 'written before the stamp' is a fact the absence states exactly. It answers the question a reader of an old ledger cannot otherwise ask -- which implementation produced this -- and it is the one place that question is answerable, because the orchestrator block names the ENGINE and not the framework.

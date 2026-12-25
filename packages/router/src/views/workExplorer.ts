@@ -72,6 +72,7 @@ export const RECOGNIZED_VERDICT_PREFIXES = [
   "ISSUES_FOUND",
   "REMEDIATED_AT_CAP",
   "REVIEWED_BY_PERSON",
+  "LEFT_TO_A_PERSON",
   // Retired: no writer emits WAIVED any more, and the Python writer
   // refuses it. Historical records carry it, and a reader that stopped
   // recognizing it would render the past as a confabulation.
@@ -1247,6 +1248,20 @@ function notedCounts(verdict: string, view: SessionVerification | null): string 
   return parts.length > 0 ? ` (${parts.join(", ")})` : "";
 }
 
+/** The five facts of a closed session's work, each said whether or not it is true. */
+export function outcomeWords(outcome: NonNullable<SessionRecord["outcome"]>): string {
+  const said = (is: boolean, word: string): string => (is ? word : `not ${word}`);
+  return [
+    said(outcome.finished, "finished"),
+    `${said(outcome.passed, "passed")} by the reviewer`,
+    `${said(outcome.approved, "approved")} by a person`,
+    outcome.committed === null ? "not committed" : `committed (${outcome.committed.slice(0, 8)})`,
+    !outcome.pushed && outcome.sentTo !== undefined
+      ? `sent up as ${outcome.sentTo}, for the gate to move the trunk to`
+      : said(outcome.pushed, "pushed"),
+  ].join(", ");
+}
+
 function sessionTooltip(node: SessionNode): string {
   const { session } = node;
   const lines = [
@@ -1263,6 +1278,8 @@ function sessionTooltip(node: SessionNode): string {
     // Said as a person's, with the person: never as VERIFIED under another name.
     const by = session.reviewedBy ?? session.verification?.reviewedBy;
     lines.push("", `Verification: reviewed by a person${by ? ` (${by})` : ""}`);
+  } else if (verdict === "LEFT_TO_A_PERSON") {
+    lines.push("", "Verification: left to a person");
   } else if (typeof verdict === "string" && verdict.trim() !== "") {
     lines.push(
       "",
@@ -1271,6 +1288,8 @@ function sessionTooltip(node: SessionNode): string {
         : `Verification: "${verdict}" is not a recognized verdict`,
     );
   }
+  if (session.outcome) lines.push("", outcomeWords(session.outcome));
+  if (session.held) lines.push("", `Held: ${session.held}`);
   if (session.completedAt) {
     lines.push("", `_closed ${session.completedAt}_`);
   } else if (session.startedAt) {
@@ -1344,7 +1363,9 @@ export function sessionDescriptor(node: SessionNode): RowDescriptor {
           : (session.waiting?.says ?? "in flight")
         : session.status === "planned"
           ? "planned"
-          : withExceptionMark(closeDateLabel(session.completedAt), session),
+          : [session.held ? "held" : undefined, withExceptionMark(closeDateLabel(session.completedAt), session)]
+              .filter((part) => part !== undefined)
+              .join(" · ") || undefined,
     tooltip: sessionTooltip(node),
     icon: sessionIcon(session.iconKey),
     contextValue: tokenString(tokens),
@@ -1392,6 +1413,8 @@ function terminalNote(view: SessionVerification): string {
         "Send it back, respecify it, or cancel it — there is no approval " +
         "to give."
       );
+    case "LEFT_TO_A_PERSON":
+      return "Nothing else blocks. What the reviewer would not pass is on cards, and a person decides them.";
     case "REVIEWED_BY_PERSON":
       return (
         `A person reviewed the work and signed it${view.reviewedBy ? `: ${view.reviewedBy}` : ""}. ` +

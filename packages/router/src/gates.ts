@@ -71,6 +71,7 @@ import {
 } from "./ledger.ts";
 import { releasabilityOf } from "./writers.ts";
 import { readSessionState } from "./progress.ts";
+import { readRawSessionState } from "./sessionState.ts";
 import { pythonRepr, pythonStr } from "./pythonJson.ts";
 import {
   evaluateFreshness,
@@ -79,6 +80,7 @@ import {
   type SuiteLoadResult,
 } from "./testEvidence.ts";
 import { controlSuites } from "./facts.ts";
+import { heldPush } from "./land.ts";
 import { SESSION_VERDICTS } from "./verdict.ts";
 
 /**
@@ -673,6 +675,11 @@ export function checkPushedToRemote(sessionsDir: string): Check {
   if (root === null) {
     return [false, `not inside a git repository: ${sessionsDir}`];
   }
+  // Asked at the close of the session in flight, whose push this checks.
+  const rows = readRawSessionState(sessionsDir)?.["sessions"];
+  const inFlight = Array.isArray(rows) ? rows.find((row) => row?.["status"] === "in-progress") : undefined;
+  const held = heldPush(sessionsDir, inFlight === undefined ? null : Number(inFlight["number"]));
+  if (held !== null) return [true, `held, committed and not pushed: ${held}`];
   return judgePushState(readPushFacts(root));
 }
 

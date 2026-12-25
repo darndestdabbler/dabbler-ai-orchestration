@@ -4,7 +4,7 @@
 
 export type OwedGroup = {
   /**
-   * `decisions` is what a person decides, and nothing produces one yet. `blocked-work` is work that stands still until somebody acts.
+   * `decisions` is what a person decides: work that is finished and committed, and held until they do. `blocked-work` is work that stands still until somebody acts.
    */
   id: "decisions" | "blocked-work";
   title: string;
@@ -19,7 +19,7 @@ export type OwedItem = {
   repositoryRoot: string;
   sessionNumber: number;
   /**
-   * Which stop it is: its code where it has one, and its kind where it does not.
+   * Which stop it is: its code where it has one, and its kind where it does not. `card` for a decision.
    */
   kind: string;
   /**
@@ -39,9 +39,32 @@ export type OwedItem = {
    */
   page: string;
   /**
-   * The ways on, best first, as the stop's own message names them.
+   * The ways on, best first, as the stop's own message names them. Empty for a card, which no command decides.
    */
   ways: OwedWay[];
+  card?: OwedCard;
+};
+
+/**
+ * Present on a decision alone. An interface takes the choices of the cards a person decided to the router's in-process `session.decide`, with `asOf`, in one call; no command takes them.
+ */
+export type OwedCard = {
+  /**
+   * The card's own name in the record.
+   */
+  id: string;
+  /**
+   * The mark of what was shown: a decision made over cards or work that changed since is refused.
+   */
+  asOf: string;
+  choices: Array<{
+    id: "approve" | "insert";
+    title: string;
+    /**
+     * What choosing it does.
+     */
+    cost: string;
+  }>;
 };
 
 export type OwedWay = {

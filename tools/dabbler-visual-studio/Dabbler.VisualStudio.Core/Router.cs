@@ -2,8 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Dabbler.VisualStudio.Core
 {
@@ -57,7 +60,36 @@ namespace Dabbler.VisualStudio.Core
         public string Run(string workingFolder, IReadOnlyList<string> args, TimeSpan? timeout = null)
         {
             echo?.Running(CommandLine(args));
-            using var process = new Process { StartInfo = StartInfo(BundlePath, workingFolder, args) };
+            return Run(StartInfo(BundlePath, workingFolder, args), CommandLine(args), null, timeout);
+        }
+
+        /// <summary>
+        /// Takes a person's decisions on cards, or says what taking them would
+        /// do: <paramref name="request"/> is what <see cref="OwedList.Request"/>
+        /// wrote, given to the script beside the bundle on its standard input.
+        /// The router's words, and whether it did it. No `dabbler` command
+        /// does this, so none is echoed.
+        /// </summary>
+        public (bool Done, string Words) Decide(string workingFolder, string request, TimeSpan? timeout = null)
+        {
+            var script = Path.Combine(Path.GetDirectoryName(BundlePath)!, "decide.cjs");
+            var output = Run(StartInfo(script, workingFolder, Array.Empty<string>()), "Applying your decisions", request, timeout);
+            try
+            {
+                var answer = JObject.Parse(output);
+                return ((bool)answer["ok"]!, (string)answer["says"]!);
+            }
+            catch (Exception error) when (error is JsonException || error is ArgumentException)
+            {
+                throw new RouterFailure($"The router's answer could not be read: {error.Message}", -1, output);
+            }
+        }
+
+        /// <summary>Runs one process to its end, named <paramref name="named"/> where it fails, with <paramref name="input"/> on its standard input.</summary>
+        private string Run(ProcessStartInfo info, string named, string? input, TimeSpan? timeout)
+        {
+            info.RedirectStandardInput = input != null;
+            using var process = new Process { StartInfo = info };
             try
             {
                 process.Start();
@@ -68,11 +100,25 @@ namespace Dabbler.VisualStudio.Core
             }
             var stdout = process.StandardOutput.ReadToEndAsync();
             var stderr = process.StandardError.ReadToEndAsync();
+            if (input != null)
+            {
+                // As bytes: the writer's own encoding is this machine's code page, and a path may hold any letter.
+                var bytes = Encoding.UTF8.GetBytes(input);
+                try
+                {
+                    process.StandardInput.BaseStream.Write(bytes, 0, bytes.Length);
+                    process.StandardInput.Close();
+                }
+                catch (IOException)
+                {
+                    // It ended before it read; what it printed says why.
+                }
+            }
             var limit = timeout ?? DefaultTimeout;
             if (!process.WaitForExit((int)limit.TotalMilliseconds))
             {
                 try { process.Kill(); } catch (InvalidOperationException) { }
-                throw new RouterFailure($"`{CommandLine(args)}` did not finish within {limit.TotalSeconds:0} seconds and was stopped.", -1);
+                throw new RouterFailure($"`{named}` did not finish within {limit.TotalSeconds:0} seconds and was stopped.", -1);
             }
             process.WaitForExit();
             var output = stdout.Result;
@@ -81,7 +127,7 @@ namespace Dabbler.VisualStudio.Core
             if (process.ExitCode != 0)
             {
                 var words = errors.Trim().Length > 0 ? errors.Trim() : output.Trim();
-                throw new RouterFailure(words.Length > 0 ? words : $"`{CommandLine(args)}` exited {process.ExitCode}.", process.ExitCode, output);
+                throw new RouterFailure(words.Length > 0 ? words : $"`{named}` exited {process.ExitCode}.", process.ExitCode, output);
             }
             return output;
         }

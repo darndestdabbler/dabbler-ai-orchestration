@@ -83,6 +83,35 @@ namespace Dabbler.VisualStudio
             await package.SayDoneAsync($"{way.Title}: done. {ThenAsk}");
         }
 
+        /// <summary>
+        /// Acts on every card the developer decided in <paramref name="owed"/>,
+        /// once they have read the router's statement of what will happen.
+        /// </summary>
+        public async Task ApplyAsync(string repositoryRoot, OwedList owed)
+        {
+            await package.JoinableTaskFactory.SwitchToMainThreadAsync();
+            var preview = owed.Request(repositoryRoot, preview: true);
+            var request = owed.Request(repositoryRoot, preview: false);
+            if (preview == null || request == null)
+            {
+                await package.SayDoneAsync("No card is decided yet. Tick Approve or Insert session under one, then Apply.");
+                return;
+            }
+            var verbs = new LifecycleActions(package);
+            var would = await verbs.DecideAsync(repositoryRoot, preview, null);
+            if (would == null) return;
+            if (!would.Succeeded)
+            {
+                verbs.ShowRefusal(would.Words);
+                return;
+            }
+            if (ActionDialog.Choose("Apply your decisions?", would.Words, new[] { "Apply", "Cancel" }, "Apply", "Cancel") != "Apply") return;
+            var result = await verbs.DecideAsync(repositoryRoot, request, "Applying your decisions");
+            if (result == null) return;
+            if (result.Succeeded) await package.SayDoneAsync(result.Words);
+            else verbs.ShowRefusal(result.Words);
+        }
+
         private static string ThenAsk => $"When nothing else is needed, tell the session's AI: {AskTheAi}";
 
         /// <summary>

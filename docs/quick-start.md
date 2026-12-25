@@ -364,6 +364,17 @@ Run each declared build or lint command first, as `--suite control:<kind>`:
 dabbler test-evidence run --suite <name> --stage final-full
 ```
 
+### If the work goes beyond the plan: you decide
+
+Where the reviewer finds work the plan did not ask for and the author wants to
+keep it, the session does not stop. It finishes **held**: tested, committed and
+not pushed. Each such item is a card under *Decisions* in the **Waiting on
+You** panel. Pick **Approve** or **Insert session** under each, then **Apply**.
+When all are approved the framework pushes; any you send go into one new
+session, next in the plan, and the work is pushed when that session passes. No
+other session starts while a card is undecided. See
+[driving-a-session.md](driving-a-session.md#work-beyond-the-plan-that-the-author-wants-to-keep).
+
 ## 5. Close
 
 ```

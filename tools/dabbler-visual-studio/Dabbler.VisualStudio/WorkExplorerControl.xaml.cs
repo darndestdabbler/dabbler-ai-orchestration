@@ -50,6 +50,9 @@ namespace Dabbler.VisualStudio
         /// <summary>Read All of It was clicked on an item of that list.</summary>
         public event EventHandler<OwedItem>? OwedPageChosen;
 
+        /// <summary>Apply was clicked, for every card decided in that list.</summary>
+        public event EventHandler? ApplyChosen;
+
         /// <summary>Shows <paramref name="owed"/> above the tree, whenever it holds anything.</summary>
         internal void ShowOwed(OwedList owed)
         {
@@ -77,6 +80,11 @@ namespace Dabbler.VisualStudio
         private void OnReadOwedClick(object sender, RoutedEventArgs e)
         {
             if (((FrameworkElement)sender).DataContext is OwedItem item) OwedPageChosen?.Invoke(this, item);
+        }
+
+        private void OnApplyClick(object sender, RoutedEventArgs e)
+        {
+            ApplyChosen?.Invoke(this, EventArgs.Empty);
         }
 
         private void OnSetUpClick(object sender, RoutedEventArgs e)

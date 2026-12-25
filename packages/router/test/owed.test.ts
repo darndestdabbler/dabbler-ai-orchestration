@@ -18,6 +18,7 @@ gitAnswers([
   [(args) => args[0] === "cat-file" && args[1] === "-e", { code: 0 }],
   [["commit-tree"], { stdout: "c".repeat(40) }],
   [["update-ref"], { code: 0 }],
+  [["log", "-1", "--format=%H"], { stdout: "d".repeat(40) }],
 ]);
 
 const AT = "2026-12-24T10:00:00-05:00";
@@ -108,5 +109,50 @@ describe("dabbler view owed", () => {
     writeRun(root, 1, { ...RUN, stop: { kind: "blocked", reason: "No key.", at: AT, step_id: "widget" } });
     const status = (await printed(() => statusVerb(["--sessions-dir", join(root, "docs", "sessions")]))) as { owed: Owed };
     assert.deepEqual(status.owed, await owedIn(root));
+  });
+});
+
+describe("a card in the list", () => {
+  /** Session 1 closed, held, with the given cards. */
+  function held(...cards: Array<Record<string, unknown>>): string {
+    const root = tempDir("owed-card-");
+    seed(root, {
+      "docs/sessions/session-plan.md": "# Plan\n\n### Session 1 of 2: Build\n\nDo it.\n\n### Session 2 of 2: More\n\nDo it.\n",
+      "docs/sessions/sessions.json": JSON.stringify({
+        schemaVersion: 5,
+        sessions: [
+          {
+            number: 1, title: "Build", status: "complete", startedAt: AT, completedAt: AT,
+            orchestrator: { engine: "claude-code", model: "claude-opus-5-6", effortUsed: "high" }, verificationVerdict: "LEFT_TO_A_PERSON",
+            outcome: { finished: true, passed: false, approved: false, committed: "abcdef0123", pushed: false },
+            cards: cards.map((extra, at) => ({ id: `s1-r1-f${at}`, question: `Keep part ${at}?`, plan: "Do it.", concern: "Nobody asked.", reason: "Staff did.", where: ["src/a.ts:1-9"], ...extra })),
+          },
+          { number: 2, title: "More", status: "not-started" },
+        ],
+      }),
+    });
+    return root;
+  }
+
+  it("is a decision with the whole card, the five facts and the author's model, two choices, and no command", async () => {
+    const owed = await owedIn(held({}, {}));
+    assert.equal(schemaFailure(owed, loadSchemaFile("owed.schema.json"), "the list"), null);
+    assert.deepEqual([owed.title, owed.count], ["Waiting on You: Session 001", 2]);
+    const [first, second] = owed.groups[0]!.items;
+    assert.deepEqual([first!.sentence, first!.since, first!.ways], ["Keep part 0?", AT, []]);
+    assert.deepEqual(first!.card!.choices.map((choice) => choice.title), ["Approve", "Insert session"]);
+    assert.equal(first!.card!.asOf, second!.card!.asOf);
+    for (const said of ["Do it.", "Nobody asked.", "Staff did.", "src/a.ts:1-9", "not passed by the reviewer", "not pushed", "claude-opus-5-6, effort high"]) {
+      assert.ok(first!.page.includes(said), said);
+    }
+    assert.match(first!.detail, /No command decides it/);
+  });
+
+  it("leaves the list once decided, and changes the mark of the others", async () => {
+    const decided = { decision: { choice: "approve", by: "Pat", at: AT } };
+    const before = (await owedIn(held({}, {}))).groups[0]!.items;
+    const after = (await owedIn(held(decided, {}))).groups[0]!.items;
+    assert.deepEqual(after.map((item) => item.sentence), ["Keep part 1?"]);
+    assert.notEqual(after[0]!.card!.asOf, before[1]!.card!.asOf);
   });
 });

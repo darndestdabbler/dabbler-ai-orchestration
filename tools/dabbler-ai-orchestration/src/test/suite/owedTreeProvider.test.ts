@@ -58,6 +58,44 @@ suite("OwedTreeProvider", () => {
     provider.dispose();
   });
 
+  test("a card is undecided until a choice is picked, and Apply says how many are", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "owed-card-"));
+    const sessionsDir = path.join(root, "docs", "sessions");
+    fs.mkdirSync(sessionsDir, { recursive: true });
+    const write = (concern: string): void =>
+      fs.writeFileSync(path.join(sessionsDir, "sessions.json"), JSON.stringify({
+        schemaVersion: 5,
+        sessions: [{
+          number: 7, title: "Build", status: "complete", startedAt: AT, completedAt: AT,
+          outcome: { finished: true, passed: false, approved: false, committed: "abc", pushed: false },
+          cards: ["a", "b"].map((id) => ({ id, question: `Keep ${id}?`, plan: "p", concern, reason: "r", where: [] })),
+        }],
+      }));
+    write("c");
+    const provider = new OwedTreeProvider(async () => [makeRepository({ root, sessionsDir, sessions: [makeSession({ number: 7, status: "complete" })] })]);
+    await provider.refresh();
+    const rows = () => provider.getChildren(provider.getChildren()[0]);
+    const words = () => rows().map((row) => String(provider.getTreeItem(row).description).split(", ")[0]);
+    assert.deepStrictEqual(words(), ["undecided", "undecided", "0 of 2 decided"]);
+    assert.deepStrictEqual(provider.picked(), []);
+
+    const [approve, insert] = provider.getChildren(rows()[0]);
+    assert.ok(approve.kind === "choice" && insert.kind === "choice");
+    provider.pick(approve.item, approve.choice.id);
+    provider.pick(insert.item, insert.choice.id);
+    assert.deepStrictEqual(words(), ["Insert session", "undecided", "1 of 2 decided"]);
+    assert.deepStrictEqual(provider.picked()[0].decisions, [{ card: "a", choice: "insert" }]);
+    provider.pick(insert.item, insert.choice.id);
+    assert.deepStrictEqual(provider.picked(), []);
+
+    // A pick is for the card as it read: one that changed is undecided again.
+    provider.pick(approve.item, approve.choice.id);
+    write("something else");
+    await provider.refresh();
+    assert.deepStrictEqual(provider.picked(), []);
+    provider.dispose();
+  });
+
   test("the manifest shows the panel below the Work Explorer, and only while something is owed", () => {
     const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, "..", "..", "..", "package.json"), "utf8")) as {
       contributes: { views: Record<string, Array<{ id: string; when?: string }>> };

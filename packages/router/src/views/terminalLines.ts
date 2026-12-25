@@ -82,7 +82,7 @@ import { SESSIONS_DIRNAME, STATE_FILENAME } from "../evidence.ts";
 import { readUncollectedJob } from "../jobs.ts";
 import { RUNS_DIRNAME } from "../journal.ts";
 import { ROW_PERSON_REVIEW, ROW_REMEDIATED_AT_CAP } from "../ledger.ts";
-import { TERMINAL_HEADLINES, VERDICT_REMEDIATED_AT_CAP, VERDICT_REVIEWED_BY_PERSON } from "../verdict.ts";
+import { TERMINAL_HEADLINES, VERDICT_LEFT_TO_A_PERSON, VERDICT_REMEDIATED_AT_CAP, VERDICT_REVIEWED_BY_PERSON } from "../verdict.ts";
 import {
   QUIET_AFTER_SECONDS,
   authorQuietMs,
@@ -694,7 +694,9 @@ export function roundFields(row: Record<string, unknown>): Record<string, string
         ? TERMINAL_HEADLINES[VERDICT_REMEDIATED_AT_CAP]
         : row["type"] === ROW_PERSON_REVIEW
           ? TERMINAL_HEADLINES[VERDICT_REVIEWED_BY_PERSON]
-          : String(row["verdict"] ?? "?"),
+          : row["blocking"] === false && Array.isArray(row["cards"]) && row["cards"].length > 0
+            ? TERMINAL_HEADLINES[VERDICT_LEFT_TO_A_PERSON]
+            : String(row["verdict"] ?? "?"),
     reviewer: String(row["reviewed_by"] ?? row["reviewer_model"] ?? row["verifier_model"] ?? ""),
   };
 }

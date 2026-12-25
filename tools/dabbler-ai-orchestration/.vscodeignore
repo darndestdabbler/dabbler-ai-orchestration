@@ -21,7 +21,11 @@ playwright.config.ts
 # metrics log lands next to the configuration it loaded, which in a checkout
 # is `dist/`. That is a record of this machine's own calls, and a package
 # carries none.
-!dist/**/*.{cjs,js,json,map,md,yaml,lock}
+# The one command is named, so `decide.cjs` beside it stays out: this extension
+# decides in-process, and a package carries no script that takes a decision.
+!dist/dabbler.cjs
+!dist/**/*.{js,json,map,md,yaml,lock}
+dist/decide.cjs
 dist/**/*.jsonl
 media/screenshot-mockup.html
 media/marketplace-work-explorer-mock.html

@@ -866,6 +866,21 @@ suite("workExplorer: session descriptor", () => {
     assert.strictEqual(severityOf(session), null);
   });
 
+  test("a held session says held on its row, and why and all five facts in its tooltip", () => {
+    const session = makeSession({
+      status: "complete",
+      iconKey: "complete",
+      verificationVerdict: "LEFT_TO_A_PERSON",
+      held: "1 card of session 7 waits for a person's decision",
+      outcome: { finished: true, passed: false, approved: false, committed: "abcdef0123456789", pushed: false },
+    });
+    const d = sessionDescriptor({ kind: "session", repository, session });
+    assert.match(d.description ?? "", /^held/);
+    assert.ok(d.tooltip!.includes("finished, not passed by the reviewer, not approved by a person, committed (abcdef01), not pushed"), d.tooltip);
+    assert.ok(d.tooltip!.includes("Held: 1 card of session 7"), d.tooltip);
+    assert.strictEqual(severityOf(session), null);
+  });
+
   test("a session that closed having changed nothing says no change, and is neither severe nor unverified", () => {
     const session = makeSession({
       status: "complete",

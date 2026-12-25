@@ -485,7 +485,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 445 | Release 3.48.0 (release: 3.48.0) | yes | 2026-12-24 |
 | 446 | A commit of the framework's own records does not make a release owe a review | no | 2026-12-24 |
 | 447 | What a person owes is one list, shown in one place | no | 2026-12-24 |
-| 448 | A person approves an open item or sends it to a session, and held work is not pushed | — | not declared |
+| 448 | A person approves an open item or sends it to a session, and held work is not pushed | no | 2026-12-24 |
 | 449 | After three rounds a session finishes held, and the endings at the cap go | — | not declared |
 | 450 | A plan changed while a session runs is a card a person approves | — | not declared |
 | 451 | Release 4.0.0 (release: 4.0.0) | — | not declared |
@@ -4773,3 +4773,9 @@ A session whose only commits are of the framework's own record files still count
 **Releasable: no.**
 
 Build the one place that shows what a person owes, read only, from the stops that exist today. The router gains one view, `dabbler view owed`: every item a person owes in the repositories it is given, as data -- the session, its kind, one plain sentence, since when, the detail, the whole of it as a page, and each way on exactly as the stop's own message names it, taken from the one rendering of a stop (`renderStop`). Items are grouped as decisions (present, empty until session 448) and blocked work. `dabbler status` prints the same list. VS Code shows it in a third panel below the Work Explorer, titled for the session, hidden when nothing is owed, with the count on the extension's icon; each way on is an action on its item. Visual Studio shows the same list in its Work Explorer window and runs the same commands. No stop changes, no message is removed, nothing can be ticked, and no decision is taken.
+
+### Session 448 — A person approves an open item or sends it to a session, and held work is not pushed
+
+**Releasable: no.**
+
+Build the path by which work beyond the plan that the author wants to keep reaches a person, beside today's stops and reached by nothing else. The reviewer names such work with a category of its own; where the author rejects that finding it goes to no judgment and no stop, and the reviewer's next reply writes a card for it (a question, the plan sentence it turns on, its concern, where the changed lines are) to which the framework adds the author's reason. A session with an open card runs its tests, commits, does not push, and closes; its row in sessions.json records finished, passed, approved, committed and pushed apart, with its cards. Every place the framework pushes asks one rule whether the push is held. A person chooses Approve or Insert session on each card in the panel of either extension, and one Apply says what will happen, checks that nothing changed since the cards were shown, and acts on the decided cards only, through the router's in-process contract; no command-line verb takes a decision. All approved: the framework pushes, and the record names the person. Any sent to a session: once every card is decided, one section listing them is inserted next in the session plan and committed, and both commits are pushed when that session passes. A start past an undecided card and a release with any open card are refused. The path is walked three ways.

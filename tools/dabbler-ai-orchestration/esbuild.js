@@ -8,6 +8,8 @@
 //
 //   extension.js   the extension, with the router bundled into it
 //   dabbler.cjs    the same router as a command, for the terminal shim
+//   decide.cjs     what the Visual Studio extension takes a decision through;
+//                  `.vscodeignore` keeps it out of this VSIX
 //   package.json   what that bundle IS, so it can find its own data
 //   schemas/ …     the data both of them read
 //
@@ -103,6 +105,13 @@ const builds = [
     entryPoints: [path.join(routerRoot, "src", "cli", "dabbler.ts")],
     outfile: "dist/dabbler.cjs",
     banner: { js: `#!/usr/bin/env node\n${MODULE_URL_BANNER}` },
+  },
+  {
+    ...shared,
+    entryPoints: ["src/decide.ts"],
+    outfile: "dist/decide.cjs",
+    // No map: `.vscodeignore` ships every one in this folder.
+    sourcemap: false,
   },
 ];
 

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { type LandFacts, judgeLandReadiness } from "../src/land.ts";
+import { type LandFacts, heldBy, judgeLandReadiness, openCards } from "../src/land.ts";
 import { stepChangedPaths } from "../src/drive.ts";
 
 const GREEN = { outcome: "passed", treeDigest: "tree-a", surfaceDigest: "surface-a", recordedAt: "2026-09-07T00:00:00Z" };
@@ -54,5 +54,39 @@ describe("the land", () => {
     const moved = stepChangedPaths(["docs/sessions/.lifecycle.lock"], "docs/sessions");
     const facts: LandFacts = { treeNow: "tree-a", suites: [{ name: "unit", latest: GREEN, surfaceNow: "surface-a" }], moved };
     assert.equal(judgeLandReadiness(facts), null);
+  });
+});
+
+describe("held work", () => {
+  const card = (decision?: Record<string, unknown>) => ({
+    id: "s7-r1-f0", question: "q", plan: "", concern: "c", reason: "r", where: [], ...(decision ? { decision } : {}),
+  });
+  const left = (decision?: Record<string, unknown>) => ({ number: 7, status: "complete", cards: [card(decision)] });
+  const sent = { choice: "insert", by: "Pat", at: "2026-12-24", session: 8 };
+  const states = (...rows: Record<string, unknown>[]) => openCards(rows).map((item) => item.state);
+
+  it("is held while a card is undecided, and not once a person approved it", () => {
+    assert.deepEqual(states(left()), ["undecided"]);
+    assert.match(heldBy([left()]) ?? "", /^1 card of session 7 waits for a person's decision$/);
+    assert.equal(heldBy([left({ choice: "approve", by: "Pat", at: "2026-12-24" })]), null);
+    assert.equal(heldBy([{ number: 7, status: "complete" }]), null);
+  });
+
+  it("follows the session a card was sent to: waiting until it passes, and back to the person where it closed without passing", () => {
+    const to = (row: Record<string, unknown>) => states(left(sent), { number: 8, ...row });
+    assert.deepEqual(to({ status: "not-started" }), ["waiting"]);
+    assert.deepEqual(to({ status: "in-progress", verificationVerdict: null }), ["waiting"]);
+    // Reviewed is not closed: its tests are still to run. Only its own land counts it as passed.
+    const reviewed = [left(sent), { number: 8, status: "in-progress", verificationVerdict: "VERIFIED" }];
+    assert.deepEqual(states(...reviewed), ["waiting"]);
+    assert.equal(heldBy(reviewed, 8), null);
+    assert.notEqual(heldBy([left(sent), { number: 8, status: "in-progress", verificationVerdict: "LEFT_TO_A_PERSON" }], 8), null);
+    for (const passed of ["VERIFIED", "REVIEWED_BY_PERSON"]) {
+      assert.deepEqual(to({ status: "complete", verificationVerdict: passed }), []);
+    }
+    assert.deepEqual(to({ status: "complete", verificationVerdict: "LEFT_TO_A_PERSON" }), ["undecided"]);
+    assert.deepEqual(to({ status: "cancelled" }), []);
+    assert.deepEqual(to({ status: "complete", verificationVerdict: "ISSUES_FOUND" }), ["undecided"]);
+    assert.deepEqual(to({ status: "complete", verificationVerdict: null, noChange: true }), ["undecided"]);
   });
 });

@@ -92,6 +92,7 @@ import {
   pushRoundRefs,
   recordStateWrite,
   repoRootFromSessionsDir,
+  sessionsDirFor,
   upstreamRemote,
 } from "./evidence.ts";
 import {
@@ -155,6 +156,7 @@ import {
   SET_BOOKKEEPING_COMMIT_BASENAMES,
   materialWorktreeChanges,
   previewPaths,
+  readPushFacts,
   readWorktreeStatus,
   renderGateRow,
   runGates,
@@ -217,6 +219,20 @@ import {
   sessionDisplayNumber,
   whoIsWorking,
 } from "./progress.ts";
+import {
+  type Card,
+  DECIDE_WHERE,
+  cardsOf,
+  gateIsCandidate,
+  heldBy,
+  heldPush,
+  openCards,
+  roundCards,
+  shownMark,
+  undecidedCards,
+} from "./land.ts";
+import { EXIT_WRITE_FAILED, type CardChoice, type CardsDecided } from "./contracts/router.ts";
+import { reviewerName } from "./verify/personReview.ts";
 import { dumps, pythonRepr, pythonStr } from "./pythonJson.ts";
 import {
   DECIDERS,
@@ -903,7 +919,7 @@ function commitChangesBeforeStart(repoRoot: string, number: number, paths: reado
   const committed = runGit(repoRoot, ["commit", "-m", message]);
   if (committed.code !== 0) return `git commit failed: ${firstLine(committed.stderr || committed.stdout)}`;
   const upstream = runGit(repoRoot, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
-  if (upstream.code !== 0) return null;
+  if (upstream.code !== 0 || heldPush(sessionsDirFor(repoRoot)) !== null) return null;
   const pushed = runGit(repoRoot, ["push"]);
   return pushed.code === 0 ? null : `the changes were committed, but git push failed: ${firstLine(pushed.stderr)}`;
 }
@@ -1241,6 +1257,35 @@ export function judgeStartBoundary(
     );
   }
   return { requested, refusal: null, exitCode: EXIT_OK };
+}
+
+/** The rows of a state file, as the card rules read them. */
+function sessionRows(raw: Record<string, unknown> | null): Record<string, unknown>[] {
+  return Array.isArray(raw?.["sessions"]) ? raw["sessions"].filter(isRecord) : [];
+}
+
+/**
+ * Why no session starts past an earlier session's cards, or null. A session
+ * starts past none that a person has yet to decide; a release, past none that
+ * is open at all, because it publishes the branch the held work is on.
+ */
+export function judgeCardsAtStart(
+  rows: readonly Record<string, unknown>[],
+  requested: number,
+  releasing: string | null,
+): string | null {
+  const earlier = (item: { readonly session: number }): boolean => item.session !== requested;
+  const owed = undecidedCards(rows).filter(earlier).length;
+  if (owed > 0) {
+    return (
+      `${heldBy(rows)}, and no session starts past an undecided card. A person decides ` +
+      `${owed === 1 ? "it" : "them"} ${DECIDE_WHERE}. Then start session ${sessionDisplayNumber(requested)}.`
+    );
+  }
+  if (releasing !== null && openCards(rows).some(earlier)) {
+    return `${heldBy(rows)}, and nothing is released over held work: session ${sessionDisplayNumber(requested)} releases ${releasing}.`;
+  }
+  return null;
 }
 
 /** How many names a refusal spells before it stops being readable. */
@@ -1743,6 +1788,9 @@ export function releaseStampOwed(file: NonNullable<ReleaseFacts["versionFile"]>,
  */
 export function releasePreflight(sessionsDir: string, number: number, version: string): string | null {
   try {
+    // The stamp is committed and pushed, so this is asked before it.
+    const held = heldPush(sessionsDir);
+    if (held !== null) return `${held}, and nothing is released over held work: session ${sessionDisplayNumber(number)} releases ${version}`;
     let facts = readReleaseFacts(sessionsDir, number);
     const refused = judgeReleasePreflight(number, version, facts);
     if (refused !== null) return refused;
@@ -1912,6 +1960,11 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
     }
     const requested = boundary.requested;
     const releasing = releaseSessionVersion(sessionsDir, requested);
+    const refusedByCards = judgeCardsAtStart(sessionRows(raw), requested, releasing);
+    if (refusedByCards !== null) {
+      refuseStart(refusedByCards, options.answer);
+      return EXIT_BOUNDARY;
+    }
     if (releasing !== null) {
       return startRelease(sessionsDir, requested, releasing, current === null || requested !== current, options);
     }
@@ -3248,14 +3301,32 @@ export function close(sessionsDir: string, options: CloseCliOptions = {}): numbe
       const row = latestRound(repoRoot, current);
       // The gate's decision, not the reviewer's word: the row keeps that.
       if (row && row["verdict"] !== null && row["verdict"] !== undefined) {
-        verdict = sessionVerdict(String(row["verdict"]), row["blocking"] !== false);
+        verdict = sessionVerdict(
+          String(row["verdict"]),
+          row["blocking"] !== false,
+          roundCards(readRounds(repoRoot, current)).length,
+        );
       }
     }
+    const held = heldPush(sessionsDir, current);
+    // Read before the close's own commit: what these say is of the work, and
+    // the land has already committed and pushed it, or held it.
+    const pushFacts = repoRoot && held === null && !localOnly(repoRoot) ? readPushFacts(repoRoot) : null;
+    const pushed = pushFacts !== null && pushFacts.upstream !== null && pushFacts.ahead === 0;
+    const unpushedBefore = pushed ? unpushedWork(sessionRows(raw)) : [];
 
     flipStateToClosed(sessionsDir, {
       verdict: verdict === null || verdict === undefined ? null : String(verdict),
       forced,
       noChange,
+      ...(repoRoot
+        ? {
+            work: {
+              committed: noChange || forced ? null : runGit(repoRoot, ["rev-parse", "HEAD"]).stdout || null,
+              pushed,
+            },
+          }
+        : {}),
     });
     // Said where the session ends: a person let it past a stop, and the
     // verdict above is still whatever it truly was.
@@ -3267,6 +3338,11 @@ export function close(sessionsDir: string, options: CloseCliOptions = {}): numbe
         (exceptions > 0 ? ` with ${exceptions} authorised exception(s)` : "") +
         ".\n",
     );
+    if (held !== null) {
+      writeOut(
+        `close: committed on this machine and not pushed: ${held}. A person decides ${DECIDE_WHERE}.\n`,
+      );
+    }
     for (const line of steppedOverLines(sessionsDir, current as number)) {
       writeOut(`${line}\n`);
     }
@@ -3292,7 +3368,7 @@ export function close(sessionsDir: string, options: CloseCliOptions = {}): numbe
         writeErr(`close: state flipped but commit failed: ${committed.stderr}\n`);
         return EXIT_GATE_FAILED;
       }
-      if (!localOnly(repoRoot)) {
+      if (!localOnly(repoRoot) && held === null) {
         const pushed = runGit(repoRoot, ["push"]);
         if (pushed.code !== 0) {
           writeErr(
@@ -3305,6 +3381,8 @@ export function close(sessionsDir: string, options: CloseCliOptions = {}): numbe
         // recorded stay on this machine: a bare push carries them only on a
         // clone that `ensureRoundRefspecs` has configured, and the close does
         // not assume that.
+        // Those of the sessions this push released from being held go too.
+        for (const number of unpushedBefore) pushRoundRefs(repoRoot, number);
         const refs = pushRoundRefs(repoRoot, current);
         if (refs.error) {
           writeErr(
@@ -3789,10 +3867,318 @@ function writeCancelledPage(sessionsDir: string, sessionNumber: number): void {
     return;
   }
   if (runGit(repoRoot, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]).code !== 0) return;
+  const held = heldPush(sessionsDir);
+  if (held !== null) {
+    writeErr(`cancel: the transcript ${page.path} is committed and not pushed: ${held}\n`);
+    return;
+  }
   const pushed = runGit(repoRoot, ["push"]);
   if (pushed.code !== 0) {
     writeErr(`cancel: the transcript ${page.path} is committed, but git push failed: ${firstLine(pushed.stderr)}\n`);
   }
+}
+
+// --- a person's decisions on cards ----------------------------------------------
+
+/**
+ * Push the checked-out branch, to its upstream, or to the one remote there is
+ * where it has none yet. Answers why it could not, or null.
+ */
+export function pushBranch(repoRoot: string): string | null {
+  let args = ["push"];
+  if (runGit(repoRoot, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]).code !== 0) {
+    const branch = runGit(repoRoot, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout;
+    const remotes = runGit(repoRoot, ["remote"]).stdout.split(/\r?\n/).filter((name) => name !== "");
+    if (remotes.length !== 1) {
+      return (
+        `branch ${branch} has no upstream and this repository has ${remotes.length} remotes, so which ` +
+        "one is the trunk's is yours to say. The commit landed and nothing is lost: run " +
+        `\`git push --set-upstream <remote> ${branch}\` with the remote it belongs on.`
+      );
+    }
+    args = ["push", "--set-upstream", remotes[0]!, branch];
+  }
+  const pushed = runGit(repoRoot, args);
+  return pushed.code === 0 ? null : `the push was refused: ${pushed.stderr.trim().slice(-300)}`;
+}
+
+/** A card's words on one line, so nothing in them can read as a heading of the plan. */
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * The session plan with one section inserted as the next session, and where
+ * each session after it went. A session that has run, or was cancelled, keeps
+ * its number, because its record is filed under it; those still to run move up
+ * one place each, and every "session N" that named one of them moves with it.
+ * Pure: the text, the rows and the section's title and body in.
+ */
+export function insertSession(
+  plan: string,
+  rows: readonly Record<string, unknown>[],
+  title: string,
+  body: string,
+): { readonly plan: string; readonly number: number; readonly moved: ReadonlyMap<number, number> } {
+  const headings = parseSessionPlans(plan).map((entry) => entry.number);
+  const settled = new Set(
+    rows.filter((row) => ["complete", "cancelled", "in-progress"].includes(String(row["status"]))).map((row) => Number(row["number"])),
+  );
+  const ran = rows.filter((row) => row["status"] === "complete").map((row) => Number(row["number"]));
+  let number = ran.length > 0 ? Math.max(...ran) + 1 : 1;
+  while (settled.has(number)) number += 1;
+  const known = [...new Set([...headings, ...rows.map((row) => Number(row["number"]))])];
+  const toRun = known.filter((n) => n >= number && !settled.has(n)).sort((a, b) => a - b);
+  const last = Math.max(number - 1, ...known);
+  const moved = new Map(toRun.map((n, index): [number, number] => [n, toRun[index + 1] ?? last + 1]));
+  const total = Math.max(last + 1, number);
+
+  const eol = plan.includes("\r\n") ? "\r\n" : "\n";
+  const lines = plan.split(/\r?\n/);
+  const at = lines.findIndex((line) => new RegExp(`^###\\s+Session\\s+${number}\\b`).test(line));
+  const renumber = (text: string): string =>
+    text
+      .replace(/\bsessions?\s+\d+(?:(?:\s*,\s*(?:and\s+|or\s+)?|\s+(?:to|and|or|through)\s+|\s*[-\u2013]\s*)\d+)*/gi, (match) =>
+        match.replace(/\d+/g, (n) => String(moved.get(Number(n)) ?? n)),
+      )
+      .replace(/^(###\s+Session\s+\d+\s+of\s+)(\d+)/gm, (whole, head: string, of: string) =>
+        Number(of) === last ? `${head}${total}` : whole,
+      );
+  const section = `### Session ${number} of ${total}: ${title}\n\n${body.trim()}\n`;
+  const before = renumber((at === -1 ? lines : lines.slice(0, at)).join("\n")).trimEnd();
+  const after = at === -1 ? "" : `\n${renumber(lines.slice(at).join("\n"))}`;
+  return { plan: `${before}\n\n${section}${after}`.split("\n").join(eol), number, moved };
+}
+
+/** The section a person's cards become: each card in full, and what settles it. */
+export function cardsSection(
+  cards: readonly { readonly session: number; readonly card: Card }[],
+  by: string,
+  on: string,
+): { readonly title: string; readonly body: string } {
+  const sessions = [...new Set(cards.map((item) => item.session))].join(" and ");
+  const where = [...new Set(cards.flatMap((item) => item.card.where.map((path) => path.replace(/:\d+(?:-\d+)?$/, ""))))];
+  const one = cards.length === 1;
+  return {
+    title: `Settle what session ${sessions} left to a person`,
+    body: [
+      ...(where.length > 0 ? [`Scope: ${where.map((path) => `\`${path}\``).join(", ")}`, ""] : []),
+      `**Why.** Session ${sessions} did work its plan does not ask for, its author wants to keep it, and its ` +
+        `reviewer would not pass it. On ${on}, ${by} sent the question to this session. The work is ` +
+        "committed on this machine and is not pushed; this session starts on top of it, and when this " +
+        "session passes the framework pushes both.",
+      "",
+      ...cards.flatMap(({ card }, index) => [
+        `**Card ${index + 1} -- ${oneLine(card.question)}**`,
+        "",
+        ...(card.plan === "" ? [] : [`- The plan: ${oneLine(card.plan)}`]),
+        `- The reviewer's concern: ${oneLine(card.concern)}`,
+        `- The author's reason: ${oneLine(card.reason)}`,
+        ...(card.where.length > 0 ? [`- Where: ${card.where.map((path) => `\`${oneLine(path)}\``).join(", ")}`] : []),
+        "",
+      ]),
+      `**What this session does.** It settles ${one ? "the card" : "each card"}: it takes the work out, or changes it ` +
+        "so that the concern no longer holds. Keeping work on a card is asked for by this section where the " +
+        "concern is met. A session that changes nothing settles nothing, and its cards go back to the person.",
+      "",
+      "**Non-goals.**",
+      "",
+      `- Anything the ${one ? "card does" : "cards do"} not name.`,
+    ].join("\n"),
+  };
+}
+
+export interface DecideOptions {
+  readonly decisions: readonly { readonly card: string; readonly choice: CardChoice }[];
+  /** `shownMark` as the cards were shown with it. */
+  readonly asOf: string;
+  /** Say what would happen, and do nothing. */
+  readonly dryRun?: boolean;
+}
+
+/**
+ * A person's decisions on the cards they were shown. Each is recorded with
+ * their name. Nothing else happens while a card is still undecided; then the
+ * cards sent to a session become one section, inserted next, and with none
+ * sent the held commits are pushed.
+ *
+ * It is reached through the in-process contract and by no command: a person
+ * is told from an AI by where the decision was made, and an engine has every
+ * command line this machine has.
+ */
+export function decideCards(sessionsDir: string, options: DecideOptions): { readonly exitCode: number } & CardsDecided {
+  const refuse = (says: string, exitCode = EXIT_BOUNDARY) => ({ exitCode, says, pushed: false, inserted: null });
+  const repoRoot = repoRootFor(sessionsDir);
+  if (repoRoot === null) return refuse("not inside a git repository, so there is no held work to decide on.");
+  let lock: string;
+  try {
+    lock = acquireLockWithTimeout(sessionsDir, `decide/${process.pid}`);
+  } catch (error) {
+    if (!(error instanceof LockContentionError)) throw error;
+    return refuse(error.message);
+  }
+  try {
+    const raw = readRawSessionState(sessionsDir);
+    if (raw === null) return refuse("there is no session record here.");
+    const state = onDiskState(raw);
+    const rows = sessionRows(state);
+    const inFlight = rows.find((row) => canonicalizeStatus(row["status"]) === STATUS_IN_PROGRESS);
+    if (inFlight !== undefined) {
+      return refuse(`session ${sessionDisplayNumber(inFlight["number"])} is running. Decide once it has closed.`);
+    }
+    if (options.asOf !== shownMark(repoRoot, rows)) {
+      return refuse("the cards or the work changed since these were shown, so nothing was done. Read them again and decide on what they say now.");
+    }
+    const undecided = undecidedCards(rows);
+    const chosen = new Map(options.decisions.map((decision) => [decision.card, decision.choice]));
+    const unknown = [...chosen.keys()].filter((id) => !undecided.some((item) => item.card.id === id));
+    if (chosen.size === 0 || unknown.length > 0) {
+      return refuse(chosen.size === 0 ? "no card was decided, so nothing was done." : `no undecided card is called ${unknown.join(", ")}.`);
+    }
+    const by = reviewerName(repoRoot);
+    if (by === null) {
+      return refuse(
+        "the record names who decided, and git has no user.name here. Set it once: git config --global user.name \"Your Name\"",
+      );
+    }
+
+    const at = nowIsoSeconds();
+    for (const row of rows) {
+      if (!undecided.some((item) => item.session === row["number"])) continue;
+      row["cards"] = cardsOf(row).map((card) => {
+        const choice = chosen.get(card.id);
+        return choice === undefined ? card : { ...card, decision: { choice, by, at } };
+      });
+      if (isRecord(row["outcome"])) {
+        row["outcome"] = { ...row["outcome"], approved: cardsOf(row).every((card) => card.decision?.choice === "approve") };
+      }
+    }
+    const approved = [...chosen.values()].filter((choice) => choice === "approve").length;
+    const counted = (n: number): string => `${n} card${n === 1 ? "" : "s"}`;
+    const said: string[] = [];
+    if (approved > 0) {
+      said.push(`${counted(approved)} approved: the record says ${by} approved ${approved === 1 ? "it" : "them"}, and never that the reviewer did.`);
+    }
+    if (chosen.size > approved) said.push(`${counted(chosen.size - approved)} sent to a session.`);
+
+    const left = undecided.length - chosen.size;
+    const sent = left > 0
+      ? []
+      : openCards(rows).filter((item) => item.state === "waiting" && item.card.decision?.session === undefined);
+    const planPath = join(sessionsDir, SESSION_PLAN_FILENAME);
+    let inserted: ReturnType<typeof insertSession> | null = null;
+    let push = false;
+    let candidate: string | null = null;
+    if (left > 0) {
+      said.push(`${counted(left)} still undecided, so nothing is pushed and no session is inserted until ${left === 1 ? "it is" : "they are"} decided.`);
+    } else if (sent.length > 0) {
+      if (runGit(repoRoot, ["status", "--porcelain", "--", planPath]).stdout.trim() !== "") {
+        return refuse(`${SESSION_PLAN_FILENAME} has changes nobody has committed, and a section is inserted into it. Commit or undo them, then apply again.`);
+      }
+      const section = cardsSection(sent, by, at.slice(0, 10));
+      inserted = insertSession(readFileSync(planPath, "utf8"), rows, section.title, section.body);
+      said.push(
+        `Session ${sessionDisplayNumber(inserted.number)} is inserted next in the session plan, "${section.title}", with ` +
+          `${sent.length === 1 ? "the card" : `all ${sent.length} cards`} in full.` +
+          (inserted.moved.size > 0 ? ` The ${inserted.moved.size === 1 ? "session" : `${inserted.moved.size} sessions`} after it move${inserted.moved.size === 1 ? "s" : ""} up one number.` : "") +
+          " Nothing is pushed until it passes; then the framework pushes both.",
+      );
+    } else {
+      const stillHeld = heldBy(rows);
+      push = stillHeld === null && !localOnly(repoRoot) && runGit(repoRoot, ["remote"]).stdout.trim() !== "";
+      const unpushed = unpushedWork(rows);
+      candidate = push && gateIsCandidate(repoRoot) && unpushed.length > 0 ? `candidate/s${Math.max(...unpushed)}` : null;
+      const work = unpushed.map((n) => `session ${sessionDisplayNumber(n)}`).join(", ");
+      said.push(
+        candidate !== null
+          ? `The held work goes up as ${candidate}, and the gate moves the trunk to it when it is green: ${work}.`
+          : push
+          ? `The held work is pushed: ${work}.`
+          : stillHeld !== null
+            ? `Nothing is pushed yet: ${stillHeld}.`
+            : "This repository pushes nowhere, so the work stays committed here.",
+      );
+    }
+    const answer = (exitCode: number, extra: string[] = [], pushed = false) => ({
+      exitCode,
+      says: [...said, ...extra].join(" "),
+      pushed,
+      inserted: inserted?.number ?? null,
+    });
+    if (options.dryRun === true) return answer(EXIT_OK);
+
+    if (inserted !== null) {
+      const { number, moved } = inserted;
+      for (const row of rows) {
+        row["number"] = moved.get(Number(row["number"])) ?? row["number"];
+        if (cardsOf(row).length === 0) continue;
+        row["cards"] = cardsOf(row).map((card) => {
+          if (card.decision?.choice !== "insert") return card;
+          const to = card.decision.session;
+          return { ...card, decision: { ...card.decision, session: to === undefined ? number : (moved.get(to) ?? to) } };
+        });
+      }
+      rows.push({ number, title: cardsSection(sent, by, at).title, status: STATUS_NOT_STARTED });
+      rows.sort((left, right) => Number(left["number"]) - Number(right["number"]));
+      state["sessions"] = rows;
+      writeFileSync(planPath, inserted.plan, "utf8");
+    }
+    const unpushed = unpushedWork(rows);
+    // In the commit that goes up, because the gate moves the trunk to that commit and no later one.
+    const markSent = (branch: string | null): void => {
+      for (const row of rows) {
+        if (!unpushed.includes(Number(row["number"])) || !isRecord(row["outcome"])) continue;
+        const { sentTo: _sentTo, ...outcome } = row["outcome"];
+        row["outcome"] = branch === null ? outcome : { ...outcome, sentTo: branch };
+      }
+    };
+    if (candidate !== null) markSent(candidate);
+    validateAndWriteState(sessionsDir, state);
+    const sessions = [...new Set(undecided.map((item) => item.session))].join(" and ");
+    const failed = commitFrameworkFiles(
+      sessionsDir,
+      inserted === null
+        ? `${by} decided on the cards of session ${sessions}`
+        : `Insert session ${inserted.number}: ${by} sent it the cards of session ${sessions}`,
+      inserted === null ? [] : [relative(repoRoot, planPath)],
+    );
+    if (failed !== null) return answer(EXIT_WRITE_FAILED, [`The decision is written, but its commit failed: ${failed}`]);
+    if (!push) return answer(EXIT_OK);
+
+    if (candidate !== null) {
+      const sentUp = runGit(repoRoot, ["push", "origin", `HEAD:refs/heads/${candidate}`]);
+      if (sentUp.code === 0) return answer(EXIT_OK);
+      markSent(null);
+      validateAndWriteState(sessionsDir, state);
+      const unsaid = commitFrameworkFiles(sessionsDir, `Session ${sessions} did not go up`);
+      return refuse(
+        `The decision is recorded, but nothing went up: the push of ${candidate} was refused: ${firstLine(sentUp.stderr)}. ` +
+          `No decision is owed now: run \`git push origin HEAD:refs/heads/${candidate}\`, or the next session's candidate carries it.` +
+          (unsaid === null ? "" : ` The line that says so is written and not committed: ${firstLine(unsaid)}`),
+        EXIT_WRITE_FAILED,
+      );
+    }
+    const again = "The decision is committed and nothing holds the work now: run `git push`, or the next session's push carries it.";
+    const refusal = pushBranch(repoRoot);
+    if (refusal !== null) return answer(EXIT_WRITE_FAILED, [`${firstLine(refusal)}. ${again}`]);
+    for (const number of unpushed) pushRoundRefs(repoRoot, number);
+    // Said only once it is true, so it is a second commit.
+    for (const row of rows) {
+      if (isRecord(row["outcome"])) row["outcome"] = { ...row["outcome"], pushed: true };
+    }
+    validateAndWriteState(sessionsDir, state);
+    const recorded = commitFrameworkFiles(sessionsDir, `Session ${sessions} is pushed`) ?? pushBranch(repoRoot);
+    return answer(EXIT_OK, recorded === null ? [] : [`The work is pushed, but the line that says so is not: ${firstLine(recorded)}`], true);
+  } finally {
+    releaseLock(lock);
+  }
+}
+
+/** The closed sessions with a commit the remote does not have. */
+function unpushedWork(rows: readonly Record<string, unknown>[]): number[] {
+  return rows
+    .filter((row) => isRecord(row["outcome"]) && row["outcome"]["pushed"] === false && row["outcome"]["committed"] !== null)
+    .map((row) => Number(row["number"]));
 }
 
 export function cancel(
@@ -3851,6 +4237,9 @@ export function cancel(
       return ruling.exitCode;
     }
     applyCancellation(record, options.reason, nowIsoSeconds());
+    // Cards over work that was never committed hold nothing.
+    const phase = readRun(repoRootFromSessionsDir(sessionsDir), sessionNumber)?.phase;
+    if (!["publish", "close", "log", "complete"].includes(String(phase))) delete record["cards"];
     try {
       validateAndWriteState(sessionsDir, state);
     } catch (error) {
@@ -4097,6 +4486,13 @@ function startAnchor(repoRoot: string, record: Record<string, unknown>, target: 
   return null;
 }
 
+/** The last commit since `anchor` the remote has, or `anchor` where it has none of them. */
+function unpushedSince(repoRoot: string, anchor: string): string {
+  const base = runGit(repoRoot, ["merge-base", "@{u}", "HEAD"]);
+  const pushed = base.code === 0 ? base.stdout.trim() : "";
+  return pushed !== "" && runGit(repoRoot, ["merge-base", "--is-ancestor", anchor, pushed]).code === 0 ? pushed : anchor;
+}
+
 /**
  * Return the repository to the commit a session started on, and that
  * session and every session after it to not-started.
@@ -4249,6 +4645,8 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
       }
       runGit(repoRoot, ["stash", "drop", "--quiet"]);
     }
+    // Asked before the cancel, which would set aside what the session was sent.
+    const wasHeld = heldPush(sessionsDir) !== null;
     // The loop's ending first: a cancelled row is what every loop and waiter
     // reads before an act it cannot take back.
     const inFlight = rows.find((row) => canonicalizeStatus(row["status"]) === STATUS_IN_PROGRESS);
@@ -4265,8 +4663,25 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
     // The tree. Nothing of a session is committed before its land, and a
     // hard reset to the anchor is the whole of it; what was landed is on the
     // remote, and each commit since the anchor is reverted, newest first.
-    const restored = commits.length === 0
-      ? runGit(repoRoot, ["reset", "--hard", anchor])
+    //
+    // Held work was never pushed, so reverting it would push it with its
+    // revert: the unpushed commits are dropped instead, kept on a local
+    // branch, and only what the remote has is reverted.
+    const unpushed = wasHeld ? unpushedSince(repoRoot, anchor) : null;
+    let keptHeld: string | null = null;
+    if (unpushed !== null && commits.length > 0) {
+      keptHeld = `dabbler/rolled-back/held-s${target}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+      const kept = runGit(repoRoot, ["branch", keptHeld, headNow]);
+      if (kept.code !== 0) {
+        writeErr(`rollback: refused -- the commits not yet pushed could not be kept on a branch: ${firstLine(kept.stderr)}\n`);
+        return EXIT_GATE_FAILED;
+      }
+    }
+    const toRevert = unpushed === null
+      ? commits.length
+      : runGit(repoRoot, ["rev-list", `${anchor}..${unpushed}`]).stdout.split("\n").filter((line) => line.trim() !== "").length;
+    const restored = commits.length === 0 || unpushed !== null
+      ? runGit(repoRoot, ["reset", "--hard", unpushed ?? anchor])
       : runGit(repoRoot, ["checkout", "--", "."]);
     if (restored.code !== 0) {
       writeErr(`rollback: refused -- the working tree could not be restored: ${firstLine(restored.stderr)}\n`);
@@ -4284,19 +4699,19 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
       .split("\n")
       .map((line) => line.trim())
       .filter((path) => path !== "" && isCancelledPage(runGit(repoRoot, ["show", `${headNow}:${path}`]).stdout));
-    if (commits.length > 0) {
+    if (toRevert > 0) {
       const reverted = runGit(repoRoot, ["revert", "--no-edit", `${anchor}..HEAD`]);
       if (reverted.code !== 0) {
         runGit(repoRoot, ["revert", "--abort"]);
         writeErr(
-          `rollback: refused -- the ${commits.length} commit(s) since the start could not be reverted: ` +
+          `rollback: refused -- the ${toRevert} commit(s) since the start could not be reverted: ` +
             `${firstLine(reverted.stderr || reverted.stdout)}. The tree is as the last land left it` +
             `${inFlight !== undefined ? ", and the session in flight is cancelled" : ""}.\n`,
         );
         return EXIT_GATE_FAILED;
       }
-      if (cancelledPages.length > 0) runGit(repoRoot, ["checkout", headNow, "--", ...cancelledPages]);
     }
+    if (commits.length > 0 && cancelledPages.length > 0) runGit(repoRoot, ["checkout", headNow, "--", ...cancelledPages]);
     // The framework's own records: every undone session's run moved aside,
     // their test runs dropped, the restored ledger sanctioned, and the
     // rollback on the activity log.
@@ -4320,7 +4735,8 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
     // Pushed whether or not anything was reverted: the record's commit alone
     // left unpushed is what the next release refuses over.
     const upstream = runGit(repoRoot, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
-    if (upstream.code === 0) {
+    const push = upstream.code === 0 && heldPush(sessionsDir) === null;
+    if (push) {
       const pushed = runGit(repoRoot, ["push"]);
       if (pushed.code !== 0) {
         writeErr(`rollback: the rollback is committed, but git push failed: ${firstLine(pushed.stderr)}\n`);
@@ -4335,8 +4751,12 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
       `rollback: ${span} undone; the repository is back at ${anchor.slice(0, 12)}, where session ` +
         `${sessionDisplayNumber(target)} started: ` +
         (commits.length === 0
-          ? `the working tree was reset${upstream.code === 0 ? " and the record pushed" : ""}`
-          : `${commits.length} commit(s) were reverted${upstream.code === 0 ? " and pushed" : ""}`) +
+          ? `the working tree was reset${push ? " and the record pushed" : ""}`
+          : keptHeld !== null
+            ? `${commits.length - toRevert} commit(s) that were never pushed are kept on branch ${keptHeld}` +
+              (toRevert > 0 ? `, and ${toRevert} commit(s) were reverted` : "") +
+              (push ? "; the record is pushed" : "")
+            : `${commits.length} commit(s) were reverted${push ? " and pushed" : ""}`) +
         (discarded.length > 0 ? `, discarding ${previewPaths(discarded)}` : "") +
         `. ${superseded.length} run record(s) moved aside; ${dropped} test run record(s) dropped. ` +
         (safety !== null ? `Uncommitted work (${uncommitted.length} file(s)) is kept on branch ${safety}. ` : "") +

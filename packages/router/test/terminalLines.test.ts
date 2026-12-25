@@ -600,6 +600,11 @@ describe("the Dabbler terminal's lines", () => {
     assert.strictEqual(lineTone("verify", fields), "good");
   });
 
+  it("says a round that left a card as left to a person, never as verified", () => {
+    assert.strictEqual(roundFields({ round: 2, verdict: "VERIFIED", blocking: false, cards: [{}] })["verdict"], "left to a person");
+    assert.strictEqual(roundFields({ round: 2, verdict: "ISSUES_FOUND", blocking: true, cards: [{}] })["verdict"], "ISSUES_FOUND");
+  });
+
   it("tells of a run begun after it was built, once, and not of one already there", () => {
     const root = tempDir("dabbler-runstart-");
     const older = path.join(root, ".dabbler", "runs", "s62", "driver");

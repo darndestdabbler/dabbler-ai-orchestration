@@ -2,12 +2,13 @@
 //
 // The list is the router's (`views/owed.ts`, called in-process, the same one
 // `dabbler view owed` prints): which items there are, their words and their
-// ways on. This class turns them into rows, and says to the view what the
+// ways on. This class turns them into rows, keeps what a person has picked for
+// each card until they apply it, and says to the view what the
 // list says of itself -- its title, its count on the extension's icon, and
 // whether there is anything to show at all.
 
 import * as vscode from "vscode";
-import { owedView, type Owed, type OwedGroup, type OwedItem, type OwedWay, type SessionsRepository } from "dabbler-ai-router";
+import { owedView, type CardChoice, type Owed, type OwedCard, type OwedGroup, type OwedItem, type OwedWay, type SessionsRepository } from "dabbler-ai-router";
 
 /** The context key the panel's `when` reads: set only while something is owed. */
 export const OWED_CONTEXT = "dabbler.somethingIsOwed";
@@ -18,7 +19,16 @@ export const OWED_PAGE_SCHEME = "dabbler-owed";
 export type OwedNode =
   | { readonly kind: "group"; readonly group: OwedGroup }
   | { readonly kind: "item"; readonly item: OwedItem }
-  | { readonly kind: "way"; readonly item: OwedItem; readonly way: OwedWay };
+  | { readonly kind: "way"; readonly item: OwedItem; readonly way: OwedWay }
+  | { readonly kind: "choice"; readonly item: OwedItem; readonly card: OwedCard; readonly choice: OwedCard["choices"][number] }
+  | { readonly kind: "apply"; readonly cards: number; readonly decided: number };
+
+/** The picked cards of one repository, as `session.decide` takes them. */
+export interface PickedDecisions {
+  readonly repository: SessionsRepository;
+  readonly asOf: string;
+  readonly decisions: readonly { readonly card: string; readonly choice: CardChoice }[];
+}
 
 /** The part of a TreeView the list speaks for. */
 export type OwedPanel = Pick<vscode.TreeView<OwedNode>, "title" | "badge">;
@@ -45,6 +55,8 @@ export class OwedTreeProvider
   private repositories: readonly SessionsRepository[] = [];
   private panel: OwedPanel | undefined;
   private reading = 0;
+  /** A pick stands only for the card as it was shown: `asOf` is the mark it was made under. */
+  private readonly picks = new Map<string, { readonly asOf: string; readonly choice: CardChoice }>();
 
   /** `scan` answers the Work Explorer's own reading of each repository, so the two views read once. */
   constructor(private readonly scan: () => Promise<readonly SessionsRepository[]>) {}
@@ -80,8 +92,19 @@ export class OwedTreeProvider
     if (node === undefined) {
       return this.owed.groups.filter((group) => group.items.length > 0).map((group) => ({ kind: "group", group }));
     }
-    if (node.kind === "group") return node.group.items.map((item) => ({ kind: "item", item }));
-    if (node.kind === "item") return node.item.ways.map((way) => ({ kind: "way", item: node.item, way }));
+    if (node.kind === "group") {
+      const items = node.group.items.map((item): OwedNode => ({ kind: "item", item }));
+      const cards = node.group.items.filter((item) => item.card !== undefined);
+      if (cards.length === 0) return items;
+      const decided = cards.filter((item) => this.pickOf(item) !== undefined).length;
+      return [...items, { kind: "apply", cards: cards.length, decided }];
+    }
+    if (node.kind === "item") {
+      const { item } = node;
+      const { card } = item;
+      if (card !== undefined) return card.choices.map((choice) => ({ kind: "choice", item, card, choice }));
+      return item.ways.map((way) => ({ kind: "way", item, way }));
+    }
     return [];
   }
 
@@ -96,10 +119,34 @@ export class OwedTreeProvider
       const row = new vscode.TreeItem(item.sentence, vscode.TreeItemCollapsibleState.Expanded);
       row.id = item.id;
       // The panel's title names the session where there is one item.
-      row.description = `since ${sinceWords(item.since)}${this.owed.count > 1 ? `, session ${item.sessionNumber}` : ""}`;
+      const picked = item.card?.choices.find((choice) => choice.id === this.pickOf(item))?.title;
+      row.description =
+        (item.card === undefined ? "" : `${picked ?? "undecided"}, `) +
+        `since ${sinceWords(item.since)}${this.owed.count > 1 ? `, session ${item.sessionNumber}` : ""}`;
       row.tooltip = new vscode.MarkdownString(item.detail);
-      row.iconPath = new vscode.ThemeIcon("warning", new vscode.ThemeColor("list.warningForeground"));
+      row.iconPath =
+        item.card === undefined
+          ? new vscode.ThemeIcon("warning", new vscode.ThemeColor("list.warningForeground"))
+          : new vscode.ThemeIcon("question");
       row.command = { command: "dabblerOwed.openPage", title: "Open the Whole of It", arguments: [node] };
+      return row;
+    }
+    if (node.kind === "choice") {
+      const { item, choice } = node;
+      const row = new vscode.TreeItem(choice.title, vscode.TreeItemCollapsibleState.None);
+      row.id = `${item.id}/${choice.id}`;
+      row.tooltip = new vscode.MarkdownString(choice.cost);
+      row.iconPath = new vscode.ThemeIcon(this.pickOf(item) === choice.id ? "pass-filled" : "circle-large-outline");
+      row.command = { command: "dabblerOwed.pick", title: choice.title, arguments: [node] };
+      return row;
+    }
+    if (node.kind === "apply") {
+      const row = new vscode.TreeItem("Apply", vscode.TreeItemCollapsibleState.None);
+      row.id = "apply";
+      row.description = `${node.decided} of ${node.cards} decided`;
+      row.tooltip = new vscode.MarkdownString("Says what will happen, asks, and then acts on the cards you decided.");
+      row.iconPath = new vscode.ThemeIcon("check-all");
+      row.command = { command: "dabblerOwed.apply", title: "Apply" };
       return row;
     }
     const { item, way } = node;
@@ -109,6 +156,29 @@ export class OwedTreeProvider
     row.iconPath = new vscode.ThemeIcon(way.by === "ai" ? "comment-discussion" : "play");
     row.command = { command: "dabblerOwed.takeWay", title: way.title, arguments: [node] };
     return row;
+  }
+
+  /** Pick a card's choice; picking it again leaves the card undecided. Nothing is written until Apply. */
+  public pick(item: OwedItem, choice: CardChoice): void {
+    if (item.card === undefined) return;
+    if (this.pickOf(item) === choice) this.picks.delete(item.id);
+    else this.picks.set(item.id, { asOf: item.card.asOf, choice });
+    this.changed.fire(undefined);
+  }
+
+  /** What is picked, for each repository with a decided card. */
+  public picked(): PickedDecisions[] {
+    return this.repositories.flatMap((repository) => {
+      const cards = this.items().filter((item) => item.repositoryRoot === repository.root && this.pickOf(item) !== undefined);
+      const asOf = cards[0]?.card?.asOf;
+      if (asOf === undefined) return [];
+      return [{ repository, asOf, decisions: cards.map((item) => ({ card: item.card!.id, choice: this.pickOf(item)! })) }];
+    });
+  }
+
+  private pickOf(item: OwedItem): CardChoice | undefined {
+    const pick = this.picks.get(item.id);
+    return pick !== undefined && pick.asOf === item.card?.asOf ? pick.choice : undefined;
   }
 
   /** The repository an item is in, as the scan read it. */

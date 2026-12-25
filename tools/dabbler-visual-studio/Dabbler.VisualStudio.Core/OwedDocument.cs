@@ -91,11 +91,66 @@ namespace Dabbler.VisualStudio.Core
         [JsonProperty("ways")]
         public IReadOnlyList<OwedWay> Ways { get; private set; } = Array.Empty<OwedWay>();
 
+        /// <summary>What a person decides about it, or null where it is a stop with ways on.</summary>
+        [JsonProperty("card")]
+        public OwedCard? Card { get; private set; }
+
+        public bool IsCard => Card != null;
+
+        public bool HasWays => Ways.Count > 0;
+
         /// <summary>Which session it concerns and when it began, on this machine's clock.</summary>
         public string Description => $"session {SessionNumber}, since {Since.ToLocalTime():g}";
 
         /// <summary>The item as a screen reader says it.</summary>
         public override string ToString() => $"{Sentence} {Description}";
+    }
+
+    /// <summary>A decision a person owes: undecided until one of its choices is picked, and nothing is written until it is applied.</summary>
+    public sealed class OwedCard
+    {
+        [JsonProperty("id")]
+        public string Id { get; private set; } = "";
+
+        /// <summary>The mark of what was shown; the router refuses a decision made over anything that changed since.</summary>
+        [JsonProperty("asOf")]
+        public string AsOf { get; private set; } = "";
+
+        [JsonProperty("choices")]
+        public IReadOnlyList<OwedChoice> Choices { get; private set; } = Array.Empty<OwedChoice>();
+
+        /// <summary>The choice picked, or null while the card is undecided.</summary>
+        public OwedChoice? Picked => Choices.FirstOrDefault(choice => choice.IsPicked);
+    }
+
+    /// <summary>One of a card's choices, which a check box is bound to.</summary>
+    public sealed class OwedChoice : INotifyPropertyChanged
+    {
+        private bool isPicked;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        [JsonProperty("id")]
+        public string Id { get; private set; } = "";
+
+        [JsonProperty("title")]
+        public string Title { get; private set; } = "";
+
+        /// <summary>What choosing it does.</summary>
+        [JsonProperty("cost")]
+        public string Cost { get; private set; } = "";
+
+        [JsonIgnore]
+        public bool IsPicked
+        {
+            get => isPicked;
+            set
+            {
+                if (isPicked == value) return;
+                isPicked = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsPicked)));
+            }
+        }
     }
 
     /// <summary>One way on from an item: the command it runs and what a person gives first.</summary>
@@ -185,11 +240,61 @@ namespace Dabbler.VisualStudio.Core
         /// <summary>Whether the window shows the list.</summary>
         public bool IsShown => Groups.Count > 0;
 
-        /// <summary>Shows <paramref name="document"/>'s items; null empties the list.</summary>
+        private IReadOnlyList<OwedCard> cards = Array.Empty<OwedCard>();
+
+        /// <summary>Whether there is anything to decide, and so an Apply.</summary>
+        public bool HasCards => cards.Count > 0;
+
+        /// <summary>How many cards are decided, beside Apply.</summary>
+        public string Decided => $"{cards.Count(card => card.Picked != null)} of {cards.Count} decided";
+
+        /// <summary>
+        /// The decided cards as the bundled script reads them, or null while
+        /// none is. <paramref name="preview"/> asks what would happen and changes nothing.
+        /// </summary>
+        public string? Request(string repositoryRoot, bool preview)
+        {
+            var decided = cards.Where(card => card.Picked != null).ToList();
+            if (decided.Count == 0) return null;
+            return JsonConvert.SerializeObject(new
+            {
+                repoRoot = repositoryRoot,
+                asOf = decided[0].AsOf,
+                decisions = decided.Select(card => new { card = card.Id, choice = card.Picked!.Id }),
+                preview,
+            });
+        }
+
+        private void OnPicked(OwedCard card, OwedChoice choice)
+        {
+            if (choice.IsPicked)
+            {
+                foreach (var other in card.Choices.Where(other => other != choice)) other.IsPicked = false;
+            }
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Decided)));
+        }
+
+        /// <summary>
+        /// Shows <paramref name="document"/>'s items; null empties the list. What
+        /// was picked for a card stays picked while the card and the work are as they were shown.
+        /// </summary>
         public void Show(OwedDocument? document)
         {
+            var before = cards;
             Title = document?.Title ?? "";
             Groups = document?.Groups.Where(group => group.Items.Count > 0).ToList() ?? new List<OwedGroup>();
+            cards = Groups.SelectMany(group => group.Items).Select(item => item.Card).OfType<OwedCard>().ToList();
+            foreach (var card in cards)
+            {
+                var picked = before.FirstOrDefault(shown => shown.Id == card.Id && shown.AsOf == card.AsOf)?.Picked?.Id;
+                foreach (var choice in card.Choices)
+                {
+                    choice.IsPicked = choice.Id == picked;
+                    choice.PropertyChanged += (_, _) => OnPicked(card, choice);
+                }
+            }
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasCards)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Decided)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Groups)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsShown)));

@@ -79,6 +79,10 @@
     },
     "commands": [
       {
+        "command": "dabblerOwed.apply",
+        "title": "Dabbler: Apply My Decisions"
+      },
+      {
         "command": "dabblerSessionSets.refresh",
         "title": "Refresh Work Explorer",
         "category": "Dabbler",
@@ -335,6 +339,10 @@
     ],
     "menus": {
       "commandPalette": [
+        {
+          "command": "dabblerOwed.apply",
+          "when": "dabbler.somethingIsOwed"
+        },
         {
           "command": "dabblerWorkExplorer.activateRepository",
           "when": "false"

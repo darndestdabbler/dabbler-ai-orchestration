@@ -26,7 +26,8 @@ import {
 } from "../config.ts";
 import { freshnessWarnings } from "../discovery.ts";
 import { checkWorkingTreeClean } from "../gates.ts";
-import { SESSIONS_DIRNAME, SESSION_PLAN_FILENAME, ensureRoundRefspecs, repoRootFor } from "../evidence.ts";
+import { SESSIONS_DIRNAME, SESSION_PLAN_FILENAME, ensureRoundRefspecs, repoRootFor, sessionsDirFor } from "../evidence.ts";
+import { heldPush } from "../land.ts";
 import { haveCommonHistory, reconcileWithOrigin, remoteDefaultBranch, repoRelativePath, runGit } from "../journal.ts";
 import { originHoldsWorkRefusal } from "../session.ts";
 import { PROJECT_CONFIG_FILENAME } from "../config.ts";
@@ -528,7 +529,10 @@ export async function bootstrapVerb(argv: string[]): Promise<number> {
   // A named branch is pushed once and on its own: no merge and no retry,
   // because either would reach a branch nobody named, and the default
   // branch differing from it is the point rather than a mismatch.
-  if (parsed.branch !== null) {
+  const held = parsed.branch !== null || remote?.added ? heldPush(sessionsDirFor(repoRootFor(project) ?? project)) : null;
+  if (held !== null) {
+    writeOut(`bootstrap: nothing was pushed: ${held}.\n`);
+  } else if (parsed.branch !== null) {
     const root = repoRootFor(project);
     if (root !== null && hasOrigin(root)) {
       const pushed = pushUpstream(project);
@@ -819,6 +823,11 @@ function hasOrigin(root: string): boolean {
 function pushOwnCommit(projectDir: string): void {
   const root = repoRootFor(projectDir);
   if (root === null) return;
+  const held = heldPush(sessionsDirFor(root));
+  if (held !== null) {
+    writeOut(`bootstrap: the commit was not pushed: ${held}.\n`);
+    return;
+  }
   const upstream = runGit(root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
   let error: string;
   let again: string;

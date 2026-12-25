@@ -91,6 +91,72 @@ namespace Dabbler.VisualStudio.Core.Tests
             Assert.Contains(nameof(OwedList.IsShown), changed);
         }
 
+        private static OwedDocument Cards(string asOf, params string[] ids) =>
+            OwedDocument.Parse(JsonConvert.SerializeObject(new
+            {
+                schemaVersion = 1,
+                title = "Waiting on You: Session 007",
+                count = ids.Length,
+                groups = new[]
+                {
+                    new
+                    {
+                        id = "decisions",
+                        title = "Decisions",
+                        items = ids.Select(id => new
+                        {
+                            id = $"C:/repo/7/card/{id}", repositoryRoot = "C:/repo", sessionNumber = 7, kind = "card",
+                            sentence = $"Keep {id}?", since = "2026-12-24T10:00:00-05:00", detail = "d", page = "p", ways = Array.Empty<object>(),
+                            card = new
+                            {
+                                id,
+                                asOf,
+                                choices = new[] { new { id = "approve", title = "Approve", cost = "Keep it." }, new { id = "insert", title = "Insert session", cost = "Send it." } },
+                            },
+                        }),
+                    },
+                },
+            }));
+
+        [Fact]
+        public void A_card_is_undecided_until_one_choice_is_picked_and_only_decided_cards_are_sent()
+        {
+            var list = new OwedList();
+            list.Show(Cards("m1", "a", "b"));
+            var items = list.Groups[0].Items;
+            Assert.True(list.HasCards);
+            Assert.False(items[0].HasWays);
+            Assert.Equal("0 of 2 decided", list.Decided);
+            Assert.Null(list.Request("C:/repo", preview: true));
+
+            var choices = items[0].Card!.Choices;
+            choices[0].IsPicked = true;
+            choices[1].IsPicked = true;
+            Assert.False(choices[0].IsPicked);
+            Assert.Equal("1 of 2 decided", list.Decided);
+            Assert.Equal(
+                "{\"repoRoot\":\"C:/repo\",\"asOf\":\"m1\",\"decisions\":[{\"card\":\"a\",\"choice\":\"insert\"}],\"preview\":false}",
+                list.Request("C:/repo", preview: false));
+
+            choices[1].IsPicked = false;
+            Assert.Null(list.Request("C:/repo", preview: false));
+        }
+
+        [Fact]
+        public void Show_keeps_a_pick_only_while_the_card_is_as_it_was_shown()
+        {
+            var list = new OwedList();
+            list.Show(Cards("m1", "a"));
+            list.Groups[0].Items[0].Card!.Choices[0].IsPicked = true;
+
+            list.Show(Cards("m1", "a"));
+            Assert.Equal("1 of 1 decided", list.Decided);
+            list.Show(Cards("m2", "a"));
+            Assert.Equal("0 of 1 decided", list.Decided);
+            list.Show(null);
+            Assert.False(list.HasCards);
+        }
+
         [Fact]
         public void Arguments_is_the_command_with_its_blanks_filled_in()
         {

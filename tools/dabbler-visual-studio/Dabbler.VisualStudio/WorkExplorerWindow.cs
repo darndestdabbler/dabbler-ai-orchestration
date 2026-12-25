@@ -53,6 +53,7 @@ namespace Dabbler.VisualStudio
             control.SetUpChosen += OnSetUpChosen;
             control.WayChosen += OnWayChosen;
             control.OwedPageChosen += OnOwedPageChosen;
+            control.ApplyChosen += OnApplyChosen;
             control.ShowOwed(owed);
             Content = control;
         }
@@ -116,6 +117,28 @@ namespace Dabbler.VisualStudio
             var row = OwedActions.RowOf(tree.Roots, chosen.Item.SessionNumber);
             Dabbler.JoinableTaskFactory.RunAsync(() => new OwedActions(Dabbler).TakeAsync(root, row, chosen.Item, chosen.Way))
                 .FileAndForget("dabbler/work-explorer/way-on");
+        }
+
+        // Whether an Apply is running, so a second click does not start another; main thread only.
+        private bool applying;
+
+        private void OnApplyChosen(object sender, EventArgs e)
+        {
+            var root = repositoryRoot;
+            if (root == null || applying) return;
+            applying = true;
+            Dabbler.JoinableTaskFactory.RunAsync(async () =>
+            {
+                try
+                {
+                    await new OwedActions(Dabbler).ApplyAsync(root, owed);
+                }
+                finally
+                {
+                    await Dabbler.JoinableTaskFactory.SwitchToMainThreadAsync();
+                    applying = false;
+                }
+            }).FileAndForget("dabbler/work-explorer/apply");
         }
 
         private DabblerPackage Dabbler => (DabblerPackage)Package;

@@ -29,6 +29,8 @@ import {
 import { readRecords, releaseTestsHold } from "./testEvidence.ts";
 import { materialWorktreeChanges, previewPaths } from "./gates.ts";
 import { nowIso, platformNewlines } from "./journal.ts";
+import { cardsForRow, heldBy } from "./land.ts";
+import { readRounds } from "./ledger.ts";
 import {
   KIND_TASK_DECLARATION,
   SCHEMA_VERSION,
@@ -55,6 +57,7 @@ import {
   VERDICT_REMEDIATED_AT_CAP,
   VERDICT_REVIEWED_BY_PERSON,
   VERDICT_VERIFIED,
+  sessionVerdict,
   validateSessionVerdict,
   verdictIsAccepted,
 } from "./verdict.ts";
@@ -344,6 +347,10 @@ function buildSessionsArray(
       "refs",
       // Who took a session over from whom is that session's record.
       "handovers",
+      // What a person owes on an earlier session, and whether its work is
+      // pushed: dropped here, held work would go up with the next push.
+      "cards",
+      "outcome",
     ]) {
       if (prior[key] !== null && prior[key] !== undefined) record[key] = prior[key];
     }
@@ -583,6 +590,8 @@ export function stateAfterStart(
     // The session being (re)started owes fresh verification; a leftover
     // summary beside a null verdict would be a lie.
     delete record["verification"];
+    delete record["cards"];
+    delete record["outcome"];
   }
 
   const state: Record<string, unknown> = { schemaVersion: SCHEMA_VERSION, sessions };
@@ -597,7 +606,8 @@ function sortedRepr(numbers: ReadonlySet<number>): string {
 
 /**
  * Stamp the final verdict (closed vocabulary, exact allowlist) and an
- * additive verification summary onto the session record.
+ * additive verification summary onto the session record. The cards its rounds
+ * left open go with it, so the record that travels says what a person owes.
  */
 export function recordSessionVerification(
   sessionsDir: string,
@@ -605,7 +615,10 @@ export function recordSessionVerification(
   verdict: string,
   summary?: Record<string, unknown> | null,
 ): void {
-  const stamped = validateSessionVerdict(String(verdict).trim().toUpperCase());
+  const cards = cardsForRow(sessionNumber, readRounds(repoRootFromSessionsDir(sessionsDir), sessionNumber));
+  const stamped = validateSessionVerdict(
+    sessionVerdict(String(verdict).trim().toUpperCase(), false, cards.length),
+  );
   const raw = readRawSessionState(sessionsDir);
   if (!raw || !Array.isArray(raw["sessions"])) {
     throw new SessionStateInvariantError(
@@ -618,6 +631,8 @@ export function recordSessionVerification(
     if (!isRecord(record) || record["number"] !== sessionNumber) continue;
     record["verificationVerdict"] = stamped;
     if (summary) record["verification"] = summary;
+    if (cards.length > 0) record["cards"] = cards;
+    else delete record["cards"];
     hit = true;
   }
   if (!hit) {
@@ -656,7 +671,7 @@ export function recordClosedSessionVerified(
   summary: Record<string, unknown>,
   verdict: string = VERDICT_VERIFIED,
 ): void {
-  if (!verdictIsAccepted(verdict)) {
+  if (verdict !== VERDICT_VERIFIED && verdict !== VERDICT_REVIEWED_BY_PERSON) {
     throw new SessionStateInvariantError(
       2,
       `a closed session's verdict becomes ${VERDICT_VERIFIED} or ${VERDICT_REVIEWED_BY_PERSON}, never '${verdict}'`,
@@ -681,6 +696,13 @@ export function recordClosedSessionVerified(
   }
   record["verificationVerdict"] = verdict;
   record["verification"] = summary;
+  if (isRecord(record["outcome"])) {
+    record["outcome"] = {
+      ...record["outcome"],
+      passed: verdict === VERDICT_VERIFIED,
+      approved: verdict === VERDICT_REVIEWED_BY_PERSON,
+    };
+  }
   validateAndWriteState(sessionsDir, raw);
 }
 
@@ -697,6 +719,8 @@ export function flipStateToClosed(
     readonly forced?: boolean;
     /** The session changed nothing: its record says so, as `noChange`. */
     readonly noChange?: boolean;
+    /** What became of the work: the commit it is in, and whether the remote has it. */
+    readonly work?: { readonly committed: string | null; readonly pushed: boolean };
   } = {},
 ): Record<string, unknown> {
   const forced = options.forced ?? false;
@@ -730,6 +754,18 @@ export function flipStateToClosed(
       record["completedAt"] = now;
       if (verdict !== null) record["verificationVerdict"] = verdict;
       if (options.noChange === true) record["noChange"] = true;
+      if (options.work !== undefined) {
+        record["outcome"] = {
+          finished: true,
+          passed: verdict === VERDICT_VERIFIED,
+          approved: verdict === VERDICT_REVIEWED_BY_PERSON,
+          ...options.work,
+        };
+      }
+    } else if (options.work?.pushed === true && isRecord(record["outcome"])) {
+      // The branch went up whole, and every earlier commit with it.
+      const { sentTo: _sentTo, ...outcome } = record["outcome"];
+      record["outcome"] = { ...outcome, pushed: true };
     } else if (
       forced &&
       record["status"] !== STATUS_COMPLETE &&
@@ -1297,6 +1333,8 @@ function verdictHold(sessionsDir: string, sessionNumber: number): string | null 
     (entry): entry is Record<string, unknown> =>
       typeof entry === "object" && entry !== null && (entry as Record<string, unknown>)["number"] === sessionNumber,
   );
+  const held = heldBy(sessions.filter(isRecord));
+  if (held !== null) return `held: ${held}, and nothing is released over held work`;
   const verdict = record?.["verificationVerdict"];
   if (verdict === null || verdict === undefined) return null;
   if (verdictIsAccepted(verdict)) return null;

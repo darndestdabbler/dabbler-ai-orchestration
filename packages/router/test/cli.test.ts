@@ -552,3 +552,14 @@ describe("dabbler session run", () => {
   });
 });
 
+describe("a person's decision on a card", () => {
+  it("is taken by no command: every spelling is refused as unknown and writes nothing", async () => {
+    const sessionsDir = join(tempDir("no-decide-"), "docs", "sessions");
+    mkdirSync(sessionsDir, { recursive: true });
+    for (const verb of ["decide", "approve", "insert"]) {
+      assert.ok(!(verb in HANDLERS), verb);
+      const asked = await run(() => sessionVerb([verb, "--sessions-dir", sessionsDir]));
+      assert.equal(asked.code, 2, asked.err);
+    }
+  });
+});

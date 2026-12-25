@@ -13,6 +13,7 @@ import {
   buildTaskBlock,
   citedEvidenceLines,
   planChangeBlock,
+  cardsOwed,
   priorFindingsBlock,
   reviewerWarnings,
   splitDisputes,
@@ -21,6 +22,7 @@ import {
 } from "../src/verify/prompts.ts";
 import { appendDriverEvent, replaceRemainingSteps, writeRun, writeWorkPlan } from "../src/driver.ts";
 import { loadSelectionConfig } from "../src/checks.ts";
+import { roundCards } from "../src/land.ts";
 import { controlFact } from "../src/facts.ts";
 import type { DriverEvent } from "../src/generated/index.ts";
 import { appendDecision, registerSessionStart } from "../src/writers.ts";
@@ -565,5 +567,25 @@ describe("the auto-verification prompt", () => {
     assert.ok(fallback.includes("Start your response with VERIFIED or ISSUES FOUND") && fallback.includes("(not provided)"));
     assert.equal(buildVerificationPrompt("{task_type}/{task_type}", "", "code-review", ""), "code-review/code-review");
     assert.equal(buildVerificationPrompt("R:{original_response}", "", "t", "cost $& and $` and $1"), "R:cost $& and $` and $1");
+  });
+});
+
+describe("work beyond the plan the author wants to keep", () => {
+  const rounds = [{ round: 1, verdict: "ISSUES_FOUND", findings: [{ severity: "major", category: "Beyond the plan", description: "an export nobody asked for", blocking: true }] }];
+  const disputes = [{ round: 1, finding_index: 0, filed_after_round: 1, grounds: "staff asked for it", evidence_paths: [] }];
+
+  it("is put to the next round as a card owed, never as a dispute to uphold", () => {
+    assert.deepEqual(cardsOwed(rounds, disputes).map((owed) => [owed.round, owed.findingIndex]), [[1, 0]]);
+    const block = priorFindingsBlock(rounds, disputes);
+    assert.ok(block.includes("[CARD OWED] an export nobody asked for"), block);
+    assert.ok(block.includes("staff asked for it"), block);
+    assert.ok(!block.includes("UPHOLD the finding") && !block.includes("[KEPT"), block);
+  });
+
+  it("is closed to every round after its card is written, which reads the latest row that carries cards", () => {
+    const carded = [...rounds, { round: 2, verdict: "ISSUES_FOUND", findings: [], cards: [{ round: 1, finding_index: 0 }] }, { round: 3, type: "adjudication", verdict: "VERIFIED", findings: [] }];
+    assert.equal(roundCards(carded).length, 1);
+    assert.deepEqual(cardsOwed(carded, disputes), []);
+    assert.ok(priorFindingsBlock(carded, disputes).includes("[WITH A PERSON] an export nobody asked for"));
   });
 });

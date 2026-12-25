@@ -23,6 +23,7 @@ import { LedgerError, ROW_PERSON_REVIEW, appendRound, readRounds, type Row } fro
 import { readSessionState, sessionDisplayNumber } from "../progress.ts";
 import { readDriverEvents, readRun } from "../driver.ts";
 import { findingResponse } from "../transcript.ts";
+import { heldPush } from "../land.ts";
 import { TERMINAL_HEADLINES, VERDICT_REVIEWED_BY_PERSON, VERDICT_VERIFIED } from "../verdict.ts";
 import {
   recordAmendment,
@@ -348,7 +349,7 @@ function recordClosed(sessionsDir: string, repoRoot: string, target: Target, who
     writeErr(`${PREFIX}: the verdict is written but the commit failed: ${committed.stderr}\n`);
     return EXIT_STATE;
   }
-  if (!existsSync(join(repoRoot, ".dabbler", "local-only"))) {
+  if (!existsSync(join(repoRoot, ".dabbler", "local-only")) && heldPush(sessionsDir) === null) {
     const pushed = runGit(repoRoot, ["push"]);
     if (pushed.code !== 0) {
       writeErr(`${PREFIX}: the verdict is written and committed but the push failed: ${pushed.stderr}. Run \`git push\`.\n`);

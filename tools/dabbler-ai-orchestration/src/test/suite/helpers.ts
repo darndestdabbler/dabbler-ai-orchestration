@@ -17,6 +17,7 @@ import type {
   RouterResult,
   WorkspaceWritten,
   SessionInterruptOptions,
+  SessionDecideOptions,
   SessionWaiveOptions,
   ProgressProjection as ProjectionPayload,
   ProgressProjectionSession as SessionRecord,
@@ -212,6 +213,7 @@ export function fakeRouter(
   interruptOptions: SessionInterruptOptions[];
   /** What `session waive` was asked: the card has no reason, the waiver one. */
   waiveOptions: SessionWaiveOptions[];
+  decideOptions: SessionDecideOptions[];
   /** Which repository each writing `deps` verb was asked about. */
   depsCalls: { verb: string; options: DepsRepositoryOptions }[];
   /** What `affected` was asked to plan: the hypothetical paths, when any. */
@@ -226,6 +228,7 @@ export function fakeRouter(
   const bootstrapOptions: BootstrapOptions[] = [];
   const interruptOptions: SessionInterruptOptions[] = [];
   const waiveOptions: SessionWaiveOptions[] = [];
+  const decideOptions: SessionDecideOptions[] = [];
   const depsCalls: { verb: string; options: DepsRepositoryOptions }[] = [];
   const affectedOptions: AffectedOptions[] = [];
   const answer = <T,>(verb: string, value: T): Promise<RouterResult<T>> => {
@@ -243,6 +246,7 @@ export function fakeRouter(
     configureOptions,
     interruptOptions,
     waiveOptions,
+    decideOptions,
     depsCalls,
     affectedOptions,
     router: {
@@ -258,6 +262,11 @@ export function fakeRouter(
             typed.rollbackFacts ?? { session: 1, through: 1, head: "0".repeat(40), commits: 0, authors: [], oldest: null, uncommitted: 0 },
           ),
         decision: text("session decision"),
+        decide: (options: SessionDecideOptions) => {
+          decideOptions.push(options);
+          return answer("session decide", { says: message, pushed: false, inserted: null });
+        },
+        decidePreview: () => answer("session decide preview", { says: message, pushed: false, inserted: null }),
         interrupt: (options: SessionInterruptOptions) => {
           interruptOptions.push(options);
           return answer("session interrupt", { stdout: message });

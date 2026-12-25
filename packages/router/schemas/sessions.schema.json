@@ -76,7 +76,7 @@
         },
         "verificationVerdict": {
           "type": ["string", "null"],
-          "description": "Canonical tokens are VERIFIED / ISSUES_FOUND / REMEDIATED_AT_CAP / REVIEWED_BY_PERSON (a person's own review, written only by `verify person-review`, which refuses an engine; plus the retired WAIVED, still read from historical records and refused by every writer). Typed string rather than enum because operators have shipped extension tokens that readers PREFIX-MATCH; the sanctioned writer (verdict.validate_session_verdict) fails closed against an exact allowlist, so a confabulated non-verdict can never persist here. Readers stay lenient; the writer is strict."
+          "description": "Canonical tokens are VERIFIED / ISSUES_FOUND / REMEDIATED_AT_CAP / LEFT_TO_A_PERSON (nothing else blocks, and what the reviewer would not pass is on cards a person decides) / REVIEWED_BY_PERSON (a person's own review, written only by `verify person-review`, which refuses an engine; plus the retired WAIVED, still read from historical records and refused by every writer). Typed string rather than enum because operators have shipped extension tokens that readers PREFIX-MATCH; the sanctioned writer (verdict.validate_session_verdict) fails closed against an exact allowlist, so a confabulated non-verdict can never persist here. Readers stay lenient; the writer is strict."
         },
         "noChange": {
           "type": "boolean",
@@ -85,6 +85,49 @@
         "verification": {
           "type": ["object", "null"],
           "description": "The round summary that must ride with the verdict: verifier identity, round count, cost. Shape owned by the verification writer."
+        },
+        "outcome": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["finished", "passed", "approved", "committed", "pushed"],
+          "description": "The five things that can be true of a closed session's work, recorded apart because each can be true without the next. Written at the close; absent on a row closed before it was recorded. Work committed and not pushed because a person owes a decision is held.",
+          "properties": {
+            "finished": { "type": "boolean", "description": "The author is done." },
+            "passed": { "type": "boolean", "description": "The Primary Reviewer passed all of it. False where the reviewer left a card to a person, whatever the person then decides." },
+            "approved": { "type": "boolean", "description": "A person approved what the reviewer did not pass: every card, or the whole work in a review of their own." },
+            "committed": { "type": ["string", "null"], "description": "The commit the work is in; null where it changed nothing or was closed by force." },
+            "pushed": { "type": "boolean", "description": "The work is on the remote's trunk." },
+            "sentTo": { "type": "string", "minLength": 1, "description": "The candidate branch held work went up on once a person approved it, where a gate moves the trunk. Dropped when the next session to close finds the trunk moved and records `pushed`." }
+          }
+        },
+        "cards": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Work beyond the plan that the author wants to keep and the reviewer would not, each for a person to decide. Taken from the last round that passed the session; absent where it left none.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "question", "plan", "concern", "reason", "where"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "question": { "type": "string", "minLength": 1 },
+              "plan": { "type": "string", "description": "The sentence of the plan it turns on; empty where the reviewer quoted none." },
+              "concern": { "type": "string", "minLength": 1, "description": "Why the reviewer would not keep it." },
+              "reason": { "type": "string", "minLength": 1, "description": "Why the author would." },
+              "where": { "type": "array", "items": { "type": "string" }, "description": "The changed lines, as path or path:START-END." },
+              "decision": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["choice", "by", "at"],
+                "properties": {
+                  "choice": { "enum": ["approve", "insert"] },
+                  "by": { "type": "string", "minLength": 1, "description": "The person who decided, by name." },
+                  "at": { "type": "string", "minLength": 1 },
+                  "session": { "type": "integer", "minimum": 1, "description": "The session the card was sent to, once it is in the plan." }
+                }
+              }
+            }
+          }
         },
         "commit": { "type": ["string", "null"] },
         "frameworkVersion": {

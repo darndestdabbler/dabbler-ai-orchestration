@@ -65,6 +65,7 @@ import {
 } from "../config.ts";
 import { AUTHOR_DIALS, BUILT_IN_ENGINES, DIAL_WORDS, dialCost } from "../engines.ts";
 import { sessionsDirFor } from "../evidence.ts";
+import { heldPush } from "../land.ts";
 import { repoRootFor, runGit } from "../journal.ts";
 import { readRawSessionState } from "../sessionState.ts";
 import { authorDials, configuredModelRefusal } from "../session.ts";
@@ -955,6 +956,8 @@ function commitChoice(repoRoot: string, keys: readonly string[]): string | null 
   if (runGit(repoRoot, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]).code !== 0) {
     return `${path} is committed`;
   }
+  const held = heldPush(sessionsDirFor(repoRoot));
+  if (held !== null) return `${path} is committed and not pushed: ${held}`;
   const pushed = runGit(repoRoot, ["push"]);
   return pushed.code === 0
     ? `${path} is committed and pushed`

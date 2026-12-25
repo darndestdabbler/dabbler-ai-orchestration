@@ -6,11 +6,15 @@
 // into that AI's terminal and never run here: its answer is the AI's next
 // instruction. Everything else is the router's command, once the person has
 // filled in its blanks, with what it prints shown in the Output panel.
+//
+// A card is decided here and by no command: a click picks, and Apply shows the
+// router's own statement of what will happen before it acts.
 
 import * as vscode from "vscode";
-import type { SessionNode } from "dabbler-ai-router";
+import type { Router, SessionNode } from "dabbler-ai-router";
 import type { OwedNode, OwedTreeProvider } from "../providers/OwedTreeProvider";
 import { launchDriver } from "../router/driveProcess";
+import { productionRouter } from "../router/host";
 import { resolveRouterCli } from "../router/terminalShim";
 import { openEngineTerminal } from "./engineTerminals";
 
@@ -33,6 +37,10 @@ export interface OwedUi {
   refused: (title: string) => void;
   /** Say something with one button; true where it was pressed. */
   offer: (message: string, button: string) => Thenable<boolean>;
+  /** Say what was done, or why nothing was. */
+  say: (message: string, refused: boolean) => void;
+  /** Do something that takes seconds, saying so until it ends. */
+  during: <T>(title: string, work: () => Promise<T>) => Thenable<T>;
 }
 
 let output: vscode.OutputChannel | undefined;
@@ -72,6 +80,14 @@ export function defaultOwedUi(): OwedUi {
     refused: (title) =>
       void vscode.window.showWarningMessage(`${title}: it was refused. The Output panel says why.`),
     offer: (message, button) => vscode.window.showInformationMessage(message, button).then((picked) => picked === button),
+    say: (message, refused) =>
+      void (refused ? vscode.window.showWarningMessage(message) : vscode.window.showInformationMessage(message)),
+    during: (title, work) =>
+      vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title }, async () => {
+        // The router's git calls hold this process, so the message is let out first.
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return work();
+      }),
   };
 }
 
@@ -138,6 +154,39 @@ export async function takeWay(node: WayNode, owed: Pick<OwedTreeProvider, "repos
   if (ask) await askTheAi(row, ui);
 }
 
+/** Act on every card the person decided, once they have read what will happen. */
+export async function applyDecisions(
+  owed: Pick<OwedTreeProvider, "picked" | "refresh">,
+  session: Pick<Router["session"], "decide" | "decidePreview">,
+  ui: Pick<OwedUi, "confirm" | "during" | "say">,
+): Promise<void> {
+  const requests = owed.picked().map(({ repository, asOf, decisions }) => ({
+    label: repository.label,
+    options: { repoRoot: repository.root, sessionsDir: repository.sessionsDir, asOf, decisions },
+  }));
+  if (requests.length === 0) {
+    ui.say("No card is decided yet. Pick Approve or Insert session under one, then Apply.", false);
+    return;
+  }
+  const named = (label: string, words: string): string => (requests.length > 1 ? `${label}: ${words}` : words);
+  const statements: string[] = [];
+  for (const { label, options } of requests) {
+    const preview = await session.decidePreview(options);
+    if (!preview.ok) {
+      ui.say(named(label, preview.message), true);
+      await owed.refresh();
+      return;
+    }
+    statements.push(named(label, preview.value.says));
+  }
+  if (!(await ui.confirm("Apply your decisions?", statements.join("\n\n"), "Apply"))) return;
+  for (const { label, options } of requests) {
+    const done = await ui.during(named(label, "Applying your decisions"), () => session.decide(options));
+    ui.say(named(label, done.ok ? done.value.says : done.message), !done.ok);
+  }
+  await owed.refresh();
+}
+
 export function registerOwedCommands(
   context: vscode.ExtensionContext,
   owed: OwedTreeProvider,
@@ -151,5 +200,9 @@ export function registerOwedCommands(
     vscode.commands.registerCommand("dabblerOwed.takeWay", async (node?: OwedNode) => {
       if (node?.kind === "way") await takeWay(node, owed, ui);
     }),
+    vscode.commands.registerCommand("dabblerOwed.pick", (node?: OwedNode) => {
+      if (node?.kind === "choice") owed.pick(node.item, node.choice.id);
+    }),
+    vscode.commands.registerCommand("dabblerOwed.apply", () => applyDecisions(owed, productionRouter().session, ui)),
   );
 }

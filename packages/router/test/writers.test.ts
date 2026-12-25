@@ -46,6 +46,8 @@ import {
   recordHandover,
   reviewableAfterClose,
   recordReleaseHold,
+  recordSessionVerification,
+  flipStateToClosed,
   releaseHold,
   recordProjectPlan,
   registerSessionStart,
@@ -54,6 +56,7 @@ import {
   stateAfterStart,
   undeclaredSessionInFlight,
 } from "../src/writers.ts";
+import { appendRound } from "../src/ledger.ts";
 import { gitAnswers, seed, tempDir } from "./support/answers.ts";
 
 const PLAN =
@@ -66,6 +69,7 @@ gitAnswers([
   [["rev-parse", "--show-toplevel"], (_args, root) => ({ stdout: root.split("\\").join("/") })],
   [["status", "--porcelain", "-uall"], () => ({ stdout: dirty })],
   [["status", "--porcelain"], () => ({ stdout: dirty })],
+  [(args) => args[0] === "cat-file", { code: 128 }],
 ]);
 
 function makeSessionsDir(): { repo: string; sessionsDir: string } {
@@ -563,6 +567,42 @@ describe("the window before a session declares", () => {
     assert.match(sentence, /session 001 is in flight and has not declared its task yet/);
     assert.match(sentence, /refused while the tree carries changes/);
     assert.match(sentence, /git add -A && git commit -m/);
+  });
+});
+
+describe("what a session's row says of its work", () => {
+  const rows = (sessionsDir: string) =>
+    JSON.parse(readFileSync(join(sessionsDir, "sessions.json"), "utf8")).sessions as Array<Record<string, unknown>>;
+  const start = (sessionsDir: string, number = 1) => registerSessionStart(sessionsDir, number, { engine: "claude-code", provider: "anthropic" });
+  const round = (cards: unknown[]) => ({
+    round: 1, reviewer_model: "m", reviewer_provider: "google", transport: "api", orchestrator_provider: "anthropic", verdict: "VERIFIED", blocking: false, findings: [], completion_tree: "a".repeat(40), recorded_at: "2026-12-24T12:00:00-05:00", cards,
+  });
+
+  it("carries the cards its rounds left and is left to a person, then the five facts once closed", () => {
+    const { repo, sessionsDir } = makeSessionsDir();
+    start(sessionsDir);
+    appendRound(repo, 1, round([{ round: 1, finding_index: 2, question: "Keep it?", plan: "", concern: "c", reason: "r", where: ["a.ts"] }]));
+    recordSessionVerification(sessionsDir, 1, "VERIFIED");
+    assert.equal(rows(sessionsDir)[0]["verificationVerdict"], "LEFT_TO_A_PERSON");
+    assert.deepEqual(rows(sessionsDir)[0]["cards"], [{ id: "s1-r1-f2", question: "Keep it?", plan: "", concern: "c", reason: "r", where: ["a.ts"] }]);
+    flipStateToClosed(sessionsDir, { verdict: "LEFT_TO_A_PERSON", work: { committed: "abc1234", pushed: false } });
+    assert.deepEqual(rows(sessionsDir)[0]["outcome"], { finished: true, passed: false, approved: false, committed: "abc1234", pushed: false });
+    // The session after it pushed the branch, and the held commit with it.
+    start(sessionsDir, 2);
+    flipStateToClosed(sessionsDir, { verdict: "VERIFIED", work: { committed: "def5678", pushed: true } });
+    assert.deepEqual(rows(sessionsDir).map((row) => (row["outcome"] as Record<string, unknown>)["pushed"]), [true, true]);
+    assert.equal((rows(sessionsDir)[1]["outcome"] as Record<string, unknown>)["passed"], true);
+  });
+
+  it("drops a card a later round withdrew", () => {
+    const { repo, sessionsDir } = makeSessionsDir();
+    start(sessionsDir);
+    appendRound(repo, 1, round([{ round: 1, finding_index: 0, question: "Keep it?", plan: "", concern: "c", reason: "r", where: [] }]));
+    recordSessionVerification(sessionsDir, 1, "VERIFIED");
+    appendRound(repo, 1, { ...round([]), round: 2, previous_tree: "a".repeat(40) });
+    recordSessionVerification(sessionsDir, 1, "VERIFIED");
+    assert.equal(rows(sessionsDir)[0]["verificationVerdict"], "VERIFIED");
+    assert.ok(!("cards" in rows(sessionsDir)[0]));
   });
 });
 

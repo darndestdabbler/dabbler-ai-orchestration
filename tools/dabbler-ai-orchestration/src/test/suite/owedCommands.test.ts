@@ -1,7 +1,7 @@
 import * as assert from "assert";
 import type { OwedItem, OwedWay } from "dabbler-ai-router";
-import { takeWay, type OwedUi } from "../../commands/owedCommands";
-import { makeRepository, makeSession } from "./helpers";
+import { applyDecisions, takeWay, type OwedUi } from "../../commands/owedCommands";
+import { fakeRouter, makeRepository, makeSession } from "./helpers";
 
 const session = makeSession({ number: 7, status: "in-progress" });
 const repository = makeRepository({ currentSession: 7, sessions: [session] });
@@ -31,6 +31,8 @@ function fakeUi(answers: { confirm?: boolean; typed?: string; terminal?: boolean
     openTerminal: (_root, _title, args) => did.push(`terminal ${args.join(" ")}`),
     refused: () => did.push("refused"),
     offer: async () => (did.push("offer"), false),
+    during: async (title, work) => (did.push(`during ${title}`), work()),
+    say: (message, refused) => did.push(`${refused ? "refused" : "said"} ${message}`),
   };
   return { did, ui };
 }
@@ -99,5 +101,34 @@ suite("owedCommands: taking a way on", () => {
     const refused = fakeUi({ codes: [1] });
     await take(review, refused.ui);
     assert.deepStrictEqual(refused.did, ["run verify person-review", "refused"]);
+  });
+});
+
+suite("owedCommands: applying a person's decisions", () => {
+  const picked = [{ repository, asOf: "mark", decisions: [{ card: "a", choice: "approve" as const }] }];
+  const list = (picks: typeof picked) => ({ picked: () => picks, refresh: async () => undefined });
+
+  test("the router's statement is confirmed, then the decided cards go to it with the mark they were shown with", async () => {
+    for (const confirm of [true, false]) {
+      const { did, ui } = fakeUi({ confirm });
+      const fake = fakeRouter(0, "It is pushed.");
+      await applyDecisions(list(picked), fake.router.session, ui);
+      assert.deepStrictEqual(did, confirm ? ["confirm", "during Applying your decisions", "said It is pushed."] : ["confirm"]);
+      assert.deepStrictEqual(
+        fake.decideOptions.map(({ asOf, decisions }) => ({ asOf, decisions })),
+        confirm ? [{ asOf: "mark", decisions: [{ card: "a", choice: "approve" }] }] : [],
+      );
+    }
+  });
+
+  test("nothing picked asks nothing, and a refusal is said before anything is confirmed", async () => {
+    const none = fakeUi();
+    await applyDecisions(list([]), fakeRouter(0).router.session, none.ui);
+    assert.match(none.did.join(), /^said No card is decided yet/);
+    const refused = fakeUi({ confirm: true });
+    const fake = fakeRouter(3, "The cards changed.");
+    await applyDecisions(list(picked), fake.router.session, refused.ui);
+    assert.deepStrictEqual(refused.did, ["refused The cards changed."]);
+    assert.strictEqual(fake.decideOptions.length, 0);
   });
 });

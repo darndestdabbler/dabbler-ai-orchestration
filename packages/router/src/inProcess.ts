@@ -31,7 +31,7 @@ import { homedir } from "node:os";
 import { readPlan } from "./approvedPlan.ts";
 import { sessionsDirFor } from "./evidence.ts";
 import { latestRound, sessionRunDir } from "./ledger.ts";
-import { asAPersonsClick } from "./session.ts";
+import { asAPersonsClick, decideCards } from "./session.ts";
 import { buildProjection } from "./progress.ts";
 import { standIn } from "./workdir.ts";
 import { HANDLERS } from "./cli/registry.ts";
@@ -56,7 +56,9 @@ import {
   type WorkspaceWritten,
   type RollbackFacts,
   type SessionCancelOptions,
+  type CardsDecided,
   type SessionCloseOptions,
+  type SessionDecideOptions,
   type SessionDecisionOptions,
   type SessionInterruptOptions,
   type SessionRestoreOptions,
@@ -263,6 +265,24 @@ export class InProcessRouter implements Router {
     }
   }
 
+  /**
+   * A person's decisions on cards. It calls the module and no handler,
+   * because there is no command to name: a decision typed at a terminal is
+   * one an engine could type.
+   */
+  private async decision(o: SessionDecideOptions, dryRun: boolean): Promise<RouterResult<CardsDecided>> {
+    const sessionsDir = o.sessionsDir ?? sessionsDirFor(o.repoRoot);
+    const result = await this.read(o.repoRoot, () =>
+      decideCards(sessionsDir, { decisions: o.decisions, asOf: o.asOf, dryRun }),
+    );
+    if (!result.ok) return result;
+    const { exitCode, ...value } = result.value;
+    if (!dryRun) this.options.echo?.wrote(`${value.says}\n`);
+    return exitCode === EXIT_OK
+      ? { ok: true, outcome: "ok", value }
+      : this.refusalOf({ exitCode, stdout: "", stderr: value.says });
+  }
+
   /** The common case: a verb whose answer is what it printed. */
   private async text(
     verb: string,
@@ -358,6 +378,8 @@ export class InProcessRouter implements Router {
       optional(args, "--session-number", o.sessionNumber?.toString());
       return this.text("session", [...args, ...targetArgs(o)], o.repoRoot);
     },
+    decide: (o: SessionDecideOptions) => this.decision(o, false),
+    decidePreview: (o: SessionDecideOptions) => this.decision(o, true),
     interrupt: (o: SessionInterruptOptions) => {
       const args = ["interrupt", "--reason", o.reason];
       if (o.stop === true) args.push("--stop");

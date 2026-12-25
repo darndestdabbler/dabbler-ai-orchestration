@@ -15,6 +15,8 @@
 // No branch name is spelled here. Which branch carries the record and which
 // one the host is pointing at are both read, never assumed.
 
+import { sessionsDirFor } from "../evidence.ts";
+import { heldPush } from "../land.ts";
 import { repoRootFor, resolveTrunk, haveCommonHistory, remoteBranches, remoteDefaultBranch, runGit, nowIso, RUNS_DIRNAME } from "../journal.ts";
 import { appendJsonl } from "../ledger.ts";
 import { join } from "node:path";
@@ -129,6 +131,8 @@ export function retrunk(repoRoot: string, options: RetrunkOptions): RetrunkOutco
   if (runGit(repoRoot, ["remote", "get-url", "origin"]).code !== 0) {
     return refused("this repository has no origin, so there is no trunk at a remote to set");
   }
+  const held = heldPush(sessionsDirFor(repoRoot));
+  if (held !== null) return refused(`the branch is held and nothing of it is pushed: ${held}`);
   // What origin has, now rather than at the last fetch: this verb decides
   // which branch is a placeholder from the remote-tracking refs, and a stale
   // one would have it delete a branch that is not there or miss one that is.

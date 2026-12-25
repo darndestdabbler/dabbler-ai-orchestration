@@ -19,6 +19,8 @@ export const VERDICT_VERIFIED = "VERIFIED";
 export const VERDICT_ISSUES_FOUND = "ISSUES_FOUND";
 export const VERDICT_REMEDIATED_AT_CAP = "REMEDIATED_AT_CAP";
 export const VERDICT_REVIEWED_BY_PERSON = "REVIEWED_BY_PERSON";
+/** Nothing else blocks, and what the reviewer would not pass is on cards a person decides. */
+export const VERDICT_LEFT_TO_A_PERSON = "LEFT_TO_A_PERSON";
 
 /**
  * The closed allowlist for any verdict a writer persists (session-state's
@@ -41,15 +43,25 @@ export const SESSION_VERDICTS: ReadonlySet<string> = new Set([
   VERDICT_ISSUES_FOUND,
   VERDICT_REMEDIATED_AT_CAP,
   VERDICT_REVIEWED_BY_PERSON,
+  VERDICT_LEFT_TO_A_PERSON,
 ]);
 
 /**
  * Whether a session with this verdict may land in a release: the Primary
- * Reviewer's VERIFIED, or a person's review. Every gate that asks "did this
- * verify" asks it here.
+ * Reviewer's VERIFIED, or a person's review, or work that verified but for its
+ * cards -- which hold every push, a release's included, until they are settled
+ * (`openCards`), so no gate has to ask it again of the verdict. Every gate
+ * that asks "did this verify" asks it here.
  */
 export function verdictIsAccepted(verdict: unknown): boolean {
-  return verdict === VERDICT_VERIFIED || verdict === VERDICT_REVIEWED_BY_PERSON;
+  return (
+    verdict === VERDICT_VERIFIED || verdict === VERDICT_REVIEWED_BY_PERSON || verdict === VERDICT_LEFT_TO_A_PERSON
+  );
+}
+
+/** Whether the review itself passed, a person's included: work left with cards has not. */
+export function verdictIsAPass(verdict: unknown): boolean {
+  return verdictIsAccepted(verdict) && verdict !== VERDICT_LEFT_TO_A_PERSON;
 }
 
 /**
@@ -64,6 +76,7 @@ export const TERMINAL_HEADLINES: Readonly<Record<string, string>> = {
   [VERDICT_ISSUES_FOUND]: "unresolved at the cap",
   [VERDICT_REMEDIATED_AT_CAP]: "ended at the cap, unreviewed",
   [VERDICT_REVIEWED_BY_PERSON]: "reviewed by a person",
+  [VERDICT_LEFT_TO_A_PERSON]: "left to a person",
 };
 
 export const SEVERITIES = ["critical", "major", "minor"] as const;
@@ -326,6 +339,80 @@ function strip(text: string, characters: string): string {
   return text.slice(start, end);
 }
 
+// --- Cards --------------------------------------------------------------------
+
+/** The category of work the plan's section neither asks for nor needs, or names as a non-goal. */
+export const CATEGORY_BEYOND_PLAN = "Beyond the plan";
+
+/** Whether a finding is that the work goes beyond the plan: the one kind a person decides from a card. */
+export function isBeyondPlan(finding: Readonly<Record<string, unknown>> | undefined): boolean {
+  return /^\W*beyond the plan\b/i.test(String(finding?.["category"] ?? ""));
+}
+
+/** One card as the reviewer wrote it; a field it left out is empty. */
+export interface CardWords {
+  readonly round: number;
+  readonly findingIndex: number;
+  question: string;
+  plan: string;
+  concern: string;
+  where: string;
+}
+
+type CardField = "question" | "plan" | "concern" | "where";
+
+export interface CardReply {
+  readonly cards: readonly CardWords[];
+  readonly withdrawn: readonly { readonly round: number; readonly findingIndex: number }[];
+  /** The reply without its cards and withdrawals, which are not findings. */
+  readonly rest: string;
+}
+
+const CARD_HEAD = /^[ \t]*[*_#>-]*[ \t]*\**(Card|Withdrawn)\**[ \t]*\(\s*round\s+(\d+)\s*,\s*finding\s+(\d+)\s*\)/i;
+const CARD_FIELD = /^[ \t]*[*_>-]*[ \t]*\**(Question|Plan|Concern|Where)\**[ \t]*:\**[ \t]*(.*)$/i;
+/** What ends a card's field: the next part of the reply. */
+const REPLY_PART = /^[ \t]*[*_#>-]*[ \t]*\**(?:#|Issue\b|NITS\b|Nit\b|VERDICT\b|VERIFIED\b|ISSUES?[ \t_]*FOUND\b)/i;
+
+/** The cards and withdrawals a reply carries, and the rest of it for `parseVerificationResponse`. */
+export function parseCards(response: string | null | undefined): CardReply {
+  const cards: CardWords[] = [];
+  const withdrawn: { round: number; findingIndex: number }[] = [];
+  const rest: string[] = [];
+  let card: CardWords | null = null;
+  let field: CardField | null = null;
+  for (const line of (response ?? "").split(/\r\n|[\n\r]/)) {
+    const head = CARD_HEAD.exec(line);
+    if (head !== null) {
+      const named = { round: Number(head[2]), findingIndex: Number(head[3]) };
+      card = null;
+      field = null;
+      if (head[1].toLowerCase() === "withdrawn") {
+        withdrawn.push(named);
+      } else {
+        card = { ...named, question: "", plan: "", concern: "", where: "" };
+        cards.push(card);
+      }
+      continue;
+    }
+    const named = card === null ? null : CARD_FIELD.exec(line);
+    if (card !== null && named !== null) {
+      field = named[1].toLowerCase() as CardField;
+      card[field] = named[2].trim();
+      continue;
+    }
+    if (line.trim() === "") {
+      field = null;
+    } else if (card !== null && field !== null && !REPLY_PART.test(line)) {
+      card[field] = `${card[field]} ${line.trim()}`.trim();
+      continue;
+    } else {
+      card = null;
+    }
+    rest.push(line);
+  }
+  return { cards, withdrawn, rest: rest.join("\n") };
+}
+
 // --- Adjudication parsing -----------------------------------------------------
 
 export const OUTCOME_UPHELD = "UPHELD";
@@ -479,10 +566,12 @@ export function classifyBlocking(
  * word. A round that left nothing blocking passed the session, so an
  * ISSUES_FOUND with only minor findings is VERIFIED here; the round's own row
  * keeps the word the reviewer wrote. Every other word -- a blocking round's,
- * a cap terminal's -- is returned as it is.
+ * a cap terminal's -- is returned as it is. A session that passed but for its
+ * cards is LEFT_TO_A_PERSON, and never the reviewer's pass.
  */
-export function sessionVerdict(verdict: string, blocking: boolean): string {
-  return !blocking && verdict === VERDICT_ISSUES_FOUND ? VERDICT_VERIFIED : verdict;
+export function sessionVerdict(verdict: string, blocking: boolean, cards = 0): string {
+  const said = !blocking && verdict === VERDICT_ISSUES_FOUND ? VERDICT_VERIFIED : verdict;
+  return said === VERDICT_VERIFIED && !blocking && cards > 0 ? VERDICT_LEFT_TO_A_PERSON : said;
 }
 
 /**

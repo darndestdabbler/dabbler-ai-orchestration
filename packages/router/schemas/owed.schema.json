@@ -35,7 +35,7 @@
       "properties": {
         "id": {
           "enum": ["decisions", "blocked-work"],
-          "description": "`decisions` is what a person decides, and nothing produces one yet. `blocked-work` is work that stands still until somebody acts."
+          "description": "`decisions` is what a person decides: work that is finished and committed, and held until they do. `blocked-work` is work that stands still until somebody acts."
         },
         "title": { "type": "string", "minLength": 1 },
         "items": { "type": "array", "items": { "$ref": "#/$defs/item" } }
@@ -56,7 +56,7 @@
         "kind": {
           "type": "string",
           "minLength": 1,
-          "description": "Which stop it is: its code where it has one, and its kind where it does not."
+          "description": "Which stop it is: its code where it has one, and its kind where it does not. `card` for a decision."
         },
         "sentence": {
           "type": "string",
@@ -78,9 +78,33 @@
         },
         "ways": {
           "type": "array",
-          "minItems": 1,
-          "description": "The ways on, best first, as the stop's own message names them.",
+          "description": "The ways on, best first, as the stop's own message names them. Empty for a card, which no command decides.",
           "items": { "$ref": "#/$defs/way" }
+        },
+        "card": { "$ref": "#/$defs/card" }
+      }
+    },
+    "card": {
+      "type": "object",
+      "description": "Present on a decision alone. An interface takes the choices of the cards a person decided to the router's in-process `session.decide`, with `asOf`, in one call; no command takes them.",
+      "required": ["id", "asOf", "choices"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "description": "The card's own name in the record." },
+        "asOf": { "type": "string", "minLength": 1, "description": "The mark of what was shown: a decision made over cards or work that changed since is refused." },
+        "choices": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["id", "title", "cost"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "enum": ["approve", "insert"] },
+              "title": { "type": "string", "minLength": 1 },
+              "cost": { "type": "string", "minLength": 1, "description": "What choosing it does." }
+            }
+          }
         }
       }
     },

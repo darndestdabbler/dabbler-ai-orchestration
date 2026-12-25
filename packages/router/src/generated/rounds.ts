@@ -39,6 +39,36 @@ export type Rounds = {
     blocking?: boolean;
   }>;
   /**
+   * The cards open after this round: work beyond the plan that the author wants to keep, each for a person to decide. The whole list as it stands, not what this round added. Absent on a row written before cards existed and on a terminal row that changed none.
+   */
+  cards?: {
+    /**
+     * The round whose finding this is.
+     */
+    round: number;
+    finding_index: number;
+    /**
+     * What the person decides, in one plain sentence; the reviewer's words.
+     */
+    question: string;
+    /**
+     * The sentence of the plan it turns on, as the reviewer quoted it; empty where it quoted none.
+     */
+    plan: string;
+    /**
+     * Why the reviewer would not keep the work.
+     */
+    concern: string;
+    /**
+     * Why the author would.
+     */
+    reason: string;
+    /**
+     * The changed lines, as path or path:START-END.
+     */
+    where: string[];
+  }[];
+  /**
    * Historical only. Dollars are not computed anywhere in this framework -- tokens are the record and the vendor's console is the reconciliation -- so no writer emits this key; it stays readable because older ledgers carry it.
    */
   cost_usd?: number | null;

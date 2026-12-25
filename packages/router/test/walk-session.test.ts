@@ -13,7 +13,7 @@
 // from files the config names.
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { after, afterEach, beforeEach, describe, it } from "node:test";
 
 import { CONFIG_ENV_VAR } from "../src/config.ts";
@@ -23,8 +23,8 @@ import { readDriverEvents, readInstruction, readReport, readRun, readWorkPlan, w
 import { EXIT_UNAVAILABLE } from "../src/contracts/exitCodes.ts";
 import { beginJobRecord, jobRecord, setJobStarter, startJob } from "../src/jobs.ts";
 import { SETTING_AUTHORING_MODEL, SETTING_ENGINE, SETTING_MECHANIC, SETTING_MECHANIC_MODEL, writeSettings } from "../src/settings.ts";
-import { registerSessionStart } from "../src/writers.ts";
-import { judgeSuiteDeclaration } from "../src/gates.ts";
+import { flipStateToClosed, registerSessionStart } from "../src/writers.ts";
+import { checkPushedToRemote, judgeSuiteDeclaration } from "../src/gates.ts";
 import type { DriverInstruction } from "../src/generated/index.ts";
 import { appendPackaging, appendRound, readPackaging, readRounds } from "../src/ledger.ts";
 import { setServedAsking } from "../src/packaging.ts";
@@ -33,8 +33,13 @@ import { detectOutOfBandWrite } from "../src/evidence.ts";
 import { readRawSessionState, readSessionState } from "../src/progress.ts";
 import { resetForTests as resetRouter } from "../src/route.ts";
 import { resetForTests as resetRuntimeMode } from "../src/runtimeMode.ts";
+import { createInProcessRouter } from "../src/inProcess.ts";
+import { bootstrapVerb } from "../src/cli/bootstrap.ts";
+import { heldForAPerson, heldPush, shownMark } from "../src/land.ts";
+import { owedView } from "../src/views/owed.ts";
+import { workExplorerRepository } from "../src/views/workExplorer.ts";
 import { buildProjection } from "../src/progress.ts";
-import { EXIT_OK, EXIT_USAGE, RELEASE_ENGINE, cancel, declare, holdRelease, interrupt, planAmend, report, restore, rollback, start, waiveStop } from "../src/session.ts";
+import { EXIT_OK, EXIT_USAGE, RELEASE_ENGINE, cancel, declare, holdRelease, interrupt, planAmend, releasePreflight, report, restore, rollback, start, waiveStop } from "../src/session.ts";
 import { readRecords } from "../src/testEvidence.ts";
 import { amendmentEntries, readTaskDeclaration } from "../src/writers.ts";
 import { makeConfig, seed, setProviderKeys, tempDir } from "./support/answers.ts";
@@ -2756,5 +2761,282 @@ describe("a stop a person waived, gone past", () => {
     assert.equal((waived?.fields as Record<string, unknown>)["goes_on_to"], "run-of-record", resumed.err);
     assert.notEqual(readRun(repo, 1)!.phase, "verify");
     assert.deepEqual(readRounds(repo, 1), before);
+  });
+});
+
+describe("a person's decisions on held work", () => {
+  const card = (id: string) => ({ id, question: `Keep ${id}?`, plan: "Make widget() return 2.", concern: "Nobody asked.", reason: "It is useful.", where: ["src/widget.py:1-2"] });
+
+  /** Session 1 closed with these cards: its commit is here and not at origin. */
+  function heldRepo(...ids: string[]): { repo: string; sessionsDir: string; origin: () => string; rows: () => Array<Record<string, unknown>> } {
+    const repo = makeRepo(SEED, { origin: true });
+    const sessionsDir = join(repo, "docs", "sessions");
+    writeFileSync(join(repo, "src", "widget.py"), WIDGET_V3, "utf8");
+    git(repo, "add", "-A");
+    git(repo, "commit", "-q", "-m", "Session 1: The widget");
+    const committed = gitOut(repo, "rev-parse", "HEAD").trim();
+    seed(repo, {
+      "docs/sessions/sessions.json": JSON.stringify({
+        schemaVersion: 5,
+        sessions: [
+          {
+            number: 1, title: "The widget", status: "complete", startedAt: "2026-12-24T09:00:00-05:00", completedAt: "2026-12-24T10:00:00-05:00",
+            orchestrator: { engine: "claude-code" }, verificationVerdict: "LEFT_TO_A_PERSON",
+            outcome: { finished: true, passed: false, approved: false, committed, pushed: false },
+            cards: ids.map(card),
+          },
+          { number: 2, title: "Later", status: "not-started" },
+        ],
+      }),
+    });
+    git(repo, "add", "-A");
+    git(repo, "commit", "-q", "-m", "Close session 1 of sessions");
+    return {
+      repo,
+      sessionsDir,
+      origin: () => gitOut(repo, "ls-remote", "origin", "refs/heads/main").split(/\s/)[0]!,
+      rows: () => readRawSessionState(sessionsDir)?.["sessions"] as Array<Record<string, unknown>>,
+    };
+  }
+  const head = (repo: string) => gitOut(repo, "rev-parse", "HEAD").trim();
+  const mark = (at: { repo: string; rows: () => Array<Record<string, unknown>> }) => shownMark(at.repo, at.rows());
+
+  const BEYOND =
+    "ISSUES FOUND\n\n- **Issue 1:** the widget also prints its value\n  - **Category:** Beyond the plan\n  - **Severity:** Major\n" +
+    "  - **Evidence paths:** src/widget.py\n  - **Failure scenario:** nobody read it as part of the task.\n";
+  const CARD =
+    "VERIFIED\n\nCard (round 1, finding 0)\n- Question: Should the widget print its value?\n- Plan: Make `widget()` return 2.\n" +
+    "- Concern: Nobody asked for it. It writes to every caller's output.\n- Where: src/widget.py:2-2\n";
+
+  /** Drive a started session to its `done`, writing `text` as its work and keeping whatever the reviewer raises. */
+  async function drive(repo: string, sessionsDir: string, session: number, text: string): Promise<DriverInstruction> {
+    const deadline = Date.now() + 180_000;
+    for (;;) {
+      assert.ok(Date.now() < deadline, "the session never finished");
+      const { instruction, err } = await next(sessionsDir);
+      assert.ok(instruction !== null, err);
+      if (instruction.kind === "done") return instruction;
+      if (instruction.kind === "wait") {
+        await settleJobs();
+      } else if (instruction.step_id === "plan") {
+        assert.equal(await answerPlan(sessionsDir, instruction.seq, { ...PLAN, session_number: session }), EXIT_OK);
+      } else if (instruction.kind === "step") {
+        writeFileSync(join(repo, "src", "widget.py"), text, "utf8");
+        assert.equal((await answerStep(sessionsDir, instruction.seq, String(instruction.step_id))).code, EXIT_OK);
+      } else {
+        const answerFile = join(tempDir("answer-"), "answer.json");
+        writeFileSync(answerFile, JSON.stringify({
+          session_number: session,
+          round: 1,
+          dispositions: [{ finding_index: 0, action: "reject", reason: "staff asked for it", evidence_paths: ["src/widget.py"] }],
+        }), "utf8");
+        const answered = await capture(() => Promise.resolve(report(sessionsDir, { seq: instruction.seq, answerFile })));
+        assert.equal(answered.value, EXIT_OK, `${answered.stderr}\n${JSON.stringify(instruction)}`);
+      }
+    }
+  }
+
+  for (const choice of ["approve", "insert"] as const) {
+    it(`goes from a card to a push, ${choice === "approve" ? "approved" : "by the session it was sent to"}, and starts nothing past it undecided`, async () => {
+      setProviderKeys();
+      resetRouter();
+      resetRuntimeMode();
+      const repo = makeRepo(SEED, { origin: true });
+      const sessionsDir = join(repo, "docs", "sessions");
+      configure([BEYOND, CARD, VERIFIED]);
+      const begin = async (): Promise<{ code: number; err: string }> => {
+        const started = await capture(() => Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })));
+        return { code: started.value, err: started.stderr };
+      };
+      const origin = (): string => gitOut(repo, "ls-remote", "origin", "refs/heads/main").split(/\s/)[0]!;
+      const rows = (): Array<Record<string, unknown>> => readRawSessionState(sessionsDir)?.["sessions"] as Array<Record<string, unknown>>;
+
+      assert.equal((await begin()).code, EXIT_OK);
+      const before = origin();
+      const done = await drive(repo, sessionsDir, 1, "def widget():\n    print(2)\n    return 2\n");
+      assert.match(String(done.ask), /not pushed/);
+      assert.equal(readRounds(repo, 1).length, 2);
+      const held = rows()[0]!;
+      assert.deepEqual([held["status"], held["verificationVerdict"]], ["complete", "LEFT_TO_A_PERSON"]);
+      const outcome = held["outcome"] as Record<string, unknown>;
+      assert.deepEqual([outcome["finished"], outcome["passed"], outcome["approved"], outcome["pushed"]], [true, false, false, false]);
+      assert.equal(origin(), before);
+      assert.equal(gitOut(repo, "status", "--porcelain").trim(), "");
+
+      const past = await begin();
+      assert.notEqual(past.code, EXIT_OK);
+      assert.match(past.err, /1 card of session 1 waits for a person's decision/);
+
+      const item = owedView([workExplorerRepository(repo, buildProjection(sessionsDir) as never)]).groups[0]!.items[0]!;
+      assert.equal(item.sentence, "Should the widget print its value?");
+      const decided = await createInProcessRouter().session.decide({
+        repoRoot: repo, sessionsDir, asOf: item.card!.asOf, decisions: [{ card: item.card!.id, choice }],
+      });
+      assert.ok(decided.ok, JSON.stringify(decided));
+      if (choice === "insert") {
+        assert.equal(origin(), before);
+        const started = await begin();
+        assert.equal(started.code, EXIT_OK, started.err);
+        await drive(repo, sessionsDir, 2, "def widget():\n    return 2\n");
+        assert.equal(rows()[1]!["verificationVerdict"], "VERIFIED");
+        assert.deepEqual((rows()[0]!["outcome"] as Record<string, unknown>)["approved"], false);
+      }
+      assert.equal((rows()[0]!["outcome"] as Record<string, unknown>)["pushed"], true);
+      assert.equal(origin(), gitOut(repo, "rev-parse", "HEAD").trim());
+      assert.equal(gitOut(repo, "status", "--porcelain").trim(), "");
+      // The next session is free to start.
+      const free = await begin();
+      assert.equal(free.code, EXIT_OK, free.err);
+    });
+  }
+
+  it("pushes once every card is approved, records who approved, and only says so when asked to preview", async () => {
+    const at = heldRepo("a", "b");
+    const before = at.origin();
+    const session = createInProcessRouter().session;
+    const target = { repoRoot: at.repo, sessionsDir: at.sessionsDir };
+    // One of two: recorded, and nothing goes anywhere.
+    const first = await session.decide({ ...target, asOf: mark(at), decisions: [{ card: "a", choice: "approve" }] });
+    assert.ok(first.ok, JSON.stringify(first));
+    assert.match(first.value.says, /1 card still undecided, so nothing is pushed/);
+    assert.equal(at.origin(), before);
+
+    const both = { ...target, asOf: mark(at), decisions: [{ card: "b", choice: "approve" as const }] };
+    const local = head(at.repo);
+    const preview = await session.decidePreview(both);
+    assert.ok(preview.ok && /session 001/.test(preview.value.says), JSON.stringify(preview));
+    assert.equal(head(at.repo), local);
+    const done = await session.decide(both);
+    assert.ok(done.ok && done.value.pushed, JSON.stringify(done));
+    assert.equal(at.origin(), head(at.repo));
+    const row = at.rows()[0]!;
+    assert.deepEqual(row["outcome"], { finished: true, passed: false, approved: true, committed: (row["outcome"] as Record<string, unknown>)["committed"], pushed: true });
+    assert.equal(row["verificationVerdict"], "LEFT_TO_A_PERSON");
+    const name = gitOut(at.repo, "config", "user.name").trim();
+    assert.deepEqual((row["cards"] as Array<Record<string, Record<string, unknown>>>).map((entry) => entry["decision"]!["by"]), [name, name]);
+    assert.equal(gitOut(at.repo, "status", "--porcelain").trim(), "");
+  });
+
+  it("sends approved work up for the gate where one moves the trunk, and the record says so until the trunk has it", async () => {
+    const at = heldRepo("a");
+    seed(at.repo, { "dabbler.yaml": "schema_version: 1\nrelease:\n  gate: candidate\n" });
+    git(at.repo, "commit", "-q", "-am", "Gate the trunk");
+    const before = at.origin();
+    const session = createInProcessRouter().session;
+    const request = (): Parameters<typeof session.decide>[0] => ({
+      repoRoot: at.repo, sessionsDir: at.sessionsDir, asOf: mark(at), decisions: [{ card: "a", choice: "approve" }],
+    });
+    const outcome = (): Record<string, unknown> => at.rows()[0]!["outcome"] as Record<string, unknown>;
+    const preview = await session.decidePreview(request());
+    assert.ok(preview.ok && /goes up as candidate\/s1/.test(preview.value.says), JSON.stringify(preview));
+    const done = await session.decide(request());
+    assert.ok(done.ok && !done.value.pushed, JSON.stringify(done));
+    // What the gate will move the trunk to is the commit that says it was sent.
+    assert.equal(gitOut(at.repo, "ls-remote", "origin", "refs/heads/candidate/s1").split(/\s/)[0], head(at.repo));
+    assert.equal(at.origin(), before);
+    assert.deepEqual([outcome()["approved"], outcome()["pushed"], outcome()["sentTo"]], [true, false, "candidate/s1"]);
+    assert.equal(gitOut(at.repo, "status", "--porcelain").trim(), "");
+
+    // Until the trunk moves, no push of the framework's own puts it there past the gate.
+    assert.match(heldPush(at.sessionsDir) ?? "", /session 1 is at candidate\/s1, and the gate has not moved the trunk/);
+    // A land is not held by it: that one goes up as a candidate too, on top of this.
+    assert.equal(heldForAPerson(at.sessionsDir), null);
+    assert.match(checkPushedToRemote(at.sessionsDir)[1], /committed and not pushed: the approved work of session 1/);
+    assert.equal(at.origin(), before);
+
+    // Nor does a release, whose stamp is a commit and a push of its own.
+    const stampFrom = gitOut(at.repo, "rev-parse", "HEAD");
+    assert.match(releasePreflight(at.sessionsDir, 2, "1.0.0") ?? "", /candidate\/s1.*nothing is released over held work/);
+    assert.deepEqual([gitOut(at.repo, "rev-parse", "HEAD"), at.origin()], [stampFrom, before]);
+
+    // The gate moves it at the remote, which this checkout has not fetched.
+    const bare = resolve(at.repo, gitOut(at.repo, "remote", "get-url", "origin").trim());
+    git(bare, "update-ref", "refs/heads/main", "refs/heads/candidate/s1");
+    assert.equal(heldPush(at.sessionsDir), null);
+
+    // The next session to close with it at origin says so.
+    registerSessionStart(at.sessionsDir, 2, { engine: "claude-code", provider: "anthropic" });
+    flipStateToClosed(at.sessionsDir, { verdict: "VERIFIED", work: { committed: head(at.repo), pushed: true } });
+    assert.deepEqual([outcome()["pushed"], "sentTo" in outcome()], [true, false]);
+  });
+
+  it("takes back that approved work was sent up where the push is refused, and says what to run", async () => {
+    const at = heldRepo("a");
+    seed(at.repo, { "dabbler.yaml": "schema_version: 1\nrelease:\n  gate: candidate\n" });
+    git(at.repo, "commit", "-q", "-am", "Gate the trunk");
+    git(at.repo, "remote", "set-url", "origin", join(at.repo, "..", "gone.git"));
+    const done = await createInProcessRouter().session.decide({
+      repoRoot: at.repo, sessionsDir: at.sessionsDir, asOf: mark(at), decisions: [{ card: "a", choice: "approve" }],
+    });
+    assert.ok(!done.ok && /nothing went up.*git push origin HEAD:refs\/heads\/candidate\/s1/.test(done.message), JSON.stringify(done));
+    const outcome = at.rows()[0]!["outcome"] as Record<string, unknown>;
+    assert.deepEqual([outcome["approved"], outcome["pushed"], "sentTo" in outcome], [true, false, false]);
+    assert.match(heldPush(at.sessionsDir) ?? "", /session 1 has not gone up as a candidate, and the gate has not moved the trunk/);
+    assert.equal(gitOut(at.repo, "status", "--porcelain").trim(), "");
+  });
+
+  it("sends no held work to a remote or a branch that Set Up is given", async () => {
+    const at = heldRepo("a");
+    const bare = resolve(at.repo, gitOut(at.repo, "remote", "get-url", "origin").trim());
+    const branches = () => gitOut(bare, "for-each-ref", "--format=%(refname) %(objectname)");
+    const before = branches();
+    git(at.repo, "remote", "remove", "origin");
+    const ran = await capture(() => bootstrapVerb(["--project-dir", at.repo, "--remote", bare]));
+    assert.equal(ran.value, EXIT_OK, ran.stderr);
+    assert.match(ran.stdout, /nothing was pushed: 1 card of session 1 waits/);
+    assert.equal(branches(), before);
+  });
+
+  it("inserts one section for the cards sent to a session, commits it, and pushes nothing", async () => {
+    const at = heldRepo("a", "b");
+    const before = at.origin();
+    const done = await createInProcessRouter().session.decide({
+      repoRoot: at.repo, sessionsDir: at.sessionsDir, asOf: mark(at),
+      decisions: [{ card: "a", choice: "insert" }, { card: "b", choice: "insert" }],
+    });
+    assert.ok(done.ok, JSON.stringify(done));
+    assert.equal(done.value.inserted, 2);
+    assert.equal(at.origin(), before);
+    assert.equal(gitOut(at.repo, "status", "--porcelain").trim(), "");
+    const plan = readFileSync(join(at.sessionsDir, "session-plan.md"), "utf8");
+    assert.deepEqual(plan.match(/^### .*$/gm), ["### Session 1 of 3: The widget", "### Session 2 of 3: Settle what session 1 left to a person", "### Session 3 of 3: Later"]);
+    assert.ok(plan.includes("Keep a?") && plan.includes("Keep b?"), plan);
+    assert.deepEqual(at.rows().map((row) => [row["number"], row["title"], row["status"]]), [
+      [1, "The widget", "complete"], [2, "Settle what session 1 left to a person", "not-started"], [3, "Later", "not-started"],
+    ]);
+    assert.equal(detectOutOfBandWrite(at.sessionsDir, at.repo, { requireRecord: true }), null);
+  });
+
+  it("does nothing where the work or the cards moved since they were shown, or no card is named", async () => {
+    const at = heldRepo("a");
+    const session = createInProcessRouter().session;
+    const target = { repoRoot: at.repo, sessionsDir: at.sessionsDir };
+    const shown = mark(at);
+    writeFileSync(join(at.repo, "src", "widget.py"), "def widget():\n    return 4\n", "utf8");
+    git(at.repo, "commit", "-q", "-am", "By hand");
+    const local = head(at.repo);
+    const stale = await session.decide({ ...target, asOf: shown, decisions: [{ card: "a", choice: "approve" }] });
+    assert.ok(!stale.ok && stale.outcome === "refused" && /changed since these were shown/.test(stale.message), JSON.stringify(stale));
+    const none = await session.decide({ ...target, asOf: mark(at), decisions: [] });
+    assert.ok(!none.ok && /no card was decided/.test(none.message), JSON.stringify(none));
+    assert.equal(head(at.repo), local);
+    assert.ok(!("decision" in (at.rows()[0]!["cards"] as Record<string, unknown>[])[0]!));
+  });
+
+  it("keeps a held commit off origin when its session is rolled back, and keeps it on a local branch", async () => {
+    const at = heldRepo("a");
+    const held = head(at.repo);
+    const before = at.origin();
+    const rows = at.rows();
+    rows[0]!["startCommit"] = before;
+    writeFileSync(join(at.sessionsDir, "sessions.json"), JSON.stringify({ schemaVersion: 5, sessions: rows }), "utf8");
+    git(at.repo, "commit", "-q", "-am", "The start commit on the row");
+    const done = await capture(() => Promise.resolve(rollback(at.sessionsDir, { sessionNumber: 1, reason: "wrong", engine: false })));
+    assert.equal(done.value, EXIT_OK, done.stderr);
+    assert.match(done.stderr, /never pushed are kept on branch dabbler\/rolled-back\/held-s1-/);
+    assert.equal(readFileSync(join(at.repo, "src", "widget.py"), "utf8"), "def widget():\n    return 1\n");
+    assert.equal(at.origin(), head(at.repo));
+    assert.doesNotMatch(gitOut(at.repo, "log", "--format=%H", "origin/main"), new RegExp(held));
+    assert.match(gitOut(at.repo, "branch", "--contains", held), /held-s1-/);
   });
 });

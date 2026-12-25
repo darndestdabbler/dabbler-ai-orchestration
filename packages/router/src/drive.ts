@@ -99,7 +99,7 @@ import { SETTING_AUTHORING_MODEL, SETTING_MECHANIC_MODEL, SETTING_TRANSCRIPT } f
 import { namedReviewers, readRawSessionState } from "./sessionState.ts";
 import { repoRootFromSessionsDir } from "./evidence.ts";
 import { startPlanText } from "./approvedPlan.ts";
-import { type LandFacts, type LandSuiteFact, judgeLandReadiness } from "./land.ts";
+import { type LandFacts, type LandSuiteFact, gateIsCandidate, heldForAPerson, heldPush, judgeLandReadiness } from "./land.ts";
 import { detectEcosystems, existingBuildFiles } from "./bootstrap/detect.ts";
 import { type ScaffoldResult, ensureRootFiles, ignoreBuildOutput } from "./ecosystem.ts";
 import { type ProjectGraph, readProjectGraph } from "./projectGraph.ts";
@@ -172,6 +172,7 @@ import {
   declare,
   liveLoopSession,
   pidRunning,
+  pushBranch,
   releaseSessionVersion,
   lastSessionDone,
   report,
@@ -209,6 +210,7 @@ import {
   requestedUnjudged,
   runAdjudication,
 } from "./verify/disputes.ts";
+import { CATEGORY_BEYOND_PLAN, isBeyondPlan } from "./verdict.ts";
 import {
   DISPUTE_EVIDENCE_INLINE_CAP,
   UPHELD_MARKER,
@@ -501,7 +503,9 @@ export function dispositionAsk(round: number, sessionNumber: number): string {
     "finding comes back to you as a fix you may not dispute again; a later round re-raises it " +
     `beginning ${UPHELD_MARKER}, and that is answered "fix". A finding about a change to the ` +
     'session plan that a person approved is answered by rejecting it with "judge": true, and a ' +
-    "person judges it, because only they know what they approved. " +
+    "person judges it, because only they know what they approved. A finding of category " +
+    `"${CATEGORY_BEYOND_PLAN}" is answered "fix" by taking the work out, or "reject" with why it should stay: ` +
+    "the reviewer then writes a card, the session carries on, and its work is not pushed until a person decides. " +
     "Change no file now: the fixes are asked for as a step after your answer."
   );
 }
@@ -1237,24 +1241,26 @@ export function recordDisputesFor(
  * The set as its disputes are recorded. A reject of a blocking finding in a
  * round that was shown the author's dispute from the round before goes to
  * judgment as though it asked to: the reviewer has had its second look and
- * kept the finding, and a third round would say the same again.
+ * kept the finding, and a third round would say the same again. Work beyond
+ * the plan goes to no judgment, even where the author asks: a person decides it.
  */
-function judgedWhenKept(
+export function judgedWhenKept(
   set: DriverDisposition,
   rounds: readonly Row[],
   disputes: readonly Row[],
   judgments: readonly Row[],
 ): DriverDisposition {
   const shown = [...splitDisputes(rounds, disputes, judgments).settled.values()].includes(set.round);
-  if (!shown) return set;
   const findings = rounds.find((row) => Number(row["round"]) === set.round)?.["findings"];
-  const blocking = (index: number): boolean =>
-    Array.isArray(findings) && (findings[index] as Row | undefined)?.["blocking"] === true;
+  const finding = (index: number): Row | undefined =>
+    Array.isArray(findings) ? (findings[index] as Row | undefined) : undefined;
   return {
     ...set,
-    dispositions: set.dispositions.map((entry) =>
-      entry.action === "reject" && blocking(entry.finding_index) ? { ...entry, judge: true } : entry,
-    ),
+    dispositions: set.dispositions.map((entry) => {
+      if (entry.action !== "reject") return entry;
+      if (isBeyondPlan(finding(entry.finding_index))) return { ...entry, judge: false };
+      return shown && finding(entry.finding_index)?.["blocking"] === true ? { ...entry, judge: true } : entry;
+    }),
   };
 }
 
@@ -1398,24 +1404,8 @@ class Stop extends Error {
  * cost the operator the one string worth searching for.
  */
 export function pushLanded(repoRoot: string): void {
-  let args = ["push"];
-  if (runGit(repoRoot, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]).code !== 0) {
-    const branch = runGit(repoRoot, ["rev-parse", "--abbrev-ref", "HEAD"]).stdout;
-    const remotes = runGit(repoRoot, ["remote"]).stdout.split(/\r?\n/).filter((name) => name !== "");
-    if (remotes.length !== 1) {
-      throw new Stop(
-        "land",
-        `branch ${branch} has no upstream and this repository has ${remotes.length} remotes, so which ` +
-          `one is the trunk's is yours to say. The commit landed and nothing is lost: run ` +
-          `\`git push --set-upstream <remote> ${branch}\` with the remote it belongs on.`,
-      );
-    }
-    args = ["push", "--set-upstream", remotes[0]!, branch];
-  }
-  const pushed = runGit(repoRoot, args);
-  if (pushed.code !== 0) {
-    throw new Stop("land", `the push was refused: ${tail(pushed.stderr, 300)}`);
-  }
+  const refusal = pushBranch(repoRoot);
+  if (refusal !== null) throw new Stop("land", refusal);
 }
 
 /**
@@ -1814,7 +1804,16 @@ export function idleInstruction(now: string): DriverInstruction {
  * answer, and the one command that would follow -- the next `session start`
  * -- is the operator's to type and not a loop's to be handed.
  */
-export function closedAsk(sessionNumber: number): string {
+export function closedAsk(sessionNumber: number, held: string | null = null): string {
+  if (held !== null) {
+    return (
+      `Session ${sessionDisplayNumber(sessionNumber)} is closed: the work is tested, committed on this ` +
+      `machine and recorded, and it is not pushed, because ${held}. A person decides in the Waiting ` +
+      "on You panel, never you, and the framework pushes it then. This is the end of the loop -- there " +
+      "is nothing to answer and no waiter to start again. Stop, and tell the operator the session is " +
+      "done and what waits for them."
+    );
+  }
   return (
     `Session ${sessionDisplayNumber(sessionNumber)} is closed: the work is ` +
     "landed, verified and recorded. This is the end of the loop -- there is " +
@@ -2844,7 +2843,7 @@ class Driver {
    * left the reader to guess what a bare `done` meant.
    */
   private issueDone(): DriverInstruction {
-    return this.issue({ kind: "done", ask: closedAsk(this.sessionNumber) });
+    return this.issue({ kind: "done", ask: closedAsk(this.sessionNumber, heldPush(this.sessionsDir)) });
   }
 
   /**
@@ -4768,13 +4767,7 @@ class Driver {
    * anyone silently.
    */
   private gateIsCandidate(): boolean {
-    try {
-      const text = readFileSync(join(this.repoRoot, "dabbler.yaml"), "utf8");
-      const match = /^release:\s*$[\s\S]*?^\s+gate:\s*candidate\s*$/m.exec(text);
-      return match !== null;
-    } catch {
-      return false;
-    }
+    return gateIsCandidate(this.repoRoot);
   }
 
   /**
@@ -4896,7 +4889,12 @@ class Driver {
       }
     }
     this.refuseIfEnded();
-    if (!existsSync(join(this.repoRoot, ".dabbler", "local-only"))) {
+    const held = heldForAPerson(this.sessionsDir, this.sessionNumber);
+    if (held !== null) {
+      // The commit stays on this machine, on whatever trunk the gate guards:
+      // an inserted session starts on top of it.
+      this.log("push-held", { why: held });
+    } else if (!existsSync(join(this.repoRoot, ".dabbler", "local-only"))) {
       // Asked before the push rather than read out of its failure. git
       // answers a repository with no remote with `fatal: No configuration
       // push destination`, and that is two wrong words in one line: nothing
@@ -4963,6 +4961,7 @@ class Driver {
     }
     const localReceipt = {
       ...local.receipt,
+      ...(held !== null ? { pushed_at: null, held } : {}),
       landed_sha: local.receipt["tested_sha"],
     };
     const localReceiptPath = join(
@@ -5301,6 +5300,12 @@ class Driver {
       // is reused rather than restated, so the upstream rule has one home;
       // its refusal is a Stop, and this is the one phase that may not stop,
       // so the Stop is caught and said instead.
+      const held = heldPush(this.sessionsDir);
+      if (held !== null) {
+        this.log("push-held", { path: page.path, why: held });
+        this.setPhase("complete");
+        return;
+      }
       try {
         this.log("pushing", { path: page.path });
         pushLanded(this.repoRoot);

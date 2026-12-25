@@ -2920,3 +2920,8 @@
 - Orchestrator provider (excluded): anthropic
 - Verifier's read surface: agency: 13 read(s), 0 search(es), 0 listing(s); 1 read(s) of the transport's own handoff file, not counted
 - Raw round output: `.dabbler/runs/s447/`
+
+## Session 448 judgment before the cap — VERIFIED (every disputed finding OVERRULED)
+
+- Judged by: gemini-helium (google) over copilot-cli
+- Round 6 finding 0: OVERRULED — The card represents the held commit that was reviewed, and Apply only pushes committed work (while checking `git status --porcelain -- <planPath>` before inserting into the session plan). Hashing `[work, undecidedCards(rows)]` in `shownMark` (`packages/router/src/land.ts`) matches what "nothing has changed" governs here: an uncommitted edit changes neither the card nor the commit pushed, and remains in the working tree where `session start` refuses over uncommitted changes. Including all tracked, staged, and untracked files in `shownMark` would also invalidate `OwedTreeProvider.pickOf` choices on any unrelated file save.

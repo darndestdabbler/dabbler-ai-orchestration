@@ -44,6 +44,7 @@ import {
 } from "./driver.ts";
 import { pollJob } from "./jobs.ts";
 import { nowIso } from "./journal.ts";
+import { heldBy, roundCards } from "./land.ts";
 import {
   LedgerError,
   ROW_PERSON_REVIEW,
@@ -1714,7 +1715,7 @@ export function buildVerificationView(
       // wrote; `verdict` below keeps that word.
       terminal =
         typeof verdict === "string" && SESSION_VERDICTS.has(verdict)
-          ? sessionVerdict(verdict, false)
+          ? sessionVerdict(verdict, false, roundCards(rounds).length)
           : null;
     }
     findings = [];
@@ -1880,6 +1881,7 @@ export function buildProjection(
       ? Math.trunc(options.stalledAfterSeconds)
       : stalledAfterSeconds(repoRoot);
   const movedAt = lastActivityAt(sessionsDir, repoRoot, view["currentSession"]);
+  const held = heldBy(viewSessions.filter(isRecord));
   const sessionsOut: Record<string, unknown>[] = [];
   for (const entry of viewSessions) {
     if (!isRecord(entry)) continue;
@@ -1914,6 +1916,11 @@ export function buildProjection(
       isRecord(entry["verification"]) &&
       typeof entry["verification"]["reviewedBy"] === "string"
         ? { reviewedBy: entry["verification"]["reviewedBy"] }
+        : {}),
+      ...(isRecord(entry["outcome"]) ? { outcome: entry["outcome"] } : {}),
+      // Its commit is on this machine only, and a person's decision holds it there.
+      ...(held !== null && isRecord(entry["outcome"]) && entry["outcome"]["committed"] !== null && entry["outcome"]["pushed"] === false
+        ? { held }
         : {}),
       // Present only on a session that closed having changed nothing.
       ...(entry["noChange"] === true ? { noChange: true } : {}),

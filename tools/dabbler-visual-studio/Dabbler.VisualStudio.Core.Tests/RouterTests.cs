@@ -57,6 +57,29 @@ namespace Dabbler.VisualStudio.Core.Tests
         }
 
         [Fact]
+        public void Decide_gives_the_request_to_the_script_beside_the_bundle_and_reads_its_answer()
+        {
+            var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"dabbler-decide-{Guid.NewGuid():N}")).FullName;
+            try
+            {
+                File.WriteAllText(
+                    Path.Combine(folder, "decide.cjs"),
+                    "let t = ''; process.stdin.setEncoding('utf8').on('data', (c) => { t += c; }).on('end', () => " +
+                    "{ const r = JSON.parse(t); console.log(JSON.stringify({ ok: r.ok, says: r.repoRoot })); });");
+                var echo = new RecordingEcho();
+                var router = new Router(Path.Combine(folder, "dabbler.cjs"), echo);
+
+                Assert.Equal((true, "C:/r\u00e9po"), router.Decide(folder, "{\"ok\":true,\"repoRoot\":\"C:/r\u00e9po\"}", Limit));
+                Assert.Equal((false, "changed"), router.Decide(folder, "{\"ok\":false,\"repoRoot\":\"changed\"}", Limit));
+                Assert.DoesNotContain(echo.Lines, line => line.StartsWith("dabbler ", StringComparison.Ordinal));
+            }
+            finally
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+
+        [Fact]
         public void PathWithFolderFirst_puts_the_folder_first_and_keeps_the_rest_in_order()
         {
             Assert.Equal(@"C:\Ext\router;C:\Windows;C:\Tools", Router.PathWithFolderFirst(@"C:\Ext\router", @"C:\Windows;C:\Tools"));

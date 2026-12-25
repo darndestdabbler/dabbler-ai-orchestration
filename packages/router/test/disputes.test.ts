@@ -137,7 +137,7 @@ describe("an adjudication over a chosen third voice", () => {
 describe("a judgment before the cap", () => {
   // Session 2 is in flight after one blocking round with two findings, each
   // disputed by the author with a request to have it judged now.
-  function repository(): string {
+  function repository(beyondPlan: readonly number[] = []): string {
     const repo = tempDir();
     seed(repo, {
       "docs/sessions/session-plan.md": "### Session 2 of 2: The fix\nMake a.ts say two.\n",
@@ -170,7 +170,9 @@ describe("a judgment before the cap", () => {
       reviewer_model: "m",
       reviewer_provider: "openai",
       orchestrator_provider: "anthropic",
-      findings: [finding("a.ts says one"), finding("a.ts lacks a header")],
+      findings: [finding("a.ts says one"), finding("a.ts lacks a header")].map((entry, index) =>
+        beyondPlan.includes(index) ? { ...entry, category: "Beyond the plan" } : entry,
+      ),
       completion_tree: "b".repeat(40),
       recorded_at: "2026-11-29T09:30:00.000000-05:00",
     });
@@ -257,6 +259,40 @@ describe("a judgment before the cap", () => {
     // A finding is judged once.
     const again = await capture(() => runAdjudication(sessions(repo), { engine: false, dispatch }));
     assert.notEqual(again.value, 0);
+  });
+
+  it("never judges work beyond the plan, before the cap or at it: a person decides it, from its card", async () => {
+    const prompts: string[] = [];
+    const dispatch = (async (prompt: string) => {
+      prompts.push(prompt);
+      return { content: "Dispute 1: OVERRULE — it says two", model_name: "g", provider: "google", transport: "api", truncated: false } as unknown as RouteResult;
+    }) as unknown as NonNullable<Parameters<typeof runAdjudication>[1]>["dispatch"];
+    for (const maxRounds of [null, 1]) {
+      // Nothing else is contested: no call is made, and nothing is recorded.
+      const only = repository([0, 1]);
+      const refused = await capture(() => runAdjudication(sessions(only), { engine: false, maxRounds, dispatch }));
+      assert.notEqual(refused.value, 0);
+      assert.equal(prompts.length, 0);
+      assert.equal(readRounds(only, 2).length, 1);
+      if (maxRounds === 1) assert.match(refused.stderr, /which a person decides[^]*dabbler verify --sessions-dir/);
+
+      // Beside a contested finding, that one is judged and this one is not.
+      const beside = repository([1]);
+      const run = await capture(() => runAdjudication(sessions(beside), { engine: false, maxRounds, dispatch }));
+      assert.equal(run.value, 0, run.stderr);
+      const asked: string[] = prompts.splice(0);
+      assert.equal(asked.length, 1);
+      assert.ok(asked[0]!.includes("a.ts says one") && !asked[0]!.includes("a.ts lacks a header"));
+      if (maxRounds === null) {
+        assert.deepEqual(readJudgments(beside, 2).map((row) => row["finding_index"]), [0]);
+        assert.equal(verdictOf(beside), null);
+      } else {
+        const row = readRounds(beside, 2).at(-1)!;
+        assert.deepEqual((row["outcomes"] as Array<Record<string, unknown>>).map((outcome) => outcome["finding_index"]), [0]);
+        assert.deepEqual((row["cards"] as Array<Record<string, unknown>>).map((card) => card["finding_index"]), [1]);
+        assert.equal(verdictOf(beside), "LEFT_TO_A_PERSON");
+      }
+    }
   });
 
   it("takes an empty reply from the Auxiliary Reviewer as a failed call, before the cap and at it, and never as UPHELD", async () => {

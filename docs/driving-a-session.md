@@ -1077,13 +1077,15 @@ Note what the second line says: the verification round the stop
 interrupted kept running, and the resuming call collected its result. A
 stop halts the framework's *loop*, not work already in flight.
 
-**What is waiting on you is one list.** In VS Code it is a panel below the
+**What is waiting on you is one list.** It holds the stops below, and the
+[cards](#work-beyond-the-plan-that-the-author-wants-to-keep) of work a
+finished session left for you to decide. In VS Code it is a panel below the
 Work Explorer, *Waiting on You*, there only while something is and counted
 on the extension's icon; in Visual Studio it is above the Work Explorer's
 tree. `dabbler view owed` prints it, and `dabbler status` carries it as
 `owed`. An item says what is owed and since when, shows the detail on hover,
 and opens the whole of it: in VS Code by clicking it, in Visual Studio with
-**Read All of It**. Its ways on are the ones the stop's own message names,
+**Read All of It**. A stop's ways on are the ones the stop's own message names,
 beneath it in VS Code and under **Ways On...** in Visual Studio, and choosing
 one does what that message says:
 
@@ -1736,6 +1738,51 @@ Auxiliary Reviewer, and nobody waits for a person to say yes.
 
 At the cap nothing changes: a dispute in the cap's own round is answered by
 the cap's stop, below.
+
+### Work beyond the plan that the author wants to keep
+
+The reviewer may find work the plan's section neither asks for nor needs,
+or names as a non-goal: a finding of category **Beyond the plan**. The author
+answers it by removing the work, or by rejecting the finding with a reason.
+A rejected one is not judged, and it does not stop the session. You decide
+it, when you are ready, after the session has finished.
+
+1. **The reviewer writes a card.** Its next reply carries one question in a
+   plain sentence, the sentence of the plan it turns on and its concern. The
+   author's reason and where the changed lines are go beside them. No other
+   call is made. The reviewer may withdraw the finding instead.
+2. **The session finishes, held.** The suites run, the work is committed, and
+   it is **not pushed**. The record keeps five facts apart: finished, passed
+   by the reviewer, approved by a person, committed, pushed. The Work Explorer
+   shows the session as *held*, and nothing else pushes this branch until the
+   cards are settled: not a transcript, a changed setting or a release. Do not
+   push it by hand with `git push`, which no Dabbler rule can see.
+3. **You decide, in the editor.** Each card is under *Decisions* in the
+   **Waiting on You** list, undecided until you pick:
+   - **Approve** keeps the work as it is;
+   - **Insert session** sends it to a session of its own.
+
+   One **Apply** says what will happen, asks, and then acts on the cards you
+   decided. It refuses, and does nothing, where the cards or the committed
+   work changed since they were shown. No command takes a decision:
+   `dabbler view owed` and `dabbler status` show the cards and say where to
+   decide them.
+4. **What a decision does.** While any card is undecided, a decision is
+   recorded and nothing else moves. Once every card is decided:
+   - all approved: the framework pushes. The record says you approved each, by
+     the name git has for you, and never that the reviewer passed it;
+   - any sent to a session: **one** session is inserted next in the plan,
+     listing each of those cards in full, and the sessions still to run after
+     it move up one number. It is committed and not pushed. Start it like any
+     other, on whichever model you choose. When it passes, the framework pushes
+     both. If it closes without passing, or with cards of its own, the cards it
+     was sent come back to you; if you cancel it, its cards are set aside and no
+     longer hold the work.
+
+**Nothing starts past an undecided card.** `session start` refuses, and says how
+many cards wait and where. A release refuses while any card is open, one sent
+to a session included. Rolling a held session back takes its commits off the
+branch, never pushes them, and keeps them on a local branch it names.
 
 ### At the cap: the last fix is reviewed, once
 

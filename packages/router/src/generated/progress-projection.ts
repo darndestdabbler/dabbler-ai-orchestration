@@ -179,7 +179,7 @@ export type ProgressProjectionFinding = {
  */
 export type ProgressProjectionVerification = {
   /**
-   * VERIFIED, ISSUES_FOUND (unresolved at the cap), REMEDIATED_AT_CAP or REVIEWED_BY_PERSON (a person reviewed the work; reviewedBy names them); null while the loop is still open.
+   * VERIFIED, ISSUES_FOUND (unresolved at the cap), REMEDIATED_AT_CAP, LEFT_TO_A_PERSON (nothing else blocks, and cards wait for a person) or REVIEWED_BY_PERSON (a person reviewed the work; reviewedBy names them); null while the loop is still open.
    */
   terminal: string | null;
   /**
@@ -232,6 +232,21 @@ export type ProgressProjectionSession = {
    * Who reviewed the session, where its verdict is REVIEWED_BY_PERSON: read from sessions.json, which travels with the repository, so a checkout without this machine's rounds ledger still names the person.
    */
   reviewedBy?: string;
+  /**
+   * The five facts the close recorded, as sessions.json holds them. Present only on a session closed since they were recorded.
+   */
+  outcome?: {
+    finished: boolean;
+    passed: boolean;
+    approved: boolean;
+    committed: string | null;
+    pushed: boolean;
+    sentTo?: string;
+  };
+  /**
+   * Why this closed session's commit is not pushed: how many of its cards wait, and for what. Present only while it is held.
+   */
+  held?: string;
   /**
    * The module(s) the session's declaration named, by slug. Present only for a session of a multi-module solution; a single-module row carries no member, so nothing changes in what it projects.
    */

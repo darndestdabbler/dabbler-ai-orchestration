@@ -28,6 +28,8 @@ import type { Row } from "../ledger.ts";
 import { dumps } from "../pythonJson.ts";
 import { SolutionDepsError, buildFilesIn, readBuildFile } from "../solutionDeps.ts";
 import { findingResponse } from "../transcript.ts";
+import { roundCards } from "../land.ts";
+import { isBeyondPlan } from "../verdict.ts";
 import { amendmentEntries, amendmentLine, decisionEntries } from "../writers.ts";
 
 /**
@@ -268,6 +270,26 @@ export function upholdingRecords(rounds: readonly Row[], judgments: readonly Row
   return [...judged, ...adjudicated];
 }
 
+/** Work beyond the plan the author wants to keep, which the next reply answers with a card. */
+export interface CardOwed {
+  readonly round: number;
+  readonly findingIndex: number;
+  readonly finding: Row;
+  readonly dispute: Row;
+}
+
+/** The rejected findings of work beyond the plan that no round has yet been shown the rejection of. */
+export function cardsOwed(rounds: readonly Row[], disputes: readonly Row[], judgments: readonly Row[] = []): CardOwed[] {
+  return [...splitDisputes(rounds, disputes, judgments).pending.values()].flatMap((dispute) => {
+    const round = Number(dispute["round"]);
+    const findingIndex = Number(dispute["finding_index"]);
+    const finding = findingsOf(rounds.find((row) => Number(row["round"]) === round) ?? {})[findingIndex];
+    return finding !== undefined && finding["blocking"] !== false && isBeyondPlan(finding)
+      ? [{ round, findingIndex, finding, dispute }]
+      : [];
+  });
+}
+
 /** Who gave a judgment, as a round is told it. */
 function judgeOf(judgment: Row): string {
   return judgment["judged_by"] === "person"
@@ -299,6 +321,8 @@ export function priorFindingsBlock(
 ): string {
   if (rounds.length === 0) return "";
   const { pending, settled, judged } = splitDisputes(rounds, disputes ?? [], judgments);
+  const toCard = new Set(cardsOwed(rounds, disputes ?? [], judgments).map((owed) => disputeKey(owed.round, owed.findingIndex)));
+  const carded = new Set(roundCards(rounds).map((card) => disputeKey(card["round"], card["finding_index"])));
   const lines: string[] = [
     "#### Prior-round findings (auto-assembled from the run ledger)",
     "",
@@ -322,7 +346,40 @@ export function priorFindingsBlock(
       "exclusive leave the session with no way forward.",
     "",
   ];
-  if (pending.size > 0) {
+  if (carded.size > 0) {
+    lines.splice(
+      2,
+      0,
+      "A finding marked WITH A PERSON is on a card you have already written: a person " +
+        "decides it when the session ends. Do not raise it again in any form. Only where the " +
+        "work it is about is no longer in the change, say so with a line of its own, " +
+        "`Withdrawn (round R, finding I)`.",
+      "",
+    );
+  }
+  if (toCard.size > 0) {
+    lines.splice(
+      2,
+      0,
+      "A finding marked CARD OWED is of work beyond the plan, and the author wants to keep " +
+        "that work. A person decides it, not you and not the author. Read the author's reason, " +
+        "then answer it in one of two ways, and never as an Issue. Where the reason persuades " +
+        "you that the plan does ask for the work or needs it, withdraw the finding with a line " +
+        "of its own: `Withdrawn (round R, finding I)`. Otherwise write its card, for a person " +
+        "who has read neither the change nor this review:",
+      "",
+      "Card (round R, finding I)",
+      "- Question: <the one thing the person decides, as a question in one plain sentence>",
+      "- Plan: <the sentence of the plan it turns on, quoted>",
+      "- Concern: <why you would not keep the work, in two sentences>",
+      "- Where: <the changed lines, as path:START-END, comma-separated>",
+      "",
+      "A card is not an Issue and does not change your verdict: a change with nothing wrong but " +
+        "what is on cards is VERIFIED.",
+      "",
+    );
+  }
+  if (pending.size > toCard.size) {
     lines.splice(
       2,
       0,
@@ -374,7 +431,9 @@ export function priorFindingsBlock(
       const key = disputeKey(row["round"], index);
       const dispute = pending.get(key);
       const judgment = judged.get(key);
-      const marker = dispute ? " [DISPUTED]" : judgment ? ` [${String(judgment["outcome"])}]` : "";
+      const marker = toCard.has(key)
+        ? " [CARD OWED]"
+        : dispute ? " [DISPUTED]" : carded.has(key) ? " [WITH A PERSON]" : judgment ? ` [${String(judgment["outcome"])}]` : "";
       lines.push(`- [${String(severity)}]${marker} ${description}`);
       const scenario = finding["failureScenario"];
       if (scenario) {
@@ -390,7 +449,9 @@ export function priorFindingsBlock(
       if (dispute) {
         lines.push(
           "  - Orchestrator's rebuttal (grounds): " + String(dispute["grounds"]),
-          `  - (if you uphold it, begin it [KEPT round ${String(row["round"])}, finding ${index}])`,
+          toCard.has(key)
+            ? `  - (answer it with \`Card (round ${String(row["round"])}, finding ${index})\` or \`Withdrawn (round ${String(row["round"])}, finding ${index})\`)`
+            : `  - (if you uphold it, begin it [KEPT round ${String(row["round"])}, finding ${index}])`,
         );
         for (const cite of (dispute["evidence_paths"] as string[]) ?? []) {
           lines.push(...citedEvidenceLines(repoRoot, cite));
@@ -404,7 +465,7 @@ export function priorFindingsBlock(
                 `${String(judgment["reasons"])} — owed as a fix; say whether the fix resolves it, ` +
                 `and re-raise it beginning ${upheldMark({ round: Number(row["round"]), findingIndex: index })} if it does not)`,
         );
-      } else if (settled.has(key)) {
+      } else if (settled.has(key) && !carded.has(key)) {
         lines.push(
           `  - (disputed; the rebuttal was presented in round ` +
             `${String(settled.get(key))} and is settled by that round's ` +

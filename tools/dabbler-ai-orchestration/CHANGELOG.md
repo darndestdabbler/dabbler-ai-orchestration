@@ -22,6 +22,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   type. Visual Studio shows the same list above its Work Explorer's tree,
   `dabbler view owed` prints it, and `dabbler status` includes it.
 
+- **Work beyond the plan is yours to decide, and it no longer stops the
+  session.** Where the reviewer finds work the plan did not ask for and the
+  author wants to keep it, the session finishes held: tested, committed and
+  not pushed. Each item is a card in the **Waiting on You** list, in VS Code
+  and in Visual Studio. Pick **Approve** or **Insert session** under each, and
+  one **Apply** says what will happen before it acts. When every card is
+  approved the framework pushes, and the record names you, never the reviewer.
+  Cards you send go into one session inserted next in the plan, and the
+  framework pushes both when it passes. No session starts past an undecided
+  card, and no release past an open one. No command takes a decision.
+
 ### Fixed
 
 - **A session stopped because no reviewer can be reached can read the model

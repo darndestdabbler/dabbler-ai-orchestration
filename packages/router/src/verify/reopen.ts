@@ -28,6 +28,7 @@ import { basename, join } from "node:path";
 
 import { writeErr, writeOut } from "../output.ts";
 import { STATE_FILENAME, repoRootFor, runGit } from "../evidence.ts";
+import { heldPush } from "../land.ts";
 import { loadConfig, verificationRoundCap } from "../config.ts";
 import { EXIT_FUNDS } from "../contracts/exitCodes.ts";
 import { EvidenceTooLargeError, FactsError } from "../facts.ts";
@@ -467,7 +468,7 @@ export async function reviewClosedSession(sessionsDir: string, options: ClosedRe
     writeErr(`verify reopen: the verdict is written but the commit failed: ${committed.stderr}\n`);
     return EXIT_STATE;
   }
-  if (!existsSync(join(repoRoot, ".dabbler", "local-only"))) {
+  if (!existsSync(join(repoRoot, ".dabbler", "local-only")) && heldPush(sessionsDir) === null) {
     const pushed = runGit(repoRoot, ["push"]);
     if (pushed.code !== 0) {
       writeErr(`verify reopen: the verdict is written and committed but the push failed: ${pushed.stderr}. Run \`git push\`.\n`);

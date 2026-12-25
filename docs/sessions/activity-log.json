@@ -14666,6 +14666,13 @@
       "dateTime": "2026-12-24T15:26:12.944000-05:00",
       "task": "Build the one place that shows what a person owes, read only, from the stops that exist today. The router gains one view, `dabbler view owed`: every item a person owes in the repositories it is given, as data -- the session, its kind, one plain sentence, since when, the detail, the whole of it as a page, and each way on exactly as the stop's own message names it, taken from the one rendering of a stop (`renderStop`). Items are grouped as decisions (present, empty until session 448) and blocked work. `dabbler status` prints the same list. VS Code shows it in a third panel below the Work Explorer, titled for the session, hidden when nothing is owed, with the count on the extension's icon; each way on is an action on its item. Visual Studio shows the same list in its Work Explorer window and runs the same commands. No stop changes, no message is removed, nothing can be ticked, and no decision is taken.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 448,
+      "dateTime": "2026-12-24T17:41:10.864000-05:00",
+      "task": "Build the path by which work beyond the plan that the author wants to keep reaches a person, beside today's stops and reached by nothing else. The reviewer names such work with a category of its own; where the author rejects that finding it goes to no judgment and no stop, and the reviewer's next reply writes a card for it (a question, the plan sentence it turns on, its concern, where the changed lines are) to which the framework adds the author's reason. A session with an open card runs its tests, commits, does not push, and closes; its row in sessions.json records finished, passed, approved, committed and pushed apart, with its cards. Every place the framework pushes asks one rule whether the push is held. A person chooses Approve or Insert session on each card in the panel of either extension, and one Apply says what will happen, checks that nothing changed since the cards were shown, and acts on the decided cards only, through the router's in-process contract; no command-line verb takes a decision. All approved: the framework pushes, and the record names the person. Any sent to a session: once every card is decided, one section listing them is inserted next in the session plan and committed, and both commits are pushed when that session passes. A start past an undecided card and a release with any open card are refused. The path is walked three ways.",
+      "releasable": false
     }
   ]
 }

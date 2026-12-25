@@ -218,6 +218,24 @@ export interface SessionDefectReportOptions extends RepositoryTarget {
   readonly rollingBack?: boolean;
 }
 
+/** What a person chooses for one card. */
+export type CardChoice = "approve" | "insert";
+
+/** A person's decisions, made in an editor's panel. No command takes one. */
+export interface SessionDecideOptions extends RepositoryTarget {
+  readonly decisions: readonly { readonly card: string; readonly choice: CardChoice }[];
+  /** The mark the cards were shown with; one that no longer holds is refused. */
+  readonly asOf: string;
+}
+
+export interface CardsDecided {
+  /** What happened, or what would, for a person to read. */
+  readonly says: string;
+  readonly pushed: boolean;
+  /** The session inserted into the plan, or null. */
+  readonly inserted: number | null;
+}
+
 export interface SessionVerbs {
   start(options: SessionStartOptions): Promise<RouterResult<RouterText>>;
   close(options: SessionCloseOptions): Promise<RouterResult<RouterText>>;
@@ -228,6 +246,10 @@ export interface SessionVerbs {
   rollbackPreview(options: Omit<SessionRollbackOptions, "dryRun" | "asOf">): Promise<RouterResult<RollbackFacts>>;
   decision(options: SessionDecisionOptions): Promise<RouterResult<RouterText>>;
   interrupt(options: SessionInterruptOptions): Promise<RouterResult<RouterText>>;
+  /** Take a person's decisions on the cards they were shown. */
+  decide(options: SessionDecideOptions): Promise<RouterResult<CardsDecided>>;
+  /** What `decide` would do with the same decisions. Changes nothing. */
+  decidePreview(options: SessionDecideOptions): Promise<RouterResult<CardsDecided>>;
   waive(options: SessionWaiveOptions): Promise<RouterResult<RouterText>>;
   /** One provider call; writes the report and answers with its path. Sends nothing. */
   defectReport(options: SessionDefectReportOptions): Promise<RouterResult<DefectReportWritten>>;

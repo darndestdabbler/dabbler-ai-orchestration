@@ -100,6 +100,24 @@
         }
       }
     },
+    "cards": {
+      "type": "array",
+      "description": "The cards open after this round: work beyond the plan that the author wants to keep, each for a person to decide. The whole list as it stands, not what this round added. Absent on a row written before cards existed and on a terminal row that changed none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["round", "finding_index", "question", "plan", "concern", "reason", "where"],
+        "properties": {
+          "round": { "type": "integer", "minimum": 1, "description": "The round whose finding this is." },
+          "finding_index": { "type": "integer", "minimum": 0 },
+          "question": { "type": "string", "minLength": 1, "description": "What the person decides, in one plain sentence; the reviewer's words." },
+          "plan": { "type": "string", "description": "The sentence of the plan it turns on, as the reviewer quoted it; empty where it quoted none." },
+          "concern": { "type": "string", "minLength": 1, "description": "Why the reviewer would not keep the work." },
+          "reason": { "type": "string", "minLength": 1, "description": "Why the author would." },
+          "where": { "type": "array", "items": { "type": "string" }, "description": "The changed lines, as path or path:START-END." }
+        }
+      }
+    },
     "cost_usd": {
       "type": [
         "number",

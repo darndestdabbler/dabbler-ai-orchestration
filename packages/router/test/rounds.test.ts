@@ -17,7 +17,9 @@ import {
   dispatchVerification,
   droppedParams,
   findingRows,
+  capRefusal,
   noRoundReason,
+  readReply,
   reportedInputTokens,
   runOfRecordLines,
   substitutionNote,
@@ -183,6 +185,23 @@ describe("whether another round may open", () => {
     const repo = tempDir();
     appendDispute(repo, 1, { round: 4, finding_index: 0, filed_after_round: 4, grounds: "wrong", evidence_paths: ["a.py"], recorded_at: "2026-01-01T00:00:00+00:00" });
     assert.equal(noRoundReason(repo, 1, rows, 9), NO_ROUND_CAP_DISPUTED);
+  });
+});
+
+describe("work beyond the plan at the cap", () => {
+  const beyond = { ...finding(true), category: "Beyond the plan" };
+  const dispute = (index: number) => ({ round: 3, finding_index: index, filed_after_round: 3, grounds: "wanted", evidence_paths: ["a.py"], recorded_at: "2026-01-01T00:00:00+00:00" });
+
+  it("opens the round that writes its card, where a dispute of any other kind still stops", () => {
+    const repo = tempDir();
+    appendDispute(repo, 1, dispute(0));
+    const alone = [{ round: 3, blocking: true, findings: [beyond] }];
+    assert.equal(noRoundReason(repo, 1, alone, 3), null);
+    assert.equal(capRefusal(repo, repo, 1, alone, 3), null);
+    // The round past the cap may be the one that first raises it.
+    assert.equal(noRoundReason(repo, 1, [{ ...alone[0], phase: PHASE_CAP_REVIEW }], 2), null);
+    appendDispute(repo, 1, dispute(1));
+    assert.equal(noRoundReason(repo, 1, [{ round: 3, blocking: true, findings: [beyond, finding(true)] }], 3), NO_ROUND_CAP_DISPUTED);
   });
 });
 
@@ -382,5 +401,41 @@ describe("what verify says when no reviewer can be dispatched", () => {
     assert.match(text, /is OpenAI's, and so is the authoring model/);
     assert.match(text, /dabbler verify --sessions-dir docs\/sessions/);
     assert.doesNotMatch(text, /router-config\.yaml/);
+  });
+});
+
+describe("a reply that owes a card", () => {
+  const owed = [{
+    round: 1, findingIndex: 0,
+    finding: { description: "an export nobody asked for", failureScenario: "nobody reviews it", evidencePaths: ["src/export.ts"], severity: "major" },
+    dispute: { grounds: "staff asked for it" },
+  }];
+  const standing = [{ round: 1, finding_index: 4, question: "q", plan: "", concern: "c", reason: "r", where: [] }];
+
+  it("passes with the card the reviewer wrote and the author's reason on it", () => {
+    const reply = readReply("ISSUES FOUND\n\nCard (round 1, finding 0)\n- Question: Keep the export?\n- Concern: Nobody asked.\n- Where: src/export.ts:1-9", [], owed);
+    assert.deepEqual([reply.verdict, reply.issues], ["VERIFIED", []]);
+    assert.deepEqual(reply.cards, [{ round: 1, finding_index: 0, question: "Keep the export?", plan: "", concern: "Nobody asked.", reason: "staff asked for it", where: ["src/export.ts:1-9"] }]);
+  });
+
+  it("makes the card from the finding where the reviewer is silent or raises it again", () => {
+    for (const said of ["VERIFIED\nAll read.", "ISSUES FOUND\n- **Issue 1:** [KEPT round 1, finding 0] still not asked for\n  - **Severity:** Major"]) {
+      const reply = readReply(said, [], owed);
+      assert.deepEqual([reply.verdict, reply.issues.length, reply.cards.length], ["VERIFIED", 0, 1], said);
+      assert.match(String(reply.cards[0]["question"]), /an export nobody asked for/);
+      assert.deepEqual(reply.cards[0]["where"], ["src/export.ts"]);
+    }
+  });
+
+  it("drops one only where the reviewer withdraws it, a standing one included", () => {
+    assert.deepEqual(readReply("VERIFIED\nWithdrawn (round 1, finding 0)\nWithdrawn (round 1, finding 4)", standing, owed).cards, []);
+    assert.equal(readReply("VERIFIED\nfine", standing, []).cards.length, 1);
+  });
+
+  it("still blocks on anything else: another Issue, no verdict at all, or a card nobody was asked for", () => {
+    const card = "Card (round 1, finding 0)\n- Question: Keep the export?";
+    assert.equal(readReply(`ISSUES FOUND\n${card}\n\n- **Issue 1:** it crashes\n  - **Severity:** Major`, [], owed).verdict, "ISSUES_FOUND");
+    assert.equal(readReply(card, [], owed).verdict, "ISSUES_FOUND");
+    assert.equal(readReply("VERIFIED\nCard (round 9, finding 9)\n- Question: And this?", [], owed).issues[0].severity, "major");
   });
 });

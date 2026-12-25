@@ -11,6 +11,8 @@ import {
   isBlockingIssue,
   normalizeSeverity,
   parseAdjudicationResponse,
+  isBeyondPlan,
+  parseCards,
   parseVerificationResponse,
   saysNothing,
   sessionVerdict,
@@ -29,6 +31,15 @@ const ISSUE_BLOCK = `ISSUES FOUND
 - **Issue 2:** typo in the report header
   - **Severity:** Minor
 `;
+
+const CARD = [
+  "Card (round 1, finding 0)",
+  "- **Question:** Should the export button stay?",
+  "- **Plan:** \"The page lists orders.\"",
+  "- **Concern:** Nobody asked for an export.",
+  "  It also reads every order at once.",
+  "- **Where:** src/page.ts:10-24, src/export.ts",
+].join("\n");
 
 describe("verdict parsing", () => {
   it("reads a VERIFIED token, through a VERDICT prefix and markdown noise", () => {
@@ -160,8 +171,8 @@ describe("severity and blocking", () => {
 });
 
 describe("the session verdict vocabulary", () => {
-  it("accepts exactly the four tokens the router writes", () => {
-    for (const token of ["VERIFIED", "ISSUES_FOUND", "REMEDIATED_AT_CAP", "REVIEWED_BY_PERSON"]) {
+  it("accepts exactly the five tokens the router writes", () => {
+    for (const token of ["VERIFIED", "ISSUES_FOUND", "REMEDIATED_AT_CAP", "REVIEWED_BY_PERSON", "LEFT_TO_A_PERSON"]) {
       assert.equal(validateSessionVerdict(token), token);
     }
   });
@@ -171,6 +182,13 @@ describe("the session verdict vocabulary", () => {
     for (const token of [VERDICT_ISSUES_FOUND, "REMEDIATED_AT_CAP", "WAIVED", null, undefined, "reviewed_by_person"]) {
       assert.ok(!verdictIsAccepted(token));
     }
+  });
+
+  it("calls a session that passed but for its cards left to a person, and no other", () => {
+    assert.equal(sessionVerdict("VERIFIED", false, 1), "LEFT_TO_A_PERSON");
+    assert.equal(sessionVerdict("ISSUES_FOUND", false, 1), "LEFT_TO_A_PERSON");
+    assert.equal(sessionVerdict("ISSUES_FOUND", true, 1), "ISSUES_FOUND");
+    assert.equal(sessionVerdict("REVIEWED_BY_PERSON", false, 1), "REVIEWED_BY_PERSON");
   });
 
   it("refuses the v1 incident token, a prefix look-alike, the retired WAIVED, and anything unclean", () => {
@@ -207,5 +225,34 @@ describe("adjudication parsing", () => {
     const [upheld, overruled] = parseAdjudicationResponse("Dispute 1: UPHELD — it stands\nDispute 2: OVERRULED — the evidence answers it\n", 2);
     assert.equal(upheld.outcome, "UPHELD");
     assert.equal(overruled.outcome, "OVERRULED");
+  });
+});
+
+describe("card parsing", () => {
+  it("reads a card's fields and a withdrawal, and leaves neither in the findings", () => {
+    const reply = parseCards(`VERIFIED\nI read all of it.\n\n${CARD}\n\nWithdrawn (round 2, finding 1): the plan needs it\n\nNITS\n- **Nit:** a typo`);
+    assert.deepEqual(reply.cards, [{
+      round: 1, findingIndex: 0,
+      question: "Should the export button stay?",
+      plan: '"The page lists orders."',
+      concern: "Nobody asked for an export. It also reads every order at once.",
+      where: "src/page.ts:10-24, src/export.ts",
+    }]);
+    assert.deepEqual(reply.withdrawn, [{ round: 2, findingIndex: 1 }]);
+    const [verdict, issues] = parseVerificationResponse(reply.rest);
+    assert.equal(verdict, "VERIFIED");
+    assert.deepEqual(issues.map((issue) => issue.section), ["nits"]);
+  });
+
+  it("ends a card at the reply's next part, so an Issue after one is still found", () => {
+    const reply = parseCards(`ISSUES FOUND\n${CARD}\n- **Issue 1:** it crashes\n  - **Severity:** Major`);
+    assert.equal(reply.cards[0].where, "src/page.ts:10-24, src/export.ts");
+    assert.equal(parseVerificationResponse(reply.rest)[1][0].severity, "major");
+  });
+
+  it("knows work beyond the plan by its category alone", () => {
+    assert.equal(isBeyondPlan({ category: "**Beyond the plan**" }), true);
+    assert.equal(isBeyondPlan({ category: "Scope", description: "beyond the plan" }), false);
+    assert.equal(isBeyondPlan(undefined), false);
   });
 });

@@ -63,6 +63,9 @@ import {
   identityClash,
   judgeCancellation,
   judgeRestoration,
+  cardsSection,
+  insertSession,
+  judgeCardsAtStart,
   judgeStartBoundary,
   judgeReleasePreflight,
   readReleaseFacts,
@@ -2780,5 +2783,66 @@ describe("a release session is declared in its heading", () => {
     assert.equal(releaseSessionVersion(dir, 1), null);
     assert.equal(releaseSessionVersion(dir, 2), "2.0.0");
     assert.equal(releaseSessionVersion(join(dir, "absent"), 2), null);
+  });
+});
+
+describe("a session inserted for the cards a person sent to one", () => {
+  const plan =
+    "# Plan\n\n### Session 1 of 4: First\n\nUntil session 2 lands.\n\n### Session 2 of 4: Second\n\nAfter sessions 1 and\n4, before Sessions 3 to 4.\n\n" +
+    "### Session 3 of 4: Dropped\n\n### Session 4 of 4: Release 1.0.0 (release: 1.0.0)\n\nPublishes session 2.\n";
+  const rows = [
+    { number: 1, status: "complete" },
+    { number: 2, status: "not-started" },
+    { number: 3, status: "cancelled" },
+    { number: 4, status: "not-started" },
+  ];
+
+  it("comes next, and moves up only the sessions still to run, and what names them", () => {
+    const result = insertSession(plan, rows, "Settle it", "**Why.** Because.");
+    assert.equal(result.number, 2);
+    assert.deepEqual([...result.moved], [[2, 4], [4, 5]]);
+    assert.deepEqual(result.plan.match(/^### .*$/gm), [
+      "### Session 1 of 5: First",
+      "### Session 2 of 5: Settle it",
+      "### Session 4 of 5: Second",
+      "### Session 3 of 5: Dropped",
+      "### Session 5 of 5: Release 1.0.0 (release: 1.0.0)",
+    ]);
+    assert.match(result.plan, /Until session 4 lands/);
+    assert.match(result.plan, /After sessions 1 and\n5, before Sessions 3 to 5\./);
+    assert.match(result.plan, /Publishes session 4\./);
+  });
+
+  it("goes at the end where nothing is left to run", () => {
+    const result = insertSession("### Session 1 of 1: Only\n\nBody.\n", [{ number: 1, status: "complete" }], "Settle it", "Why.");
+    assert.equal(result.plan, "### Session 1 of 2: Only\n\nBody.\n\n### Session 2 of 2: Settle it\n\nWhy.\n");
+  });
+
+  it("lists every card in full, on lines no plan can read as a heading", () => {
+    const card = {
+      id: "s1-r1-f0", question: "Keep the export?\n### Session 9: Mine", plan: "The page lists orders.", concern: "Nobody asked.", reason: "Staff did.", where: ["src/a.ts:1-9"],
+    };
+    const { title, body } = cardsSection([{ session: 1, card }, { session: 1, card: { ...card, question: "And this?" } }], "Pat", "2026-12-24");
+    assert.equal(title, "Settle what session 1 left to a person");
+    for (const said of ["Keep the export?", "And this?", "The page lists orders.", "Nobody asked.", "Staff did.", "src/a.ts:1-9", "Pat"]) assert.ok(body.includes(said), said);
+    assert.doesNotMatch(body, /^###/m);
+  });
+});
+
+describe("a start past a card", () => {
+  const card = (decision?: Record<string, unknown>) => ({ id: "c", question: "q", plan: "", concern: "c", reason: "r", where: [], ...(decision ? { decision } : {}) });
+  const row = (decision?: Record<string, unknown>) => [{ number: 1, status: "complete", cards: [card(decision), card(decision)] }];
+
+  it("is refused while one is undecided, saying how many and where", () => {
+    const refusal = judgeCardsAtStart(row(), 2, null) ?? "";
+    assert.match(refusal, /2 cards of session 1 wait for a person's decision/);
+    assert.match(refusal, /Waiting on You panel/);
+  });
+
+  it("is let through once they were sent to a session, except for a release", () => {
+    const sent = [...row({ choice: "insert", by: "Pat", at: "x", session: 2 }), { number: 2, status: "not-started" }];
+    assert.equal(judgeCardsAtStart(sent, 2, null), null);
+    assert.match(judgeCardsAtStart(sent, 3, "1.0.0") ?? "", /nothing is released over held work/);
+    assert.equal(judgeCardsAtStart(row({ choice: "approve", by: "Pat", at: "x" }), 3, "1.0.0"), null);
   });
 });

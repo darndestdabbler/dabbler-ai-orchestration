@@ -9179,9 +9179,9 @@
     {
       "number": 460,
       "title": "The Notifier has a tray menu, ships as a zip, and is walked across two accounts",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-26T07:05:56.533000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-26T07:28:39.323000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

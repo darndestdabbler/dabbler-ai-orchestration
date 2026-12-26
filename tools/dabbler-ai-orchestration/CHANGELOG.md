@@ -20,6 +20,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   not running, the Dabbler terminal says so once in a run and the session goes
   on. `dabbler configure --desktop-notices off` turns it off on this machine.
 
+- **The Dabbler Notifier shows those messages.** It is a small Windows tray
+  program, new in this version, that you start on your own desktop. Each
+  message is a notification under the name Dabbler, titled with the repository
+  and the session, with one chime for a session that needs you and another for
+  one that ended. A session has one entry in the notification center, and the
+  newest message takes its place. The volume and both sounds are yours to set
+  in its settings file.
+
 ### Changed
 
 - **Visual Studio says when a session was cancelled.** Its bar for a session

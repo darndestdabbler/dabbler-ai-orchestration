@@ -496,7 +496,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 456 | Code committed outside a session is an item a person decides | no | 2026-12-25 |
 | 457 | Release 4.1.0 (release: 4.1.0) | yes | 2026-12-25 |
 | 458 | The router says a session ended, and says every notice to the desktop | no | 2026-12-26 |
-| 459 | The Notifier shows each notice as a toast, with a chime | — | not declared |
+| 459 | The Notifier shows each notice as a toast, with a chime | no | 2026-12-26 |
 | 460 | The Notifier has a tray menu, ships as a zip, and is walked across two accounts | — | not declared |
 | 461 | A click on a notice brings its window forward | — | not declared |
 | 462 | Release 4.2.0 (release: 4.2.0) | — | not declared |
@@ -4847,3 +4847,9 @@ Release 4.1.0: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 The router's half of desktop notifications. The message contract becomes a JSON Schema beside the router's others. The Dabbler terminal raises a third notice, `ended`, once, when a session it saw open reaches a final state; the Visual Studio extension takes that notice in place of its own derivation from phase lines, and VS Code shows no pop-up for it. A new module, desktopNotice.ts, writes every notice that is news to the named pipe \\.\pipe\dabbler-notify-v1 on Windows, never blocking or failing a session; where nothing listens the terminal says so once per run. One machine-level preference turns it off, and each interface tells the terminal which host it is and which folder it has open.
+
+### Session 459 — The Notifier shows each notice as a toast, with a chime
+
+**Releasable: no.**
+
+Build the Dabbler Notifier under tools/dabbler-notifier/, in C# on .NET 10: a tray program the desktop user starts, which reads the notices session 458 writes to the local pipe dabbler-notify-v1 and shows each as a Windows toast under the name Dabbler, with a chime. Three projects, laid out as the Visual Studio extension's are and added to the solution at the root: Dabbler.Notifier.Core (the contract parser, the repeat and chime-rate rules, the notification-center entry, the WAV volume, the settings file, the log and the pipe listener), its tests, and Dabbler.Notifier (tray icon with Exit, the toast and the per-user app identity, playing the chime). Any signed-in account may write to the pipe and the network logon group may not; a message is at most 4 KB read within 2 seconds, parsed strictly, and dropped and logged when it does not match. The tests become a declared suite in dabbler.yaml and a step in the Test workflow, so the run of record and CI cover the new folder. AGENTS.md's sentence on where C# lives is widened to name this folder, media/README.md records where the chimes come from, and the design page and the changelog say what was built. No tray menu beyond Exit, no mute, no zip and no action on a click: those are sessions 460 and 461.

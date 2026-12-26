@@ -93,7 +93,7 @@ jobs:
         run: npm run build -w dabbler-ai-router
 
   visual-studio:
-    name: Visual Studio extension (build + library tests)
+    name: Visual Studio extension and Notifier (build + library tests)
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -129,3 +129,6 @@ jobs:
 
       - name: Library tests
         run: dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo
+
+      - name: Notifier library tests
+        run: dotnet test tools/dabbler-notifier/Dabbler.Notifier.Core.Tests/Dabbler.Notifier.Core.Tests.csproj --nologo

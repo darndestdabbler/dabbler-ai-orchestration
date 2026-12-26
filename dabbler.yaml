@@ -307,6 +307,27 @@ testing:
       select_separator: "|"
       whole_at_close: true
 
+    # The desktop Notifier's library: what a message becomes, the pipe, the
+    # volume, the settings and the log. The tray program over it is built by
+    # the test workflow and has no tests of its own. On the host, because the
+    # pipe and its access list are Windows'. The schema is covered because the
+    # tests read its examples.
+    - name: notifier
+      command: dotnet test tools/dabbler-notifier/Dabbler.Notifier.Core.Tests/Dabbler.Notifier.Core.Tests.csproj --nologo
+      expensive: true
+      covers:
+        - tools/dabbler-notifier/
+        - packages/router/schemas/desktop-notice.schema.json
+        - dabbler-visual-studio.slnx
+        - dabbler.yaml
+      test_roots:
+        - tools/dabbler-notifier/Dabbler.Notifier.Core.Tests
+      test_glob: "*Tests.cs"
+      test_name: "{name}Tests.cs"
+      select: dotnet test tools/dabbler-notifier/Dabbler.Notifier.Core.Tests/Dabbler.Notifier.Core.Tests.csproj --nologo --filter {names}
+      select_separator: "|"
+      whole_at_close: true
+
   # Deterministic controls — one entry per kind, from compile, typecheck,
   # lint, analyzer. A declared control runs before verification and its
   # exit code is the fact; `required` sends a red result back to the

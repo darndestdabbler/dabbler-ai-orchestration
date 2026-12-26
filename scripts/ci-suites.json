@@ -19,6 +19,10 @@
     {
       "suite": "visual-studio",
       "workflow_command": "dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo"
+    },
+    {
+      "suite": "notifier",
+      "workflow_command": "dotnet test tools/dabbler-notifier/Dabbler.Notifier.Core.Tests/Dabbler.Notifier.Core.Tests.csproj --nologo"
     }
   ]
 }

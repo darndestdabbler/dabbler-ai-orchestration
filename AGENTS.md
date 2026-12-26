@@ -14,9 +14,12 @@ document or a comment that names `python -m ai_router.<module>` is describing
 something that no longer exists — the equivalent is `dabbler <verb>`, with
 the same arguments.
 
-**C# lives in `tools/dabbler-visual-studio/` and nowhere else.** That is the
-Visual Studio extension: it renders what `dabbler` prints and runs the verbs
-it names, and it never decides — a rule belongs in the router, once.
+**C# lives in `tools/dabbler-visual-studio/` and `tools/dabbler-notifier/`,
+and nowhere else.** The first is the Visual Studio extension: it renders what
+`dabbler` prints and runs the verbs it names, and it never decides — a rule
+belongs in the router, once. The second is the desktop Notifier, a tray
+program that shows the notices the router writes to a local pipe; it never
+runs `dabbler`.
 
 ## Working branch
 

@@ -101,16 +101,16 @@ The Notifier is a single-file Windows tray app in C#, in a new folder beside the
 
 **Listening**
 
-1. Create the pipe server named in the contract and accept connections in a loop.
-2. Allow any signed-in account on the machine to write. Refuse connections from the network.
+1. Create the pipe server named in the contract and accept connections in a loop. Four connections can be open at once, so a writer that stalls does not hold up the others.
+2. Allow any signed-in account on the machine to write. Refuse connections from the network. A writer is granted what Node asks for when it opens a pipe to write: write, and the reading of attributes and permissions. Write alone refuses it. A writer is not granted the right to create a pipe of the same name.
 3. Read at most 4 KB per connection, with a 2 second read timeout. Parse strictly. Drop and log anything that does not match the contract.
 4. Allow one instance per desktop. A second start exits quietly.
 
 **Notifying**
 
-5. Show a toast under the app’s own name, “Dabbler”. The title is the repository and session. The body is `message`. The program registers an app identity for the current user, with no admin rights, so the toast is listed under that name and a click still reaches the program later from the notification center.
+5. Show a toast under the app’s own name, “Dabbler”. The title is the repository and session. The body is `message`. The program registers an app identity for the current user, with no admin rights, so the toast is listed under that name and a click still reaches the program later from the notification center. The identity is `Dabbler.Notifier` under the current user’s `Software\Classes\AppUserModelId`, with a COM class for clicks beside it, and is written again at every start. Until session 461 a click is a line in the log and nothing else.
 6. Silence the toast’s own sound and play a WAV file instead. `paused` and `instruction-overdue` share one chime. `ended` has another.
-7. Ship two chimes of Dabbler’s own as WAV files kept in the repository: SG-1 for needs-input and SG-2 for session-ended. Both are short horn-fifths excerpts from “Simple Gifts” (1848, public domain), and the repository records that source beside them. Each can be replaced with a file the user picks.
+7. Ship two chimes of Dabbler’s own as WAV files kept in the repository: SG-1 for needs-input and SG-2 for session-ended. Both are short horn-fifths excerpts from “Simple Gifts” (1848, public domain), and the repository records that source beside them. Each can be replaced with a 16-bit PCM WAV file the user picks. A file that cannot be used is logged, and Dabbler’s own chime plays.
 8. Drop a repeat of the same `repo`, `session`, `event`, and `stop` within 10 seconds. Two Dabbler terminals watching one repository must not double the toast.
 9. Play at most one chime per second, at the volume chosen in the tray menu. The chimes run a little over two seconds, so one that starts while another is playing cuts it off. The Notifier scales the samples itself before playing, so no audio library is needed. Each step of 10 percent lowers the level by 3 dB, so 50 percent sounds about a third as loud as 100.
 
@@ -127,10 +127,10 @@ The Notifier is a single-file Windows tray app in C#, in a new folder beside the
 
 **Notification center**
 
-15. Every toast stays in the Windows notification center until it is dismissed, listed under Dabbler. When several VS Code windows notify, each has its own entry.
+15. Every toast stays in the Windows notification center until it is dismissed, listed under Dabbler. Windows itself removes an entry after three days, and a program cannot ask for longer. When several VS Code windows notify, each has its own entry.
 16. Each entry keeps its own link. Clicking any of them, at any time, brings forward the window that sent it.
-17. A newer notice for the same repository and session replaces the older one, so the list holds one entry per session that needs attention.
-18. An `ended` notice also removes that session’s earlier pause entry.
+17. A newer notice for the same repository and session replaces the older one, so the list holds one entry per session that needs attention. Every notice of a session has the same tag, made from its repository and session, and Windows replaces a toast with a newer one of the same tag.
+18. An `ended` notice also removes that session’s earlier pause entry, by the same replacement.
 
 ## Click-to-focus
 
@@ -157,7 +157,16 @@ Installing is copying one folder and running the program. Nothing needs admin ri
 - **Delivery.** Each release attaches the Notifier as an unsigned zip to a GitHub Release for the release tag. A workflow the tag starts builds it, as the tag starts the two extensions' publishing. An organization signs it with its own certificate before handing it to staff. It cannot ride inside the VSIX, because under a special account the extension installs into a profile the desktop user may not be able to read.
 - **Install.** The desktop user unzips it anywhere in their own profile and runs `DabblerNotifier.exe`.
 - **Start.** By hand from a shortcut, or at sign-in if the user turns that on in the tray menu.
-- **Settings.** Chime files, volume, mute state, and start-at-sign-in live in one JSON file under the user’s roaming app data. The tray menu edits it. There are no settings on the Dabbler side beyond the emitter’s on/off.
+- **Settings.** Chime files, volume, mute state, and start-at-sign-in live in one JSON file under the user’s roaming app data. The tray menu edits it. There are no settings on the Dabbler side beyond the emitter’s on/off. The file is `%APPDATA%\Dabbler Notifier\settings.json`, read at each chime, so a change needs no restart. The log is `%LOCALAPPDATA%\Dabbler Notifier\notifier.log`. Session 459 reads these members, all of them optional:
+
+  ```json
+  {
+    "needs_input_chime": "C:\\Sounds\\ask.wav",
+    "ended_chime": "C:\\Sounds\\done.wav",
+    "volume": 50
+  }
+  ```
+
 - **Uninstall.** Exit, turn off start-at-sign-in, delete the folder.
 
 The quick-start page gains one short section: what the Notifier is, where to get it, and that it must be started by the desktop user.

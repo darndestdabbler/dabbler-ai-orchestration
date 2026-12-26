@@ -108,7 +108,7 @@ The Notifier is a single-file Windows tray app in C#, in a new folder beside the
 
 **Notifying**
 
-5. Show a toast under the app’s own name, “Dabbler”. The title is the repository and session. The body is `message`. The program registers an app identity for the current user, with no admin rights, so the toast is listed under that name and a click still reaches the program later from the notification center. The identity is `Dabbler.Notifier` under the current user’s `Software\Classes\AppUserModelId`, with a COM class for clicks beside it, and is written again at every start. Until session 461 a click is a line in the log and nothing else.
+5. Show a toast under the app’s own name, “Dabbler”. The title is the repository and session. The body is `message`. The program registers an app identity for the current user, with no admin rights, so the toast is listed under that name and a click still reaches the program later from the notification center. The identity is `Dabbler.Notifier` under the current user’s `Software\Classes\AppUserModelId`, with a COM class for clicks beside it, and is written again at every start. A click starts the program again where it has exited.
 6. Silence the toast’s own sound and play a WAV file instead. `paused` and `instruction-overdue` share one chime. `ended` has another.
 7. Ship two chimes of Dabbler’s own as WAV files kept in the repository: SG-1 for needs-input and SG-2 for session-ended. Both are short horn-fifths excerpts from “Simple Gifts” (1848, public domain), and the repository records that source beside them. Each can be replaced with a 16-bit PCM WAV file the user picks. A file that cannot be used is logged, and Dabbler’s own chime plays.
 8. Drop a repeat of the same `repo`, `session`, `event`, and `stop` within 10 seconds. Two Dabbler terminals watching one repository must not double the toast.
@@ -128,7 +128,7 @@ The Notifier is a single-file Windows tray app in C#, in a new folder beside the
 **Notification center**
 
 15. Every toast stays in the Windows notification center until it is dismissed, listed under Dabbler. Windows itself removes an entry after three days, and a program cannot ask for longer. When several VS Code windows notify, each has its own entry.
-16. Each entry keeps its own link. Clicking any of them, at any time, brings forward the window that sent it.
+16. Each entry carries the folder of the notice it is for. Clicking any of them, at any time, brings forward the window that sent it, as “Click-to-focus” says.
 17. A newer notice for the same repository and session replaces the older one, so the list holds one entry per session that needs attention. Every notice of a session has the same tag, made from its repository and session, and Windows replaces a toast with a newer one of the same tag.
 18. An `ended` notice also removes that session’s earlier pause entry, by the same replacement.
 
@@ -137,16 +137,17 @@ The Notifier is a single-file Windows tray app in C#, in a new folder beside the
 Clicking a toast brings forward the VS Code window whose title names the message’s `workspace`. The Notifier does this itself, because a `vscode://` link clicked on the desktop would open a second VS Code under the desktop user’s account.
 
 1. On click, list the top-level windows on the desktop.
-2. Keep those whose title ends with “Visual Studio Code” and contains `workspace` as a whole title segment.
+2. Keep those whose title ends with “Visual Studio Code” and contains `workspace` as a whole title segment. VS Code puts “ - ” between the segments of a title. The case of letters counts.
 3. If exactly one remains, restore it if minimized and bring it to the foreground.
 4. If none or several remain, do nothing and log it. Never guess.
-5. Only act when `host` is `vscode`.
+5. Only act when `host` is `vscode`. A notice from another host carries no folder, so a click on it is a line in the log.
 
 Known limits, accepted for this version:
 
 - Two windows open on folders with the same name cannot be told apart.
 - A customized `window.title` setting that drops the folder name defeats the match.
 - If Windows declines the foreground request, the taskbar button flashes instead.
+- A VS Code window run as administrator adds “[Administrator]” to the end of its title, so it is not matched.
 
 The matching rule is a pure function over a list of titles, so it is unit tested without a desktop.
 

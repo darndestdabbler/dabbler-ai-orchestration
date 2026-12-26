@@ -54,7 +54,7 @@ internal sealed class Tray : ApplicationContext
         if (answer.Notice is not { } notice) return;
         try
         {
-            Toast.Show(notice.Title, notice.Body, notice.Entry);
+            Toast.Show(notice.Title, notice.Body, notice.Entry, notice.Click);
         }
         catch (Exception error)
         {

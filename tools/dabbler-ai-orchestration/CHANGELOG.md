@@ -25,7 +25,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   message is a notification under the name Dabbler, titled with the repository
   and the session, with one chime for a session that needs you and another for
   one that ended. A session has one entry in the notification center, and the
-  newest message takes its place. Right-click its icon to mute it for an hour
+  newest message takes its place. Click a message, or its entry later, and the
+  VS Code window it came from comes forward; where two windows have folders of
+  the same name open, or none does, nothing moves and the log says why.
+  Right-click its icon to mute it for an hour
   or until you turn it back on, set the volume, send a test notification,
   start it with Windows, or open its log. Sounds of your own go in its settings
   file. It is an unsigned zip on this version's GitHub Release, and the quick

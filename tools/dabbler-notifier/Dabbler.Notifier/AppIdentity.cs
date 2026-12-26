@@ -34,13 +34,23 @@ internal static class AppIdentity
         in Guid id, [MarshalAs(UnmanagedType.Interface)] IClassFactory factory, uint context, uint flags, out uint registration);
 }
 
-/// <summary>Where Windows reports a click on a toast or on its entry. Nothing is done with one but a line in the log.</summary>
+/// <summary>Where Windows reports a click on a toast or on its entry, and the window it came from is brought forward.</summary>
 [ComVisible(true)]
 [ClassInterface(ClassInterfaceType.None)]
 [Guid("7E9C2C5B-6D0B-4C1E-9C57-2B8E1F0A4D63")]
 internal sealed class ToastClicks(RollingLog log) : INotificationActivationCallback
 {
-    public void Activate(string app, string? arguments, nint inputs, uint count) => log.Write("clicked");
+    /// <param name="arguments">What the toast was given to carry.</param>
+    public void Activate(string app, string? arguments, nint inputs, uint count)
+    {
+        var workspace = arguments ?? "";
+        if (EditorWindow.Find(DesktopWindows.All(), workspace, out var reason) is not { } window)
+            log.Write($"clicked, and nothing was done: {reason}");
+        else if (DesktopWindows.BringForward(window))
+            log.Write($"clicked: the VS Code window of {workspace} was brought forward");
+        else
+            log.Write($"clicked: Windows declined to bring the VS Code window of {workspace} forward");
+    }
 }
 
 [ComVisible(true)]

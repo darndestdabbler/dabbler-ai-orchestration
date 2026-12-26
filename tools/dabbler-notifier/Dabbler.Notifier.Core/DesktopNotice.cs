@@ -26,6 +26,9 @@ public sealed record DesktopNotice(
     private const int MaxName = 80;
     private const int MaxBody = 500;
 
+    // One more than Windows allows a folder's name, so no real one is cut.
+    private const int MaxFolder = 256;
+
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     public string Title => $"{Plain(Repo, MaxName)} — session {Plain(Session, MaxName)}";
@@ -38,6 +41,12 @@ public sealed record DesktopNotice(
     /// Hashed because Windows caps the length of an entry's tag.
     /// </summary>
     public string Entry => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{Repo}\0{Session}")))[..32];
+
+    /// <summary>
+    /// What a click on the notice carries: the folder its window has open, or
+    /// nothing where the notice did not come from VS Code.
+    /// </summary>
+    public string Click => Host == "vscode" ? Plain(Workspace, MaxFolder) : "";
 
     /// <summary>The notice, or null with the reason it is dropped.</summary>
     public static DesktopNotice? Parse(ReadOnlySpan<byte> message, out string reason)

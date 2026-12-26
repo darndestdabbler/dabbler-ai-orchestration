@@ -89,4 +89,11 @@ public sealed class DesktopNoticeTests
         Assert.NotEqual(paused, Entry(("repo", "bank")));
         Assert.InRange(Encoding.UTF8.GetByteCount(paused), 1, 64);
     }
+
+    [Theory]
+    [InlineData("vscode", "shop")]
+    [InlineData("visualstudio", "")]
+    [InlineData("cli", "")]
+    public void Click_carries_the_folder_only_where_VS_Code_sent_the_notice(string host, string carried) =>
+        Assert.Equal(carried, DesktopNotice.Parse(Messages.Paused(("host", host), ("workspace", "shop")), out _)!.Click);
 }

@@ -498,7 +498,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 458 | The router says a session ended, and says every notice to the desktop | no | 2026-12-26 |
 | 459 | The Notifier shows each notice as a toast, with a chime | no | 2026-12-26 |
 | 460 | The Notifier has a tray menu, ships as a zip, and is walked across two accounts | no | 2026-12-26 |
-| 461 | A click on a notice brings its window forward | — | not declared |
+| 461 | A click on a notice brings its window forward | no | 2026-12-26 |
 | 462 | Release 4.2.0 (release: 4.2.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
@@ -4859,3 +4859,9 @@ Build the Dabbler Notifier under tools/dabbler-notifier/, in C# on .NET 10: a tr
 **Releasable: no.**
 
 Give the Dabbler Notifier its tray menu, ship it as a zip, and write the walk that proves it across two accounts. The menu offers mute for an hour, mute until turned back on, volume from 10 to 100 percent with a sample chime, a test notification, start with Windows through the current user's Run key only, open the log, and exit; each choice is kept in the settings file session 459 made, and a muted message is logged but neither shown nor sounded. What is decided stays in Dabbler.Notifier.Core with its tests: the mute rule and the log line in NoticeRules, saving in NotifierSettings, and the Run key in one new small class. A new workflow started by the release tag builds the program unsigned, and for a final tag with a green Test run attaches it as a zip to a GitHub Release for that tag, the repository's first. The quick start gains a short section on the Notifier, including signing it with an organization's own certificate; the design page and the changelog say what was built; and a page under docs/uat/ gives the two-account walk and records only what was really seen, naming what still needs a person. No action on a click, no installer, no signing in the pipeline.
+
+### Session 461 — A click on a notice brings its window forward
+
+**Releasable: no.**
+
+A click on a Dabbler notification, on its pop-up or later on its entry in the notification center, brings forward the VS Code window it came from. A pure rule in the Notifier's core library picks the one window whose title ends with "Visual Studio Code" and holds the notice's workspace name as a whole segment, or none; the tray program lists the desktop's windows, applies the rule, restores the window if it is minimized and asks for the foreground, or logs why it did nothing. Only a notice from the vscode host is acted on. The design page, the walk page and the changelog are brought up to date.

@@ -12,8 +12,9 @@ as the second account. On 2026-12-26 everything one account can show from a
 script was walked, with the program from the zip and real sessions in two
 scratch repositories, followed by `dabbler terminal --follow --host vscode`
 from this checkout's router. No VS Code window and no person took part: the
-toasts were read back from the notification center, and nobody listened to
-the chimes.
+toasts were read back from the notification center. A person listened to the
+chimes separately. The click, part 8, was walked the same day with real VS Code
+windows and made-up messages, by a script that pressed the entries.
 
 | Part | One account, 2026-12-26 | Two accounts |
 | --- | --- | --- |
@@ -24,7 +25,9 @@ the chimes.
 | 5. The Notifier not running | Seen, by script | **Owed** |
 | 6. Mute | Seen, by script | **Owed** |
 | 7. A malformed message | Seen, by script | **Owed** |
-| How the chimes sound | **Owed** | **Owed** |
+| 8. A click on an entry in the notification center | Seen, by script | **Owed** |
+| 8. A click on the pop-up | **Owed** | **Owed** |
+| How the chimes sound | Heard by a person, who found them good | **Owed** |
 
 Whoever walks a part writes the date, the two accounts' kinds (local or
 domain) and what they saw under that part, and changes its cell above.
@@ -220,6 +223,41 @@ dropped: it is longer than 4096 bytes
 
 *2026-12-26, one account, by script:* as above, with the program still
 running.
+
+## 8. A click brings the window forward
+
+The windows are the AI account's and the click is the desktop account's.
+Where a window is said to come forward, its taskbar button flashing instead
+is a pass too: Windows may decline to change the foreground. The log then
+says `Windows declined`.
+
+1. **One window.** Close the `bank` window. Bring the `shop` session to a
+   pause, cover its window with another program's, and click the pop-up.
+   **Expect** the `shop` window in front, and in the log
+   `clicked: the VS Code window of shop was brought forward`.
+2. **From the notification center, minimized.** Pause it again, let the
+   pop-up fade, and minimize the window. Press Windows+N and click the
+   entry. **Expect** the window restored and in front.
+3. **Two repositories.** Open `bank` again and bring both sessions to a
+   pause. Once the pop-ups have faded, click the `shop` entry, then the
+   `bank` entry. **Expect** each to bring its own window forward.
+4. **Two folders of the same name.** In a terminal of the AI account:
+
+   ```powershell
+   New-Item -ItemType Directory "$HOME\notifier-walk\copy\shop" -Force
+   ```
+
+   Open that folder in a third window, bring the first `shop` session to a
+   pause, put `bank` in front, and click the entry. **Expect** no VS Code
+   window to move, and in the log
+   `clicked, and nothing was done: 2 VS Code windows name shop`.
+
+*2026-12-26, one account, by script, from the notification center:* 2, 3 and
+4 as above, and 1 with the entry in place of the pop-up and `bank` still open.
+No pop-up appeared
+on that desktop while the script looked, so none was clicked. An entry from
+Visual Studio moved nothing: `the notice did not come from VS Code`. With the
+Notifier stopped, clicking an entry started it, and the window came forward.
 
 ## The rest of the menu
 

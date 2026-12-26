@@ -26544,3 +26544,273 @@ The framework publishes sessions 453 to 456 as 4.1.0, both extensions,
 and nothing else: a minor version, because a refusal now names the rule
 it serves, a start lists code committed outside a session, and the
 Mechanic's settings are retired.
+
+### Session 458 of 462: The router says a session ended, and says every notice to the desktop
+
+Scope: `packages/router/src/views/terminalLines.ts`,
+`packages/router/src/desktopNotice.ts` (new), `packages/router/schemas/`
+(one schema), `packages/router/src/index.ts`,
+`packages/router/src/cli/terminal.ts`,
+`tools/dabbler-ai-orchestration/src/router/dabblerTerminal.ts`,
+`tools/dabbler-visual-studio/` (the engine host where it names itself,
+`TerminalNotices.cs` and its tests),
+`docs/design/desktop-notifications.md`, the extension's changelog, and
+the tests named after the source files changed
+
+**Why.** Staff walk away from a running session and do not learn that it
+paused or ended until they look. The operator asked for a Windows
+notification with a chime. A notice has to cross from the account the
+session runs under to the account that owns the desktop, and
+`docs/design/desktop-notifications.md` says how: one JSON message on a
+local named pipe, read by a small program the desktop user starts. This
+session is the router's half.
+
+**Step 1 -- the contract.** The message in the design page's "Message
+contract" section is a JSON Schema beside the router's other schemas,
+with one valid example per event.
+
+**Step 2 -- the `ended` notice.** `TerminalNotice` gains the kind
+`ended`, carrying the session, the outcome in the ledger's own word, and
+a sentence. The terminal raises it once when the session it is watching
+reaches a final state, beside the `session-closed` line it already
+prints, and never again for that session. The VS Code extension shows
+no pop-up for it; a pause and an overdue instruction are shown as they
+are today. The Visual Studio extension takes this notice in place of
+working out a close from phase lines, and that derivation in
+`TerminalNotices.cs` is deleted, so the rule exists once.
+
+**Step 3 -- the desktop sink.** A new module takes a `TerminalNotice`
+and writes the contract message to `\\.\pipe\dabbler-notify-v1`: one
+connection, one object, a newline, closed. `raise()` calls it for every
+notice, `paused`, `instruction-overdue` and `ended` alike. An overdue
+notice does not name its session, so the sink is given the one the
+terminal is watching. It connects with a 250 ms timeout and swallows
+every error. It does nothing on a platform that is not Windows. It uses
+Node's `net` and adds no dependency.
+
+A terminal's first look at a run restates what already happened: a
+pause still in force, a session already ended. Those are said in the
+terminal as today and are not written to the pipe, so opening a window
+raises no toast for something the person has seen.
+
+**Step 4 -- nothing listening is said once.** When the pipe is absent,
+the Dabbler terminal says so in one line, once per run, and the session
+carries on.
+
+**Step 5 -- the setting and the host.** One machine-level setting turns
+the sink off; it is on by default on Windows, and it lives where the
+configuration rules put a machine fact. The router knows the
+repository's root, which is not always the folder a window has open, so
+`host` and `workspace` are handed to the terminal by whatever builds
+it. The VS Code extension passes `vscode` and its workspace folder's
+name. `dabbler terminal` takes both as flags, and the Visual Studio
+extension, which follows that verb, passes `visualstudio`. Run by hand,
+the verb says `cli` and the base name of the repository's root.
+
+**Non-goals.**
+
+- The program that listens. That is the next session.
+- Any change to what either editor shows for a pause or an overdue
+  instruction, or a new pop-up in VS Code for an end.
+- A network listener, a service, or a shared folder.
+- Phone notifications.
+- Secrets, tokens or file contents in a message. The sentence Dabbler
+  already prints is all `message` carries.
+
+**Tests.** In the files named after the source, against a pipe server
+the test opens itself on Windows: a pause writes one message that
+passes the schema; an end writes one and a second read of the same
+final state writes none; an overdue instruction writes one that names
+its session; a terminal whose first look finds a pause in force or a
+session already ended writes none; the message carries the host and
+workspace it was given; VS Code shows no pop-up for an end; Visual
+Studio's close notice comes from the router's `ended`; with no
+listener the call returns inside 300 ms, raises nothing and the line is
+printed once; the setting off writes nothing; another platform writes
+nothing and opens nothing.
+
+**Releasable.** Yes, as 4.2.0 in session 462.
+
+### Session 459 of 462: The Notifier shows each notice as a toast, with a chime
+
+Scope: `tools/dabbler-notifier/` (new: the tray app, its core library
+and that library's tests), `tools/dabbler-notifier/media/` (the two
+chimes, already in the tree), `AGENTS.md`,
+`docs/design/desktop-notifications.md`, and the changelog
+
+**Why.** Session 458 writes notices to a pipe nobody reads. This
+session builds the reader: a tray program the desktop user starts, in
+C# on .NET 10, laid out as the Visual Studio extension is, with the
+logic in a core library that is tested without a desktop. `AGENTS.md`
+says C# lives in the Visual Studio extension's folder and nowhere else;
+that sentence is widened to name this folder too.
+
+**Step 1 -- listening.** The program opens the pipe named in the
+contract. Any signed-in account on the machine may write to it; the
+network logon group may not. It reads at most 4 KB per connection with
+a 2 second timeout, parses strictly, and drops and logs what does not
+match the schema. One instance runs per desktop; a second start exits
+quietly. If the pipe name is already taken by something else, it exits
+and says so.
+
+**Step 2 -- the toast.** Each message becomes a toast under the app's
+own name, "Dabbler": the program registers an app identity for the
+current user, with no admin rights, so the toast is listed under that
+name and a click can still reach the program later from the
+notification center. The title is the repository and the session; the
+body is `message`, placed as plain text. An event the program does not
+know still gets a toast. A contract version it does not know is dropped
+and logged.
+
+**Step 3 -- the chimes.** The toast's own sound is silenced and a WAV
+is played instead: `media/SG-1_horn_fifths.wav` for `paused` and
+`instruction-overdue`, `media/SG-2_horn_fifths.wav` for `ended`. Both
+are horn-fifths excerpts from "Simple Gifts" (Joseph Brackett, 1848,
+public domain), and a short `media/README.md` records that. A user may
+point either at a file of their own. Both play at the volume the
+settings file holds: the program scales the samples itself before playing, and adds
+no audio library. Each step of 10 percent below 100 lowers the level by
+3 dB, so 50 percent sounds about a third as loud as 100.
+
+**Step 4 -- repeats and rate.** The same repository, session, event and
+stop inside 10 seconds is one toast, because two Dabbler terminals may
+watch one repository. At most one chime plays per second, and one that
+starts while another is playing cuts it off.
+
+**Step 5 -- the notification center.** Every toast stays in the
+notification center until dismissed, one entry per session that needs
+attention: a newer notice for the same repository and session replaces
+the older one, and an `ended` notice removes that session's pause entry.
+
+**Step 6 -- the settings file and the log.** Settings are one JSON file
+under the user's roaming app data, holding the two chime files and the
+volume; with no file the volume is 50 percent and the chimes are
+Dabbler's own. The log is one rolling file under local app data, capped
+at 1 MB, with a line for each message received and each one dropped and
+why. The tray icon offers Exit and nothing else yet.
+
+**Non-goals.**
+
+- The tray menu, mute, and starting with Windows. That is the next
+  session, with the zip and the walk.
+- Doing anything when a toast is clicked. That is session 461.
+- Running a command, opening a file or following a link taken from a
+  message, now or later.
+- An installer, a service, or anything that needs admin rights.
+- Settings on the Dabbler side beyond session 458's on and off.
+
+**Tests.** In the core library's tests: each of the schema's examples
+is accepted; each malformed case is dropped with its reason, the
+oversized one included; an unknown event still asks for a toast and an
+unknown version does not; a repeat inside 10 seconds is dropped and one
+after it is kept; a different stop in the same session is kept; the
+rate limit holds; the chime chosen for each event is the one named
+above; at 100 percent the samples are the file's own, each step of 10
+below it lowers them by 3 dB, and with no settings file the volume is
+50; a newer notice names the entry it replaces and an end names the
+pause entry it removes.
+
+**Releasable.** Yes, as 4.2.0 in session 462.
+
+### Session 460 of 462: The Notifier has a tray menu, ships as a zip, and is walked across two accounts
+
+Scope: `tools/dabbler-notifier/` (the tray app, the core library and
+its tests), `.github/workflows/` (one workflow that builds the zip),
+`docs/design/desktop-notifications.md`, `docs/quick-start.md`,
+`docs/uat/` (one walk), and the changelog
+
+**Why.** Session 459 leaves a program that shows and sounds every
+notice, with nothing a person can turn down or off, no way to get it
+onto a staff machine, and no proof that it works when VS Code runs
+under one account and the desktop belongs to another. That case is the
+reason the design has two parts.
+
+**Step 1 -- the tray menu.** The menu offers mute for an hour, mute
+until turned back on, volume from 10 to 100 percent in steps of 10
+(choosing one plays a sample chime), a test notification, start with
+Windows (off by default, the current user's Run key only), open the
+log, and exit. Each choice is written to session 459's settings file. A
+muted message shows no toast and plays no chime, and the log still
+records it.
+
+**Step 2 -- the zip.** A workflow started by the release tag, as the
+two publishing workflows are, builds the program and attaches it as a
+zip to a GitHub Release for that tag. The repository has no releases
+yet; this makes the first. The zip is unsigned. `docs/quick-start.md`
+gains a short section: what the Notifier is, where to get it, that the
+desktop user must be the one to start it, and how an organization signs
+it with its own certificate and `signtool` before handing it to staff.
+
+**Step 3 -- the walk.** A page under `docs/uat/` records a person
+running a real session with VS Code started under one account by
+`runas` and the Notifier started by the desktop's own account: a pause,
+an end, an overdue instruction, two repositories at once, the Notifier
+not running, mute, and a malformed message written to the pipe by hand.
+
+**Non-goals.**
+
+- Doing anything when a toast is clicked. That is the next session.
+- An installer, a service, or anything that needs admin rights.
+- Signing in the pipeline.
+- Settings on the Dabbler side beyond session 458's on and off.
+
+**Tests.** In the core library's tests: a message received while muted
+asks for no toast and no chime and is logged; mute for an hour ends
+after the hour and mute until turned back on does not; a volume chosen
+is the one the settings file holds and the next chime plays at; start
+with Windows names the current user's Run key and no other.
+
+**Releasable.** Yes, as 4.2.0 in session 462.
+
+### Session 461 of 462: A click on a notice brings its window forward
+
+Scope: `tools/dabbler-notifier/` (the core library, its tests, and the
+tray app's activation), `docs/design/desktop-notifications.md`, the
+walk page from session 460, and the changelog
+
+**Why.** A person with three VS Code windows gets a notice and has to
+find the window it came from. The Notifier already knows the folder the
+window has open, from the message's `workspace`. A `vscode://` link
+would not do: clicked on the desktop, it opens a second VS Code under
+the desktop user's account.
+
+**Step 1 -- the rule.** A pure function takes the titles of the windows
+on the desktop and a workspace name, and answers one window or none. A
+window matches when its title ends with "Visual Studio Code" and holds
+the workspace name as a whole segment of the title. One match is the
+answer. None, or more than one, is no answer; the program never
+guesses.
+
+**Step 2 -- the click.** A click on the pop-up, or later on its entry
+in the notification center, runs the rule for that notice. With an
+answer, the window is restored if it is minimized and asked to the
+foreground. With none, nothing happens and the log says why. Only a
+notice whose `host` is `vscode` is acted on.
+
+**Step 3 -- the walk.** The walk page gains the click, across accounts:
+one window, two windows on different repositories each brought forward
+by its own entry, and two windows on folders of the same name, where
+nothing moves.
+
+**Non-goals.**
+
+- Visual Studio windows.
+- Telling apart two windows whose folders have the same name.
+- A title the user's own `window.title` setting has stripped of the
+  folder name.
+- Forcing the foreground where Windows declines it. The taskbar button
+  flashing is the accepted result.
+
+**Tests.** In the core library's tests: one matching title is returned;
+none returns nothing; two return nothing; a folder name that is part of
+another folder's name does not match; a title without the VS Code
+ending does not match; a notice from another host is not acted on.
+
+**Releasable.** Yes, as 4.2.0 in session 462.
+
+### Session 462 of 462: Release 4.2.0 (release: 4.2.0)
+
+The framework publishes sessions 458 to 461 as 4.2.0: both extensions,
+and the Notifier's zip on the GitHub Release for the tag. A minor version, because a session
+that pauses or ends now says so on the desktop, and nothing a person
+already relies on has changed.

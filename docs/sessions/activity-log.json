@@ -14771,6 +14771,13 @@
       "dateTime": "2026-12-26T11:42:12.052000-05:00",
       "task": "The Dabbler terminal raises the instruction-overdue notice itself, in every session, from the watcher it already asks: where the answer is an outstanding, unanswered instruction over a still tree past the threshold, the watcher line is joined by one notice through the existing raise(), so the editor's warning and the desktop toast both come from it, once at each multiple of the threshold. The terminal's reading of the older loop's instruction-overdue rows is deleted, so there is one source. The design page, the guide, the quick start, the walk page and the changelog say so, and the overdue part of the walk is walked with an ordinary session on one account. No new setting, no change to the message contract or to the Notifier.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 463,
+      "dateTime": "2026-12-26T18:18:04.926000-05:00",
+      "task": "Release 4.2.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

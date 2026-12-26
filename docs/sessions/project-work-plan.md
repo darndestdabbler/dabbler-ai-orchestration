@@ -500,7 +500,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 460 | The Notifier has a tray menu, ships as a zip, and is walked across two accounts | no | 2026-12-26 |
 | 461 | A click on a notice brings its window forward | no | 2026-12-26 |
 | 462 | An instruction left waiting too long is said on the desktop in every session | no | 2026-12-26 |
-| 463 | Release 4.2.0 (release: 4.2.0) | — | not declared |
+| 463 | Release 4.2.0 (release: 4.2.0) | yes | 2026-12-26 |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4872,3 +4872,9 @@ A click on a Dabbler notification, on its pop-up or later on its entry in the no
 **Releasable: no.**
 
 The Dabbler terminal raises the instruction-overdue notice itself, in every session, from the watcher it already asks: where the answer is an outstanding, unanswered instruction over a still tree past the threshold, the watcher line is joined by one notice through the existing raise(), so the editor's warning and the desktop toast both come from it, once at each multiple of the threshold. The terminal's reading of the older loop's instruction-overdue rows is deleted, so there is one source. The design page, the guide, the quick start, the walk page and the changelog say so, and the overdue part of the walk is walked with an ordinary session on one account. No new setting, no change to the message contract or to the Notifier.
+
+### Session 463 — Release 4.2.0 (release: 4.2.0)
+
+**Releasable: yes.**
+
+Release 4.2.0: the framework packs and publishes what is on the trunk.

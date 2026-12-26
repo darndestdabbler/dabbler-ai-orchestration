@@ -1,0 +1,130 @@
+name: Attach the Dabbler Notifier to a GitHub Release
+
+# The same release tag as `publish-vscode.yml` and `publish-visual-studio.yml`,
+# and the same shapes:
+#
+#   - `vsix-vX.Y.Z-rcN` -> build only. The zip is an artifact of the run.
+#   - `vsix-vX.Y.Z`     -> build, then attach the zip to the GitHub Release for
+#                          the tag, gated by a green `Test` run for the tagged
+#                          commit. The release is made where there is none.
+#
+# The program is not signed. An organization signs it with its own certificate
+# before handing it to staff: "The Dabbler Notifier" in docs/quick-start.md.
+#
+# There is no approval here, unlike the two Marketplace workflows: the tag is
+# already a person's decision to release, and a file on a GitHub Release can be
+# taken down again.
+
+on:
+  push:
+    tags:
+      - 'vsix-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  classify:
+    name: Classify tag
+    runs-on: ubuntu-latest
+    outputs:
+      is_final: ${{ steps.classify.outputs.is_final }}
+      semver_version: ${{ steps.classify.outputs.semver_version }}
+    steps:
+      - name: Classify ${{ github.ref_name }}
+        id: classify
+        run: |
+          tag="${GITHUB_REF#refs/tags/}"
+          if [[ "$tag" =~ ^vsix-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "is_final=true" >> "$GITHUB_OUTPUT"
+            echo "semver_version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          elif [[ "$tag" =~ ^vsix-v([0-9]+\.[0-9]+\.[0-9]+)-rc([0-9]+)$ ]]; then
+            echo "is_final=false" >> "$GITHUB_OUTPUT"
+            echo "semver_version=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+            echo "Tag $tag is a release candidate: build only, no release."
+          else
+            echo "::error::tag $tag does not match vsix-vX.Y.Z or vsix-vX.Y.Z-rcN."
+            exit 1
+          fi
+
+  build:
+    name: Build the zip
+    needs: classify
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      VERSION: ${{ needs.classify.outputs.semver_version }}
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 1
+
+      # One file that runs on the .NET 10 Desktop Runtime the machine has,
+      # and the toast's picture, which Windows reads from beside it.
+      - name: Build the program
+        run: >-
+          dotnet publish tools/dabbler-notifier/Dabbler.Notifier/Dabbler.Notifier.csproj
+          --configuration Release --runtime win-x64 --self-contained false
+          -p:PublishSingleFile=true -p:DebugType=none "-p:Version=$env:VERSION"
+          --output DabblerNotifier --nologo
+
+      - name: Zip it
+        run: Compress-Archive -Path DabblerNotifier -DestinationPath "DabblerNotifier-$env:VERSION.zip"
+
+      - name: Upload the zip
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: notifier-zip
+          path: DabblerNotifier-${{ needs.classify.outputs.semver_version }}.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  require-green-test:
+    name: Require green Test for the tagged commit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    steps:
+      - name: Checkout tag (for the local composite action)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 1
+
+      - name: Require a successful Test run for ${{ github.sha }}
+        uses: ./.github/actions/require-green-test
+        with:
+          sha: ${{ github.sha }}
+          infra-override-sha: ${{ vars.RELEASE_INFRA_OVERRIDE_SHA }}
+          infra-override-reason: ${{ vars.RELEASE_INFRA_OVERRIDE_REASON }}
+
+  release:
+    name: Attach it to the GitHub Release (final releases only)
+    needs: [classify, build, require-green-test]
+    if: ${{ needs.classify.outputs.is_final == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.classify.outputs.semver_version }}
+    steps:
+      - name: Download the zip
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: notifier-zip
+
+      # A second run of this workflow finds the release there and replaces the file.
+      - name: Attach it
+        run: |
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "Dabbler $VERSION" --notes \
+            "The Dabbler Notifier for Windows, unsigned. It needs the .NET 10 Desktop Runtime. The quick start says how to start it: https://github.com/$GH_REPO/blob/$TAG/docs/quick-start.md#the-dabbler-notifier-windows"
+          gh release upload "$TAG" "DabblerNotifier-$VERSION.zip" --clobber

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 450 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 450 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T11:07:14.943Z by dabbler-ai-router 3.48.0 at ca22170bf53174922ef08a2f9231ac9b66621ae8.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-25T05:45:59.239-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 450 of 456: A large change's review fits the reviewer, and the guide says what a round is sent</h3>
+<p>Scope: <code>packages/router/src/facts.ts</code> (the evidence and its limit), <code>packages/router/src/route.ts</code> (the prompt's limit), <code>packages/router/src/verify/rounds.ts</code> and <code>packages/router/src/verify/prompts.ts</code> (where a round's prompt is put together), <code>packages/router/src/drive.ts</code> (only what a failed review call says when it stops), <code>docs/guide/cost-and-what-is-sent.md</code>, <code>docs/guide/verification.md</code>, <code>docs/driving-a-session.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> Session 449 stopped at its review because the prompt was too big for the reviewer, and the stop's advice did not help. Two limits disagree. The evidence may be 614,400 characters (<code>facts.ts</code>). The whole prompt may be 640,000 where nothing says how large the model's window is (<code>route.ts</code>). The 25,600 between them has to hold the plan, the instructions and the earlier findings, and since session 437 every round carries the whole change. The framework already narrows the lines of context around each change until the evidence fits, but it measures the evidence alone. The author got past it by setting <code>AI_ROUTER_VERIFY_MAX_EVIDENCE_CHARS=600000</code> by hand, which narrowed the context and lost no changed line. Nothing told them to. This session is put before the plan-change session because that one changes the same large files.</p>
+<p><strong>Step 1 -- the case is made first.</strong> A change whose evidence fits its own limit and whose prompt does not. The report says how the session stopped and what the stop told the person.</p>
+<p><strong>Step 2 -- the evidence is sized to what the prompt has left.</strong> The context around each change is narrowed until the whole prompt fits the reviewer it is going to, not until the evidence fits a number of its own. No changed line is dropped at any width.</p>
+<p><strong>Step 3 -- what still does not fit says so.</strong> A change too large at the narrowest context stops with the reason in its own words: how large the prompt is, how large it may be, and the two ways on, which are a smaller session or a reviewer with a larger window. It does not stop as a reviewer that could not be reached.</p>
+<p><strong>Step 4 -- the guide says what a round is sent.</strong> <code>docs/guide/cost-and-what-is-sent.md</code> (twice) and <code>docs/guide/verification.md</code> say a round after the first is sent only the fix. Every round is sent the whole change, and costs about what the first did. Both pages are corrected.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>A new setting, or a change to the one that exists.</li><li>Reading a model's real window where the framework does not know it.</li><li>Cutting, summarising or splitting what a reviewer is sent.</li><li>Which rejected findings go to the Auxiliary Reviewer in round 2. One report, by design since session 423, and nothing on record went wrong by it. It waits for a second.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source: evidence that fits its limit in a prompt that does not is narrowed, and the round is sent; no changed line is lost when it is; a change too large at the narrowest context stops with its size and its two ways on.</p>
+<p><strong>Releasable.</strong> Yes, as 4.0.0 in session 452.</p>
+<h2>Work Plan</h2>
+<p>Make a large change's review fit the reviewer it is going to. The context around each changed line is narrowed (24, 12, 6, 3 lines) until the whole prompt, not the evidence alone, fits the window the call is really checked against; the existing AI_ROUTER_VERIFY_MAX_EVIDENCE_CHARS variable still caps the evidence where a person sets it, and where nobody does the evidence has no separate number of its own. A change still too large at the narrowest context stops with how large the prompt is, how large it may be, and the two ways on (a smaller session, or a reviewer with a larger window), and not as a reviewer that could not be reached. The guide pages that say a later round is sent only the fix are corrected: every round is sent the whole change.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/d5f0c1e34cdcf5f4def6eae54d5909342600ff60"><code>d5f0c1e34cdcf5f4def6eae54d5909342600ff60</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Make the case</td><td><p>Before changing any source, write the test in packages/router/test that makes a change whose evidence fits its own limit and whose prompt does not, and run it against the code as it stands. Report how the round ended, with which exit and stop, and what the stop told the person.</p></td><td><span class="mono">packages/router/test/walk-verify.test.ts</span></td><td>done</td></tr>
+<tr><td>Size to the prompt</td><td><p>In facts.ts let assembleEvidence be asked for a widest context, and give the evidence no limit of its own unless AI_ROUTER_VERIFY_MAX_EVIDENCE_CHARS is set. In verify/rounds.ts put the prompt together at each width, widest first, and go one narrower whenever the call is refused as too large before it is sent. No changed line is dropped at any width. Test it in the files named after the source and in the verification walk.</p></td><td><span class="mono">docs/driving-a-session.md</span><br><span class="mono">docs/guide/cost-and-what-is-sent.md</span><br><span class="mono">docs/guide/verification.md</span><br><span class="mono">packages/router/src/facts.ts</span><br><span class="mono">packages/router/src/route.ts</span><br><span class="mono">packages/router/src/verify/rounds.ts</span><br><span class="mono">packages/router/test/facts.test.ts</span><br><span class="mono">packages/router/test/route.test.ts</span><br><span class="mono">packages/router/test/walk-record.test.ts</span><br><span class="mono">packages/router/test/walk-verify.test.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span></td><td>done</td></tr>
+<tr><td>Say what does not fit</td><td><p>Where the prompt is too large at the narrowest context, verify stops in its own words: how large the prompt is, how large it may be, the largest files, and the two ways on, a smaller session or a reviewer with a larger window. It leaves with the exit that is not read as an unreachable provider. Change drive.ts only if what the stop says needs it. Test the size, the two ways on and the exit.</p></td><td></td><td>done</td></tr>
+<tr><td>Correct the guide</td><td><p>Correct docs/guide/cost-and-what-is-sent.md (two places) and docs/guide/verification.md: every round is sent the whole change and costs about what the first did. Say in docs/driving-a-session.md how a large change is narrowed and what the stop says. Add the changelog entry under Unreleased.</p></td><td></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[10:45:59]</span> <span class="muted">run-started</span> session=450 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[10:45:59]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[10:47:38]</span> <span class="muted">run-resumed</span> session=450 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[10:47:38]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[10:47:38]</span> <span class="muted">plan-accepted</span> steps=[&quot;make-the-case&quot;,&quot;size-to-the-prompt&quot;,&quot;say-what-does-not-fit&quot;,&quot;correct-the-guide&quot;]</div>
+<div class="line"><span class="at">[10:47:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[10:47:39]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=make-the-case</div>
+<div class="line"><span class="at">[10:51:00]</span> <span class="muted">run-resumed</span> session=450 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:51:00]</span> <span class="muted">answer-taken</span> seq=2 step=make-the-case status=done notes=Reproduced: evidence under 614,400 chars, prompt 655,469 against 640,000. The round ended with exit 6 (call failed), which the driver stops as provider-unreachable. It said the reviewer call failed twice, though nothing was sent, and to run again once the service answers, which would fail the same way every time. The new test, session 11 in walk-verify.test.ts, fails on the code as it stands.</div>
+<div class="line"><span class="at">[10:51:01]</span> <span class="muted">report-accepted</span> seq=2 step=make-the-case files=[&quot;packages/router/test/walk-verify.test.ts&quot;] notes=Reproduced: evidence under 614,400 chars, prompt 655,469 against 640,000. The round ended with exit 6 (call failed), which the driver stops as provider-unreachable. It said the reviewer call failed twice, though nothing was sent, and to run again once the service answers, which would fail the same way every time. The new test, session 11 in walk-verify.test.ts, fails on the code as it stands.</div>
+<div class="line"><span class="at">[10:51:01]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=size-to-the-prompt</div>
+<div class="line"><span class="at">[10:59:52]</span> <span class="muted">run-resumed</span> session=450 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:59:52]</span> <span class="muted">answer-taken</span> seq=3 step=size-to-the-prompt status=done notes=The dispatch refuses a prompt over the reviewer's window before it is sent, and the round is put together again at 12, 6 and 3 lines of context until it fits. Every changed line is in the prompt that is sent. The evidence has no limit of its own unless AI_ROUTER_VERIFY_MAX_EVIDENCE_CHARS is set, which works as before. The stop for a change that never fits, and the documents, were written alongside and belong to the next two steps.</div>
+<div class="line"><span class="at">[10:59:53]</span> <span class="muted">report-accepted</span> seq=3 step=size-to-the-prompt files=[&quot;docs/driving-a-session.md&quot;,&quot;docs/guide/cost-and-what-is-sent.md&quot;,&quot;docs/guide/verification.md&quot;,&quot;packages/router/src/facts.ts&quot;,&quot;packages/router/src/route.ts&quot;,&quot;packages/router/src/verify/rounds.ts&quot;,&quot;packages/router/test/facts.test.ts&quot;,&quot;packages/router/test/route.test.ts&quot;,&quot;packages/router/test/walk-record.test.ts&quot;,&quot;packages/router/test/walk-verify.test.ts&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] notes=The dispatch refuses a prompt over the reviewer's window before it is sent, and the round is put together again at 12, 6 and 3 lines of context until it fits. Every changed line is in the prompt that is sent. The evidence has no limit of its own unless AI_ROUTER_VERIFY_MAX_EVIDENCE_CHARS is set, which works as before. The stop for a change that never fits, and the documents, were written alongside and belong to the next two steps.</div>
+<div class="line"><span class="at">[10:59:53]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=say-what-does-not-fit</div>
+<div class="line"><span class="at">[11:00:21]</span> <span class="muted">run-resumed</span> session=450 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:00:21]</span> <span class="muted">answer-taken</span> seq=4 step=say-what-does-not-fit status=done notes=A change too large at three lines of context stops with exit 7, which the driver records as no-verdict and not provider-unreachable. It gives the prompt's size, the most it may be, the largest files and the two ways on; nothing is sent and no round is spent. drive.ts needed no change.</div>
+<div class="line"><span class="at">[11:00:23]</span> <span class="muted">report-accepted</span> seq=4 step=say-what-does-not-fit files=[] notes=A change too large at three lines of context stops with exit 7, which the driver records as no-verdict and not provider-unreachable. It gives the prompt's size, the most it may be, the largest files and the two ways on; nothing is sent and no round is spent. drive.ts needed no change.</div>
+<div class="line"><span class="at">[11:00:23]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=correct-the-guide</div>
+<div class="line"><span class="at">[11:01:00]</span> <span class="muted">run-resumed</span> session=450 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:01:00]</span> <span class="muted">answer-taken</span> seq=5 step=correct-the-guide status=done notes=Both guide pages say every round is sent the whole change and that a later round costs about what the first did. verification.md and driving-a-session.md say how a large change is narrowed and what the stop says, and the changelog has its entry under Unreleased.</div>
+<div class="line"><span class="at">[11:01:02]</span> <span class="muted">report-accepted</span> seq=5 step=correct-the-guide files=[] notes=Both guide pages say every round is sent the whole change and that a later round costs about what the first did. verification.md and driving-a-session.md say how a large change is narrowed and what the stop says, and the changelog has its entry under Unreleased.</div>
+<div class="line"><span class="at">[11:01:02]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[11:01:02]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:01:03]</span> <span class="muted">job-started</span> name=verification pid=55728 log=.dabbler/runs/s450/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:02:30]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s450/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:02:30]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[11:02:30]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[11:02:31]</span> <span class="muted">run-of-record</span> suite=control:compile stage=final-full why=control:compile declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</div>
+<div class="line"><span class="at">[11:02:31]</span> <span class="muted">job-started</span> name=run of record: control:compile pid=6372 log=.dabbler/runs/s450/driver/jobs/run-of-record-control-compile.log</div>
+<div class="line"><span class="at">[11:02:34]</span> <span class="muted">job-finished</span> name=run of record: control:compile exit=<span class="good">0</span> log=.dabbler/runs/s450/driver/jobs/run-of-record-control-compile.log</div>
+<div class="line"><span class="at">[11:02:35]</span> <span class="muted">run-of-record</span> suite=control:typecheck stage=final-full why=control:typecheck declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</div>
+<div class="line"><span class="at">[11:02:36]</span> <span class="muted">job-started</span> name=run of record: control:typecheck pid=32568 log=.dabbler/runs/s450/driver/jobs/run-of-record-control-typecheck.log</div>
+<div class="line"><span class="at">[11:02:48]</span> <span class="muted">job-finished</span> name=run of record: control:typecheck exit=<span class="good">0</span> log=.dabbler/runs/s450/driver/jobs/run-of-record-control-typecheck.log</div>
+<div class="line"><span class="at">[11:02:49]</span> <span class="muted">run-of-record</span> suite=control:lint stage=final-full why=control:lint declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</div>
+<div class="line"><span class="at">[11:02:49]</span> <span class="muted">job-started</span> name=run of record: control:lint pid=53628 log=.dabbler/runs/s450/driver/jobs/run-of-record-control-lint.log</div>
+<div class="line"><span class="at">[11:03:10]</span> <span class="muted">job-finished</span> name=run of record: control:lint exit=<span class="good">0</span> log=.dabbler/runs/s450/driver/jobs/run-of-record-control-lint.log</div>
+<div class="line"><span class="at">[11:03:11]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[11:03:11]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=63744 log=.dabbler/runs/s450/driver/jobs/run-of-record-typescript-windows.log usual=0:06</div>
+<div class="line"><span class="at">[11:03:24]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s450/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[11:03:24]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[11:03:25]</span> <span class="muted">job-started</span> name=run of record: typescript pid=57368 log=.dabbler/runs/s450/driver/jobs/run-of-record-typescript.log usual=1:59</div>
+<div class="line"><span class="at">[11:06:03]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s450/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[11:06:03]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[11:06:03]</span> <span class="muted">job-started</span> name=run of record: extension pid=41724 log=.dabbler/runs/s450/driver/jobs/run-of-record-extension.log usual=0:22</div>
+<div class="line"><span class="at">[11:06:28]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s450/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[11:06:30]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[11:06:30]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=24640 log=.dabbler/runs/s450/driver/jobs/run-of-record-visual-studio.log usual=0:08</div>
+<div class="line"><span class="at">[11:06:43]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s450/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[11:06:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[11:06:51]</span> <span class="muted">committing</span> subject=Session 450: A large change's review fits the reviewer, and the guide s…</div>
+<div class="line"><span class="at">[11:06:51]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[11:06:56]</span> <span class="muted">landed</span> commit=d5f0c1e34cdcf5f4def6eae54d5909342600ff60</div>
+<div class="line"><span class="at">[11:06:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[11:06:56]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[11:06:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[11:06:57]</span> <span class="muted">job-started</span> name=close pid=39412 log=.dabbler/runs/s450/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:07:14]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s450/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:07:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[11:07:14]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `packages/router/src/route.ts:198` counts only `userMessage`, excluding `systemPrompt`, and floors the token estimate, so the reported “whole prompt” character limit can be exceeded by system-prompt overhead or 1–3 characters at the boundary.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>control:compile</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</span></td></tr>
+<tr><td>control:typecheck</td><td>final-full</td><td><span class="good">passed</span></td><td>10s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</span></td></tr>
+<tr><td>control:lint</td><td>final-full</td><td><span class="good">passed</span></td><td>18s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</span></td></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>9s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>156s</td><td>1856</td><td>0</td><td>18</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>23s</td><td>213</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>11s</td><td>126</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-compile</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-lint</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-typecheck</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

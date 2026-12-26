@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 437 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 437 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T10:00:35.561Z by dabbler-ai-router 3.46.2 at 42236221738254002cc379c9f3634c272687c0c8.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T04:23:27.585-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 437 of 449: Every review round is of the whole change</h3>
+<p>Scope: <code>packages/router/src/verify/rounds.ts</code>, <code>packages/router/src/verify/prompts.ts</code>, <code>packages/router/src/facts.ts</code> (the evidence a round is built from), <code>packages/router/src/verify/reanchor.ts</code> and <code>packages/router/src/ledger.ts</code> (only what a later round's baseline needed), <code>packages/router/prompt-templates/verification.md</code>, <code>docs/driving-a-session.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> Rule 3. A round after the first shows the reviewer only what changed since the round before, so every verdict rests on an earlier round having read the rest. Session 431 is what that costs when the earlier round read nothing. See the introduction.</p>
+<p><strong>Step 1 -- the cost is measured first.</strong> From this machine's records the session takes the sessions that needed two or more rounds and gives, for each, the size of the whole change beside the size of what round two was shown, and how near the whole change came to the size limit. The report gives the figures. If the whole change would not have fitted in more than one session in twenty, the session stops and says so.</p>
+<p><strong>Step 2 -- a round shows the whole change.</strong> Every round is built as round 1 is today: the session's whole change from its start. It also carries the earlier findings, what the author answered to each, and any judgment, so the reviewer knows what to look at first. The reviewer is told to judge the whole change and to say whether each earlier finding is answered.</p>
+<p><strong>Step 3 -- what only a later round needed is removed.</strong> The row no longer distinguishes a whole round from a round of changes. The stand-in baseline for a missing snapshot, and its command, go where nothing else reads them. Session 431's special case for an empty review on record goes, because every round now shows everything. A session in flight across the upgrade gets a whole round next.</p>
+<p><strong>Step 4 -- the page says so.</strong> <code>docs/driving-a-session.md</code> says what a round is shown. The changelog has an entry.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>The round cap, its endings, disputes or judgments. Sessions 443 and 444.</li><li>What is left out of a review: generated output and the framework's own files stay left out.</li><li>The size limit and the shrinking of surrounding lines to meet it.</li><li>The checks run before a round. Session 440.</li><li>Rewriting any recorded row.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source: a second round's prompt carries the whole change and the first round's findings with their answers; a session whose first round was recorded by an older router gets a whole round next; a change too large is refused as today; the verify walks pass with no round of changes anywhere.</p>
+<p><strong>Releasable.</strong> Yes, as 3.48.0 in session 441.</p>
+<h2>Work Plan</h2>
+<p>Every verification round is built as round 1 is: the session's whole change, measured from the commit the session started on, with the earlier findings, what the author answered to each, and any judgment. The cost was measured first, on 345 sessions of this machine's records that needed two or more rounds: sized by round 1's own rules, the whole change at round two is 67K characters at the median and 264K at the 95th percentile, against 15K and 50K for what round two was shown, and 1 session in 345 (0.3%) is over the 600K limit, so the session goes ahead. What only a later round needed is then removed: the fix-delta evidence and its phase, the stand-in baseline with <code>verify reanchor</code>, and session 431's special case for an empty review on record. The pages and the changelog say what a round is shown.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/0d3989d250f5cf660105bbfa7f0a2e9893426146"><code>0d3989d250f5cf660105bbfa7f0a2e9893426146</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Whole change rounds</td><td><p>Build every round from the session's whole change since its start commit. Remove the fix-delta assembler, the fix-delta phase on new rows and the special case for an empty review on record. Show the reviewer each earlier finding with the author's answer and any judgment, and tell it to judge the whole change and say whether each earlier finding is answered. Update the tests named after the files, and the walks: a second round's prompt carries the whole change and the answered findings, and a session whose first round an older router recorded gets a whole round next.</p></td><td></td><td><code>node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</code><br><code>node --test packages/router/test/walk-verify.test.ts packages/router/test/walk-record.test.ts</code></td><td>yes</td></tr>
+<tr><td>Remove stand in baseline</td><td><p>Remove <code>verify reanchor</code>, its record and its schema, and the ledger's effective baseline. The one reader left, the change set <code>dabbler affected</code> measures, starts from HEAD where this clone does not hold the last round's snapshot, so it needs no command to recover it. Rows already recorded with a stand-in still validate.</p></td><td></td><td><code>node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</code><br><code>node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</code><br><code>node -e process.exit(require('fs').existsSync('packages/router/src/verify/reanchor.ts') ? 1 : 0)</code></td><td>yes</td></tr>
+<tr><td>Pages say so</td><td><p>Say in docs/driving-a-session.md what a round is shown, correct the two reference pages that describe a round of changes and the removed command, and add the changelog entry.</p></td><td></td><td><code>git grep -q whole change -- docs/driving-a-session.md</code><br><code>git grep -q whole change -- tools/dabbler-ai-orchestration/CHANGELOG.md</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[09:23:27]</span> <span class="muted">run-started</span> session=437 mode=pull</div>
+<div class="line"><span class="at">[09:23:27]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[09:30:55]</span> <span class="muted">run-resumed</span> session=437 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[09:30:55]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[09:30:55]</span> <span class="muted">plan-accepted</span> steps=[&quot;whole-change-rounds&quot;,&quot;remove-stand-in-baseline&quot;,&quot;pages-say-so&quot;]</div>
+<div class="line"><span class="at">[09:30:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[09:30:56]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=whole-change-rounds</div>
+<div class="line"><span class="at">[09:46:01]</span> <span class="muted">run-resumed</span> session=437 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:46:01]</span> <span class="muted">answer-taken</span> seq=2 step=whole-change-rounds status=done notes=Every round shows the whole change since the session's start commit, with each earlier finding, the author's answer and any judgment; fix-delta evidence and session 431's special case are gone. Measured first on 345 sessions of this machine that needed two or more rounds, by round 1's own rules: whole change at round two 67K median, 264K p95; what round two was shown 15K median, 50K p95; 1 of 345 (0.3%) over the 600K limit and 3 more above 70% of it, so the one-in-twenty stop is not met.</div>
+<div class="line"><span class="at">[09:46:03]</span> <span class="muted">check-started</span> step=whole-change-rounds argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/workspace-check.ts&quot;,&quot;typecheck&quot;]</div>
+<div class="line"><span class="at">[09:46:13]</span> <span class="muted">check-ended</span> step=whole-change-rounds argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/workspace-check.ts&quot;,&quot;typecheck&quot;] outcome=<span class="good">passed</span> seconds=11</div>
+<div class="line"><span class="at">[09:46:13]</span> <span class="muted">check-started</span> step=whole-change-rounds argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/walk-verify.test.ts&quot;,&quot;packages/router/test/walk-record.test.ts&quot;]</div>
+<div class="line"><span class="at">[09:47:16]</span> <span class="muted">check-ended</span> step=whole-change-rounds argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/walk-verify.test.ts&quot;,&quot;packages/router/test/walk-record.test.ts&quot;] outcome=<span class="good">passed</span> seconds=63</div>
+<div class="line"><span class="at">[09:47:16]</span> <span class="muted">check-started</span> step=whole-change-rounds suite=typescript command=node scripts/suite.mjs container packages/router/test/facts.test.ts packages/router/test/prompts.test.ts packages/router/test/rounds.test.ts packages/router/test/walk-record.test.ts packages/router/test/walk-verify.test.ts</div>
+<div class="line"><span class="at">[09:47:25]</span> <span class="muted">check-ended</span> step=whole-change-rounds suite=typescript command=node scripts/suite.mjs container packages/router/test/facts.test.ts packages/router/test/prompts.test.ts packages/router/test/rounds.test.ts packages/router/test/walk-record.test.ts packages/router/test/walk-verify.test.ts outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[09:47:26]</span> <span class="muted">report-accepted</span> seq=2 step=whole-change-rounds files=[] notes=Every round shows the whole change since the session's start commit, with each earlier finding, the author's answer and any judgment; fix-delta evidence and session 431's special case are gone. Measured first on 345 sessions of this machine that needed two or more rounds, by round 1's own rules: whole change at round two 67K median, 264K p95; what round two was shown 15K median, 50K p95; 1 of 345 (0.3%) over the 600K limit and 3 more above 70% of it, so the one-in-twenty stop is not met.</div>
+<div class="line"><span class="at">[09:47:26]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=remove-stand-in-baseline</div>
+<div class="line"><span class="at">[09:49:52]</span> <span class="muted">run-resumed</span> session=437 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:49:53]</span> <span class="muted">answer-taken</span> seq=3 step=remove-stand-in-baseline status=done notes=verify reanchor, its record, schema and the ledger's effective baseline are removed; a fix's change set is measured from HEAD where this clone lacks the last round's snapshot; rows already carrying a stand-in still validate</div>
+<div class="line"><span class="at">[09:49:59]</span> <span class="muted">check-started</span> step=remove-stand-in-baseline argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/workspace-check.ts&quot;,&quot;typecheck&quot;]</div>
+<div class="line"><span class="at">[09:50:15]</span> <span class="muted">check-ended</span> step=remove-stand-in-baseline argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/workspace-check.ts&quot;,&quot;typecheck&quot;] outcome=<span class="good">passed</span> seconds=16</div>
+<div class="line"><span class="at">[09:50:15]</span> <span class="muted">check-started</span> step=remove-stand-in-baseline argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/check-types-fresh.ts&quot;]</div>
+<div class="line"><span class="at">[09:50:16]</span> <span class="muted">check-ended</span> step=remove-stand-in-baseline argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/check-types-fresh.ts&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[09:50:16]</span> <span class="muted">check-started</span> step=remove-stand-in-baseline argv=[&quot;node&quot;,&quot;-e&quot;,&quot;process.exit(require('fs').existsSync('packages/router/src/verify/reanchor.ts') ? 1 : 0)&quot;]</div>
+<div class="line"><span class="at">[09:50:16]</span> <span class="muted">check-ended</span> step=remove-stand-in-baseline argv=[&quot;node&quot;,&quot;-e&quot;,&quot;process.exit(require('fs').existsSync('packages/router/src/verify/reanchor.ts') ? 1 : 0)&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[09:50:16]</span> <span class="muted">check-started</span> step=remove-stand-in-baseline suite=typescript command=node scripts/suite.mjs container packages/router/test/affected.test.ts packages/router/test/gates.test.ts packages/router/test/inProcess.test.ts packages/router/test/ledger.test.ts packages/router/test/rounds.test.ts packages/router/test/schema.test.ts packages/router/test/walk-verify.test.ts</div>
+<div class="line"><span class="at">[09:50:27]</span> <span class="muted">check-ended</span> step=remove-stand-in-baseline suite=typescript command=node scripts/suite.mjs container packages/router/test/affected.test.ts packages/router/test/gates.test.ts packages/router/test/inProcess.test.ts packages/router/test/ledger.test.ts packages/router/test/rounds.test.ts packages/router/test/schema.test.ts packages/router/test/walk-verify.test.ts outcome=<span class="good">passed</span> seconds=10</div>
+<div class="line"><span class="at">[09:50:27]</span> <span class="muted">report-accepted</span> seq=3 step=remove-stand-in-baseline files=[] notes=verify reanchor, its record, schema and the ledger's effective baseline are removed; a fix's change set is measured from HEAD where this clone lacks the last round's snapshot; rows already carrying a stand-in still validate</div>
+<div class="line"><span class="at">[09:50:27]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=pages-say-so</div>
+<div class="line"><span class="at">[09:50:58]</span> <span class="muted">run-resumed</span> session=437 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:50:58]</span> <span class="muted">answer-taken</span> seq=4 step=pages-say-so status=done notes=driving-a-session says what every round is shown; quick-start and schema-reference no longer describe a round of changes or verify reanchor; changelog entries under Unreleased</div>
+<div class="line"><span class="at">[09:51:00]</span> <span class="muted">check-started</span> step=pages-say-so argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;whole change&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;]</div>
+<div class="line"><span class="at">[09:51:01]</span> <span class="muted">check-ended</span> step=pages-say-so argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;whole change&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[09:51:01]</span> <span class="muted">check-started</span> step=pages-say-so argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;whole change&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;]</div>
+<div class="line"><span class="at">[09:51:02]</span> <span class="muted">check-ended</span> step=pages-say-so argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;whole change&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[09:51:05]</span> <span class="muted">report-accepted</span> seq=4 step=pages-say-so files=[] notes=driving-a-session says what every round is shown; quick-start and schema-reference no longer describe a round of changes or verify reanchor; changelog entries under Unreleased</div>
+<div class="line"><span class="at">[09:51:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[09:51:06]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[09:51:07]</span> <span class="muted">job-started</span> name=verification pid=36684 log=.dabbler/runs/s437/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[09:53:55]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s437/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[09:53:55]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[09:53:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[09:53:57]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[09:53:57]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=49704 log=.dabbler/runs/s437/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[09:54:29]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s437/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[09:54:29]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[09:54:29]</span> <span class="muted">job-started</span> name=run of record: typescript pid=48044 log=.dabbler/runs/s437/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[09:58:47]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s437/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[09:58:47]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[09:58:47]</span> <span class="muted">job-started</span> name=run of record: extension pid=14664 log=.dabbler/runs/s437/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[09:59:35]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s437/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[09:59:37]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[09:59:37]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=16784 log=.dabbler/runs/s437/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[10:00:01]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s437/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[10:00:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[10:00:06]</span> <span class="muted">committing</span> subject=Session 437: Every review round is of the whole change</div>
+<div class="line"><span class="at">[10:00:07]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[10:00:13]</span> <span class="muted">landed</span> commit=0d3989d250f5cf660105bbfa7f0a2e9893426146</div>
+<div class="line"><span class="at">[10:00:13]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[10:00:14]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[10:00:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[10:00:14]</span> <span class="muted">job-started</span> name=close pid=34708 log=.dabbler/runs/s437/driver/jobs/close.log</div>
+<div class="line"><span class="at">[10:00:35]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s437/driver/jobs/close.log</div>
+<div class="line"><span class="at">[10:00:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[10:00:35]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>8 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `buildTaskBlock` in `packages/router/src/verify/prompts.ts` wires `readDriverEvents(repoRoot, sessionNumber)` into `priorFindingsBlock`, but the new test in `packages/router/test/prompts.test.ts` calls `priorFindingsBlock` directly with an in-memory `events` array, and session 10 in `packages/router/test/walk-verify.test.ts` has no driver events on disk — so the disk-to-prompt wiring for `Author's answer:` is not pinned end-to-end in the diff.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Proposed case (`packages/router/test/prompts.test.ts`):** Precondition: a temp repo with a session plan and an `events.jsonl` seeded via `appendDriverEvent` containing a `dispositions-accepted` event (`round: 1, answers: [{ finding: 0, action: &quot;fix&quot; }]`) and a `report-accepted` event (`step: &quot;fix-round-1&quot;, notes: &quot;fixed widget&quot;, files: [&quot;src/widget.py&quot;]`). Input: `buildTaskBlock(sessionsDir, 1, 2, [{ round: 1, verdict: &quot;ISSUES_FOUND&quot;, findings: [{ severity: &quot;major&quot;, description: &quot;widget wrong&quot;, blocking: true }] }], [], repo)`. Expectation: the returned task block contains `Author's answer: fixed — fixed widget — (src/widget.py)`; today's test suite would still pass if `buildTaskBlock` forgot to pass `events` to `priorFindingsBlock`.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** All `assembleEvidence` unit tests in `packages/router/test/facts.test.ts` pass `&quot;HEAD&quot;` as `start`. While `walk-verify.test.ts` exercises `diffSince` against a pre-`HEAD` commit, neither `trackedBookkeeping(repoRoot, start)` nor `changedDocuments(repoRoot, start, null, pathspecs)` is asserted to pass `start` rather than `&quot;HEAD&quot;` when a non-`HEAD` commit SHA is supplied.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Proposed case (`packages/router/test/facts.test.ts`):** Precondition: a temp repo containing `guide.docx` and a `gitAnswers` stub recording the argv of every `diff` call (including `--name-only` and `--diff-filter=d`). Input: `assembleEvidence(repo, &quot;1&quot;.repeat(40))`. Expectation: every `git diff` invocation receives `&quot;1&quot;.repeat(40)` as its base ref (never `&quot;HEAD&quot;`), and both the `.docx` text and tracked bookkeeping path appear in the rendered evidence.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit:** Removing `owesWholeReview` from `noRoundReason` in `packages/router/src/verify/rounds.ts` changes how a recorded empty round behaves at the round cap (it now counts toward the cap rather than always returning `null`), and the tests in `packages/router/test/rounds.test.ts` deleted the old `noRoundReason` assertions without adding one pinning the new behavior.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Proposed case (`packages/router/test/rounds.test.ts`):** Precondition: `empty(2, PHASE_CAP_REVIEW)` following `real(1, &quot;full&quot;)` with `cap = 1`. Input: `noRoundReason(tempDir(), 1, [real(1, &quot;full&quot;), empty(2, PHASE_CAP_REVIEW)], 1)`. Expectation: returns `NO_ROUND_CAP_REVIEWED` (confirming the recorded placeholder round counts toward the cap and requires `verify reopen`, matching `docs/driving-a-session.md`).</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit:** `packages/router/src/cli/verify.ts` has no test in the diff pinning that `dabbler verify reanchor` is now rejected and omitted from `--help` (this may be covered by a CLI test file outside the diff).</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Proposed case (in the CLI verify test suite, if not already covered):** Precondition: none. Input: `verifyVerb([&quot;reanchor&quot;, &quot;--commit&quot;, &quot;HEAD&quot;, &quot;--reason&quot;, &quot;x&quot;])` and `verifyVerb([&quot;--help&quot;])`. Expectation: the first returns `EXIT_USAGE` with `unrecognized arguments: reanchor` on stderr; the second exits `0` and stdout does not contain `reanchor`.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>14s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>257s</td><td>1874</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>46s</td><td>200</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>21s</td><td>115</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

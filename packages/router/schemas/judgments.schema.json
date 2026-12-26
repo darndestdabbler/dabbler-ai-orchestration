@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "judgments.jsonl row (one disputed finding, judged or left to a person)",
+  "description": "One row per disputed finding sent to judgment, in .dabbler/runs/s<N>/judgments.jsonl. Written only by the framework, when the reviewer keeps a finding the author disputed or the author asks for a judgment. A judgment is not a round and spends none. UPHELD sends the finding back to the author as a fix it may not dispute again; OVERRULED settles it, and every later round is told so; LEFT_TO_A_PERSON means nobody could judge it, and a person decides it from a card. DECLINED is written by nothing now and stays readable. A finding is judged once: one row per round and finding, ever.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["round", "finding_index", "outcome", "judged_by", "by", "recorded_at"],
+  "properties": {
+    "round": { "type": "integer", "minimum": 1 },
+    "finding_index": { "type": "integer", "minimum": 0 },
+    "outcome": { "enum": ["UPHELD", "OVERRULED", "DECLINED", "LEFT_TO_A_PERSON"] },
+    "reasons": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why the judge upheld or overruled the finding. Required on both, and on LEFT_TO_A_PERSON, where it is why nobody judged it; absent on DECLINED."
+    },
+    "judged_by": {
+      "enum": ["auxiliary", "person", "nobody"],
+      "description": "`auxiliary` is the Auxiliary Reviewer; `nobody` goes with LEFT_TO_A_PERSON; `person` stands only on rows written while a person could type a judgment."
+    },
+    "by": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The Auxiliary Reviewer's model and provider, the framework where nobody judged, or on an older row the person's name."
+    },
+    "recorded_at": { "type": "string", "minLength": 1 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "enum": ["UPHELD", "OVERRULED", "LEFT_TO_A_PERSON"] } } },
+      "then": { "required": ["reasons"] }
+    }
+  ]
+}

@@ -26545,7 +26545,7 @@ and nothing else: a minor version, because a refusal now names the rule
 it serves, a start lists code committed outside a session, and the
 Mechanic's settings are retired.
 
-### Session 458 of 462: The router says a session ended, and says every notice to the desktop
+### Session 458 of 463: The router says a session ended, and says every notice to the desktop
 
 Scope: `packages/router/src/views/terminalLines.ts`,
 `packages/router/src/desktopNotice.ts` (new), `packages/router/schemas/`
@@ -26629,9 +26629,9 @@ listener the call returns inside 300 ms, raises nothing and the line is
 printed once; the setting off writes nothing; another platform writes
 nothing and opens nothing.
 
-**Releasable.** Yes, as 4.2.0 in session 462.
+**Releasable.** Yes, as 4.2.0 in session 463.
 
-### Session 459 of 462: The Notifier shows each notice as a toast, with a chime
+### Session 459 of 463: The Notifier shows each notice as a toast, with a chime
 
 Scope: `tools/dabbler-notifier/` (new: the tray app, its core library
 and that library's tests), `tools/dabbler-notifier/media/` (the two
@@ -26710,9 +26710,9 @@ below it lowers them by 3 dB, and with no settings file the volume is
 50; a newer notice names the entry it replaces and an end names the
 pause entry it removes.
 
-**Releasable.** Yes, as 4.2.0 in session 462.
+**Releasable.** Yes, as 4.2.0 in session 463.
 
-### Session 460 of 462: The Notifier has a tray menu, ships as a zip, and is walked across two accounts
+### Session 460 of 463: The Notifier has a tray menu, ships as a zip, and is walked across two accounts
 
 Scope: `tools/dabbler-notifier/` (the tray app, the core library and
 its tests), `.github/workflows/` (one workflow that builds the zip),
@@ -26760,9 +26760,9 @@ after the hour and mute until turned back on does not; a volume chosen
 is the one the settings file holds and the next chime plays at; start
 with Windows names the current user's Run key and no other.
 
-**Releasable.** Yes, as 4.2.0 in session 462.
+**Releasable.** Yes, as 4.2.0 in session 463.
 
-### Session 461 of 462: A click on a notice brings its window forward
+### Session 461 of 463: A click on a notice brings its window forward
 
 Scope: `tools/dabbler-notifier/` (the core library, its tests, and the
 tray app's activation), `docs/design/desktop-notifications.md`, the
@@ -26806,11 +26806,69 @@ none returns nothing; two return nothing; a folder name that is part of
 another folder's name does not match; a title without the VS Code
 ending does not match; a notice from another host is not acted on.
 
-**Releasable.** Yes, as 4.2.0 in session 462.
+**Releasable.** Yes, as 4.2.0 in session 463.
 
-### Session 462 of 462: Release 4.2.0 (release: 4.2.0)
+### Session 462 of 463: An instruction left waiting too long is said on the desktop in every session
 
-The framework publishes sessions 458 to 461 as 4.2.0: both extensions,
+Scope: `packages/router/src/views/terminalLines.ts` and its test file,
+`docs/design/desktop-notifications.md`, `docs/driving-a-session.md`,
+`docs/uat/uat-desktop-notifier.md`, `docs/quick-start.md` where it lists
+what the Notifier says, and the extension's changelog
+
+**Why.** Session 460 found that only the older loop,
+`dabbler session run --mailbox`, records `instruction-overdue`, and the
+terminal raises that notice from the loop's record. An ordinary session
+raises none. An AI that stalls, or waits on a question in its chat, is
+then silent on the desktop, and that is a time the person may not be
+looking at the editor. The operator asked for it on 2026-12-26.
+
+**Step 1 -- the terminal raises it itself.** The Dabbler terminal
+already asks the router's watcher whether an instruction is
+outstanding, unanswered, over a tree that has not moved past the
+threshold, and prints a `watcher` line at each multiple of it. Where
+the answer is `instruction-outstanding`, it now also raises the
+`instruction-overdue` notice, through the same `raise()` as today, so
+the editor's warning and the desktop toast both come from it. The
+notice names the step and the instruction, and says how long nothing
+has been seen and that the AI may have stopped or may be waiting for an
+answer in its chat. A job that has gone quiet is the framework's own
+and raises no notice. A terminal's first look still writes nothing to
+the desktop.
+
+**Step 2 -- one source, not two.** The terminal's reading of the loop's
+`instruction-overdue` rows is deleted, so a session under `--mailbox`
+raises each notice once, by the same rule as every other. The loop
+still records its row.
+
+**Step 3 -- the documents and the walk.** The design page, the guide
+and the walk page stop saying an ordinary session sends no overdue
+notice. The walk page's overdue part uses an ordinary session with a
+short `stalled_after_seconds`, and that is walked on one account.
+
+**Non-goals.**
+
+- A new threshold or setting. `verification.stalled_after_seconds`, and
+  the editor's own setting where a person has one, decide it.
+- Seeing the AI's chat. A changed file is still the only sign of a
+  working AI, so one that reads or runs commands past the threshold
+  without changing a file is reported too. The words say "may".
+- Typing into the AI's chat, stopping the session, or starting an AI
+  again.
+- A change to the message contract or to the Notifier.
+
+**Tests.** In `terminalLines.test.ts`: an instruction past the threshold
+over a still tree raises one notice that names its step, and a second
+look raises none; the next multiple raises one more; an answered
+instruction, a tree touched since, a paused session and a quiet job
+raise none; a first look writes nothing to the desktop; a loop's own
+`instruction-overdue` row raises nothing by itself. The test of the
+loop's row as a notice goes with the code it tested.
+
+**Releasable.** Yes, as 4.2.0 in session 463.
+
+### Session 463 of 463: Release 4.2.0 (release: 4.2.0)
+
+The framework publishes sessions 458 to 462 as 4.2.0: both extensions,
 and the Notifier's zip on the GitHub Release for the tag. A minor version, because a session
 that pauses or ends now says so on the desktop, and nothing a person
 already relies on has changed.

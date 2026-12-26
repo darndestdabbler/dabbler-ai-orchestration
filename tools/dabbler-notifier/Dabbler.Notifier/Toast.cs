@@ -4,18 +4,18 @@ using Windows.UI.Notifications;
 
 namespace Dabbler.Notifier;
 
-/// <summary>A notice as a Windows toast, and as its session's entry in the notification center.</summary>
+/// <summary>A Windows toast under Dabbler's name, and its entry in the notification center.</summary>
 internal static class Toast
 {
-    public static void Show(DesktopNotice notice)
+    /// <param name="entry">Its tag in the notification center: a toast with the tag of an earlier one takes its place.</param>
+    public static void Show(string title, string body, string entry)
     {
         var content = new XmlDocument();
         // Silent, because the chime is played beside it.
         content.LoadXml("""<toast><visual><binding template="ToastGeneric"><text/><text/></binding></visual><audio silent="true"/></toast>""");
         var lines = content.GetElementsByTagName("text");
-        lines[0].InnerText = notice.Title;
-        lines[1].InnerText = notice.Body;
-        // A toast with the tag of an earlier one takes its place.
-        ToastNotificationManager.CreateToastNotifier(AppIdentity.Id).Show(new ToastNotification(content) { Tag = notice.Entry });
+        lines[0].InnerText = title;
+        lines[1].InnerText = body;
+        ToastNotificationManager.CreateToastNotifier(AppIdentity.Id).Show(new ToastNotification(content) { Tag = entry });
     }
 }

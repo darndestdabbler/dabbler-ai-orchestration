@@ -7,9 +7,11 @@ public enum Chime
     Ended,
 }
 
-/// <summary>What to do with one message: show <paramref name="Notice"/>, or drop it for <paramref name="Dropped"/>.</summary>
+/// <summary>What to do with one message.</summary>
+/// <param name="Notice">The notice to show; null where the message is dropped or notices are muted.</param>
 /// <param name="Chime">The sound to play with it; null where one played less than a second ago.</param>
-public sealed record NoticeAnswer(DesktopNotice? Notice, Chime? Chime, string? Dropped);
+/// <param name="Log">The line the log keeps of it, whatever is done.</param>
+public sealed record NoticeAnswer(DesktopNotice? Notice, Chime? Chime, string Log);
 
 /// <summary>
 /// Decides what each message becomes. Not safe across threads: the caller
@@ -25,20 +27,22 @@ public sealed class NoticeRules
     private TimeSpan? lastChime;
 
     /// <param name="now">Any clock that only goes forward.</param>
-    public NoticeAnswer Receive(ReadOnlySpan<byte> message, TimeSpan now)
+    public NoticeAnswer Receive(ReadOnlySpan<byte> message, TimeSpan now, bool muted)
     {
         var notice = DesktopNotice.Parse(message, out var reason);
-        if (notice is null) return new NoticeAnswer(null, null, reason);
+        if (notice is null) return new NoticeAnswer(null, null, $"dropped: {reason}");
 
         foreach (var (old, at) in shown)
         {
             if (now - at >= RepeatWindow) shown.Remove(old);
         }
         if (!shown.TryAdd((notice.Repo, notice.Session, notice.Event, notice.Stop), now))
-            return new NoticeAnswer(null, null, $"it repeats {notice.Event} of {notice.Title}, less than {RepeatWindow.TotalSeconds:0} seconds old");
+            return new NoticeAnswer(null, null, $"dropped: it repeats {notice.Event} of {notice.Title}, less than {RepeatWindow.TotalSeconds:0} seconds old");
 
-        if (now - lastChime < BetweenChimes) return new NoticeAnswer(notice, null, null);
+        var said = $"{notice.Event} from {notice.Host}, {notice.Title}: {notice.Body}";
+        if (muted) return new NoticeAnswer(null, null, $"received while muted: {said}");
+        if (now - lastChime < BetweenChimes) return new NoticeAnswer(notice, null, $"received {said}");
         lastChime = now;
-        return new NoticeAnswer(notice, notice.Event == "ended" ? Chime.Ended : Chime.NeedsInput, null);
+        return new NoticeAnswer(notice, notice.Event == "ended" ? Chime.Ended : Chime.NeedsInput, $"received {said}");
     }
 }

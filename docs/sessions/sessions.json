@@ -9167,7 +9167,31 @@
         "contextSizeUsed": "engine default"
       },
       "verificationVerdict": "VERIFIED",
-      "startCommit": "844f06beaf74975aeac39b57f49af6bbea1da580",
+      "verification": {
+        "rounds": 1,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
+      },
+      "frameworkVersion": "3.48.0",
+      "startCommit": "844f06beaf74975aeac39b57f49af6bbea1da580"
+    },
+    {
+      "number": 460,
+      "title": "The Notifier has a tray menu, ships as a zip, and is walked across two accounts",
+      "status": "in-progress",
+      "startedAt": "2026-12-26T07:05:56.533000-05:00",
+      "completedAt": null,
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "startCommit": "e000eb2c10c8a7f96a9c0d66beaa084c1879fa6f",
       "frameworkVersion": "3.48.0",
       "verification": {
         "rounds": 1,
@@ -9175,15 +9199,6 @@
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
       }
-    },
-    {
-      "number": 460,
-      "title": "The Notifier has a tray menu, ships as a zip, and is walked across two accounts",
-      "status": "not-started",
-      "startedAt": null,
-      "completedAt": null,
-      "orchestrator": null,
-      "verificationVerdict": null
     },
     {
       "number": 461,

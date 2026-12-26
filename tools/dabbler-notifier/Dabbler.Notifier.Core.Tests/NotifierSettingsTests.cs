@@ -41,4 +41,46 @@ public sealed class NotifierSettingsTests : IDisposable
         Assert.Equal(new NotifierSettings(), Load(json, out var problem));
         Assert.Contains("settings.json", problem);
     }
+
+    [Fact]
+    public void IsMuted_ends_after_the_hour_and_until_turned_back_on_does_not()
+    {
+        var now = new DateTimeOffset(2026, 12, 26, 9, 0, 0, TimeSpan.FromHours(-5));
+        var hour = Saved(settings => settings with { MutedUntil = now.AddHours(1) });
+        var untilTurnedBackOn = Saved(settings => settings with { MutedUntil = NotifierSettings.UntilTurnedBackOn });
+
+        Assert.True(hour.IsMuted(now.AddMinutes(59)));
+        Assert.False(hour.IsMuted(now.AddHours(1)));
+        Assert.True(untilTurnedBackOn.IsMuted(now.AddYears(10)));
+        Assert.False(Saved(settings => settings with { MutedUntil = null }).IsMuted(now));
+    }
+
+    [Fact]
+    public void Change_writes_the_volume_chosen_and_the_next_chime_plays_at_it()
+    {
+        Load("""{"ended_chime":"C:\\b.wav"}""", out _);
+
+        var settings = Saved(settings => settings with { Volume = 30 });
+
+        Assert.Equal(new NotifierSettings(null, @"C:\b.wav", 30), settings);
+        Assert.Equal(ChimeSound.AtVolume(ChimeSound.Own(Chime.NeedsInput), 30), ChimeSound.Load(Chime.NeedsInput, settings, out _));
+    }
+
+    [Fact]
+    public void Change_keeps_a_copy_of_a_file_it_could_not_use()
+    {
+        Load("{ by hand", out _);
+
+        Assert.Equal(80, Saved(settings => settings with { Volume = 80 }).Volume);
+        Assert.Equal("{ by hand", File.ReadAllText(folder.File("settings.json.unused")));
+    }
+
+    // What the file holds after the choice, read as the next message reads it.
+    private NotifierSettings Saved(Func<NotifierSettings, NotifierSettings> choice)
+    {
+        NotifierSettings.Change(folder.File("settings.json"), choice);
+        var settings = Load(null, out var problem);
+        Assert.Null(problem);
+        return settings;
+    }
 }

@@ -14,19 +14,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- **A session that pauses, ends or waits too long is sent to your Windows
-  desktop.** The message goes to the Dabbler Notifier over a local pipe, so it
-  arrives even when VS Code runs under another account. Where the Notifier is
-  not running, the Dabbler terminal says so once in a run and the session goes
-  on. `dabbler configure --desktop-notices off` turns it off on this machine.
+- **A session that pauses or ends is sent to your Windows desktop.** The
+  message goes to the Dabbler Notifier over a local pipe, so it arrives even
+  when VS Code runs under another account. Where the Notifier is not running,
+  the Dabbler terminal says so once in a run and the session goes on.
+  `dabbler configure --desktop-notices off` turns it off on this machine.
 
 - **The Dabbler Notifier shows those messages.** It is a small Windows tray
   program, new in this version, that you start on your own desktop. Each
   message is a notification under the name Dabbler, titled with the repository
   and the session, with one chime for a session that needs you and another for
   one that ended. A session has one entry in the notification center, and the
-  newest message takes its place. The volume and both sounds are yours to set
-  in its settings file.
+  newest message takes its place. Right-click its icon to mute it for an hour
+  or until you turn it back on, set the volume, send a test notification,
+  start it with Windows, or open its log. Sounds of your own go in its settings
+  file. It is an unsigned zip on this version's GitHub Release, and the quick
+  start says how to start it and how an organization signs it.
 
 ### Changed
 

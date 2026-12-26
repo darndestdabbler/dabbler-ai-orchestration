@@ -497,7 +497,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 457 | Release 4.1.0 (release: 4.1.0) | yes | 2026-12-25 |
 | 458 | The router says a session ended, and says every notice to the desktop | no | 2026-12-26 |
 | 459 | The Notifier shows each notice as a toast, with a chime | no | 2026-12-26 |
-| 460 | The Notifier has a tray menu, ships as a zip, and is walked across two accounts | — | not declared |
+| 460 | The Notifier has a tray menu, ships as a zip, and is walked across two accounts | no | 2026-12-26 |
 | 461 | A click on a notice brings its window forward | — | not declared |
 | 462 | Release 4.2.0 (release: 4.2.0) | — | not declared |
 
@@ -4853,3 +4853,9 @@ The router's half of desktop notifications. The message contract becomes a JSON 
 **Releasable: no.**
 
 Build the Dabbler Notifier under tools/dabbler-notifier/, in C# on .NET 10: a tray program the desktop user starts, which reads the notices session 458 writes to the local pipe dabbler-notify-v1 and shows each as a Windows toast under the name Dabbler, with a chime. Three projects, laid out as the Visual Studio extension's are and added to the solution at the root: Dabbler.Notifier.Core (the contract parser, the repeat and chime-rate rules, the notification-center entry, the WAV volume, the settings file, the log and the pipe listener), its tests, and Dabbler.Notifier (tray icon with Exit, the toast and the per-user app identity, playing the chime). Any signed-in account may write to the pipe and the network logon group may not; a message is at most 4 KB read within 2 seconds, parsed strictly, and dropped and logged when it does not match. The tests become a declared suite in dabbler.yaml and a step in the Test workflow, so the run of record and CI cover the new folder. AGENTS.md's sentence on where C# lives is widened to name this folder, media/README.md records where the chimes come from, and the design page and the changelog say what was built. No tray menu beyond Exit, no mute, no zip and no action on a click: those are sessions 460 and 461.
+
+### Session 460 — The Notifier has a tray menu, ships as a zip, and is walked across two accounts
+
+**Releasable: no.**
+
+Give the Dabbler Notifier its tray menu, ship it as a zip, and write the walk that proves it across two accounts. The menu offers mute for an hour, mute until turned back on, volume from 10 to 100 percent with a sample chime, a test notification, start with Windows through the current user's Run key only, open the log, and exit; each choice is kept in the settings file session 459 made, and a muted message is logged but neither shown nor sounded. What is decided stays in Dabbler.Notifier.Core with its tests: the mute rule and the log line in NoticeRules, saving in NotifierSettings, and the Run key in one new small class. A new workflow started by the release tag builds the program unsigned, and for a final tag with a green Test run attaches it as a zip to a GitHub Release for that tag, the repository's first. The quick start gains a short section on the Notifier, including signing it with an organization's own certificate; the design page and the changelog say what was built; and a page under docs/uat/ gives the two-account walk and records only what was really seen, naming what still needs a person. No action on a click, no installer, no signing in the pipeline.

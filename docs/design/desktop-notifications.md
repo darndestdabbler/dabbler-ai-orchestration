@@ -93,7 +93,7 @@ The router already raises notices for the operator. `TerminalNotice` in `package
 8. **No new dependencies.** Node’s `net` module connects to a named pipe.
 9. **Each interface says who it is and what it has open.** The router knows the repository's root, which is not always the folder a window has open, so `host` and `workspace` are handed to the terminal by whatever builds it. The VS Code extension passes `vscode` and its workspace folder's name. The Visual Studio extension follows `dabbler terminal --follow --json`, so that verb takes both as flags and the extension passes `visualstudio`. Run by hand, the verb says `cli` and the base name of the repository's root.
 
-A notice is raised only while a Dabbler terminal is reading the run record, as it is today. This spec does not change that.
+An overdue instruction is recorded only by the older loop a person starts by hand, `dabbler session run --mailbox`, so an ordinary session sends no overdue notice. A notice is raised only while a Dabbler terminal is reading the run record, as it is today. This spec does not change that.
 
 ## Notifier requirements
 
@@ -116,10 +116,10 @@ The Notifier is a single-file Windows tray app in C#, in a new folder beside the
 
 **Tray menu**
 
-10. Mute for one hour, and mute until turned back on. Volume from 10 to 100 percent in steps of 10, set to 50 on a fresh install, applied to both chimes and heard at once through a sample chime.
-11. Send a test notification.
-12. Start with Windows, off by default. It writes the current user’s Run key only.
-13. Open the log, and Exit.
+10. Mute for one hour, and mute until turned back on. Volume from 10 to 100 percent in steps of 10, set to 50 on a fresh install, applied to both chimes and heard at once through a sample chime. A mute that is on has a check mark, and choosing it again turns it off; the hour’s says when it ends. A muted message shows no toast and plays no chime, and the log records it as received while muted.
+11. Send a test notification. It is shown and sounded while muted too, because the person asked for it.
+12. Start with Windows, off by default. It writes the current user’s Run key only, and writes it again at each start while it is on, because the program may have been moved.
+13. Open the log, in Notepad, and Exit.
 
 **Logging**
 
@@ -154,16 +154,18 @@ The matching rule is a pure function over a list of titles, so it is unit tested
 
 Installing is copying one folder and running the program. Nothing needs admin rights.
 
-- **Delivery.** Each release attaches the Notifier as an unsigned zip to a GitHub Release for the release tag. A workflow the tag starts builds it, as the tag starts the two extensions' publishing. An organization signs it with its own certificate before handing it to staff. It cannot ride inside the VSIX, because under a special account the extension installs into a profile the desktop user may not be able to read.
+- **Delivery.** Each release attaches the Notifier as an unsigned zip to a GitHub Release for the release tag. A workflow the tag starts builds it, as the tag starts the two extensions' publishing. The workflow is `.github/workflows/publish-notifier.yml`; a release candidate’s tag builds the zip and makes no release. An organization signs it with its own certificate before handing it to staff. It cannot ride inside the VSIX, because under a special account the extension installs into a profile the desktop user may not be able to read.
 - **Install.** The desktop user unzips it anywhere in their own profile and runs `DabblerNotifier.exe`.
 - **Start.** By hand from a shortcut, or at sign-in if the user turns that on in the tray menu.
-- **Settings.** Chime files, volume, mute state, and start-at-sign-in live in one JSON file under the user’s roaming app data. The tray menu edits it. There are no settings on the Dabbler side beyond the emitter’s on/off. The file is `%APPDATA%\Dabbler Notifier\settings.json`, read at each chime, so a change needs no restart. The log is `%LOCALAPPDATA%\Dabbler Notifier\notifier.log`. Session 459 reads these members, all of them optional:
+- **Settings.** Chime files, volume, mute state, and start-at-sign-in live in one JSON file under the user’s roaming app data. The tray menu edits it. There are no settings on the Dabbler side beyond the emitter’s on/off. The file is `%APPDATA%\Dabbler Notifier\settings.json`, read at each message, so a change needs no restart. A file that cannot be used is logged and the defaults stand; the next choice made in the menu keeps a copy of it as `settings.json.unused` before writing over it. The log is `%LOCALAPPDATA%\Dabbler Notifier\notifier.log`. Its members, all of them optional; `muted_until` is null when nothing is muted, and in the year 9999 for “until turned back on”:
 
   ```json
   {
     "needs_input_chime": "C:\\Sounds\\ask.wav",
     "ended_chime": "C:\\Sounds\\done.wav",
-    "volume": 50
+    "volume": 50,
+    "muted_until": null,
+    "start_with_windows": false
   }
   ```
 
@@ -214,7 +216,7 @@ A person walks these on a work machine, once with one account and once with VS C
 | 8 | Mute, then pause a session. | No toast and no chime. The log records the message. |
 | 9 | Write a malformed message and an oversized one to the pipe by hand. | Neither shows. Each is logged with its reason. The Notifier keeps running. |
 | 10 | Turn on Do Not Disturb and pause a session. | The chime still plays. |
-| 11 | Leave an instruction unanswered past the threshold. | One toast with the needs-input chime. |
+| 11 | Under `dabbler session run --mailbox`, leave an instruction unanswered past the threshold. | One toast with the needs-input chime. |
 
 ## Decisions
 

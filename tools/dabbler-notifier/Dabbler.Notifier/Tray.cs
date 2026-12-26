@@ -15,17 +15,30 @@ internal sealed class Tray : ApplicationContext
     {
         this.settingsFile = settingsFile;
         this.log = log;
-        var menu = new ContextMenuStrip();
-        menu.Items.Add("Exit", null, (_, _) => ExitThread());
         icon = new NotifyIcon
         {
             Icon = Icon.ExtractAssociatedIcon(Environment.ProcessPath!),
             Text = "Dabbler Notifier",
-            ContextMenuStrip = menu,
+            ContextMenuStrip = new TrayMenu(settingsFile, log, Play, ExitThread),
             Visible = true,
         };
         log.Write("started");
+        KeepStartingWithWindows();
         Listen(pipe);
+    }
+
+    // Written again at every start, because the program may have been moved.
+    private void KeepStartingWithWindows()
+    {
+        if (!NotifierSettings.Load(settingsFile, out _).StartWithWindows) return;
+        try
+        {
+            StartWithWindows.Set(true, Environment.ProcessPath!);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            log.Write($"start with Windows could not be set: {error.Message}");
+        }
     }
 
     // Not a task, so that a failure nobody foresaw is shown and not lost.
@@ -34,25 +47,25 @@ internal sealed class Tray : ApplicationContext
 
     private void Receive(byte[] message)
     {
-        var answer = rules.Receive(message, TimeSpan.FromMilliseconds(Environment.TickCount64));
-        if (answer.Notice is not { } notice)
-        {
-            log.Write($"dropped: {answer.Dropped}");
-            return;
-        }
-        log.Write($"received {notice.Event} from {notice.Host}, {notice.Title}: {notice.Body}");
+        var settings = NotifierSettings.Load(settingsFile, out var unused);
+        if (unused is not null) log.Write(unused);
+        var answer = rules.Receive(message, TimeSpan.FromMilliseconds(Environment.TickCount64), settings.IsMuted(DateTimeOffset.Now));
+        log.Write(answer.Log);
+        if (answer.Notice is not { } notice) return;
         try
         {
-            Toast.Show(notice);
+            Toast.Show(notice.Title, notice.Body, notice.Entry);
         }
         catch (Exception error)
         {
             // Whatever keeps Windows from showing it, the chime is still owed.
             log.Write($"not shown: {error.Message}");
         }
-        if (answer.Chime is not { } chime) return;
-        var settings = NotifierSettings.Load(settingsFile, out var unused);
-        if (unused is not null) log.Write(unused);
+        if (answer.Chime is { } chime) Play(chime, settings);
+    }
+
+    private void Play(Chime chime, NotifierSettings settings)
+    {
         var sound = ChimeSound.Load(chime, settings, out var problem);
         if (problem is not null) log.Write(problem);
         if (!Speaker.Play(sound)) log.Write("the chime could not be played");

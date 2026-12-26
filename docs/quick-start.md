@@ -506,6 +506,34 @@ item to read the whole of it, and click one of the ways on beneath it to take
 it. The panel is gone when nothing is waiting. Visual Studio shows the same
 list above its Work Explorer's tree.
 
+## The Dabbler Notifier (Windows)
+
+A small tray program that shows a Windows notification, with a chime, when a
+session pauses for you or ends. It is made for a machine where VS Code runs
+under another account than the desktop's, and works the same with one.
+
+1. Install the .NET 10 Desktop Runtime if the machine has neither it nor the
+   .NET 10 SDK: <https://dotnet.microsoft.com/download/dotnet/10.0>.
+2. From the [latest release](https://github.com/darndestdabbler/dabbler-ai-orchestration/releases/latest),
+   take `DabblerNotifier-<version>.zip` and unzip it anywhere in your own
+   profile. Nothing needs admin rights.
+3. Run `DabblerNotifier.exe` **as the person signed in to the desktop**, not
+   as the account VS Code runs under: Windows shows a notification only from a
+   program the desktop's own user started.
+
+Right-click its icon by the clock to mute it, set the volume, send a test
+notification, start it with Windows, or open its log. To remove it, turn
+**Start with Windows** off, choose **Exit**, and delete the folder.
+
+**The program is not signed.** An organization signs it with its own code
+signing certificate before handing it to staff, with `signtool` from the
+Windows SDK:
+
+```
+signtool sign /n "<certificate subject>" /fd SHA256 /tr <timestamp server URL> /td SHA256 DabblerNotifier.exe
+signtool verify /pa DabblerNotifier.exe
+```
+
 ## The Solution Explorer, across repositories
 
 A solution is more than one repository, and each one declares only its own

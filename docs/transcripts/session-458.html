@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 458 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 458 transcript</h1>
+<p class="stamp">Rendered 2026-12-26T11:30:13.565Z by dabbler-ai-router 3.48.0 at 4a9846bbbca6759376cfb4b159439118b3bea299.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-26T05:58:57.706-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 458 of 462: The router says a session ended, and says every notice to the desktop</h3>
+<p>Scope: <code>packages/router/src/views/terminalLines.ts</code>, <code>packages/router/src/desktopNotice.ts</code> (new), <code>packages/router/schemas/</code> (one schema), <code>packages/router/src/index.ts</code>, <code>packages/router/src/cli/terminal.ts</code>, <code>tools/dabbler-ai-orchestration/src/router/dabblerTerminal.ts</code>, <code>tools/dabbler-visual-studio/</code> (the engine host where it names itself, <code>TerminalNotices.cs</code> and its tests), <code>docs/design/desktop-notifications.md</code>, the extension's changelog, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> Staff walk away from a running session and do not learn that it paused or ended until they look. The operator asked for a Windows notification with a chime. A notice has to cross from the account the session runs under to the account that owns the desktop, and <code>docs/design/desktop-notifications.md</code> says how: one JSON message on a local named pipe, read by a small program the desktop user starts. This session is the router's half.</p>
+<p><strong>Step 1 -- the contract.</strong> The message in the design page's &quot;Message contract&quot; section is a JSON Schema beside the router's other schemas, with one valid example per event.</p>
+<p>**Step 2 -- the <code>ended</code> notice.** <code>TerminalNotice</code> gains the kind <code>ended</code>, carrying the session, the outcome in the ledger's own word, and a sentence. The terminal raises it once when the session it is watching reaches a final state, beside the <code>session-closed</code> line it already prints, and never again for that session. The VS Code extension shows no pop-up for it; a pause and an overdue instruction are shown as they are today. The Visual Studio extension takes this notice in place of working out a close from phase lines, and that derivation in <code>TerminalNotices.cs</code> is deleted, so the rule exists once.</p>
+<p><strong>Step 3 -- the desktop sink.</strong> A new module takes a <code>TerminalNotice</code> and writes the contract message to <code>\\.\pipe\dabbler-notify-v1</code>: one connection, one object, a newline, closed. <code>raise()</code> calls it for every notice, <code>paused</code>, <code>instruction-overdue</code> and <code>ended</code> alike. An overdue notice does not name its session, so the sink is given the one the terminal is watching. It connects with a 250 ms timeout and swallows every error. It does nothing on a platform that is not Windows. It uses Node's <code>net</code> and adds no dependency.</p>
+<p>A terminal's first look at a run restates what already happened: a pause still in force, a session already ended. Those are said in the terminal as today and are not written to the pipe, so opening a window raises no toast for something the person has seen.</p>
+<p><strong>Step 4 -- nothing listening is said once.</strong> When the pipe is absent, the Dabbler terminal says so in one line, once per run, and the session carries on.</p>
+<p><strong>Step 5 -- the setting and the host.</strong> One machine-level setting turns the sink off; it is on by default on Windows, and it lives where the configuration rules put a machine fact. The router knows the repository's root, which is not always the folder a window has open, so <code>host</code> and <code>workspace</code> are handed to the terminal by whatever builds it. The VS Code extension passes <code>vscode</code> and its workspace folder's name. <code>dabbler terminal</code> takes both as flags, and the Visual Studio extension, which follows that verb, passes <code>visualstudio</code>. Run by hand, the verb says <code>cli</code> and the base name of the repository's root.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>The program that listens. That is the next session.</li><li>Any change to what either editor shows for a pause or an overdue instruction, or a new pop-up in VS Code for an end.</li><li>A network listener, a service, or a shared folder.</li><li>Phone notifications.</li><li>Secrets, tokens or file contents in a message. The sentence Dabbler already prints is all <code>message</code> carries.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source, against a pipe server the test opens itself on Windows: a pause writes one message that passes the schema; an end writes one and a second read of the same final state writes none; an overdue instruction writes one that names its session; a terminal whose first look finds a pause in force or a session already ended writes none; the message carries the host and workspace it was given; VS Code shows no pop-up for an end; Visual Studio's close notice comes from the router's <code>ended</code>; with no listener the call returns inside 300 ms, raises nothing and the line is printed once; the setting off writes nothing; another platform writes nothing and opens nothing.</p>
+<p><strong>Releasable.</strong> Yes, as 4.2.0 in session 462.</p>
+<h2>Work Plan</h2>
+<p>The router's half of desktop notifications. The message contract becomes a JSON Schema beside the router's others. The Dabbler terminal raises a third notice, <code>ended</code>, once, when a session it saw open reaches a final state; the Visual Studio extension takes that notice in place of its own derivation from phase lines, and VS Code shows no pop-up for it. A new module, desktopNotice.ts, writes every notice that is news to the named pipe \\.\pipe\dabbler-notify-v1 on Windows, never blocking or failing a session; where nothing listens the terminal says so once per run. One machine-level preference turns it off, and each interface tells the terminal which host it is and which folder it has open.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/b32c475f3d7c0ade2243de7f811d9e0f8289057a"><code>b32c475f3d7c0ade2243de7f811d9e0f8289057a</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Contract</td><td><p>Add packages/router/schemas/desktop-notice.schema.json from the design page's Message contract section, with one valid example per event, regenerate the types, and test that each example passes the schema.</p></td><td><span class="mono">packages/router/schemas/desktop-notice.schema.json</span><br><span class="mono">packages/router/src/generated/desktop-notice.ts</span><br><span class="mono">packages/router/src/generated/index.ts</span><br><span class="mono">packages/router/test/schema.test.ts</span></td><td>done</td></tr>
+<tr><td>Ended notice</td><td><p>TerminalNotice gains the kind <code>ended</code> (session, outcome in the ledger's word, message). TerminalLines raises it once when a session it saw open is complete or cancelled, beside the session-closed line, and never for a session already over at its first look or one rolled back. The VS Code terminal shows no pop-up for it. Tests in terminalLines.test.ts and dabblerTerminal.test.ts.</p></td><td><span class="mono">packages/router/src/cli/terminal.ts</span><br><span class="mono">packages/router/src/views/terminalLines.ts</span><br><span class="mono">packages/router/test/terminalLines.test.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/src/router/dabblerTerminal.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/src/test/suite/dabblerTerminal.test.ts</span></td><td>done</td></tr>
+<tr><td>Visual studio ended</td><td><p>TerminalNotices.cs reads the router's <code>ended</code> notice in place of the session-closed line, and the derivation of a close is deleted; its users and tests follow.</p></td><td><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/EngineOpeningTests.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/TerminalNoticesTests.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/EngineOpening.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/TerminalNotices.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/NoticeWatcher.cs</span></td><td>done</td></tr>
+<tr><td>Desktop sink</td><td><p>Add packages/router/src/desktopNotice.ts: builds the contract message and writes it to the pipe with a 250 ms connect timeout, swallowing every error, doing nothing off Windows or where the machine's preference turns it off. TerminalLines.raise() calls it for every notice that is not a restatement at the terminal's first look, giving an overdue notice the session watched, and says one line per run when the pipe is absent. The preference is read and written in preferences.ts and set by <code>dabbler configure --desktop-notices on|off</code>. Tests in the files named after the source, against a pipe server the test opens.</p></td><td><span class="mono">packages/router/boundaries.json</span><br><span class="mono">packages/router/src/cli/configure.ts</span><br><span class="mono">packages/router/src/desktopNotice.ts</span><br><span class="mono">packages/router/src/preferences.ts</span><br><span class="mono">packages/router/src/views/terminalLines.ts</span><br><span class="mono">packages/router/test/configure.test.ts</span><br><span class="mono">packages/router/test/desktopNotice.test.ts</span><br><span class="mono">packages/router/test/support/noticePipe.ts</span><br><span class="mono">packages/router/test/terminalLines.test.ts</span></td><td>done</td></tr>
+<tr><td>Hosts</td><td><p>Each interface names itself: the VS Code terminal passes <code>vscode</code> and its workspace folder's name; <code>dabbler terminal</code> takes --host and --workspace, defaulting to <code>cli</code> and the repository root's base name; every place the Visual Studio extension and its engine host follow that verb passes <code>visualstudio</code> and the folder's name, from one helper. Tests for each.</p></td><td><span class="mono">packages/router/src/cli/terminal.ts</span><br><span class="mono">packages/router/src/index.ts</span><br><span class="mono">packages/router/test/terminal.test.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/src/router/dabblerTerminal.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/src/test/suite/dabblerTerminal.test.ts</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.EngineHost/Program.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/TerminalNoticesTests.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/TerminalNotices.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/NoticeWatcher.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/TerminalWindow.cs</span></td><td>done</td></tr>
+<tr><td>Docs</td><td><p>Write the setting into docs/guide/configuration.md, what was decided into docs/design/desktop-notifications.md, and the change into the extension's changelog; then run the workspace lint and the suites the change touches.</p></td><td><span class="mono">docs/design/desktop-notifications.md</span><br><span class="mono">docs/guide/configuration.md</span><br><span class="mono">packages/router/src/desktopNotice.ts</span><br><span class="mono">packages/router/test/desktopNotice.test.ts</span><br><span class="mono">packages/router/test/support/noticePipe.ts</span><br><span class="mono">packages/router/test/terminalLines.test.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[10:58:57]</span> <span class="muted">run-started</span> session=458 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[10:58:57]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[11:01:37]</span> <span class="muted">run-resumed</span> session=458 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[11:01:37]</span> <span class="muted">answer-taken</span> seq=1 steps=6</div>
+<div class="line"><span class="at">[11:01:37]</span> <span class="muted">plan-accepted</span> steps=[&quot;contract&quot;,&quot;ended-notice&quot;,&quot;visual-studio-ended&quot;,&quot;desktop-sink&quot;,&quot;hosts&quot;,&quot;docs&quot;]</div>
+<div class="line"><span class="at">[11:01:40]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[11:01:40]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=contract</div>
+<div class="line"><span class="at">[11:02:12]</span> <span class="muted">run-resumed</span> session=458 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:02:12]</span> <span class="muted">answer-taken</span> seq=2 step=contract status=done notes=desktop-notice.schema.json with an example per event, types regenerated, examples tested</div>
+<div class="line"><span class="at">[11:02:13]</span> <span class="muted">report-accepted</span> seq=2 step=contract files=[&quot;packages/router/schemas/desktop-notice.schema.json&quot;,&quot;packages/router/src/generated/desktop-notice.ts&quot;,&quot;packages/router/src/generated/index.ts&quot;,&quot;packages/router/test/schema.test.ts&quot;] notes=desktop-notice.schema.json with an example per event, types regenerated, examples tested</div>
+<div class="line"><span class="at">[11:02:13]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=ended-notice</div>
+<div class="line"><span class="at">[11:03:46]</span> <span class="muted">run-resumed</span> session=458 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:03:46]</span> <span class="muted">answer-taken</span> seq=3 step=ended-notice status=done notes=ended notice raised once for a session seen open: closed or cancelled; VS Code shows no pop-up</div>
+<div class="line"><span class="at">[11:03:47]</span> <span class="muted">report-accepted</span> seq=3 step=ended-notice files=[&quot;packages/router/src/cli/terminal.ts&quot;,&quot;packages/router/src/views/terminalLines.ts&quot;,&quot;packages/router/test/terminalLines.test.ts&quot;,&quot;tools/dabbler-ai-orchestration/src/router/dabblerTerminal.ts&quot;,&quot;tools/dabbler-ai-orchestration/src/test/suite/dabblerTerminal.test.ts&quot;] notes=ended notice raised once for a session seen open: closed or cancelled; VS Code shows no pop-up</div>
+<div class="line"><span class="at">[11:03:47]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=visual-studio-ended</div>
+<div class="line"><span class="at">[11:04:21]</span> <span class="muted">run-resumed</span> session=458 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:04:21]</span> <span class="muted">answer-taken</span> seq=4 step=visual-studio-ended status=done notes=TerminalNotices reads the router's ended notice; the derivation from session-closed is deleted. A cancelled session now also closes its pause bar and ends its engine</div>
+<div class="line"><span class="at">[11:04:23]</span> <span class="muted">report-accepted</span> seq=4 step=visual-studio-ended files=[&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/EngineOpeningTests.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/TerminalNoticesTests.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/EngineOpening.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/TerminalNotices.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/NoticeWatcher.cs&quot;] notes=TerminalNotices reads the router's ended notice; the derivation from session-closed is deleted. A cancelled session now also closes its pause bar and ends its engine</div>
+<div class="line"><span class="at">[11:04:23]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=desktop-sink</div>
+<div class="line"><span class="at">[11:07:18]</span> <span class="muted">run-resumed</span> session=458 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:07:18]</span> <span class="muted">answer-taken</span> seq=5 step=desktop-sink status=done notes=desktopNotice.ts writes each notice that is news to the pipe; absent said once per run; dabbler configure --desktop-notices on|off keeps the machine's choice</div>
+<div class="line"><span class="at">[11:07:19]</span> <span class="muted">report-accepted</span> seq=5 step=desktop-sink files=[&quot;packages/router/boundaries.json&quot;,&quot;packages/router/src/cli/configure.ts&quot;,&quot;packages/router/src/desktopNotice.ts&quot;,&quot;packages/router/src/preferences.ts&quot;,&quot;packages/router/src/views/terminalLines.ts&quot;,&quot;packages/router/test/configure.test.ts&quot;,&quot;packages/router/test/desktopNotice.test.ts&quot;,&quot;packages/router/test/support/noticePipe.ts&quot;,&quot;packages/router/test/terminalLines.test.ts&quot;] notes=desktopNotice.ts writes each notice that is news to the pipe; absent said once per run; dabbler configure --desktop-notices on|off keeps the machine's choice</div>
+<div class="line"><span class="at">[11:07:19]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=hosts</div>
+<div class="line"><span class="at">[11:09:38]</span> <span class="muted">run-resumed</span> session=458 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:09:38]</span> <span class="muted">answer-taken</span> seq=6 step=hosts status=done notes=VS Code passes vscode and its open folder; dabbler terminal takes --host and --workspace; every Visual Studio following is started from TerminalNotices.FollowArguments. Walked with the built bundle against a pipe</div>
+<div class="line"><span class="at">[11:09:39]</span> <span class="muted">report-accepted</span> seq=6 step=hosts files=[&quot;packages/router/src/cli/terminal.ts&quot;,&quot;packages/router/src/index.ts&quot;,&quot;packages/router/test/terminal.test.ts&quot;,&quot;tools/dabbler-ai-orchestration/src/router/dabblerTerminal.ts&quot;,&quot;tools/dabbler-ai-orchestration/src/test/suite/dabblerTerminal.test.ts&quot;,&quot;tools/dabbler-visual-studio/Dabbler.EngineHost/Program.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/TerminalNoticesTests.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/TerminalNotices.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/NoticeWatcher.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/TerminalWindow.cs&quot;] notes=VS Code passes vscode and its open folder; dabbler terminal takes --host and --workspace; every Visual Studio following is started from TerminalNotices.FollowArguments. Walked with the built bundle against a pipe</div>
+<div class="line"><span class="at">[11:09:39]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=docs</div>
+<div class="line"><span class="at">[11:23:52]</span> <span class="muted">run-resumed</span> session=458 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:23:52]</span> <span class="muted">answer-taken</span> seq=7 step=docs status=done notes=guide, design page and changelog written; lint, types and both container suites pass</div>
+<div class="line"><span class="at">[11:23:53]</span> <span class="muted">report-accepted</span> seq=7 step=docs files=[&quot;docs/design/desktop-notifications.md&quot;,&quot;docs/guide/configuration.md&quot;,&quot;packages/router/src/desktopNotice.ts&quot;,&quot;packages/router/test/desktopNotice.test.ts&quot;,&quot;packages/router/test/support/noticePipe.ts&quot;,&quot;packages/router/test/terminalLines.test.ts&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] notes=guide, design page and changelog written; lint, types and both container suites pass</div>
+<div class="line"><span class="at">[11:23:53]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[11:23:53]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:23:56]</span> <span class="muted">job-started</span> name=verification pid=54748 log=.dabbler/runs/s458/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:25:47]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s458/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:25:47]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[11:25:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[11:25:48]</span> <span class="muted">run-of-record</span> suite=control:compile stage=final-full why=control:compile declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</div>
+<div class="line"><span class="at">[11:25:49]</span> <span class="muted">job-started</span> name=run of record: control:compile pid=67812 log=.dabbler/runs/s458/driver/jobs/run-of-record-control-compile.log usual=0:03</div>
+<div class="line"><span class="at">[11:25:54]</span> <span class="muted">job-finished</span> name=run of record: control:compile exit=<span class="good">0</span> log=.dabbler/runs/s458/driver/jobs/run-of-record-control-compile.log</div>
+<div class="line"><span class="at">[11:25:54]</span> <span class="muted">run-of-record</span> suite=control:typecheck stage=final-full why=control:typecheck declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</div>
+<div class="line"><span class="at">[11:25:55]</span> <span class="muted">job-started</span> name=run of record: control:typecheck pid=67440 log=.dabbler/runs/s458/driver/jobs/run-of-record-control-typecheck.log usual=0:12</div>
+<div class="line"><span class="at">[11:26:09]</span> <span class="muted">job-finished</span> name=run of record: control:typecheck exit=<span class="good">0</span> log=.dabbler/runs/s458/driver/jobs/run-of-record-control-typecheck.log</div>
+<div class="line"><span class="at">[11:26:10]</span> <span class="muted">run-of-record</span> suite=control:lint stage=final-full why=control:lint declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</div>
+<div class="line"><span class="at">[11:26:10]</span> <span class="muted">job-started</span> name=run of record: control:lint pid=7204 log=.dabbler/runs/s458/driver/jobs/run-of-record-control-lint.log usual=0:18</div>
+<div class="line"><span class="at">[11:26:29]</span> <span class="muted">job-finished</span> name=run of record: control:lint exit=<span class="good">0</span> log=.dabbler/runs/s458/driver/jobs/run-of-record-control-lint.log</div>
+<div class="line"><span class="at">[11:26:30]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[11:26:31]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=45820 log=.dabbler/runs/s458/driver/jobs/run-of-record-typescript-windows.log usual=0:08</div>
+<div class="line"><span class="at">[11:26:40]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s458/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[11:26:40]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[11:26:41]</span> <span class="muted">job-started</span> name=run of record: typescript pid=38584 log=.dabbler/runs/s458/driver/jobs/run-of-record-typescript.log usual=2:52</div>
+<div class="line"><span class="at">[11:29:00]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s458/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[11:29:00]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[11:29:01]</span> <span class="muted">job-started</span> name=run of record: extension pid=13612 log=.dabbler/runs/s458/driver/jobs/run-of-record-extension.log usual=0:32</div>
+<div class="line"><span class="at">[11:29:27]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s458/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[11:29:27]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[11:29:28]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=67844 log=.dabbler/runs/s458/driver/jobs/run-of-record-visual-studio.log usual=0:12</div>
+<div class="line"><span class="at">[11:29:39]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s458/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[11:29:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[11:29:44]</span> <span class="muted">committing</span> subject=Session 458: The router says a session ended, and says every notice to…</div>
+<div class="line"><span class="at">[11:29:45]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[11:29:50]</span> <span class="muted">landed</span> commit=b32c475f3d7c0ade2243de7f811d9e0f8289057a</div>
+<div class="line"><span class="at">[11:29:50]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[11:29:51]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[11:29:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[11:29:52]</span> <span class="muted">job-started</span> name=close pid=37908 log=.dabbler/runs/s458/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:30:13]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s458/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:30:13]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[11:30:13]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>control:compile</td><td>final-full</td><td><span class="good">passed</span></td><td>2s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</span></td></tr>
+<tr><td>control:typecheck</td><td>final-full</td><td><span class="good">passed</span></td><td>12s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</span></td></tr>
+<tr><td>control:lint</td><td>final-full</td><td><span class="good">passed</span></td><td>16s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</span></td></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>6s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>136s</td><td>1866</td><td>0</td><td>18</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>23s</td><td>212</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>8s</td><td>129</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-compile</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-lint</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-typecheck</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

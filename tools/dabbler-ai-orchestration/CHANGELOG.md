@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [4.2.0] — 2026-12-26
+
 ### Added
 
 - **A session that pauses or ends is sent to your Windows desktop.** The

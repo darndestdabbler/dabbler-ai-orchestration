@@ -9203,9 +9203,9 @@
     {
       "number": 461,
       "title": "A click on a notice brings its window forward",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-26T09:54:42.862000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-26T10:06:39.087000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",

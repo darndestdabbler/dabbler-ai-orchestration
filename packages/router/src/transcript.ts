@@ -133,7 +133,6 @@ export function lineTone(event: string, fields: Record<string, string> = {}): To
   // has been quiet over an unmoved tree. `warn` is the amber the indicator
   // already spins in, which is exactly the weight it should carry.
   if (event === "watcher") return "warn";
-  if (event === "instruction-overdue") return "warn";
   if (event === "verify") return verdictTone(fields["verdict"] ?? "");
   if (event === "tests") return (fields["outcome"] ?? "") === "passed" ? "good" : "bad";
   // Every phase, and not a chosen eight. A list of the interesting ones put

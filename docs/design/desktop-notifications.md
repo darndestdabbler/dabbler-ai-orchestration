@@ -93,7 +93,9 @@ The router already raises notices for the operator. `TerminalNotice` in `package
 8. **No new dependencies.** Node’s `net` module connects to a named pipe.
 9. **Each interface says who it is and what it has open.** The router knows the repository's root, which is not always the folder a window has open, so `host` and `workspace` are handed to the terminal by whatever builds it. The VS Code extension passes `vscode` and its workspace folder's name. The Visual Studio extension follows `dabbler terminal --follow --json`, so that verb takes both as flags and the extension passes `visualstudio`. Run by hand, the verb says `cli` and the base name of the repository's root.
 
-An overdue instruction is recorded only by the older loop a person starts by hand, `dabbler session run --mailbox`, so an ordinary session sends no overdue notice. A notice is raised only while a Dabbler terminal is reading the run record, as it is today. This spec does not change that.
+The terminal raises an overdue notice itself, in every session (session 462). It asks the router’s watcher whether an instruction is unanswered and no file has changed for longer than the threshold, `verification.stalled_after_seconds` or the editor’s own setting, and raises one notice at that point and one at each further multiple of it. A changed file starts the count over. The AI’s chat is not seen, so the sentence says the AI may have stopped or may be waiting for an answer there. A framework job that has gone quiet raises none, and neither does a session that is paused or has ended. The older loop, `dabbler session run --mailbox`, still records its own `instruction-overdue` row, and no notice comes from it.
+
+A notice is raised only while a Dabbler terminal is reading the run record.
 
 ## Notifier requirements
 

@@ -34,6 +34,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   file. It is an unsigned zip on this version's GitHub Release, and the quick
   start says how to start it and how an organization signs it.
 
+- **You are told when the AI has gone silent.** Where the AI owes an answer
+  and no file has changed for half an hour, the editor warns you and the
+  Notifier shows it, and again at each further half hour. The AI may have
+  stopped, or may be waiting for an answer in its chat. It was said only under
+  `dabbler session run --mailbox` before. `verification.stalled_after_seconds`
+  or the editor's own setting changes the half hour.
+
 ### Changed
 
 - **Visual Studio says when a session was cancelled.** Its bar for a session

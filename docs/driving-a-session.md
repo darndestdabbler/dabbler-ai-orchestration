@@ -924,8 +924,9 @@ the engine's waiter is a background command that leaves its turn free.
 Nothing holds the engine's turn for it: there is no hook. What tells a
 person that nothing is answering an instruction is the Dabbler terminal's
 silence watcher — a line once the engine has been quiet over an unmoved
-tree for longer than the threshold, and again at each multiple of it — and
-the Work Explorer's attention row. One session lost three hours to an
+tree for longer than the threshold, and again at each multiple of it, each
+with a warning in the editor and a notice on the Windows desktop where the
+Dabbler Notifier runs — and the Work Explorer's attention row. One session lost three hours to an
 engine that answered a `wait` by polling `run.json` for a field only the
 driver clears; the answer to that is a loop that owns the waits and a
 person who can see the silence, not a hook that blocks every end of turn
@@ -934,14 +935,15 @@ in the repository. (`session start` for a
 Stop hook an earlier framework installed: a hook whose verb no longer
 exists would block every turn.)
 
-**Under the loop, the silence is the loop's to notice.** Once an
-instruction has waited past the threshold, and again at each multiple of
-it, the loop records `instruction-overdue` in the session's
-`supervision.jsonl`. The Dabbler terminal says it once and raises one VS
-Code warning, which suggests asking the AI whether its waiter is still
-running — the usual cause, and one the AI can put right itself. Nothing is
-typed into the AI's chat on your behalf: a typed nudge would be logged as
-your words.
+**The warning says the AI may have stopped, or may be waiting for an answer
+in its chat.** Look there: the framework cannot. An AI that has read or run
+commands past the threshold without changing a file is reported too. The
+threshold is `verification.stalled_after_seconds`, half an hour unless the
+repository or the editor's own setting says otherwise. A changed file starts
+the count over. Nothing is typed into the AI's chat on your behalf: a typed
+nudge would be logged as your words. The rule is the same under the older
+loop, which also records `instruction-overdue` in the session's
+`supervision.jsonl`.
 
 ### Who the session is waiting on, and for how long
 

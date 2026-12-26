@@ -132,30 +132,41 @@ its own chime asked for, in session 459.
 
 ## 3. An overdue instruction
 
-**An ordinary session does not send this one.** Only the older loop a person
-starts by hand, `dabbler session run --mailbox`, records an overdue
-instruction. In an ordinary session the Dabbler terminal says so in a line of
-its own, and nothing goes to the desktop.
-
-In the `bank` window's terminal, with its session started and its first
-instruction not answered:
+An ordinary session sends this one when the AI owes an answer and no file has
+changed for longer than the limit, which is half an hour. Make it a minute,
+in the `bank` window's terminal:
 
 ```powershell
 Set-Content local-overrides.yaml "verification:`n  stalled_after_seconds: 60"
-dabbler session run --mailbox --sessions-dir docs/sessions
 ```
 
-Leave it for a little over a minute. **Expect** one toast, with the
-needs-input chime, saying that the step has been owed an answer for 1 min,
-and another at each further minute. Then press Ctrl+C and take the short
+Choose **Start Session** on the repository's row, let the AI ask what the
+project is, and **do not answer it**.
+
+**Expect**, between one minute and a minute and a half later:
+
+- a `watcher` line in the Dabbler terminal, with
+  `state=instruction-outstanding`;
+- a warning in VS Code and one toast with the needs-input chime, both saying
+  that nothing has been seen from the AI for 1 min on a step they name, and
+  that it may have stopped or may be waiting for an answer in its chat;
+- another of each about a minute later, and so on while you wait.
+
+Answer the AI. **Expect** none while it changes files. Then take the short
 limit away:
 
 ```powershell
 Remove-Item local-overrides.yaml
 ```
 
-*2026-12-26, one account, by script, at a limit of 15 seconds:* received at
-16 and at 30 seconds, one each time.
+*2026-12-26, one account, by script, two ordinary sessions at a limit of 30
+seconds:* the session left alone was received at 31, 61 and 92 seconds, one
+each time, beside its `watcher` lines. The other had a file changed every 12
+seconds for 47 seconds: nothing came while it changed, and one notice came
+once it had stopped for longer than the limit. Both entries were in the
+notification center. Under a minute the text says "0 min". The warning in a VS
+Code window was not looked at, and no AI took part: the instruction was asked
+for and left.
 
 ## 4. Two repositories at once
 

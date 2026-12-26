@@ -73,6 +73,7 @@ import * as path from "node:path";
 import { writeDesktopNotice, type DesktopTarget } from "../desktopNotice.ts";
 import { judgeSessionEnded } from "../drive.ts";
 import {
+  WATCHER_OUTSTANDING,
   WATCHER_QUIET,
   progressResumed,
   readWatcher,
@@ -123,14 +124,6 @@ const ROUNDS_FILENAME = "rounds.jsonl";
  * first look it is read forward, and every new row is news.
  */
 const TEST_RUNS_FILENAME = "test-runs.jsonl";
-
-/**
- * What the framework's own loop noticed while it waited, under the run's
- * driver dir. The row read here is `instruction-overdue`: an instruction the
- * AI has not answered past the threshold. Only the older mailbox loop writes
- * it; elsewhere the waiting line says what is owed and for how long.
- */
-const SUPERVISION_FILENAME = "supervision.jsonl";
 
 /**
  * The loop's own copy of what it wrote, beside its heartbeat.
@@ -349,6 +342,7 @@ export type TerminalNotice =
       readonly notice: "instruction-overdue";
       readonly step: string;
       readonly seq: string;
+      /** How long nothing has been seen of the AI: since the instruction, or since the last changed file. */
       readonly outstandingSeconds: number;
       readonly message: string;
     }
@@ -1586,7 +1580,6 @@ export class TerminalLines {
     const runDir = path.dirname(path.dirname(runPath));
     this.drainRounds(path.join(runDir, ROUNDS_FILENAME));
     this.drainTestRuns(path.join(runsDir(this.repoRoot), TEST_RUNS_FILENAME));
-    this.drainOverdue(path.join(path.dirname(runPath), SUPERVISION_FILENAME), run);
 
     if (collected !== null) {
       // What it exited with is the record's to say, not this terminal's to
@@ -1664,7 +1657,7 @@ export class TerminalLines {
     if (this.activity === "working") this.draw();
     else this.erase();
 
-    this.watch(run);
+    this.watch(run, path.dirname(runPath));
     return true;
   }
 
@@ -1757,11 +1750,13 @@ export class TerminalLines {
    * The rule is the router's -- this asks it and paints the answer. What is
    * decided here is only how OFTEN to ask (the probe costs a git call) and
    * how often to say it: once when the threshold is first crossed, and again
-   * at each further multiple of it.
+   * at each further multiple of it. An instruction's silence is raised as a
+   * notice too; a job's is the framework's own, and is not. A session that
+   * has ended is not watched: a cancel leaves its instruction unanswered.
    */
-  private watch(run: TerminalRunRecord): void {
+  private watch(run: TerminalRunRecord, driverDir: string): void {
     const session = run.session_number;
-    if (session === undefined) return;
+    if (session === undefined || session !== this.openSessionNumber) return;
     const threshold = this.watcherThreshold();
     const now = this.now();
     if (now.getTime() - this.lastLook < watcherLookMs(threshold)) return;
@@ -1786,7 +1781,11 @@ export class TerminalLines {
     const reading = readWatcher(this.repoRoot, session, threshold, now, () =>
       this.jobLogGrew(run),
     );
-    if (reading.state === WATCHER_QUIET) return;
+    if (reading.state === WATCHER_QUIET) {
+      // The AI was seen again, so its next silence is counted from the start.
+      if (!job) this.saidMultiple = 0;
+      return;
+    }
     const multiple = Math.trunc(reading.sinceSeconds / threshold);
     if (multiple <= this.saidMultiple) return;
     this.saidMultiple = multiple;
@@ -1795,6 +1794,18 @@ export class TerminalLines {
       state: reading.state,
       ...(reading.job ? { job: reading.job } : {}),
     });
+    if (reading.state !== WATCHER_OUTSTANDING) return;
+    const step = readInstruction(driverDir)?.step_id ?? "?";
+    const seq = String(run.seq ?? "?");
+    this.raise({
+      notice: "instruction-overdue",
+      step,
+      seq,
+      outstandingSeconds: reading.sinceSeconds,
+      message:
+        `Dabbler: nothing has been seen from the AI for ${Math.floor(reading.sinceSeconds / 60)} min on step ${step} (instruction ${seq}). ` +
+        "It may have stopped, or it may be waiting for an answer in its chat.",
+    }, this.sessionLabel(run));
   }
 
   /**
@@ -1987,31 +1998,6 @@ export class TerminalLines {
   /** This session's verification rounds, each said once, as they land. */
   private drainRounds(file: string): void {
     for (const row of this.newRows(file, true)) this.line("verify", roundFields(row));
-  }
-
-  /**
-   * Each `instruction-overdue` the loop recorded since the last look, said
-   * once here and once as a warning -- the operator may be in the AI's
-   * chat, not in this terminal. An event for an instruction the run has
-   * since moved past is history and says nothing.
-   */
-  private drainOverdue(file: string, run: TerminalRunRecord): void {
-    for (const row of this.newRows(file, true)) {
-      if (row["event"] !== "instruction-overdue" || row["seq"] !== run.seq) continue;
-      const seq = String(row["seq"]);
-      const step = typeof row["step"] === "string" ? row["step"] : "?";
-      const seconds = Number(row["outstanding_seconds"] ?? 0);
-      this.line("instruction-overdue", { step, seq, outstanding: `${seconds}s` });
-      this.raise({
-        notice: "instruction-overdue",
-        step,
-        seq,
-        outstandingSeconds: seconds,
-        message:
-          `Dabbler: step ${step} (instruction ${seq}) has been owed an answer for ${Math.floor(seconds / 60)} min. ` +
-          "Nothing of the framework's waits on it -- ask the AI in its chat what it is doing with it.",
-      }, this.sessionLabel(run));
-    }
   }
 
   /** Test runs as they are recorded; the first look already said this session's. */

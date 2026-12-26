@@ -499,7 +499,8 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 459 | The Notifier shows each notice as a toast, with a chime | no | 2026-12-26 |
 | 460 | The Notifier has a tray menu, ships as a zip, and is walked across two accounts | no | 2026-12-26 |
 | 461 | A click on a notice brings its window forward | no | 2026-12-26 |
-| 462 | Release 4.2.0 (release: 4.2.0) | — | not declared |
+| 462 | An instruction left waiting too long is said on the desktop in every session | no | 2026-12-26 |
+| 463 | Release 4.2.0 (release: 4.2.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4865,3 +4866,9 @@ Give the Dabbler Notifier its tray menu, ship it as a zip, and write the walk th
 **Releasable: no.**
 
 A click on a Dabbler notification, on its pop-up or later on its entry in the notification center, brings forward the VS Code window it came from. A pure rule in the Notifier's core library picks the one window whose title ends with "Visual Studio Code" and holds the notice's workspace name as a whole segment, or none; the tray program lists the desktop's windows, applies the rule, restores the window if it is minimized and asks for the foreground, or logs why it did nothing. Only a notice from the vscode host is acted on. The design page, the walk page and the changelog are brought up to date.
+
+### Session 462 — An instruction left waiting too long is said on the desktop in every session
+
+**Releasable: no.**
+
+The Dabbler terminal raises the instruction-overdue notice itself, in every session, from the watcher it already asks: where the answer is an outstanding, unanswered instruction over a still tree past the threshold, the watcher line is joined by one notice through the existing raise(), so the editor's warning and the desktop toast both come from it, once at each multiple of the threshold. The terminal's reading of the older loop's instruction-overdue rows is deleted, so there is one source. The design page, the guide, the quick start, the walk page and the changelog say so, and the overdue part of the walk is walked with an ordinary session on one account. No new setting, no change to the message contract or to the Notifier.

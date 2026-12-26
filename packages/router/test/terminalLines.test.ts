@@ -31,8 +31,15 @@ import { listen, unusedPipe } from "./support/noticePipe.ts";
 const ESC = "\u001b";
 
 // A scratch directory is not a repository: every git question the watcher's
-// tree probe asks is answered as git answers one outside a repository.
-const restoreGit = gitAnswers([[() => true, { code: 128, stderr: "fatal: not a git repository" }]]);
+// tree probe asks is answered as git answers one outside a repository, except
+// where a test names the changed file git would list.
+let changedFile: string | null = null;
+const restoreGit = gitAnswers([
+  [
+    () => true,
+    () => (changedFile === null ? { code: 128, stderr: "fatal: not a git repository" } : { stdout: ` M ${changedFile}\n` }),
+  ],
+]);
 after(restoreGit);
 
 function rmrf(dir: string): void {
@@ -1368,36 +1375,108 @@ describe("the watcher", () => {
     rmrf(root);
   });
 
-  it("says the loop's overdue event once, in the terminal and as a notice, and not again", () => {
-    const warned: TerminalNotice[] = [];
-    const { root, driver, written, terminal } = drivenRepo(WAITING, warned);
-    const overdue = (at: string) =>
-      JSON.stringify({ at, event: "instruction-overdue", seq: 4, step: "widget", outstanding_seconds: 1860, tree_quiet: true }) + "\n";
-    fs.writeFileSync(path.join(driver, "supervision.jsonl"), overdue(ISSUED), "utf8");
+  /** An outstanding instruction, a clock the test moves, and the notices raised by each look. */
+  function silence(run: Record<string, unknown> = WAITING) {
+    let clock = new Date(ISSUED);
+    const raised: TerminalNotice[] = [];
+    const { root, driver, terminal } = drivenRepo(run, raised, { ...threshold, now: () => clock });
+    outstanding(driver);
+    const look = (seconds: number): TerminalNotice[] => {
+      clock = new Date(Date.parse(ISSUED) + seconds * 1000);
+      raised.length = 0;
+      terminal.poll();
+      return [...raised];
+    };
+    const end = (): void => {
+      terminal.dispose();
+      rmrf(root);
+    };
+    return { root, driver, look, end };
+  }
 
-    terminal.poll();
-    const said = written.filter((t) => plain(t).includes("instruction-overdue"));
-    assert.strictEqual(said.length, 1);
-    assert.ok(plain(said[0]!).includes("step=widget seq=4 outstanding=1860s"));
-    assert.strictEqual(warned.length, 1);
+  it("raises an instruction left waiting as a notice that names its step, once at each multiple of the threshold", () => {
+    const { look, end } = silence();
+    assert.deepStrictEqual(look(40), []);
+
+    const [notice, ...more] = look(80);
+    assert.deepStrictEqual(more, []);
     assert.deepStrictEqual(
-      { ...warned[0]!, message: "" },
-      { notice: "instruction-overdue", step: "widget", seq: "4", outstandingSeconds: 1860, message: "" },
+      { ...notice!, message: "" },
+      { notice: "instruction-overdue", step: "widget", seq: "4", outstandingSeconds: 80, message: "" },
     );
-    assert.match(warned[0]!.message, /step widget .*owed an answer for 31 min.*ask the AI in its chat/);
+    assert.match(notice!.message, /for 1 min on step widget \(instruction 4\)\..*may have stopped.*may be waiting for an answer/);
 
-    written.length = 0;
-    terminal.poll();
-    assert.deepStrictEqual(written.filter((t) => plain(t).includes("instruction-overdue")), []);
-    assert.strictEqual(warned.length, 1);
+    assert.deepStrictEqual(look(115), []);
+    assert.strictEqual(look(150).length, 1);
+    end();
+  });
 
-    fs.appendFileSync(path.join(driver, "supervision.jsonl"), overdue(ISSUED) + overdue(ISSUED), "utf8");
-    terminal.poll();
-    assert.strictEqual(written.filter((t) => plain(t).includes("instruction-overdue")).length, 2);
-    assert.strictEqual(warned.length, 3);
+  it("raises nothing for an instruction answered, a session paused or cancelled, or a job gone quiet", () => {
+    // An answer to an earlier instruction is not one to this: the same record, read either way.
+    for (const [at, notices] of [[-10_000, 1], [10_000, 0]] as const) {
+      const answered = silence();
+      fs.writeFileSync(
+        path.join(answered.driver, "report.json"),
+        JSON.stringify({
+          schema_version: 1,
+          session_number: 62,
+          seq: 4,
+          step_id: "widget",
+          status: "done",
+          tests_run: null,
+          notes: "done",
+          reported_at: new Date(Date.parse(ISSUED) + at).toISOString(),
+        }),
+        "utf8",
+      );
+      assert.strictEqual(answered.look(80).length, notices);
+      answered.end();
+    }
 
-    terminal.dispose();
-    rmrf(root);
+    const paused = silence({ ...WAITING, stop: { kind: "blocked", reason: "The step is blocked.", at: ISSUED } });
+    assert.deepStrictEqual(paused.look(80).map(({ notice }) => notice), ["paused"]);
+    paused.end();
+
+    const cancelled = silence();
+    writeLedger(cancelled.root, "cancelled");
+    assert.deepStrictEqual(cancelled.look(80), []);
+    cancelled.end();
+
+    const log = ".dabbler/runs/s62/driver/jobs/verification.log";
+    const job = { name: "verification", argv: [], pid: 1, log, status: "x", started_at: ISSUED, retry_after_seconds: 30 };
+    const quiet = silence({ ...WAITING, job });
+    fs.writeFileSync(path.join(quiet.root, ...log.split("/")), "round 1 starting\n", "utf8");
+    assert.deepStrictEqual([...quiet.look(80), ...quiet.look(150)], []);
+    quiet.end();
+  });
+
+  it("raises nothing while files change, and counts the silence after them from the start", () => {
+    const { root, look, end } = silence();
+    assert.strictEqual(look(190).length, 1);
+
+    changedFile = "widget.ts";
+    const file = path.join(root, changedFile);
+    fs.writeFileSync(file, "", "utf8");
+    const touched = new Date(Date.parse(ISSUED) + 200_000);
+    fs.utimesSync(file, touched, touched);
+    try {
+      assert.deepStrictEqual(look(230), []);
+      assert.deepStrictEqual(look(270).map((n) => n.notice === "instruction-overdue" && n.outstandingSeconds), [70]);
+    } finally {
+      changedFile = null;
+    }
+    end();
+  });
+
+  it("raises nothing for the loop's own overdue row", () => {
+    const { driver, look, end } = silence();
+    fs.writeFileSync(
+      path.join(driver, "supervision.jsonl"),
+      JSON.stringify({ at: ISSUED, event: "instruction-overdue", seq: 4, step: "widget", outstanding_seconds: 1860 }) + "\n",
+      "utf8",
+    );
+    assert.deepStrictEqual(look(40), []);
+    end();
   });
 
   it("raises a stop where the operator is, once, with its first sentence and who acts", () => {
@@ -1498,18 +1577,17 @@ describe("the watcher", () => {
   it("writes what is news to the desktop once, an overdue instruction in the session watched", async () => {
     const listener = await listen();
     const desktop = { host: "cli", workspace: "web", pipe: listener.pipe, platform: "win32", connectTimeoutMs: 10_000 } as const;
-    const run = { session_number: 62, phase: "work", seq: 4, stop: null, job: null };
-    const { root, driver, terminal } = drivenRepo(run, [], { desktop });
+    const run = WAITING;
+    let clock = new Date(ISSUED);
+    const { root, driver, terminal } = drivenRepo(run, [], { ...threshold, desktop, now: () => clock });
+    outstanding(driver);
     terminal.poll();
 
     writeRun(driver, { ...run, stop: BLOCKED });
     terminal.poll();
     await listener.arrived(1);
     writeRun(driver, run);
-    fs.writeFileSync(
-      path.join(driver, "supervision.jsonl"),
-      JSON.stringify({ event: "instruction-overdue", seq: 4, step: "widget", outstanding_seconds: 1860 }) + "\n",
-    );
+    clock = new Date(Date.parse(ISSUED) + 80_000);
     terminal.poll();
     await listener.arrived(2);
     writeRun(driver, { ...run, phase: "complete" });
@@ -1536,6 +1614,14 @@ describe("the watcher", () => {
     terminal.poll();
     assert.strictEqual(raised.length, 1);
     terminal.dispose();
+
+    writeRun(driver, WAITING);
+    outstanding(driver);
+    raised.length = 0;
+    const waiting = linesOver(root, { ...threshold, desktop, notice: (notice) => raised.push(notice) }).terminal;
+    waiting.poll();
+    assert.deepStrictEqual(raised.map(({ notice }) => notice), ["instruction-overdue"]);
+    waiting.dispose();
 
     writeRun(driver, { ...run, phase: "complete", stop: null });
     const over = linesOver(root, { desktop });

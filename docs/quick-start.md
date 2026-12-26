@@ -509,7 +509,9 @@ list above its Work Explorer's tree.
 ## The Dabbler Notifier (Windows)
 
 A small tray program that shows a Windows notification, with a chime, when a
-session pauses for you or ends. It is made for a machine where VS Code runs
+session pauses for you, when it ends, and when nothing has been seen from the
+AI for half an hour: it may have stopped, or be waiting for an answer in its
+chat. It is made for a machine where VS Code runs
 under another account than the desktop's, and works the same with one.
 
 1. Install the .NET 10 Desktop Runtime if the machine has neither it nor the

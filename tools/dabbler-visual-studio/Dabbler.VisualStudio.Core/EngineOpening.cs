@@ -77,12 +77,12 @@ namespace Dabbler.VisualStudio.Core
         /// Whether <paramref name="notice"/>, raised by the stream of the
         /// repository at <paramref name="root"/>, ends the engine a host runs
         /// for <paramref name="session"/> in <paramref name="folder"/>: the
-        /// close of that session of that repository, as <see cref="Closes"/>
+        /// end of that session of that repository, as <see cref="Closes"/>
         /// says of a tab, and no other notice.
         /// </summary>
         public static bool HostEnds(string folder, int? session, string root, TerminalNotice? notice)
         {
-            return notice?.Kind == TerminalNotice.SessionClosed && Closes(folder, session, root, notice.Session);
+            return notice?.Kind == TerminalNotice.Ended && Closes(folder, session, root, notice.Session);
         }
 
         private static string Normal(string folder) => Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);

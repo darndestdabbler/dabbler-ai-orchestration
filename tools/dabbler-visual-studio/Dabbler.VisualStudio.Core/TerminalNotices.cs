@@ -11,7 +11,7 @@ namespace Dabbler.VisualStudio.Core
     {
         public const string Paused = "paused";
         public const string InstructionOverdue = "instruction-overdue";
-        public const string SessionClosed = "session-closed";
+        public const string Ended = "ended";
 
         /// <summary>A session seen paused is past its stop: resumed, or another session is running. Said to close its pause, never shown.</summary>
         public const string MovedOn = "moved-on";
@@ -23,13 +23,13 @@ namespace Dabbler.VisualStudio.Core
             Message = message;
         }
 
-        /// <summary><see cref="Paused"/>, <see cref="InstructionOverdue"/>, <see cref="SessionClosed"/> or <see cref="MovedOn"/>.</summary>
+        /// <summary><see cref="Paused"/>, <see cref="InstructionOverdue"/>, <see cref="Ended"/> or <see cref="MovedOn"/>.</summary>
         public string Kind { get; }
 
         /// <summary>The session's label as the router prints it, such as 358; null where the stream has not named one.</summary>
         public string? Session { get; }
 
-        /// <summary>The router's sentence for a pause or an overdue instruction; for a close, one saying so.</summary>
+        /// <summary>The router's sentence for the notice.</summary>
         public string Message { get; }
     }
 
@@ -48,7 +48,7 @@ namespace Dabbler.VisualStudio.Core
         private readonly HashSet<string> raised = new HashSet<string>(StringComparer.Ordinal);
 
         // The sessions this following saw in a phase other than complete and
-        // has not seen close: only their close is news.
+        // has not seen end: a repository with one is still worth following.
         private readonly HashSet<string> open = new HashSet<string>(StringComparer.Ordinal);
 
         // The sessions this following saw paused and has not seen move on.
@@ -58,6 +58,17 @@ namespace Dabbler.VisualStudio.Core
         // it changes, and an overdue notice never does.
         private string? session;
 
+        /// <summary>
+        /// The arguments every following of the terminal's stream is started
+        /// with: they name Visual Studio, and the <paramref name="folder"/> it
+        /// has open, to the router's desktop notices.
+        /// </summary>
+        public static IReadOnlyList<string> FollowArguments(string folder)
+        {
+            var name = Path.GetFileName(folder.TrimEnd('\\', '/'));
+            return new[] { "terminal", "--follow", "--json", "--host", "visualstudio", "--workspace", name.Length == 0 ? "solution" : name };
+        }
+
         public TerminalNotices(string repositoryRoot, string? raisedFile)
         {
             this.repositoryRoot = repositoryRoot.TrimEnd('\\', '/');
@@ -65,7 +76,7 @@ namespace Dabbler.VisualStudio.Core
             if (raisedFile != null && File.Exists(raisedFile)) raised.UnionWith(File.ReadAllLines(raisedFile));
         }
 
-        /// <summary>Whether a session this following saw open has not yet been seen to close.</summary>
+        /// <summary>Whether a session this following saw open has not yet been seen to end.</summary>
         public bool SessionOpen => open.Count > 0;
 
         /// <summary>
@@ -113,6 +124,14 @@ namespace Dabbler.VisualStudio.Core
                     return Raise(new TerminalNotice(TerminalNotice.Paused, stopped, message), (string?)record["stop"], (string?)record["reason"]);
                 case TerminalNotice.InstructionOverdue:
                     return Raise(new TerminalNotice(TerminalNotice.InstructionOverdue, session, message), (string?)record["seq"], (string?)record["outstandingSeconds"]);
+                case TerminalNotice.Ended:
+                    var ended = (string?)record["session"] ?? session;
+                    if (ended != null)
+                    {
+                        open.Remove(ended);
+                        paused.Remove(ended);
+                    }
+                    return Raise(new TerminalNotice(TerminalNotice.Ended, ended, message), (string?)record["outcome"]);
                 default:
                     return null;
             }
@@ -134,11 +153,6 @@ namespace Dabbler.VisualStudio.Core
                     return MoveOn(left);
                 case "progress-resumed":
                     return session != null && paused.Contains(session) ? MoveOn(session) : null;
-                case TerminalNotice.SessionClosed:
-                    var closed = named ?? session;
-                    if (closed == null || !open.Remove(closed)) return null;
-                    paused.Remove(closed);
-                    return Raise(new TerminalNotice(TerminalNotice.SessionClosed, closed, $"Dabbler: session {closed} is closed."));
                 default:
                     return null;
             }

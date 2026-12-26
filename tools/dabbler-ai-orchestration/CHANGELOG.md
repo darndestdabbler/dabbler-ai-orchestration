@@ -12,6 +12,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A session that pauses, ends or waits too long is sent to your Windows
+  desktop.** The message goes to the Dabbler Notifier over a local pipe, so it
+  arrives even when VS Code runs under another account. Where the Notifier is
+  not running, the Dabbler terminal says so once in a run and the session goes
+  on. `dabbler configure --desktop-notices off` turns it off on this machine.
+
+### Changed
+
+- **Visual Studio says when a session was cancelled.** Its bar for a session
+  that ended now comes from the router, which covers a cancel as well as a
+  close: the pause bar goes, and the session's engine ends.
+
 ## [4.1.0] — 2026-12-25
 
 ### Added

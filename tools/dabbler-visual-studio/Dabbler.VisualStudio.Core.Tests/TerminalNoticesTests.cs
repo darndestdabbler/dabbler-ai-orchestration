@@ -22,12 +22,23 @@ namespace Dabbler.VisualStudio.Core.Tests
         private const string Closed =
             "{\"kind\":\"line\",\"at\":null,\"clock\":\"11:02:00\",\"event\":\"session-closed\",\"fields\":{\"session\":\"358\"},\"voice\":\"358 ─ framework\",\"spans\":[]}";
 
+        private const string Ended =
+            "{\"kind\":\"notice\",\"notice\":\"ended\",\"session\":\"358\",\"outcome\":\"complete\",\"message\":\"Dabbler: session 358 is closed.\"}";
+
         private readonly string raisedFile = Path.Combine(Path.GetTempPath(), $"dabbler-notices-{Guid.NewGuid():N}", "raised.txt");
 
         public void Dispose()
         {
             var folder = Path.GetDirectoryName(raisedFile)!;
             if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+
+        [Fact]
+        public void FollowArguments_name_Visual_Studio_and_the_folder_open()
+        {
+            Assert.Equal(
+                new[] { "terminal", "--follow", "--json", "--host", "visualstudio", "--workspace", "shop" },
+                TerminalNotices.FollowArguments(Root + @"\"));
         }
 
         [Fact]
@@ -45,20 +56,19 @@ namespace Dabbler.VisualStudio.Core.Tests
         }
 
         [Fact]
-        public void Read_raises_a_close_only_for_a_session_it_saw_open()
+        public void Read_takes_a_sessions_end_from_the_routers_notice_and_not_from_its_lines()
         {
-            var history = new TerminalNotices(Root, raisedFile);
-            Assert.Null(history.Read(Complete));
-            Assert.Null(history.Read(Closed));
+            var notices = new TerminalNotices(Root, raisedFile);
+            Assert.Null(notices.Read(Executing));
+            Assert.True(notices.SessionOpen);
+            Assert.Null(notices.Read(Complete));
+            Assert.Null(notices.Read(Closed));
 
-            var watched = new TerminalNotices(@"C:\work\other", raisedFile);
-            Assert.Null(watched.Read(Executing));
-            Assert.True(watched.SessionOpen);
-            Assert.Null(watched.Read(Complete));
-            var closed = watched.Read(Closed);
-            Assert.NotNull(closed);
-            Assert.Equal((TerminalNotice.SessionClosed, "358", "Dabbler: session 358 is closed."), (closed!.Kind, closed.Session, closed.Message));
-            Assert.False(watched.SessionOpen);
+            var ended = notices.Read(Ended);
+            Assert.NotNull(ended);
+            Assert.Equal((TerminalNotice.Ended, "358", "Dabbler: session 358 is closed."), (ended!.Kind, ended.Session, ended.Message));
+            Assert.False(notices.SessionOpen);
+            Assert.Null(notices.Read(Ended));
         }
 
         [Fact]
@@ -68,9 +78,8 @@ namespace Dabbler.VisualStudio.Core.Tests
             Assert.NotNull(notices.Read(Paused));
             Assert.True(notices.SessionOpen);
 
-            var closed = notices.Read(Closed);
-            Assert.NotNull(closed);
-            Assert.Equal(TerminalNotice.SessionClosed, closed!.Kind);
+            Assert.NotNull(notices.Read(Ended));
+            Assert.False(notices.SessionOpen);
         }
 
         private const string Overdue =

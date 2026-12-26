@@ -26,6 +26,7 @@ import {
   type TerminalRecord,
 } from "../src/views/terminalLines.ts";
 import { gitAnswers, tempDir } from "./support/answers.ts";
+import { listen, unusedPipe } from "./support/noticePipe.ts";
 
 const ESC = "\u001b";
 
@@ -1430,6 +1431,142 @@ describe("the watcher", () => {
     terminal.poll();
     assert.strictEqual(warned.length, 1);
 
+    terminal.dispose();
+    rmrf(root);
+  });
+
+  /** The ledger saying one session's status, where a terminal over `root` reads it. */
+  function writeLedger(root: string, status: string): void {
+    const dir = path.join(root, "docs", "sessions");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "sessions.json"), JSON.stringify({ sessions: [{ number: 62, status }] }), "utf8");
+  }
+
+  it("raises a session's end once, when its run is over and not when the ledger closes it", () => {
+    const raised: TerminalNotice[] = [];
+    const { root, driver, terminal } = drivenRepo({ ...RUNNING, job: null }, raised);
+    writeLedger(root, "in-progress");
+    terminal.poll();
+    writeLedger(root, "complete");
+    writeRun(driver, { session_number: 62, phase: "log", stop: null, job: null });
+    terminal.poll();
+    assert.strictEqual(raised.length, 0);
+
+    writeRun(driver, { session_number: 62, phase: "complete", stop: null, job: null });
+    terminal.poll();
+    terminal.poll();
+    assert.deepStrictEqual(raised, [
+      { notice: "ended", session: "062", outcome: "complete", message: "Dabbler: session 062 is closed." },
+    ]);
+    terminal.dispose();
+    rmrf(root);
+  });
+
+  it("raises a cancel once, and nothing for a rollback or a session over before it looked", () => {
+    const raised: TerminalNotice[] = [];
+    const { root, driver, terminal } = drivenRepo({ ...RUNNING, job: null }, raised);
+    writeLedger(root, "in-progress");
+    terminal.poll();
+    writeLedger(root, "not-started");
+    terminal.poll();
+    assert.strictEqual(raised.length, 0);
+
+    // Started again and cancelled: the run's phase stays where it stood.
+    writeLedger(root, "in-progress");
+    terminal.poll();
+    writeLedger(root, "cancelled");
+    terminal.poll();
+    terminal.poll();
+    assert.deepStrictEqual(raised, [
+      { notice: "ended", session: "062", outcome: "cancelled", message: "Dabbler: session 062 is cancelled." },
+    ]);
+    terminal.dispose();
+
+    raised.length = 0;
+    writeRun(driver, { session_number: 62, phase: "complete", stop: null, job: null });
+    writeLedger(root, "complete");
+    const late = linesOver(root, { notice: (notice) => raised.push(notice) }).terminal;
+    late.poll();
+    late.poll();
+    assert.strictEqual(raised.length, 0);
+    late.dispose();
+    rmrf(root);
+  });
+
+  const BLOCKED = { kind: "blocked", reason: "The step is blocked.", at: "2026-12-26T14:00:00-05:00" };
+
+  it("writes what is news to the desktop once, an overdue instruction in the session watched", async () => {
+    const listener = await listen();
+    const desktop = { host: "cli", workspace: "web", pipe: listener.pipe, platform: "win32", connectTimeoutMs: 10_000 } as const;
+    const run = { session_number: 62, phase: "work", seq: 4, stop: null, job: null };
+    const { root, driver, terminal } = drivenRepo(run, [], { desktop });
+    terminal.poll();
+
+    writeRun(driver, { ...run, stop: BLOCKED });
+    terminal.poll();
+    await listener.arrived(1);
+    writeRun(driver, run);
+    fs.writeFileSync(
+      path.join(driver, "supervision.jsonl"),
+      JSON.stringify({ event: "instruction-overdue", seq: 4, step: "widget", outstanding_seconds: 1860 }) + "\n",
+    );
+    terminal.poll();
+    await listener.arrived(2);
+    writeRun(driver, { ...run, phase: "complete" });
+    terminal.poll();
+    terminal.poll();
+    await listener.arrived(3);
+
+    const sent = listener.received.map((text) => JSON.parse(text) as Record<string, unknown>);
+    assert.deepStrictEqual(
+      sent.map(({ event, session, host, workspace }) => [event, session, host, workspace]),
+      ["paused", "instruction-overdue", "ended"].map((event) => [event, "062", "cli", "web"]),
+    );
+    terminal.dispose();
+    await listener.close();
+    rmrf(root);
+  });
+
+  it("writes nothing to the desktop for what its first look finds, and still says it here", async () => {
+    const listener = await listen();
+    const desktop = { host: "cli", workspace: "web", pipe: listener.pipe, platform: "win32", connectTimeoutMs: 10_000 } as const;
+    const raised: TerminalNotice[] = [];
+    const run = { session_number: 62, phase: "work", stop: BLOCKED, job: null };
+    const { root, driver, terminal } = drivenRepo(run, raised, { desktop });
+    terminal.poll();
+    assert.strictEqual(raised.length, 1);
+    terminal.dispose();
+
+    writeRun(driver, { ...run, phase: "complete", stop: null });
+    const over = linesOver(root, { desktop });
+    over.terminal.poll();
+    assert.ok(over.written.some((text) => plain(text).includes("session-closed")));
+
+    // A later pause is the first message to arrive, so nothing came before it.
+    writeRun(driver, { ...run, stop: { ...BLOCKED, at: "2026-12-26T15:00:00-05:00", kind: "close" } });
+    over.terminal.poll();
+    await listener.arrived(1);
+    assert.deepStrictEqual(listener.received.map((text) => (JSON.parse(text) as { stop: string }).stop), ["close"]);
+    over.terminal.dispose();
+    await listener.close();
+    rmrf(root);
+  });
+
+  it("says once in a run that no desktop notifier is listening", async () => {
+    const desktop = { host: "cli", workspace: "web", pipe: unusedPipe(), platform: "win32" } as const;
+    const run = { session_number: 62, phase: "work", stop: null, job: null };
+    const { root, driver, written, terminal } = drivenRepo(run, [], { desktop });
+    terminal.poll();
+    const absent = (): number => written.filter((text) => plain(text).includes("notifier-absent")).length;
+    for (const kind of ["blocked", "close"]) {
+      writeRun(driver, { ...run, stop: { ...BLOCKED, kind } });
+      terminal.poll();
+      const until = Date.now() + (absent() === 0 ? 10_000 : 300);
+      while (Date.now() < until && absent() !== (kind === "blocked" ? 1 : 2)) {
+        await new Promise((settle) => setTimeout(settle, 20));
+      }
+      assert.strictEqual(absent(), 1);
+    }
     terminal.dispose();
     rmrf(root);
   });

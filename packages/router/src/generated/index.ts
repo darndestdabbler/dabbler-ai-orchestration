@@ -4,6 +4,7 @@ export * from "./approved-plan.ts";
 export * from "./check-ir.ts";
 export * from "./configuration-view.ts";
 export * from "./dabbler.ts";
+export * from "./desktop-notice.ts";
 export * from "./dispositions.ts";
 export * from "./disputes.ts";
 export * from "./driver-disposition.ts";

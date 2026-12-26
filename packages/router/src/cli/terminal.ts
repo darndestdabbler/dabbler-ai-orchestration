@@ -6,6 +6,9 @@
 // Without `--follow` it looks once and exits, which is what a person asking
 // "where is this session" wants; with it, it keeps looking until interrupted.
 
+import { basename } from "node:path";
+
+import { NOTICE_HOSTS, type DesktopTarget, type NoticeHost } from "../desktopNotice.ts";
 import { repoRootFor, repoRootFromSessionsDir, resolveSessionsDir, SessionsRootNotFoundError } from "../evidence.ts";
 import type { ThemeKind } from "../transcript.ts";
 import { TerminalLines } from "../views/terminalLines.ts";
@@ -17,7 +20,7 @@ const EXIT_USAGE = 2;
 function usage(): string {
   return [
     "usage: dabbler terminal [-h] [--follow] [--json] [--width N] [--theme light|dark]",
-    "                        [--sessions-dir SESSIONS_DIR]",
+    "                        [--host HOST] [--workspace NAME] [--sessions-dir SESSIONS_DIR]",
     "",
     "  Print the lines of the run in flight, or of the last one, as the",
     "  Dabbler Terminal shows them, and exit. Reads records; spends nothing.",
@@ -26,9 +29,13 @@ function usage(): string {
     "  --follow                 keep printing as the run goes on, until interrupted",
     "  --json                   one JSON object per line in place of coloured text: each",
     "                           line's event, fields and toned text, a job's output, and",
-    "                           the notices (a session paused, an instruction overdue)",
+    "                           the notices (a session paused or ended, an instruction overdue)",
     "  --width N                lay the lines out N columns wide; this terminal's width when absent",
     "  --theme light|dark       the palette the lines are painted in; dark when absent",
+    `  --host HOST              ${NOTICE_HOSTS.join(" | ")}: the interface following, which`,
+    "                           a desktop notice names; cli when absent",
+    "  --workspace NAME         the name of the folder that interface has open; the",
+    "                           repository's own when absent",
     "  --sessions-dir PATH      the sessions root; derived from the cwd when absent",
     "  -h, --help               show this message",
     "",
@@ -40,6 +47,8 @@ interface Parsed {
   readonly json: boolean;
   readonly width: number | undefined;
   readonly theme: ThemeKind;
+  readonly host: NoticeHost;
+  readonly workspace: string | undefined;
   readonly sessionsDir: string | undefined;
 }
 
@@ -49,6 +58,8 @@ export function parseTerminalArgs(argv: readonly string[]): Parsed | string {
   let json = false;
   let width: number | undefined;
   let theme: ThemeKind = "dark";
+  let host: NoticeHost = "cli";
+  let workspace: string | undefined;
   let sessionsDir: string | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
@@ -74,6 +85,19 @@ export function parseTerminalArgs(argv: readonly string[]): Parsed | string {
       index += 1;
       continue;
     }
+    if (token === "--host") {
+      const named = NOTICE_HOSTS.find((entry) => entry === value);
+      if (named === undefined) return `--host takes one of ${NOTICE_HOSTS.join(", ")}`;
+      host = named;
+      index += 1;
+      continue;
+    }
+    if (token === "--workspace") {
+      if (!value) return "--workspace takes a folder's name";
+      workspace = value;
+      index += 1;
+      continue;
+    }
     if (token === "--sessions-dir") {
       if (value === undefined) return "--sessions-dir takes a path";
       sessionsDir = value;
@@ -82,7 +106,12 @@ export function parseTerminalArgs(argv: readonly string[]): Parsed | string {
     }
     return `unrecognized arguments: ${token}`;
   }
-  return { follow, json, width, theme, sessionsDir };
+  return { follow, json, width, theme, host, workspace, sessionsDir };
+}
+
+/** Who a desktop notice says is watching the repository at `root`. */
+export function desktopTargetOf(parsed: Pick<Parsed, "host" | "workspace">, root: string): DesktopTarget {
+  return { host: parsed.host, workspace: parsed.workspace ?? (basename(root) || "solution") };
 }
 
 export function terminalVerb(argv: string[]): Promise<number> {
@@ -126,6 +155,7 @@ export function terminalVerb(argv: string[]): Promise<number> {
     columns: parsed.width ?? stdout.columns ?? null,
     theme: parsed.theme,
     format: parsed.json ? "json" : "text",
+    desktop: desktopTargetOf(parsed, root),
     // A frame is erased by the next write, which only a terminal can do; a
     // look that exits has no next write at all.
     indicator: parsed.follow && stdout.isTTY === true,

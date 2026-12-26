@@ -12,9 +12,10 @@
 // **This terminal carries no engine chat, ever.** Chat in the CLI, work
 // here; nothing in this file ever opens a transcript.
 //
-// The two notices the lines raise -- a session paused, an instruction
+// Two of the notices the lines raise -- a session paused, an instruction
 // overdue -- are shown as VS Code warnings, because the operator may be in
 // the AI's chat or another window entirely and not looking at this terminal.
+// The third, a session ended, is the desktop notice's to say and not shown.
 
 import * as path from "path";
 import * as vscode from "vscode";
@@ -23,12 +24,15 @@ import {
   TerminalLines,
   stalledAfterSeconds,
   type Activity,
+  type DesktopTarget,
   type TerminalNotice,
   type ThemeKind,
 } from "dabbler-ai-router";
 
 export interface DabblerTerminalOptions {
   readonly repoRoot: string;
+  /** This window, as a desktop notice names it; no desktop notice is sent when absent. */
+  readonly desktop?: DesktopTarget;
   /** The clock the `hh:mm:ss` prefix reads. */
   readonly now?: () => Date;
   /**
@@ -105,6 +109,7 @@ export class DabblerTerminal implements vscode.Pseudoterminal {
     const warn = options.warn ?? ((message: string) => void vscode.window.showWarningMessage(message));
     this.lines = new TerminalLines({
       repoRoot: options.repoRoot,
+      desktop: options.desktop,
       write: (text) => this.writer.fire(text),
       now: options.now,
       since: options.since,
@@ -114,7 +119,9 @@ export class DabblerTerminal implements vscode.Pseudoterminal {
       resizeMs: options.resizeMs,
       stalledAfterSeconds: operatorThreshold,
       onRunStarted: (session) => this.started.fire(session),
-      notice: (notice: TerminalNotice) => warn(notice.message),
+      notice: (notice: TerminalNotice) => {
+        if (notice.notice !== "ended") warn(notice.message);
+      },
     });
   }
 
@@ -227,8 +234,23 @@ export function frameworkTerminalLocation(
   return beside ? { parentTerminal: beside } : undefined;
 }
 
+/**
+ * This window, as a desktop notice names it: the folder it has open that
+ * holds the repository or sits inside it, since the folder's name is what
+ * the window's title carries and the repository's may be another.
+ */
+export function desktopTarget(repoRoot: string): DesktopTarget {
+  const within = (inner: string, outer: string): boolean => {
+    const relative = path.relative(outer, inner);
+    return relative.split(path.sep)[0] !== ".." && !path.isAbsolute(relative);
+  };
+  const folders = (vscode.workspace.workspaceFolders ?? []).map((folder) => folder.uri.fsPath);
+  const folder = folders.find((open) => within(repoRoot, open) || within(open, repoRoot)) ?? repoRoot;
+  return { host: "vscode", workspace: path.basename(folder) || "solution" };
+}
+
 function build(repoRoot: string, beside?: vscode.Terminal): void {
-  const pty = new DabblerTerminal({ repoRoot });
+  const pty = new DabblerTerminal({ repoRoot, desktop: desktopTarget(repoRoot) });
   // A run beginning after this terminal was built brings it into view,
   // focus preserved: the person is typing in the CLI that began it. This
   // is the terminal's own reading of the run record, and it does not wait

@@ -495,6 +495,11 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 455 | The ten rules are one file, and every refusal names its rule | no | 2026-12-25 |
 | 456 | Code committed outside a session is an item a person decides | no | 2026-12-25 |
 | 457 | Release 4.1.0 (release: 4.1.0) | yes | 2026-12-25 |
+| 458 | The router says a session ended, and says every notice to the desktop | no | 2026-12-26 |
+| 459 | The Notifier shows each notice as a toast, with a chime | — | not declared |
+| 460 | The Notifier has a tray menu, ships as a zip, and is walked across two accounts | — | not declared |
+| 461 | A click on a notice brings its window forward | — | not declared |
+| 462 | Release 4.2.0 (release: 4.2.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4836,3 +4841,9 @@ Make code committed outside a session visible as one item a person decides. Ever
 **Releasable: yes.**
 
 Release 4.1.0: the framework packs and publishes what is on the trunk.
+
+### Session 458 — The router says a session ended, and says every notice to the desktop
+
+**Releasable: no.**
+
+The router's half of desktop notifications. The message contract becomes a JSON Schema beside the router's others. The Dabbler terminal raises a third notice, `ended`, once, when a session it saw open reaches a final state; the Visual Studio extension takes that notice in place of its own derivation from phase lines, and VS Code shows no pop-up for it. A new module, desktopNotice.ts, writes every notice that is news to the named pipe \\.\pipe\dabbler-notify-v1 on Windows, never blocking or failing a session; where nothing listens the terminal says so once per run. One machine-level preference turns it off, and each interface tells the terminal which host it is and which folder it has open.

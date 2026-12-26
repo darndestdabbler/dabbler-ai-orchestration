@@ -112,6 +112,17 @@ variable is still set in your environment, unset it. The override file's
 line refuses, and names the one command that moves it: `dabbler configure
 --transport <vehicle>`.
 
+## Desktop notices
+
+On Windows, a session that pauses for you, ends, or leaves an instruction
+unanswered too long is also sent to the Dabbler Notifier, a small program
+that shows it on your desktop. Where the Notifier is not running, the
+Dabbler terminal says so once in a run and the session goes on.
+
+`dabbler configure --desktop-notices off` stops them on this machine, and
+`on` starts them again. It is kept in `preferences.json` and holds for
+every repository here; a repository has no such setting.
+
 ## Keep as Machine Default, and a different model for one session
 
 **Keep as Machine Default** is on every row that holds a choice: both

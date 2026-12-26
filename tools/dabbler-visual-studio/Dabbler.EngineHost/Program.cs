@@ -226,7 +226,7 @@ namespace Dabbler.EngineHost
                 var notices = new TerminalNotices(options.Folder, null);
                 try
                 {
-                    return new RouterFollow(new Router(options.Router), options.Folder, new[] { "terminal", "--follow", "--json" }, line =>
+                    return new RouterFollow(new Router(options.Router), options.Folder, TerminalNotices.FollowArguments(options.Folder), line =>
                     {
                         if (EngineOpening.HostEnds(options.Folder, options.Session, options.Folder, notices.Read(line)) && !seat.Held) engine?.Dispose();
                     });

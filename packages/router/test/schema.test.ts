@@ -272,3 +272,13 @@ describe("the Log phase on a run record", () => {
     assert.equal(phases.enum.indexOf("complete"), phases.enum.indexOf("log") + 1);
   });
 });
+
+describe("the desktop notice", () => {
+  it("has one valid example per event, and refuses a version it does not know", () => {
+    const schema = loadSchemaFile("desktop-notice.schema.json");
+    const examples = schema["examples"] as Record<string, unknown>[];
+    assert.deepEqual(examples.map((example) => example["event"]), ["paused", "ended", "instruction-overdue"]);
+    for (const example of examples) assert.equal(schemaFailure(example, schema, "desktop notice"), null);
+    assert.match(String(schemaFailure({ ...examples[0], v: 2 }, schema, "desktop notice")), /v/);
+  });
+});

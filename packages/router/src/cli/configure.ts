@@ -116,6 +116,7 @@ function usage(): string {
     "                         [--authoring-effort E] [--authoring-context-size S]",
     "                         [--reviewer-model M] [--auxiliary-model M]",
     "                         [--credential PROVIDER=NAME]",
+    "                         [--desktop-notices on|off]",
     `                         [${MINE_FLAG}] [--repo-root PATH | ${NO_REPO_FLAG}]`,
     "",
     "  what the NEXT session is run with",
@@ -166,6 +167,10 @@ function usage(): string {
     "                          provider P. A NAME and never a key: the value is",
     "                          in this machine's own store, put there by `dabbler",
     "                          auth set`. An empty name clears the reference",
+    "  --desktop-notices V     on | off; whether a session that pauses, ends or",
+    "                          waits too long is sent to the desktop notifier.",
+    "                          Windows only, and on where nobody said. Always this",
+    `                          machine's own, kept in ${PREFERENCES_FILENAME}`,
     `  ${MINE_FLAG}                  keep this as YOUR default rather than this`,
     `                          checkout's: the choice goes to the user-level`,
     `                          ${PREFERENCES_FILENAME} instead of`,
@@ -319,6 +324,8 @@ export interface ConfigureOptions {
    * the provider back to its environment variable.
    */
   readonly credential?: string;
+  /** `on` or `off`: whether this machine's desktop is notified. Never a repository's. */
+  readonly desktopNotices?: string;
 }
 
 export interface ConfigureOutcome {
@@ -761,6 +768,10 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
         `It is one of: ${BUILT_IN_ENGINES.join(", ")}.`,
     };
   }
+  const desktopNotices = options.desktopNotices?.trim().toLowerCase();
+  if (desktopNotices !== undefined && desktopNotices !== "on" && desktopNotices !== "off") {
+    return { ...empty, refusal: `'${options.desktopNotices}' is not on or off, which is what --desktop-notices takes.` };
+  }
   if (engine !== undefined) settle("engine", engine);
   if (named["authoringModel"] !== undefined) settle("authoringModel", named["authoringModel"]);
   // Never refused: a value the engine or the model does not take is left out
@@ -797,6 +808,10 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
   // the file holding half of them. A role's selection is a write of its own.
   if (Object.keys(personal).length > 0) writePreferences(personal);
   for (const [role, selected] of roles) writePreferences({ role, selected });
+  if (desktopNotices !== undefined) {
+    writePreferences({ desktopNotices });
+    preferenceLines.push(`desktop notices are ${desktopNotices} on this machine, from the next one on`);
+  }
   const kept: Array<readonly [ChoiceKey, string]> = [
     ...(Object.entries(personal) as Array<[ChoiceKey, string]>),
     ...roles.map(([role, value]) => [CHOICE_OF_ROLE[role] as ChoiceKey, value] as const),
@@ -850,7 +865,7 @@ export function configure(options: ConfigureOptions): ConfigureOutcome {
   if (Object.keys(choice).length === 0 && preferenceLines.length === 0) {
     return {
       ...empty,
-      refusal: "nothing to set: name an engine, a vehicle, a model or a credential.",
+      refusal: "nothing to set: name an engine, a vehicle, a model, a credential or --desktop-notices.",
     };
   }
   const written =
@@ -948,6 +963,7 @@ export function parseConfigureArgs(argv: readonly string[]): ConfigureOptions | 
     "--reviewer-model",
     "--auxiliary-model",
     "--credential",
+    "--desktop-notices",
     "--repo-root",
   ];
   // A choice can be this CHECKOUT's or this PERSON's, and the difference is
@@ -1003,6 +1019,9 @@ export function parseConfigureArgs(argv: readonly string[]): ConfigureOptions | 
     ...(values.has("--credential")
       ? { credential: values.get("--credential") as string }
       : {}),
+    ...(values.has("--desktop-notices")
+      ? { desktopNotices: values.get("--desktop-notices") as string }
+      : {}),
     ...(mine ? { mine: true } : {}),
   };
 }
@@ -1037,8 +1056,8 @@ export async function configureVerb(argv: string[]): Promise<number> {
       // the repository's overlay holds what a repository's session is run
       // with, and the user-level preferences hold what this operator chose.
       outcome.path === null
-        ? "configure: written to this machine's preferences; it is the " +
-          "default for the NEXT session."
+        ? "configure: written to this machine's preferences; what a session " +
+          "is run with is the default for the NEXT session."
         : `configure: written to ${outcome.path}; it is the default for the NEXT session.`,
       ...(outcome.stale === null
         ? []

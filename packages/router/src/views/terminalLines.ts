@@ -70,6 +70,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { writeDesktopNotice, type DesktopTarget } from "../desktopNotice.ts";
+import { judgeSessionEnded } from "../drive.ts";
 import {
   WATCHER_QUIET,
   progressResumed,
@@ -315,10 +317,12 @@ export interface TerminalLinesOptions {
   readonly onRunStarted?: (session: number) => void;
   /**
    * What reaches the operator outside this terminal: a session paused, an
-   * instruction overdue. Handed over in either format, and in `json` also
+   * instruction overdue, a session ended. Handed over in either format, and in `json` also
    * written to the stream.
    */
   readonly notice?: (notice: TerminalNotice) => void;
+  /** Which interface this is and what it has open, for the desktop's notifier; no notice goes to the desktop when absent. */
+  readonly desktop?: DesktopTarget;
   /**
    * `text` (the default) writes coloured lines for a terminal; `json`
    * writes one object per line, for an interface that draws its own.
@@ -346,6 +350,13 @@ export type TerminalNotice =
       readonly step: string;
       readonly seq: string;
       readonly outstandingSeconds: number;
+      readonly message: string;
+    }
+  | {
+      readonly notice: "ended";
+      readonly session: string;
+      /** The session's status in the ledger. */
+      readonly outcome: "complete" | "cancelled";
       readonly message: string;
     };
 
@@ -929,27 +940,34 @@ function readRun(runPath: string): TerminalRunRecord | null {
   }
 }
 
+/** The members of a ledger row this terminal reads. */
+interface LedgerRow {
+  readonly number?: unknown;
+  readonly status?: unknown;
+}
+
 /**
- * The session the ledger says is in progress, or null.
+ * The ledger's sessions, or none where it cannot be read.
  *
- * Read here, and only for the banner: a session exists from its
- * registration, and the run record it will be driven under is born at the
- * first `next`. Which session is in flight stays the projection's rule for
- * everything else; this reads one row for one line.
+ * Read here for two things: the banner, since a session exists from its
+ * registration and the run record it will be driven under is born at the
+ * first `next`; and whether a session has ended, which a cancel says
+ * nowhere else. Which session is in flight stays the projection's rule for
+ * everything else.
  */
-function readLedgerInFlight(sessionsDir: string): number | null {
+function readLedgerRows(sessionsDir: string): readonly LedgerRow[] {
   try {
     const raw: unknown = JSON.parse(fs.readFileSync(path.join(sessionsDir, STATE_FILENAME), "utf8"));
     const sessions = (raw as { sessions?: unknown }).sessions;
-    if (!Array.isArray(sessions)) return null;
-    const row = sessions.find(
-      (entry: unknown) => (entry as { status?: unknown }).status === "in-progress",
-    ) as { number?: unknown } | undefined;
-    if (row === undefined || typeof row.number !== "number") return null;
-    return row.number;
+    return Array.isArray(sessions) ? (sessions as LedgerRow[]) : [];
   } catch {
-    return null;
+    return [];
   }
+}
+
+/** A session's number as this terminal prints it. */
+function labelOf(session: number): string {
+  return String(session).padStart(3, "0");
 }
 
 /** The members of `driver/instruction.json` the step line reads. */
@@ -1003,6 +1021,7 @@ export class TerminalLines {
   private readonly operatorThreshold: () => number | undefined;
   private readonly onRunStarted: (session: number) => void;
   private readonly onNotice: (notice: TerminalNotice) => void;
+  private readonly desktop: DesktopTarget | undefined;
 
   private theme: ThemeKind;
   private timer: ReturnType<typeof setInterval> | undefined;
@@ -1029,6 +1048,15 @@ export class TerminalLines {
    * terminal opens mid-session. One banner per session, whichever came.
    */
   private bannered: number | undefined = undefined;
+
+  /** Whether nothing has been looked at yet: what the first look says is not news on the desktop. */
+  private firstLook = true;
+
+  /** The session whose run was told that no desktop notifier is listening. */
+  private notifierAbsentSaid: string | null = null;
+
+  /** The session this terminal has seen open and has not seen end: only its end is news. */
+  private openSessionNumber: number | null = null;
 
   /** The instruction seq whose step or rejection line was said, so it is said once. */
   private saidSeq: number | undefined = undefined;
@@ -1148,6 +1176,7 @@ export class TerminalLines {
     this.operatorThreshold = options.stalledAfterSeconds ?? (() => undefined);
     this.onRunStarted = options.onRunStarted ?? (() => undefined);
     this.onNotice = options.notice ?? (() => undefined);
+    this.desktop = options.desktop;
   }
 
   /** One write to wherever this terminal writes, until it is disposed. */
@@ -1167,10 +1196,16 @@ export class TerminalLines {
     this.record({ kind: "rule", label: speaker });
   }
 
-  /** A notice, handed over, and in `json` said in the stream too. */
-  private raise(notice: TerminalNotice): void {
+  /** A notice of `session`, handed over, and in `json` said in the stream too; the desktop is told what is news. */
+  private raise(notice: TerminalNotice, session: string): void {
     if (this.json) this.record({ kind: "notice", ...notice });
     this.onNotice(notice);
+    if (this.desktop === undefined || this.firstLook) return;
+    void writeDesktopNotice(notice, session, this.repoRoot, this.desktop).then((outcome) => {
+      if (outcome !== "absent" || this.notifierAbsentSaid === session) return;
+      this.notifierAbsentSaid = session;
+      this.line("notifier-absent", { reason: "the desktop notifier is not running, so no desktop notice was shown" });
+    });
   }
 
   /**
@@ -1431,15 +1466,25 @@ export class TerminalLines {
    * directly, and so does a caller that wants a tick on a file event.
    */
   poll(): void {
+    if (this.look()) this.firstLook = false;
+  }
+
+  /** The look itself; false where the run record was there and could not be read. */
+  private look(): boolean {
     // The ledger first: a session exists from its registration, before any
     // run record does, and its banner belongs at the very beginning.
-    const ledger = readLedgerInFlight(this.sessionsDir);
+    const rows = readLedgerRows(this.sessionsDir);
+    const inFlight = rows.find((row) => row.status === "in-progress")?.number;
+    const ledger = typeof inFlight === "number" ? inFlight : null;
     if (ledger !== null) this.openSession(ledger);
 
     const runPath = liveRunPath(this.repoRoot);
-    if (runPath === null) return;
+    if (runPath === null) {
+      this.watchForEnd(rows, ledger, null);
+      return true;
+    }
     const run = readRun(runPath);
-    if (run === null) return;
+    if (run === null) return false;
 
     // A run record for a session this terminal has not read before. One
     // that began after the terminal did is a session starting while it
@@ -1478,6 +1523,7 @@ export class TerminalLines {
         this.line("session-closed", { session: this.sessionLabel(run) });
       }
     }
+    this.watchForEnd(rows, ledger, run);
 
     // The instruction the run just issued, once per seq: a step as it
     // starts, with the first sentence of its ask; an answer refused, with
@@ -1602,7 +1648,7 @@ export class TerminalLines {
           message:
             `Dabbler: session ${this.sessionLabel(run)} is paused (${kind}) — ` +
             `${reasonSentence === "" ? "" : `${reasonSentence} `}${whoSentence}`,
-        });
+        }, this.sessionLabel(run));
       }
     } else if (this.paused !== null && progressResumed(this.paused, { stop: null, phase })) {
       // Gone AND moved on. Gone alone is the resume clearing it, and says
@@ -1619,6 +1665,37 @@ export class TerminalLines {
     else this.erase();
 
     this.watch(run);
+    return true;
+  }
+
+  /**
+   * The end of a session this terminal saw open, raised once.
+   *
+   * A session already over when this terminal first looked was never seen
+   * open, and one rolled back has not ended: neither raises anything. A
+   * session closing itself is over when its run is, not when the ledger
+   * says so, because its transcript is still to be written.
+   */
+  private watchForEnd(rows: readonly LedgerRow[], inFlight: number | null, run: TerminalRunRecord | null): void {
+    const standing = (session: number): "open" | "rolled-back" | "complete" | "cancelled" => {
+      const phase = run?.session_number === session ? (run.phase ?? "") : "";
+      if (phase === "complete") return "complete";
+      const status = rows.find((row) => row.number === session)?.status;
+      const ended = judgeSessionEnded(status, undefined, phase)?.status;
+      return ended === undefined ? "open" : ended === "closed" ? "complete" : ended;
+    };
+    const watched = this.openSessionNumber;
+    const now = watched === null ? "open" : standing(watched);
+    if (watched !== null && now !== "open") {
+      this.openSessionNumber = null;
+      if (now !== "rolled-back") {
+        const session = labelOf(watched);
+        const message = `Dabbler: session ${session} is ${now === "complete" ? "closed" : "cancelled"}.`;
+        this.raise({ notice: "ended", session, outcome: now, message }, session);
+      }
+    }
+    const current = inFlight ?? run?.session_number ?? null;
+    if (current !== null && standing(current) === "open") this.openSessionNumber = current;
   }
 
   /**
@@ -1933,7 +2010,7 @@ export class TerminalLines {
         message:
           `Dabbler: step ${step} (instruction ${seq}) has been owed an answer for ${Math.floor(seconds / 60)} min. ` +
           "Nothing of the framework's waits on it -- ask the AI in its chat what it is doing with it.",
-      });
+      }, this.sessionLabel(run));
     }
   }
 
@@ -2058,9 +2135,7 @@ export class TerminalLines {
   }
 
   private sessionLabel(run: TerminalRunRecord): string {
-    return run.session_number === undefined
-      ? "?"
-      : String(run.session_number).padStart(3, "0");
+    return run.session_number === undefined ? "?" : labelOf(run.session_number);
   }
 
   /**

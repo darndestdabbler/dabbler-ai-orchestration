@@ -16,6 +16,7 @@ import { TerminalLines, WORK_STEP_PREFIX, createInProcessRouter, paint, type Rou
 import {
   DabblerTerminal,
   disposeDabblerTerminals,
+  desktopTarget,
   ensureDabblerTerminal,
   forgetClosedTerminal,
   frameworkTerminalLocation,
@@ -161,6 +162,11 @@ suite("the Dabbler terminal", () => {
     terminal.poll();
     assert.strictEqual(warned.length, 1);
 
+    // The desktop notice says a session ended; no pop-up does.
+    writeRun(driver, { session_number: 62, phase: "complete", stop: null, job: null });
+    terminal.poll();
+    assert.strictEqual(warned.length, 1);
+
     terminal.dispose();
     rmrf(root);
   });
@@ -194,6 +200,26 @@ function lastTerminal(): FakeTerminal {
   const all = createdTerminals();
   return all[all.length - 1];
 }
+
+suite("the window a desktop notice names", () => {
+  test("is the open folder that holds the repository or sits in it, and the repository's own otherwise", () => {
+    const workspace = vscode.workspace as unknown as { workspaceFolders?: unknown };
+    const held = workspace.workspaceFolders;
+    const root = path.resolve("work", "shop");
+    try {
+      for (const [folder, name] of [
+        [path.join(root, "src", "web"), "web"],
+        [path.resolve("work"), "work"],
+        [path.resolve("other"), "shop"],
+      ]) {
+        workspace.workspaceFolders = [{ uri: { fsPath: folder } }];
+        assert.deepStrictEqual(desktopTarget(root), { host: "vscode", workspace: name });
+      }
+    } finally {
+      workspace.workspaceFolders = held;
+    }
+  });
+});
 
 suite("where Start puts the two terminals", () => {
   const stub = vscode.workspace as unknown as {

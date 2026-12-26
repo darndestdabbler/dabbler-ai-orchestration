@@ -17,11 +17,11 @@ namespace Dabbler.VisualStudio
 {
     /// <summary>
     /// Says, across the top of Visual Studio's main window, when a session
-    /// needs a person: paused, an instruction overdue, or closed. It follows
+    /// needs a person: paused, an instruction overdue, or ended. It follows
     /// the open solution's repository, and keeps following one whose session
     /// is still open after the developer moves to another solution, so its
-    /// close still reaches them. A paused bar closes itself once its session
-    /// is past the stop or closed.
+    /// end still reaches them. A paused bar closes itself once its session
+    /// is past the stop or ended.
     /// </summary>
     internal sealed class NoticeWatcher : IDisposable
     {
@@ -83,7 +83,7 @@ namespace Dabbler.VisualStudio
             entry.Follow = new RouterFollow(
                 router,
                 root,
-                new[] { "terminal", "--follow", "--json" },
+                TerminalNotices.FollowArguments(folder ?? root),
                 line => OnLine(root, entry, line),
                 package.Commands);
         }
@@ -109,10 +109,10 @@ namespace Dabbler.VisualStudio
             package.JoinableTaskFactory.RunAsync(async () =>
             {
                 await package.JoinableTaskFactory.SwitchToMainThreadAsync();
-                if (notice.Kind == TerminalNotice.MovedOn || notice.Kind == TerminalNotice.SessionClosed) entry.ClosePause(notice.Session);
-                if (notice.Kind == TerminalNotice.SessionClosed) package.EndSessionEngines(root, notice.Session);
+                if (notice.Kind == TerminalNotice.MovedOn || notice.Kind == TerminalNotice.Ended) entry.ClosePause(notice.Session);
+                if (notice.Kind == TerminalNotice.Ended) package.EndSessionEngines(root, notice.Session);
                 if (notice.Kind != TerminalNotice.MovedOn) await ShowAsync(root, entry, notice);
-                if (notice.Kind == TerminalNotice.SessionClosed) Prune();
+                if (notice.Kind == TerminalNotice.Ended) Prune();
             }).FileAndForget("dabbler/notices/show");
         }
 
@@ -125,7 +125,7 @@ namespace Dabbler.VisualStudio
             await package.JoinableTaskFactory.SwitchToMainThreadAsync();
             if (ErrorHandler.Failed(shell.GetProperty((int)__VSSPROPID7.VSSPROPID_MainWindowInfoBarHost, out var value))) return;
             if (!(value is IVsInfoBarHost host)) return;
-            ImageMoniker icon = notice.Kind == TerminalNotice.SessionClosed ? KnownMonikers.StatusInformation : KnownMonikers.StatusWarning;
+            ImageMoniker icon = notice.Kind == TerminalNotice.Ended ? KnownMonikers.StatusInformation : KnownMonikers.StatusWarning;
             // A session of a repository the developer has moved away from says which one it is in;
             // its button shows that repository in the Work Explorer.
             var text = string.Equals(root, openRoot, StringComparison.OrdinalIgnoreCase) ? notice.Message : $"{notice.Message} (in {root})";

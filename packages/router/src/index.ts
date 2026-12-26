@@ -203,6 +203,7 @@ export {
   type TerminalRecord,
   type TerminalRunRecord,
 } from "./views/terminalLines.ts";
+export { type DesktopTarget } from "./desktopNotice.ts";
 // The Work Explorer's rows, whole: the repository a tree is built from, its
 // nodes and children, each row's descriptor, and the rule for which actions
 // a row offers. An interface turns the rows into its own tree items.

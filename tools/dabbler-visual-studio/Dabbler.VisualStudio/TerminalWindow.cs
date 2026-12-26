@@ -108,7 +108,7 @@ namespace Dabbler.VisualStudio
             follow = new RouterFollow(
                 router,
                 root,
-                new[] { "terminal", "--follow", "--json" },
+                TerminalNotices.FollowArguments(folder),
                 line => OnLine(mine, line),
                 Dabbler.Commands);
         }

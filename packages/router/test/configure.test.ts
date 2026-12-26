@@ -415,6 +415,27 @@ describe("where a choice made with configure is kept", () => {
   });
 });
 
+describe("configure --desktop-notices", () => {
+  it("is this machine's and never the checkout's, and takes on or off alone", () => {
+    const restore = machine();
+    try {
+      const root = tempDir("configure-notices-");
+      assert.match(String(configure({ repoRoot: root, desktopNotices: "loud" }).refusal), /on or off/);
+      const off = configure({ repoRoot: root, desktopNotices: "off" });
+      assert.equal(off.refusal, null);
+      assert.equal(off.path, null);
+      assert.equal(readPreferences().desktop_notices, "off");
+      // A choice beside it keeps it, and turning it on leaves nothing stored.
+      writePreferences({ engine: "" });
+      assert.equal(readPreferences().desktop_notices, "off");
+      assert.equal(configure({ repoRoot: root, desktopNotices: "on" }).refusal, null);
+      assert.equal(readPreferences().desktop_notices, undefined);
+    } finally {
+      restore();
+    }
+  });
+});
+
 describe("configure with no repository, before any folder is open", () => {
   it("writes the machine's default with --mine and nothing else, and refuses without it", () => {
     const restore = machine();

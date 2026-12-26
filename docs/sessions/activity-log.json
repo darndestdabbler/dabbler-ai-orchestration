@@ -14736,6 +14736,13 @@
       "dateTime": "2026-12-25T12:53:42.664000-05:00",
       "task": "Release 4.1.0: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 458,
+      "dateTime": "2026-12-26T06:01:38.068000-05:00",
+      "task": "The router's half of desktop notifications. The message contract becomes a JSON Schema beside the router's others. The Dabbler terminal raises a third notice, `ended`, once, when a session it saw open reaches a final state; the Visual Studio extension takes that notice in place of its own derivation from phase lines, and VS Code shows no pop-up for it. A new module, desktopNotice.ts, writes every notice that is news to the named pipe \\\\.\\pipe\\dabbler-notify-v1 on Windows, never blocking or failing a session; where nothing listens the terminal says so once per run. One machine-level preference turns it off, and each interface tells the terminal which host it is and which folder it has open.",
+      "releasable": false
     }
   ]
 }

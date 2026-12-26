@@ -111,6 +111,13 @@ export interface Preferences {
    * that was not configured for them.
    */
   readonly credentials?: Readonly<Record<string, string>>;
+  /**
+   * `off` where this person wants no notices on this machine's desktop.
+   *
+   * The machine's and only the machine's: whether a desktop is notified is a
+   * fact about who sits at it, never about the repository they have open.
+   */
+  readonly desktop_notices?: "off";
 }
 
 export function preferencesPath(): string {
@@ -189,6 +196,7 @@ export function readPreferences(path: string = currentPreferencesPath()): Prefer
   const authoringModel = optionalString(parsed["authoring_model"]);
   const authoringEffort = optionalString(parsed["authoring_effort"]);
   const authoringContextSize = optionalString(parsed["authoring_context_size"]);
+  const desktopNotices = parsed["desktop_notices"] === "off" ? "off" : undefined;
   // One torn entry is one role unchosen, not the whole file lost: the
   // choices beside it are still choices this person made.
   const selected: Record<string, string> = {};
@@ -217,6 +225,7 @@ export function readPreferences(path: string = currentPreferencesPath()): Prefer
     ...(authoringContextSize === undefined ? {} : { authoring_context_size: authoringContextSize }),
     ...(Object.keys(selected).length === 0 ? {} : { selected }),
     ...(Object.keys(credentials).length === 0 ? {} : { credentials }),
+    ...(desktopNotices === undefined ? {} : { desktop_notices: desktopNotices }),
   };
 }
 
@@ -250,6 +259,8 @@ export interface PreferenceChoice {
   /** The provider whose credential is being named, with `""` clearing it. */
   readonly credentialProvider?: string;
   readonly credential?: string;
+  /** Whether this machine's desktop is notified. */
+  readonly desktopNotices?: "on" | "off";
 }
 
 /**
@@ -295,6 +306,8 @@ export function writePreferences(
     if (reference === undefined) delete credentials[choice.credentialProvider];
     else credentials[choice.credentialProvider] = reference;
   }
+  const desktopNotices =
+    choice.desktopNotices === undefined ? held.desktop_notices : choice.desktopNotices === "off" ? "off" : undefined;
   const written: Preferences = {
     schema_version: PREFERENCES_SCHEMA_VERSION,
     written_by: `dabbler-ai-router ${VERSION}`,
@@ -307,6 +320,7 @@ export function writePreferences(
     ...(authoringContextSize === undefined ? {} : { authoring_context_size: authoringContextSize }),
     ...(Object.keys(selected).length === 0 ? {} : { selected }),
     ...(Object.keys(credentials).length === 0 ? {} : { credentials }),
+    ...(desktopNotices === undefined ? {} : { desktop_notices: desktopNotices }),
   };
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(written, null, 2)}\n`, "utf8");

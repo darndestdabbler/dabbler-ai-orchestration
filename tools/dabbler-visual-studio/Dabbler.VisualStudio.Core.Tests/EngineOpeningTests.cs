@@ -43,7 +43,7 @@ namespace Dabbler.VisualStudio.Core.Tests
         [Fact]
         public void HostEnds_on_its_own_sessions_close_and_never_another()
         {
-            var closed = new TerminalNotice(TerminalNotice.SessionClosed, "370", "Dabbler: session 370 is closed.");
+            var closed = new TerminalNotice(TerminalNotice.Ended, "370", "Dabbler: session 370 is closed.");
 
             Assert.True(EngineOpening.HostEnds(@"C:\Repos\Shop", 370, @"c:\repos\shop\", closed));
             Assert.False(EngineOpening.HostEnds(@"C:\Repos\Shop", 369, @"C:\Repos\Shop", closed));

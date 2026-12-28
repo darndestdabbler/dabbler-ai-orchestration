@@ -26873,7 +26873,7 @@ and the Notifier's zip on the GitHub Release for the tag. A minor version, becau
 that pauses or ends now says so on the desktop, and nothing a person
 already relies on has changed.
 
-## Why sessions 464–465 exist: two sessions paused together, and one notice was lost
+## Why sessions 464–466 exist: two sessions paused together, and one notice was lost
 
 The operator walked 4.2.0 across two accounts on 2026-12-28, on two
 machines. Everything was as the walk page expects but its part 4. On
@@ -26904,14 +26904,18 @@ What kept the writer more than two seconds is not known. It is the
 first thing session 464 finds out.
 
 A lost notice is the one failure the Notifier is there to prevent, and
-nobody can see it happen. Session 464 fixes it and session 465
+nobody can see it happen. Session 464 fixes it and session 466
 publishes it as 4.2.1.
 
-Two more things the walk found are not in these sessions. A question
-the AI asks in its chat raises no notice until the overdue limit has
-passed. The guide does not say where the Notifier's settings and log
-are, or what to do when nothing shows. Each waits for the operator to
-ask for it.
+The walk also found that the guide does not say how to set the Notifier
+up for two accounts, where its settings and log are, or what to do when
+nothing shows. The operator asked for that page on 2026-12-28, and asked
+that it come before the release and be tested with local builds: session
+465 writes it, and there is one release.
+
+One more thing the walk found is not in these sessions. A question the
+AI asks in its chat raises no notice until the overdue limit has passed.
+The page says so, and a change to it waits for the operator to ask.
 
 ### Session 464 of 465: Two notices sent together are both shown
 
@@ -26990,11 +26994,60 @@ accepts and never reads gives `skipped`, and the call still returns. In
 `terminalLines.test.ts`: a notice that was tried and lost is said once
 in a session.
 
-**Releasable.** Yes, as 4.2.1 in session 465.
+**Releasable.** Yes, as 4.2.1 in session 466.
 
-### Session 465 of 465: Release 4.2.1 (release: 4.2.1)
+### Session 465 of 466: The guide says how to set up desktop notices
 
-The framework publishes session 464 as 4.2.1: both extensions, and the
+Scope: `docs/guide/desktop-notices.md` (new), `docs/guide/README.md`,
+`docs/guide/configuration.md`, `docs/quick-start.md`, and
+`docs/uat/uat-desktop-notifier.md`
+
+**Why.** A person who watches from one account while VS Code runs under
+another has to set up both, and only the walk page, which is written for
+a tester, says how. The operator found out the rest by hand on
+2026-12-28.
+
+**Step 1 -- the page.** `docs/guide/desktop-notices.md` takes a person
+from nothing to a first notice. It covers what raises a notice and what
+does not, a question asked in the AI's chat among them; installing and
+starting the Notifier as the desktop's own account; the set-up with one
+account; and the set-up with two: VS Code installed for all users and
+started under the second account, that account's git name and email, and
+the Dabbler view opened once so that `dabbler` is found in a terminal.
+It says where the settings and the log are, and how to turn notices off.
+Every command can be copied and run as it stands.
+
+**Step 2 -- when nothing shows or sounds.** The same page has a short
+list: what a person sees, what it means, and what to do. It covers the
+test notification, Windows' own setting for Dabbler and Do Not Disturb,
+mute and volume, the `notifier-absent` and `notice-lost` lines, a line
+in the log that says a message was dropped, and a click that brings no
+window forward.
+
+**Step 3 -- one place for it.** The guide's list and the Configuration
+page link to it. The quick start keeps its short install steps and
+links to it for the rest, so nothing is said twice.
+
+**Step 4 -- a person follows it.** The operator sets up two accounts
+from the page alone, with a Notifier and an extension built from the
+trunk, and walks part 4 of the walk page. Whatever stopped them is
+corrected on the page, and the walk page records what was seen. Where
+part 4 fails, the session says so and the release waits.
+
+**Non-goals.**
+
+- A change to the Notifier, the router or the extensions.
+- A notice for a question the AI asks in its chat.
+- Pictures of the desktop.
+- Signing the Notifier, beyond a link to what the quick start says.
+
+**Tests.** None new: the session changes documents only.
+
+**Releasable.** With session 464, as 4.2.1 in session 466.
+
+### Session 466 of 466: Release 4.2.1 (release: 4.2.1)
+
+The framework publishes sessions 464 and 465 as 4.2.1: both extensions, and the
 Notifier's zip on the GitHub Release for the tag. A patch version,
 because it fixes a notice that was lost and adds nothing a person has
 to learn.

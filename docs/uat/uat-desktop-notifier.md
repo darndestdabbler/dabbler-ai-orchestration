@@ -7,8 +7,19 @@ in `tools/dabbler-notifier/`, started by the desktop's own user.
 
 ## What has been seen, and what has not
 
-**The two-account walk has not been done.** It needs a person who can sign in
-as the second account. On 2026-12-26 everything one account can show from a
+**The two-account walk was done on 2026-12-28**, by a person, on another
+machine than the one the program was built on, with 4.2.0 from the release.
+Both accounts were domain accounts. Every part was as this page expects but
+part 4: with two sessions paused, the notification center held one entry and
+not two. Two more things were noticed, and neither is a part of this page:
+
+- A question the AI asks in its chat raises no notice until the limit of
+  part 3 has passed, which is half an hour unless it is shortened.
+- A session keeps one entry, so an earlier notice of the same session is not
+  there to read once a later one has come. That is as designed; the log has
+  them all.
+
+On 2026-12-26 everything one account can show from a
 script was walked, with the program from the zip and real sessions in two
 scratch repositories, followed by `dabbler terminal --follow --host vscode`
 from this checkout's router. No VS Code window and no person took part: the
@@ -18,16 +29,16 @@ windows and made-up messages, by a script that pressed the entries.
 
 | Part | One account, 2026-12-26 | Two accounts |
 | --- | --- | --- |
-| 1. A pause | Seen, by script | **Owed** |
-| 2. An end | **Owed** | **Owed** |
-| 3. An overdue instruction | Seen, by script | **Owed** |
-| 4. Two repositories at once | Seen, by script | **Owed** |
-| 5. The Notifier not running | Seen, by script | **Owed** |
-| 6. Mute | Seen, by script | **Owed** |
-| 7. A malformed message | Seen, by script | **Owed** |
-| 8. A click on an entry in the notification center | Seen, by script | **Owed** |
-| 8. A click on the pop-up | **Owed** | **Owed** |
-| How the chimes sound | Heard by a person, who found them good | **Owed** |
+| 1. A pause | Seen, by script | Seen, 2026-12-28 |
+| 2. An end | **Owed** | Seen, 2026-12-28 |
+| 3. An overdue instruction | Seen, by script | Seen, 2026-12-28 |
+| 4. Two repositories at once | Seen, by script | **Not as expected**, 2026-12-28: one entry, not two |
+| 5. The Notifier not running | Seen, by script | Seen, 2026-12-28 |
+| 6. Mute | Seen, by script | Seen, 2026-12-28 |
+| 7. A malformed message | Seen, by script | Seen, 2026-12-28 |
+| 8. A click on an entry in the notification center | Seen, by script | Seen, 2026-12-28 |
+| 8. A click on the pop-up | **Owed** | Seen, 2026-12-28 |
+| How the chimes sound | Heard by a person, who found them good | Heard, 2026-12-28 |
 
 Whoever walks a part writes the date, the two accounts' kinds (local or
 domain) and what they saw under that part, and changes its cell above.
@@ -177,6 +188,11 @@ Dabbler: `shop — session 001` and `bank — session 001`.
 *2026-12-26, one account, by script:* both entries were there, received one
 second apart.
 
+*2026-12-28, two domain accounts, by a person:* only the later entry was in
+the notification center. The log was not read for whether both were received,
+and the list was not looked at for a link that shows the rest of Dabbler's
+entries, so the cause is not known.
+
 ## 5. The Notifier not running
 
 Choose **Exit** in the Notifier's menu, and bring a session to a pause.
@@ -269,6 +285,10 @@ No pop-up appeared
 on that desktop while the script looked, so none was clicked. An entry from
 Visual Studio moved nothing: `the notice did not come from VS Code`. With the
 Notifier stopped, clicking an entry started it, and the window came forward.
+
+*2026-12-28, two domain accounts, by a person:* the pop-up and the entry each
+brought the window forward. Step 3 expects two entries, and part 4 found one
+that day, so step 3 is not settled.
 
 ## The rest of the menu
 

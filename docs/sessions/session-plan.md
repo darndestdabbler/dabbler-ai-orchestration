@@ -26999,13 +26999,20 @@ in a session.
 ### Session 465 of 466: The guide says how to set up desktop notices
 
 Scope: `docs/guide/desktop-notices.md` (new), `docs/guide/README.md`,
-`docs/guide/configuration.md`, `docs/quick-start.md`, and
-`docs/uat/uat-desktop-notifier.md`
+`docs/guide/configuration.md`, `docs/quick-start.md`,
+`docs/uat/uat-desktop-notifier.md`, `packages/router/src/cli/session.ts`
+and its test, and the extension's changelog
 
 **Why.** A person who watches from one account while VS Code runs under
 another has to set up both, and only the walk page, which is written for
 a tester, says how. The operator found out the rest by hand on
-2026-12-28.
+2026-12-28. The same day the operator walked part 4 with two accounts and
+local builds of session 464: both notices were received, each pop-up had
+its chime, and both entries were there. It took five minutes, for two
+reasons. The walk page has the person say "report this step blocked" to
+an AI whose first instruction asks for a plan, which cannot be blocked.
+And in both repositories the AI tried `--blocked`, which is no option,
+and was told "expected one argument", as if it were one.
 
 **Step 1 -- the page.** `docs/guide/desktop-notices.md` takes a person
 from nothing to a first notice. It covers what raises a notice and what
@@ -27028,20 +27035,34 @@ window forward.
 page link to it. The quick start keeps its short install steps and
 links to it for the rest, so nothing is said twice.
 
-**Step 4 -- a person follows it.** The operator sets up two accounts
-from the page alone, with a Notifier and an extension built from the
-trunk, and walks part 4 of the walk page. Whatever stopped them is
-corrected on the page, and the walk page records what was seen. Where
-part 4 fails, the session says so and the release waits.
+**Step 4 -- the walk page asks for what can be done.** Where part 1 has a
+session brought to a pause, the words given to the AI ask for a plan of
+one step and then for that step to be reported blocked, with the command
+as it is typed. The parts that send the reader back to part 1 need
+nothing more. The page records the two-account walk of part 4 on
+2026-12-28 and its cell says seen.
+
+**Step 5 -- `--blocked` is answered with the right spelling.** `dabbler
+session report --blocked`, with a value or without, is refused with one
+sentence: it is not an option, and a blocked step is reported with
+`--status blocked` and why in `--notes`. `--done` is answered the same
+way.
+
+**Step 6 -- a person reads the page.** The operator, who has both
+accounts set up, reads the new page against what they did and says what
+is missing or wrong, and it is corrected before the session ends.
 
 **Non-goals.**
 
-- A change to the Notifier, the router or the extensions.
+- A change to the Notifier or the extensions, or to the router beyond
+  step 5.
+- Other options of other verbs that are spelt wrong.
 - A notice for a question the AI asks in its chat.
 - Pictures of the desktop.
 - Signing the Notifier, beyond a link to what the quick start says.
 
-**Tests.** None new: the session changes documents only.
+**Tests.** In `cli.test.ts`: `--blocked`, with a value and without, is
+refused with the right spelling.
 
 **Releasable.** With session 464, as 4.2.1 in session 466.
 

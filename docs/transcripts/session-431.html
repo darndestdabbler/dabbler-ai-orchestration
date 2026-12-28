@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 431 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 431 transcript</h1>
+<p class="stamp">Rendered 2026-12-23T12:11:13.640Z by dabbler-ai-router 3.46.0 at 508324f82e55c3763c9b6124b2a07f52e7174282.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-23T06:54:01.143-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 431 of 432: A reviewer that answered nothing has not reviewed</h3>
+<p>Scope: <code>packages/router/src/verify/rounds.ts</code> (<code>runRound</code>, and where a round's baseline is chosen), <code>packages/router/src/verdict.ts</code> (only if the placeholder finding goes), <code>packages/router/src/drive.ts</code> (only what the owed instruction needs in step 3), <code>packages/router/src/verify/disputes.ts</code> (where the Auxiliary Reviewer's reply is read, step 4), <code>docs/driving-a-session.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> See the introduction above.</p>
+<p><strong>Step 1 -- the reported case is read first.</strong> The session reproduces the case in a fixture: a reviewer whose reply is empty, then a second round. It confirms that today a round 1 row is written with the placeholder finding and that round 2's prompt carries only what changed since round 1. It also reads what the dispatch already does with an empty reply: <code>router-config.yaml</code> has an <code>empty_response</code> trigger, and session 10's row shows no escalation. The report says why it did not apply, so that step 2 does not build a second answer to one question.</p>
+<p><strong>Step 2 -- an empty reply writes no round.</strong> A reply with no text is refused where a truncated one is: nothing is appended to <code>rounds.jsonl</code>, no round is spent, and the next attempt carries the same round number and the same baseline as this one. The call is made once more to the same reviewer first, as a failed call is. An empty reply twice is a stop that says the reviewer answered nothing, names the model asked for and the model that answered, and gives its ways on. It is not a finding and no instruction asks the author to dispose of it.</p>
+<p>A reply that has text and cannot be parsed is not this case. The session says in its report what such a reply does today and leaves it, unless step 1 shows it reaches the same wrong record, in which case it is treated the same way.</p>
+<p><strong>Step 3 -- a session that already carries such a row gets a whole review.</strong> A round already on record whose reply was empty reviewed nothing, and it is not a baseline. The next round of such a session shows the reviewer the session's whole diff, as a first round does, and its row says <code>full</code>. The recorded row is not rewritten or removed. Which rows these are is read from what the row already carries; the session says in its report which fields it reads and why no real review matches them.</p>
+<p>The session then walks session 10's position: the author owes a disposition of the placeholder finding. From there, on the fixed router, there is a way to the whole review that asks the author for nothing it cannot give, and the walk names it. No new verb is planned for it. If the walk shows none can be had without one, the session stops and says so before building it.</p>
+<p><strong>Step 4 -- the Auxiliary Reviewer's reply is read the same way.</strong> The session reads what an empty reply from the Auxiliary Reviewer does to a judgment today. If it is recorded as a judgment either way, it is refused as in step 2. If it is already refused, the report says so and nothing changes.</p>
+<p><strong>Step 5 -- the page says so.</strong> <code>docs/driving-a-session.md</code>, where it says what spends a round and what does not, names the empty reply. The changelog has an entry.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Any change to what a <code>fix-delta</code> round shows after a round that did review.</li><li>Refusing or warning about a retired model, or about a served model that differs from the one asked for. Both ids are already on the row.</li><li>Choosing a different reviewer when one answers nothing. The person's choice is used and never substituted.</li><li>A new verb, setting or record. See step 3 for the one case that would need a person's word first.</li><li>Rewriting, removing or exempting any recorded row.</li><li>Judging the quality of a reply that has text.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source: an empty reply, then a good one, leaves one row, numbered 1 and <code>full</code>, whose prompt carried the whole diff; an empty reply twice is a stop, with no row and no instruction to dispose of a finding; a session whose only row is an empty-reply round gets a <code>full</code> round next, with the whole diff, and the old row is unchanged; a session whose previous round did review still gets a <code>fix-delta</code> round; a truncated reply and a failed call behave as today. One walk carries session 10's position to a whole review. Step 4's test exists only if step 4 changes something.</p>
+<p><strong>Releasable.</strong> Yes, as 3.46.2 in session 432.</p>
+<h2>Work Plan</h2>
+<p>A reviewer's reply that says nothing stops being recorded as a review. The one dispatch both reviewing roles go through treats an empty reply as a failed call: it is made once more to the same reviewer, and empty twice is a stop that names the model asked for and the model that answered, with no round written, none spent and no finding for the author to answer. The Auxiliary Reviewer's empty reply, recorded today as every finding UPHELD, is refused by the same code. A session that already carries such a round gets a whole review next: the row is not a baseline, its placeholder finding is not owed by the author or shown to the reviewer, and the next round shows the whole diff and says <code>full</code>. The recorded row is left as it is. The page on driving a session and the changelog say so. No verb, setting or record is added.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/fd2e7fc317ead6419b27cf19b2d6722e915ac44d"><code>fd2e7fc317ead6419b27cf19b2d6722e915ac44d</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Empty reply writes no round</td><td><p>First reproduce the reported case in a scratch fixture on the unchanged code: an empty reply writes round 1 with the placeholder finding, and round 2's prompt carries only what changed since. Read why the <code>empty_response</code> escalation did not apply. Then, in <code>dispatchVerification</code>, treat a reply that says nothing (and is not truncated) as a failed call: retried once against the same reviewer, and thrown when it repeats, naming the model asked for and the model that answered. <code>runRound</code> stops on it with nothing written, in words that give the ways on. The situation text of the <code>provider-unreachable</code> stop, which this exit reaches, stops claiming the provider was never reached. Tests: the predicate in verdict.test.ts, the retry and the repeat in rounds.test.ts, and in walk-verify.test.ts an empty reply then a good one leaving one <code>full</code> row numbered 1 with the whole diff, and empty twice leaving no row.</p></td><td></td><td><code>node --test packages/router/test/verdict.test.ts packages/router/test/rounds.test.ts packages/router/test/walk-verify.test.ts</code><br><code>npm --prefix packages/router run typecheck</code><br><code>npm --prefix packages/router run lint</code></td><td>yes</td></tr>
+<tr><td>Recorded empty round gets whole review</td><td><p>Read a recorded round whose reply was empty from what its row already carries. Until a <code>full</code> round that did review follows it, the next round shows the whole diff and is recorded as <code>full</code>; the placeholder finding is not shown to the reviewer; and the empty round does not hold the session at the round cap. In the driver, a session whose latest round is such a row goes from the disposition it owes straight to that review, asking the author for nothing. Tests: walk-verify.test.ts carries a session whose only row is an empty-reply round to a <code>full</code> round with the whole diff and the old row unchanged, rounds.test.ts covers the row reading and the cap, and drive.test.ts walks session 10's position, a disposition of the placeholder owed, through <code>session next</code> to the verification job.</p></td><td></td><td><code>node --test packages/router/test/rounds.test.ts packages/router/test/walk-verify.test.ts packages/router/test/drive.test.ts</code><br><code>npm --prefix packages/router run typecheck</code><br><code>npm --prefix packages/router run lint</code></td><td>yes</td></tr>
+<tr><td>Auxiliary empty reply is no judgment</td><td><p>Prove that an empty reply from the Auxiliary Reviewer, which today is parsed as every disputed finding UPHELD, is now refused by the shared dispatch: asked twice, no judgment and no round written, and the exit is the failed call's.</p></td><td></td><td><code>node --test packages/router/test/disputes.test.ts</code><br><code>npm --prefix packages/router run typecheck</code></td><td>yes</td></tr>
+<tr><td>Page and changelog</td><td><p>In docs/driving-a-session.md, where it says what is not a failed review and spends no round, name the empty reply and what a session that already carries one gets next. Add the changelog entry under Unreleased.</p></td><td></td><td><code>git grep -q -F A reviewer that answers nothing has not reviewed -- docs/driving-a-session.md</code><br><code>git grep -q -F A reviewer that answers nothing no longer counts as a review -- tools/dabbler-ai-orchestration/CHANGELOG.md</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[11:54:01]</span> <span class="muted">run-started</span> session=431 mode=pull</div>
+<div class="line"><span class="at">[11:54:01]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[11:56:10]</span> <span class="muted">run-resumed</span> session=431 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[11:56:11]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[11:56:11]</span> <span class="muted">plan-accepted</span> steps=[&quot;empty-reply-writes-no-round&quot;,&quot;recorded-empty-round-gets-whole-review&quot;,&quot;auxiliary-empty-reply-is-no-judgment&quot;,&quot;page-and-changelog&quot;]</div>
+<div class="line"><span class="at">[11:56:11]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[11:56:11]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=empty-reply-writes-no-round</div>
+<div class="line"><span class="at">[11:58:14]</span> <span class="muted">run-resumed</span> session=431 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:58:14]</span> <span class="muted">answer-taken</span> seq=2 step=empty-reply-writes-no-round status=done notes=Reproduced on the old code: empty reply wrote round 1 (full, one placeholder finding); round 2 was fix-delta, its prompt held only the later one-line change, and the session was VERIFIED. empty_response did not apply because a chosen reviewer narrows the ladder to one model, so escalation has no next step, and stepping to another model would substitute the person's choice. A bare ISSUES FOUND with nothing under it writes the identical placeholder row, so it is treated the same; any other unparseable text is still recorded as a finding carrying that text, unchanged. The post-close review (verify reopen --session-number) uses the same dispatch and is covered too.</div>
+<div class="line"><span class="at">[11:58:14]</span> <span class="muted">check-started</span> step=empty-reply-writes-no-round argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/verdict.test.ts&quot;,&quot;packages/router/test/rounds.test.ts&quot;,&quot;packages/router/test/walk-verify.test.ts&quot;]</div>
+<div class="line"><span class="at">[11:58:54]</span> <span class="muted">check-ended</span> step=empty-reply-writes-no-round argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/verdict.test.ts&quot;,&quot;packages/router/test/rounds.test.ts&quot;,&quot;packages/router/test/walk-verify.test.ts&quot;] outcome=<span class="good">passed</span> seconds=40</div>
+<div class="line"><span class="at">[11:58:54]</span> <span class="muted">check-started</span> step=empty-reply-writes-no-round argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;typecheck&quot;]</div>
+<div class="line"><span class="at">[11:58:59]</span> <span class="muted">check-ended</span> step=empty-reply-writes-no-round argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;typecheck&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[11:58:59]</span> <span class="muted">check-started</span> step=empty-reply-writes-no-round argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;lint&quot;]</div>
+<div class="line"><span class="at">[11:59:06]</span> <span class="muted">check-ended</span> step=empty-reply-writes-no-round argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;lint&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[11:59:06]</span> <span class="muted">check-started</span> step=empty-reply-writes-no-round suite=typescript command=node scripts/suite.mjs container packages/router/test/driver.test.ts packages/router/test/rounds.test.ts packages/router/test/verdict.test.ts packages/router/test/walk-verify.test.ts</div>
+<div class="line"><span class="at">[12:00:12]</span> <span class="muted">check-ended</span> step=empty-reply-writes-no-round suite=typescript command=node scripts/suite.mjs container packages/router/test/driver.test.ts packages/router/test/rounds.test.ts packages/router/test/verdict.test.ts packages/router/test/walk-verify.test.ts outcome=<span class="good">passed</span> seconds=66</div>
+<div class="line"><span class="at">[12:00:12]</span> <span class="muted">report-accepted</span> seq=2 step=empty-reply-writes-no-round files=[] notes=Reproduced on the old code: empty reply wrote round 1 (full, one placeholder finding); round 2 was fix-delta, its prompt held only the later one-line change, and the session was VERIFIED. empty_response did not apply because a chosen reviewer narrows the ladder to one model, so escalation has no next step, and stepping to another model would substitute the person's choice. A bare ISSUES FOUND with nothing under it writes the identical placeholder row, so it is treated the same; any other unparseable text is still recorded as a finding carrying that text, unchanged. The post-close review (verify reopen --session-number) uses the same dispatch and is covered too.</div>
+<div class="line"><span class="at">[12:00:12]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=recorded-empty-round-gets-whole-review</div>
+<div class="line"><span class="at">[12:01:43]</span> <span class="muted">run-resumed</span> session=431 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:01:43]</span> <span class="muted">answer-taken</span> seq=3 step=recorded-empty-round-gets-whole-review status=done notes=Fields read: the row's findings, exactly one, with the parser's own placeholder as its description and category unknown. The parser writes that pair only when a reply held no text beyond a bare ISSUES FOUND, so a review that said anything has a different description. A whole review is owed until a full round that did review follows such a row, so a fix-delta round recorded after it by the old router does not settle it; the cap does not hold it either. Session 10's way on: dabbler session next; the owed disposition is dropped and the whole review runs, with no new verb. Known limit: a session the old router already passed on such a fix-delta round, and that has left the verify phase, is not called back.</div>
+<div class="line"><span class="at">[12:01:44]</span> <span class="muted">check-started</span> step=recorded-empty-round-gets-whole-review argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/rounds.test.ts&quot;,&quot;packages/router/test/walk-verify.test.ts&quot;,&quot;packages/router/test/drive.test.ts&quot;]</div>
+<div class="line"><span class="at">[12:02:33]</span> <span class="muted">check-ended</span> step=recorded-empty-round-gets-whole-review argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/rounds.test.ts&quot;,&quot;packages/router/test/walk-verify.test.ts&quot;,&quot;packages/router/test/drive.test.ts&quot;] outcome=<span class="good">passed</span> seconds=49</div>
+<div class="line"><span class="at">[12:02:33]</span> <span class="muted">check-started</span> step=recorded-empty-round-gets-whole-review argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;typecheck&quot;]</div>
+<div class="line"><span class="at">[12:02:39]</span> <span class="muted">check-ended</span> step=recorded-empty-round-gets-whole-review argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;typecheck&quot;] outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[12:02:39]</span> <span class="muted">check-started</span> step=recorded-empty-round-gets-whole-review argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;lint&quot;]</div>
+<div class="line"><span class="at">[12:02:46]</span> <span class="muted">check-ended</span> step=recorded-empty-round-gets-whole-review argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;lint&quot;] outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[12:02:46]</span> <span class="muted">check-started</span> step=recorded-empty-round-gets-whole-review suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/rounds.test.ts packages/router/test/walk-verify.test.ts</div>
+<div class="line"><span class="at">[12:04:20]</span> <span class="muted">check-ended</span> step=recorded-empty-round-gets-whole-review suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/rounds.test.ts packages/router/test/walk-verify.test.ts outcome=<span class="good">passed</span> seconds=94</div>
+<div class="line"><span class="at">[12:04:20]</span> <span class="muted">report-accepted</span> seq=3 step=recorded-empty-round-gets-whole-review files=[] notes=Fields read: the row's findings, exactly one, with the parser's own placeholder as its description and category unknown. The parser writes that pair only when a reply held no text beyond a bare ISSUES FOUND, so a review that said anything has a different description. A whole review is owed until a full round that did review follows such a row, so a fix-delta round recorded after it by the old router does not settle it; the cap does not hold it either. Session 10's way on: dabbler session next; the owed disposition is dropped and the whole review runs, with no new verb. Known limit: a session the old router already passed on such a fix-delta round, and that has left the verify phase, is not called back.</div>
+<div class="line"><span class="at">[12:04:20]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=auxiliary-empty-reply-is-no-judgment</div>
+<div class="line"><span class="at">[12:04:41]</span> <span class="muted">run-resumed</span> session=431 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:04:41]</span> <span class="muted">answer-taken</span> seq=4 step=auxiliary-empty-reply-is-no-judgment status=done notes=Before this session an empty reply from the Auxiliary Reviewer was recorded as every disputed finding UPHELD, before the cap and at it. The shared dispatch now refuses it: asked twice, exit of a failed call, no judgment and no round. disputes.ts itself needed no change.</div>
+<div class="line"><span class="at">[12:04:42]</span> <span class="muted">check-started</span> step=auxiliary-empty-reply-is-no-judgment argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/disputes.test.ts&quot;]</div>
+<div class="line"><span class="at">[12:04:44]</span> <span class="muted">check-ended</span> step=auxiliary-empty-reply-is-no-judgment argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/disputes.test.ts&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[12:04:44]</span> <span class="muted">check-started</span> step=auxiliary-empty-reply-is-no-judgment argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;typecheck&quot;]</div>
+<div class="line"><span class="at">[12:04:49]</span> <span class="muted">check-ended</span> step=auxiliary-empty-reply-is-no-judgment argv=[&quot;npm&quot;,&quot;--prefix&quot;,&quot;packages/router&quot;,&quot;run&quot;,&quot;typecheck&quot;] outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[12:04:49]</span> <span class="muted">check-started</span> step=auxiliary-empty-reply-is-no-judgment suite=typescript command=node scripts/suite.mjs container packages/router/test/disputes.test.ts</div>
+<div class="line"><span class="at">[12:04:56]</span> <span class="muted">check-ended</span> step=auxiliary-empty-reply-is-no-judgment suite=typescript command=node scripts/suite.mjs container packages/router/test/disputes.test.ts outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[12:04:57]</span> <span class="muted">report-accepted</span> seq=4 step=auxiliary-empty-reply-is-no-judgment files=[] notes=Before this session an empty reply from the Auxiliary Reviewer was recorded as every disputed finding UPHELD, before the cap and at it. The shared dispatch now refuses it: asked twice, exit of a failed call, no judgment and no round. disputes.ts itself needed no change.</div>
+<div class="line"><span class="at">[12:04:57]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=page-and-changelog</div>
+<div class="line"><span class="at">[12:05:09]</span> <span class="muted">run-resumed</span> session=431 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:05:09]</span> <span class="muted">answer-taken</span> seq=5 step=page-and-changelog status=done notes=The page's list of what spends no round names the empty reply, the stop it leads to, and what a session that already carries such a round gets next; the changelog has its entry.</div>
+<div class="line"><span class="at">[12:05:10]</span> <span class="muted">check-started</span> step=page-and-changelog argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;A reviewer that answers nothing has not reviewed&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;]</div>
+<div class="line"><span class="at">[12:05:10]</span> <span class="muted">check-ended</span> step=page-and-changelog argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;A reviewer that answers nothing has not reviewed&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[12:05:10]</span> <span class="muted">check-started</span> step=page-and-changelog argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;A reviewer that answers nothing no longer counts as a review&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;]</div>
+<div class="line"><span class="at">[12:05:11]</span> <span class="muted">check-ended</span> step=page-and-changelog argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;A reviewer that answers nothing no longer counts as a review&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[12:05:11]</span> <span class="muted">report-accepted</span> seq=5 step=page-and-changelog files=[] notes=The page's list of what spends no round names the empty reply, the stop it leads to, and what a session that already carries such a round gets next; the changelog has its entry.</div>
+<div class="line"><span class="at">[12:05:11]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[12:05:11]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[12:05:12]</span> <span class="muted">job-started</span> name=verification pid=46304 log=.dabbler/runs/s431/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[12:08:39]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s431/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[12:08:39]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[12:08:39]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[12:08:39]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[12:08:39]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=47952 log=.dabbler/runs/s431/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[12:08:43]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s431/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[12:08:44]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[12:08:44]</span> <span class="muted">job-started</span> name=run of record: typescript pid=45940 log=.dabbler/runs/s431/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[12:10:31]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s431/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[12:10:31]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[12:10:31]</span> <span class="muted">job-started</span> name=run of record: extension pid=25808 log=.dabbler/runs/s431/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[12:10:51]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s431/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[12:10:51]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[12:10:51]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=15944 log=.dabbler/runs/s431/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[12:11:01]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s431/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[12:11:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[12:11:02]</span> <span class="muted">committing</span> subject=Session 431: A reviewer that answered nothing has not reviewed</div>
+<div class="line"><span class="at">[12:11:02]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[12:11:06]</span> <span class="muted">landed</span> commit=fd2e7fc317ead6419b27cf19b2d6722e915ac44d</div>
+<div class="line"><span class="at">[12:11:06]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[12:11:06]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[12:11:06]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[12:11:06]</span> <span class="muted">job-started</span> name=close pid=23928 log=.dabbler/runs/s431/driver/jobs/close.log</div>
+<div class="line"><span class="at">[12:11:13]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s431/driver/jobs/close.log</div>
+<div class="line"><span class="at">[12:11:13]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[12:11:13]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>8 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/src/verify/rounds.ts` (lines 1205–1219), when `whole` is `true` on `roundNumber &gt;= 2` (a `full` round following a recorded empty-reply round), `row[&quot;previous_tree&quot;]` is still populated with the empty round's `completion_tree` and `effectiveBaseline(repoRoot, current, previous)` is still invoked even though `!whole` suppresses `baseline_reanchor`. Guarding the whole block with `if (!whole &amp;&amp; roundNumber &gt;= 2)` avoids both recording a baseline tree on a `full` round and calling `effectiveBaseline` only to discard its result.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/src/verify/rounds.ts` (line 996), `failedRunOfRecordSince(repoRoot, current, priorRounds.at(-1) ?? null)` passes the recorded empty round when `whole` is `true` rather than `null` (or `reviewed.at(-1) ?? null`), which could miss a failed run of record that occurred before the unreviewed empty round.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/src/verify/rounds.ts` (lines 1106–1113), if attempt 0 fails with a transport `DispatchError` (e.g., 503) and attempt 1 throws `EmptyReplyError`, the catch block prints `&quot;verify: no review was made: twice, the reviewer answered nothing: ...&quot;` and omits `dispatchFailures[0]` (even though the first failure was a transport error rather than an empty reply).</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit:** Test case (`packages/router/test/drive.test.ts`): `drive.test.ts` stubs `setJobStarter` to stop at `exit: 3`, so nothing exercises what happens to the stale round-1 `instruction.json` (`seq: 2`, `kind: &quot;rejection&quot;`, `round: 1`) if round 2 completes with `EXIT_BLOCKING` and re-enters `phaseDispositions()`. **Precondition:** session 10's state (`phase: &quot;dispositions&quot;`, `seq: 2`, empty round 1 in `rounds.jsonl`, round-1 rejection instruction on disk). **Input:** run `sessionNext` with the verification job appending a real blocking round 2 (`EXIT_BLOCKING`) and exiting, then drive `sessionNext` to the next instruction. **Expectation:** the handed-out instruction carries round 2's real finding (not the stale round-1 `&quot;(unparseable verifier response)&quot;` instruction). (Cannot tell from the diff alone whether `drive.ts`'s instruction-reissue logic checks `round` or `seq`.)</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Nit:** Test case (`packages/router/test/drive.test.ts`): the new `!answeredNothing(latest)` guard at `packages/router/src/drive.ts:4806` is unpinned by a test. **Precondition:** `run.json` in `phase: &quot;verify&quot;` with `rounds.jsonl` ending in a blocking `PHASE_CAP_REVIEW` round whose sole finding is the placeholder and no recorded dispositions for that round. **Input:** call `sessionNext(sessionsDir, {})` with a job starter recording started jobs. **Expectation:** starts `&quot;verification&quot;` directly instead of bouncing to `phase: &quot;dispositions&quot;` (without the guard, `phaseVerify` would hand off to `phaseDispositions` first).</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Nit:** Test case (`packages/router/test/walk-verify.test.ts`): the `WHOLE_REVIEW_NOTE` branch (`whole &amp;&amp; reviewed.length &gt; 0` at `rounds.ts:1062`) is never exercised by any test in the diff. **Precondition:** a session whose `rounds.jsonl` has a real blocking `full` round 1 followed by an empty-reply `fix-delta` round 2. **Input:** run `runRound(sessionsDir)` with a scripted `&quot;VERIFIED&quot;` response and capture the prompt. **Expectation:** round 3's prompt carries round 1's real finding, the `WHOLE_REVIEW_NOTE` override text, and the session's whole diff, omits `&quot;(unparseable verifier response)&quot;`, and records `phase: &quot;full&quot;`.</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit:** Test assertion (`packages/router/test/walk-verify.test.ts`, session 10, line 594): `calls[1]!.content` checks that `the one line that changed since` is absent (proving it is not a full diff), but does not assert `/return 52/` to confirm the new fix delta itself is present in round 3's prompt.</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Nit:** Test case (`packages/router/test/rounds.test.ts` and `packages/router/test/disputes.test.ts`): no test covers `EmptyReplyError` when `served_model_id` is `null` (asserting `&quot;the provider did not say which model answered&quot;`), nor an Auxiliary Reviewer replying empty once and then `&quot;Dispute 1: OVERRULE — ...&quot;` on retry (asserting `runAdjudication` exits 0 and records the judgment).</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>3s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>107s</td><td>1847</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>19s</td><td>195</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>8s</td><td>115</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

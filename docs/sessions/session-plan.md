@@ -26872,3 +26872,113 @@ The framework publishes sessions 458 to 462 as 4.2.0: both extensions,
 and the Notifier's zip on the GitHub Release for the tag. A minor version, because a session
 that pauses or ends now says so on the desktop, and nothing a person
 already relies on has changed.
+
+## Why sessions 464–465 exist: two sessions paused together, and one notice was lost
+
+The operator walked 4.2.0 across two accounts on 2026-12-28, on two
+machines. Everything was as the walk page expects but its part 4. On
+the second machine two sessions, `shop` and `bank`, were brought to a
+pause at one clock time, and one pop-up, one chime and one entry came.
+The Notifier's log says what happened to the other:
+
+```
+12:52:16 received paused from vscode, bank — session 001: ...
+12:52:22 dropped: it was not finished within 2 seconds
+```
+
+`shop` paused by itself twenty minutes later and was received whole. On
+the first machine the same part showed one entry too; its log was not
+read closely enough to say it was the same drop.
+
+What the source says, read on 2026-12-28:
+
+- The Notifier starts a two-second clock when a connection is made, and
+  takes a message as finished only when the writer closes. A writer that
+  has sent its whole line and is late to close is dropped all the same.
+- The writer is the Dabbler terminal's process. It sends a notice
+  without waiting on it, between its other work, and gives up on timers
+  of its own. Where it gives up after the connection is made, it says
+  nothing: only a Notifier that is not running is said.
+
+What kept the writer more than two seconds is not known. It is the
+first thing session 464 finds out.
+
+A lost notice is the one failure the Notifier is there to prevent, and
+nobody can see it happen. Session 464 fixes it and session 465
+publishes it as 4.2.1.
+
+Two more things the walk found are not in these sessions. A question
+the AI asks in its chat raises no notice until the overdue limit has
+passed. The guide does not say where the Notifier's settings and log
+are, or what to do when nothing shows. Each waits for the operator to
+ask for it.
+
+### Session 464 of 465: Two notices sent together are both shown
+
+Scope: `tools/dabbler-notifier/` (the core library's pipe and its
+tests), `packages/router/src/desktopNotice.ts`,
+`packages/router/src/views/terminalLines.ts` and their test files,
+`docs/design/desktop-notifications.md`,
+`docs/uat/uat-desktop-notifier.md`, and the extension's changelog
+
+**Why.** Two sessions that pause within seconds of each other lose one
+of their notices, and neither the desktop nor the Dabbler terminal says
+so. See the introduction above for the log.
+
+**Step 1 -- the cause is measured, not guessed.** Two sessions in two
+scratch repositories are brought to a pause together, by script, with
+the writer saying when it connected, when it wrote and when it closed.
+The session's notes say which of those was late and what the process
+was doing. If the cause is not one the next two steps remove, the steps
+are amended before any code is changed.
+
+**Step 2 -- the Notifier takes a whole line as a message.** A message is
+one line. Once the line's end has been read the message is taken,
+whether or not the writer has closed. A connection that has sent no
+whole line is given ten seconds, not two; four connections are still
+read at once, so one slow writer holds up nobody.
+
+**Step 3 -- a writer that is connected writes.** The message is handed
+to the connection when it is opened, so it goes as soon as the process
+is free, and no timer of the writer's own gives a made connection up
+before its message is written. A session still never waits on a notice
+and never fails over one.
+
+**Step 4 -- a lost notice is said.** Where a notice was tried and not
+taken, the Dabbler terminal says so once in a session, as it does for a
+Notifier that is not running. The words say the notice was not shown
+and that the session goes on.
+
+**Step 5 -- the walk.** Part 4 of the walk page is walked by script on
+one account, ten times, with both sessions pausing in the same second,
+and both entries are there each time. The page records it and marks
+part 4 owed again for two accounts. Its set-up gains what the operator
+had to find out: the second account needs a git name and email, and
+`dabbler` is found in a terminal only once the Dabbler view has been
+opened in that window.
+
+**Non-goals.**
+
+- A queue, a retry, or a notice kept for a Notifier that starts later.
+- A change to the message contract's fields.
+- A notice for a question the AI asks in its chat.
+- More than one entry for a session in the notification center.
+- The guide's own gaps on the Notifier.
+
+**Tests.** In the core library's pipe tests: a whole line from a writer
+that stays connected is received; two writers at once are both
+received; a writer that connects and sends nothing is dropped after the
+limit, and the next writer is still received. In `desktopNotice.test.ts`:
+a notice is written to a listener that is slow to read; a listener that
+accepts and never reads gives `skipped`, and the call still returns. In
+`terminalLines.test.ts`: a notice that was tried and lost is said once
+in a session.
+
+**Releasable.** Yes, as 4.2.1 in session 465.
+
+### Session 465 of 465: Release 4.2.1 (release: 4.2.1)
+
+The framework publishes session 464 as 4.2.1: both extensions, and the
+Notifier's zip on the GitHub Release for the tag. A patch version,
+because it fixes a notice that was lost and adds nothing a person has
+to learn.

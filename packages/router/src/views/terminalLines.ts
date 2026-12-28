@@ -1046,8 +1046,8 @@ export class TerminalLines {
   /** Whether nothing has been looked at yet: what the first look says is not news on the desktop. */
   private firstLook = true;
 
-  /** The session whose run was told that no desktop notifier is listening. */
-  private notifierAbsentSaid: string | null = null;
+  /** The session that was told no desktop notifier is listening, and the one told that a notice was lost. */
+  private readonly noticeTroubleSaid: { absent?: string; skipped?: string } = {};
 
   /** The session this terminal has seen open and has not seen end: only its end is news. */
   private openSessionNumber: number | null = null;
@@ -1196,9 +1196,15 @@ export class TerminalLines {
     this.onNotice(notice);
     if (this.desktop === undefined || this.firstLook) return;
     void writeDesktopNotice(notice, session, this.repoRoot, this.desktop).then((outcome) => {
-      if (outcome !== "absent" || this.notifierAbsentSaid === session) return;
-      this.notifierAbsentSaid = session;
-      this.line("notifier-absent", { reason: "the desktop notifier is not running, so no desktop notice was shown" });
+      if ((outcome !== "absent" && outcome !== "skipped") || this.noticeTroubleSaid[outcome] === session) return;
+      this.noticeTroubleSaid[outcome] = session;
+      if (outcome === "absent") {
+        this.line("notifier-absent", { reason: "the desktop notifier is not running, so no desktop notice was shown" });
+      } else {
+        this.line("notice-lost", {
+          reason: "the desktop notifier did not take a notice, so it was not shown; the session goes on",
+        });
+      }
     });
   }
 

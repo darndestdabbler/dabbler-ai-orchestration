@@ -17,7 +17,7 @@ internal sealed class TrayMenu : ContextMenuStrip
     private readonly ToolStripMenuItem volume = new("Volume");
     private readonly ToolStripMenuItem startWithWindows;
 
-    /// <param name="play">Plays a chime as a notice would.</param>
+    /// <param name="play">Plays a chime at once, as a sample of a notice's.</param>
     public TrayMenu(string settingsFile, RollingLog log, Action<Chime, NotifierSettings> play, Action exit)
     {
         this.settingsFile = settingsFile;

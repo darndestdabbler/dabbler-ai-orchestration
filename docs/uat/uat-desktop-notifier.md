@@ -32,7 +32,7 @@ windows and made-up messages, by a script that pressed the entries.
 | 1. A pause | Seen, by script | Seen, 2026-12-28 |
 | 2. An end | **Owed** | Seen, 2026-12-28 |
 | 3. An overdue instruction | Seen, by script | Seen, 2026-12-28 |
-| 4. Two repositories at once | Seen, by script | **Not as expected**, 2026-12-28: one entry, not two |
+| 4. Two repositories at once | Seen ten times, by script, 2026-12-28, with the fix | **Owed** again: one entry, not two, on 2026-12-28 with 4.2.0 |
 | 5. The Notifier not running | Seen, by script | Seen, 2026-12-28 |
 | 6. Mute | Seen, by script | Seen, 2026-12-28 |
 | 7. A malformed message | Seen, by script | Seen, 2026-12-28 |
@@ -92,10 +92,14 @@ with none of your own settings. In that window:
    it with `npm run package -w dabbler-ai-orchestration`, copy the `.vsix`
    from `tools\dabbler-ai-orchestration\` to a folder the AI account can
    read, and use **Extensions: Install from VSIX...**.
-2. Open a terminal and check whose it is, then make two repositories:
+2. Open a terminal and check whose it is, give the account a git name and
+   email where it has none (a commit needs them; leave the two `git config`
+   lines out where it has), then make two repositories:
 
    ```powershell
    whoami
+   git config --global user.name "Notifier walk"
+   git config --global user.email "walk@example.com"
    foreach ($name in 'shop', 'bank') {
      New-Item -ItemType Directory "$HOME\notifier-walk\$name" -Force | Set-Location
      git init -b main
@@ -103,7 +107,9 @@ with none of your own settings. In that window:
    }
    ```
 
-   **Expect** `whoami` to name the AI account.
+   **Expect** `whoami` to name the AI account. `dabbler` is found in a terminal
+   only once the Dabbler view has been opened in that window: click its icon
+   in the activity bar, then open a new terminal.
 3. Open `notifier-walk\shop` in that window, and `notifier-walk\bank` in a
    second one (**File > New Window**), both still the AI account's.
 
@@ -182,8 +188,8 @@ for and left.
 ## 4. Two repositories at once
 
 Bring both sessions to a pause as in part 1, within a few seconds of each
-other. **Expect** two toasts, one after the other, and two entries under
-Dabbler: `shop — session 001` and `bank — session 001`.
+other. **Expect** two toasts, one after the other, each with its chime as it
+appears, and two entries under Dabbler: `shop — session 001` and `bank — session 001`.
 
 *2026-12-26, one account, by script:* both entries were there, received one
 second apart.
@@ -204,8 +210,27 @@ The log says why, and it is not Windows:
 ```
 
 The second connection was made and its message was not whole two seconds
-later, so the Notifier gave it up and showed nothing for it. What kept the
-writer is not known.
+later, so the Notifier gave it up and showed nothing for it.
+
+*2026-12-28, what kept the writer:* Windows makes the connection as soon as it
+is asked for, and the message follows once VS Code's extension process is free.
+Refreshing the Dabbler views runs git and stops that process: for half a second
+to two seconds after most of the pauses measured. The writer gave a connection
+up after a quarter of a second, and the Notifier after two seconds. Both now
+wait, and a notice that is lost all the same is said in the Dabbler terminal as
+`notice-lost`.
+
+*2026-12-28, one account, by script, with that fix:* two real sessions in two
+VS Code windows, ten times. Both records of the pause were written in the same
+hundredth of a second each time, and both entries were there each time,
+received within two seconds of each other. In one round a message was taken 570
+ms after its connection was made, which the earlier writer would have lost. Two
+accounts are owed again.
+
+*2026-12-28, one account, the chimes, heard by a person:* the second pop-up of
+two had been silent, because its chime had played while the first was still up.
+With the fix, four made-up notices were sent, two of them two seconds apart and
+two at the same moment, and each of the four pop-ups had its own chime.
 
 ## 5. The Notifier not running
 
@@ -315,6 +340,7 @@ one running; **Exit** ended it.
 
 ## Clean up
 
-As the desktop account, turn **Start with Windows** off, choose **Exit**, and
+As the AI account, take away the git name and email if you gave it them only
+for this. As the desktop account, turn **Start with Windows** off, choose **Exit**, and
 delete the `DabblerNotifier` folder. As the AI account, delete
 `notifier-walk`.

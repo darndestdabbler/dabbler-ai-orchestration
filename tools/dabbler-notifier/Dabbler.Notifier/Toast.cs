@@ -9,7 +9,9 @@ internal static class Toast
 {
     /// <param name="entry">Its tag in the notification center: a toast with the tag of an earlier one takes its place.</param>
     /// <param name="click">Handed back when the toast or its entry is clicked, even by a later run of the program.</param>
-    public static void Show(string title, string body, string entry, string click = "")
+    /// <param name="gone">Told, on any thread, that the pop-up this returned has gone.</param>
+    /// <returns>The pop-up, to be kept for as long as its going matters.</returns>
+    public static object Show(string title, string body, string entry, string click = "", Action<object>? gone = null)
     {
         var content = new XmlDocument();
         // Silent, because the chime is played beside it.
@@ -18,6 +20,9 @@ internal static class Toast
         var lines = content.GetElementsByTagName("text");
         lines[0].InnerText = title;
         lines[1].InnerText = body;
-        ToastNotificationManager.CreateToastNotifier(AppIdentity.Id).Show(new ToastNotification(content) { Tag = entry });
+        var popUp = new ToastNotification(content) { Tag = entry };
+        if (gone is not null) popUp.Dismissed += (_, _) => gone(popUp);
+        ToastNotificationManager.CreateToastNotifier(AppIdentity.Id).Show(popUp);
+        return popUp;
     }
 }

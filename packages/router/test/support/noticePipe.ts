@@ -22,11 +22,15 @@ export interface NoticePipe {
   close(): Promise<void>;
 }
 
-export async function listen(): Promise<NoticePipe> {
+/** `readAfterMs` is how long a connection waits to be read; nothing is ever read where it is infinite. */
+export async function listen(readAfterMs = 0): Promise<NoticePipe> {
   const pipe = unusedPipe();
   const received: string[] = [];
-  const server = net.createServer((socket) => {
+  const open = new Set<net.Socket>();
+  const server = net.createServer({ pauseOnConnect: true }, (socket) => {
     let text = "";
+    open.add(socket);
+    if (Number.isFinite(readAfterMs)) setTimeout(() => socket.resume(), readAfterMs);
     socket.setEncoding("utf8");
     socket.on("data", (chunk: string) => (text += chunk));
     socket.on("error", () => undefined);
@@ -51,6 +55,10 @@ export async function listen(): Promise<NoticePipe> {
         server.on("message", look);
         look();
       }),
-    close: () => new Promise((settle) => server.close(() => settle())),
+    close: () =>
+      new Promise((settle) => {
+        server.close(() => settle());
+        for (const socket of open) socket.destroy();
+      }),
   };
 }

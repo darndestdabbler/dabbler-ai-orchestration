@@ -57,7 +57,7 @@ Read it clockwise from the top left: the terminal raises a notice, the emitter w
 
 ## Message contract
 
-The emitter connects to the pipe `\\.\pipe\dabbler-notify-v1`, writes one UTF-8 JSON object ending in a newline, and closes. One connection carries one message, at most 4 KB. The Notifier sends nothing back.
+The emitter connects to the pipe `\\.\pipe\dabbler-notify-v1`, writes one UTF-8 JSON object ending in a newline, and closes. One connection carries one message, at most 4 KB. The message is whole at its newline: the Notifier takes it there and does not wait for the emitter to close. The Notifier sends nothing back.
 
 | Field | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -86,8 +86,8 @@ The router already raises notices for the operator. `TerminalNotice` in `package
 1. **Add an `ended` notice.** Raise it once when the session being watched reaches a final state. It carries the session, the outcome, and a sentence. The terminal already prints a `session-closed` line at that point; the notice is raised beside it. The VS Code extension shows no pop-up for it: the desktop toast is what says a session ended. The Visual Studio extension takes this notice in place of working out a close from phase lines, and that derivation is deleted, so the rule exists once. A final state is a session closed (`complete`) or cancelled (`cancelled`); one rolled back has not ended and raises nothing. A session already over when the terminal first looks raises nothing either.
 2. **Add a desktop sink.** A new router module takes a `TerminalNotice`, builds the contract message, and writes it to the pipe. `raise()` calls it for every notice. An overdue notice does not name its session, so the sink is given the one the terminal is watching.
 3. **Old news is not sent.** A terminal's first look at a run restates what already happened: a pause still in force, a session already ended. Those are said in the terminal as today and are not written to the pipe, so opening a window does not raise a toast for something the person has seen.
-4. **Never block or fail a session.** Connect with a 250 ms timeout. Swallow every error. A missing Notifier is normal.
-5. **Say so once.** When the pipe is absent, print one line per run in the Dabbler terminal: the desktop notifier is not running.
+4. **Never block or fail a session.** Connect with a 250 ms timeout. Hand the message over as the connection is opened. Windows makes the connection at once, but the emitter’s process may be busy for seconds before it can write, so a connection that was made is not given up for that. The Notifier then has ten seconds to read. Nothing waits on any of it. Swallow every error. A missing Notifier is normal.
+5. **Say so once.** When the pipe is absent, print one line per run in the Dabbler terminal: the desktop notifier is not running. When a notice was tried and not taken, print one line per session, `notice-lost`: it was not shown, and the session goes on. A notice that was not tried, because the sink is off or this is not Windows, prints nothing.
 6. **Windows only.** On other platforms the sink does nothing.
 7. **One setting.** A machine-level setting turns the sink off. It is on by default on Windows. It is `desktop_notices` in this machine's `preferences.json`, set with `dabbler configure --desktop-notices on|off`, and read at each notice, so a change needs no restart. No repository can set it.
 8. **No new dependencies.** Node’s `net` module connects to a named pipe.
@@ -105,7 +105,7 @@ The Notifier is a single-file Windows tray app in C#, in a new folder beside the
 
 1. Create the pipe server named in the contract and accept connections in a loop. Four connections can be open at once, so a writer that stalls does not hold up the others.
 2. Allow any signed-in account on the machine to write. Refuse connections from the network. A writer is granted what Node asks for when it opens a pipe to write: write, and the reading of attributes and permissions. Write alone refuses it. A writer is not granted the right to create a pipe of the same name.
-3. Read at most 4 KB per connection, with a 2 second read timeout. Parse strictly. Drop and log anything that does not match the contract.
+3. Read at most 4 KB per connection, up to the end of the first line. A connection that has sent no whole line within ten seconds is dropped. Parse strictly. Drop and log anything that does not match the contract.
 4. Allow one instance per desktop. A second start exits quietly.
 
 **Notifying**
@@ -114,7 +114,7 @@ The Notifier is a single-file Windows tray app in C#, in a new folder beside the
 6. Silence the toast’s own sound and play a WAV file instead. `paused` and `instruction-overdue` share one chime. `ended` has another.
 7. Ship two chimes of Dabbler’s own as WAV files kept in the repository: SG-1 for needs-input and SG-2 for session-ended. Both are short horn-fifths excerpts from “Simple Gifts” (1848, public domain), and the repository records that source beside them. Each can be replaced with a 16-bit PCM WAV file the user picks. A file that cannot be used is logged, and Dabbler’s own chime plays.
 8. Drop a repeat of the same `repo`, `session`, `event`, and `stop` within 10 seconds. Two Dabbler terminals watching one repository must not double the toast.
-9. Play at most one chime per second, at the volume chosen in the tray menu. The chimes run a little over two seconds, so one that starts while another is playing cuts it off. The Notifier scales the samples itself before playing, so no audio library is needed. Each step of 10 percent lowers the level by 3 dB, so 50 percent sounds about a third as loud as 100.
+9. Sound each notice’s chime with its own pop-up, at the volume chosen in the tray menu. Windows shows one pop-up at a time, for about seven seconds, and holds the next until it has gone. So a chime plays at once where no pop-up is up, and otherwise when Windows says the one before it has gone, or after ten seconds where Windows says nothing. No notice’s chime cuts off another’s. A sample chosen in the menu plays at once, and a mute silences the chimes that wait. The Notifier scales the samples itself before playing, so no audio library is needed. Each step of 10 percent lowers the level by 3 dB, so 50 percent sounds about a third as loud as 100.
 
 **Tray menu**
 
@@ -184,7 +184,7 @@ The pipe lets a limited account cause something to happen on another account’s
 - **No execution.** The Notifier never runs a command, opens a file, or follows a link taken from a message.
 - **Text only.** Message fields are placed into the toast as plain text through an API that escapes them. Lengths are capped.
 - **Local only.** The pipe’s access list refuses the network logon group. No port is opened.
-- **Wide write access, on purpose.** Any signed-in account on the machine may write, so no account names are configured. The worst a local account can do is raise a false toast, which the rate limit and mute bound.
+- **Wide write access, on purpose.** Any signed-in account on the machine may write, so no account names are configured. The worst a local account can do is raise a false toast, which mute silences.
 - **Low-sensitivity content.** Messages carry repository and session names and one sentence. The emitter must not put secrets, tokens, or file contents in `message`.
 - **Name already taken.** If the pipe name exists when the Notifier starts, it exits with a clear message instead of joining it.
 - **Account separation stays intact.** Nobody types desktop credentials into the AI account’s environment, and the Notifier holds no credentials.

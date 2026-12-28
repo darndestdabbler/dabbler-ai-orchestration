@@ -60,12 +60,9 @@ public sealed class NoticeRulesTests
     }
 
     [Fact]
-    public void Receive_plays_at_most_one_chime_a_second()
+    public void Receive_gives_every_notice_a_chime_however_close_they_come()
     {
         Assert.NotNull(At(0, ("session", "1")).Chime);
-        var second = At(0.9, ("session", "2"));
-        Assert.NotNull(second.Notice);
-        Assert.Null(second.Chime);
-        Assert.NotNull(At(1, ("session", "3")).Chime);
+        Assert.NotNull(At(0, ("session", "2")).Chime);
     }
 }

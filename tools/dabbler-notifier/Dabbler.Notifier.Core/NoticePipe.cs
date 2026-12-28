@@ -5,8 +5,8 @@ using System.Security.Principal;
 namespace Dabbler.Notifier.Core;
 
 /// <summary>
-/// The pipe notices arrive on, one message to a connection. Nothing is ever
-/// written back.
+/// The pipe notices arrive on, one message to a connection and one line to a
+/// message. Nothing is ever written back.
 /// </summary>
 public sealed class NoticePipe : IDisposable
 {
@@ -15,15 +15,20 @@ public sealed class NoticePipe : IDisposable
     // One waits while another reads, so a writer that stalls holds up nobody.
     private const int Instances = 4;
 
-    private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(2);
+    // A writer is connected before its process is free to write, and an editor
+    // can be busy for several seconds.
+    private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(10);
 
     private readonly string name;
+    private readonly TimeSpan readTimeout;
     private readonly NamedPipeServerStream[] servers;
 
     /// <summary>Takes the name, or throws <see cref="IOException"/> where another program has it.</summary>
-    public NoticePipe(string name = Name)
+    /// <param name="readTimeout">How long a connection has to send its line; ten seconds when absent.</param>
+    public NoticePipe(string name = Name, TimeSpan? readTimeout = null)
     {
         this.name = name;
+        this.readTimeout = readTimeout ?? ReadTimeout;
         servers = new NamedPipeServerStream[Instances];
         try
         {
@@ -65,7 +70,7 @@ public sealed class NoticePipe : IDisposable
     /// called from: one at a time on a window's thread, and on any thread
     /// where there is no such place.
     /// </summary>
-    /// <param name="received">What one connection wrote, never more than one byte past the most a message may be.</param>
+    /// <param name="received">What one connection wrote, up to the end of its line and never more than one byte past the most a message may be.</param>
     /// <param name="dropped">Why a connection gave no message.</param>
     public Task Listen(Action<byte[]> received, Action<string> dropped, CancellationToken stop) =>
         Task.WhenAll(Enumerable.Range(0, Instances).Select(at => Serve(at, received, dropped, stop)));
@@ -81,7 +86,7 @@ public sealed class NoticePipe : IDisposable
             try
             {
                 await server.WaitForConnectionAsync(stop);
-                limit.CancelAfter(ReadTimeout);
+                limit.CancelAfter(readTimeout);
                 message = await ReadMessage(server, limit.Token);
                 // The same server takes the next connection, so the name is never let go.
                 server.Disconnect();
@@ -89,7 +94,7 @@ public sealed class NoticePipe : IDisposable
             catch (OperationCanceledException)
             {
                 if (stop.IsCancellationRequested) return;
-                problem = $"it was not finished within {ReadTimeout.TotalSeconds:0} seconds";
+                problem = $"it was not finished within {readTimeout.TotalSeconds:0} seconds";
                 server.Disconnect();
             }
             catch (IOException error)
@@ -105,6 +110,7 @@ public sealed class NoticePipe : IDisposable
         }
     }
 
+    /// <summary>The first line, without waiting for the writer to close; all it wrote where it closed with no line's end.</summary>
     private static async Task<byte[]> ReadMessage(NamedPipeServerStream server, CancellationToken limit)
     {
         var buffer = new byte[DesktopNotice.MaxBytes + 1];
@@ -113,6 +119,8 @@ public sealed class NoticePipe : IDisposable
         {
             var read = await server.ReadAsync(buffer.AsMemory(length), limit);
             if (read == 0) break;
+            var end = Array.IndexOf(buffer, (byte)'\n', length, read);
+            if (end >= 0) return buffer[..(end + 1)];
             length += read;
         }
         return buffer[..length];

@@ -71,6 +71,30 @@ describe("writeDesktopNotice", () => {
     }
   });
 
+  it("writes to a listener that is slow to read, and after a time this process was too busy to write", async () => {
+    const listener = await listen(400);
+    try {
+      const sent = writeDesktopNotice(PAUSED, "062", ROOT, target(listener.pipe, { connectTimeoutMs: 50, readTimeoutMs: 5000 }));
+      const busy = Date.now() + 200;
+      while (Date.now() < busy);
+      assert.equal(await sent, "written");
+      await listener.arrived(1);
+      assert.match(listener.received[0]!, /"event":"paused"/);
+    } finally {
+      await listener.close();
+    }
+  });
+
+  // Only a named pipe says whether what was written has been read.
+  it("gives up on a listener that accepts and never reads", { skip: process.platform !== "win32" }, async () => {
+    const listener = await listen(Infinity);
+    try {
+      assert.equal(await writeDesktopNotice(PAUSED, "062", ROOT, target(listener.pipe, { readTimeoutMs: 200 })), "skipped");
+    } finally {
+      await listener.close();
+    }
+  });
+
   it("says nothing is listening within 300 ms", async () => {
     const started = Date.now();
     assert.equal(await writeDesktopNotice(PAUSED, "062", ROOT, target(unusedPipe(), { connectTimeoutMs: undefined })), "absent");
@@ -81,9 +105,9 @@ describe("writeDesktopNotice", () => {
     const listener = await listen();
     try {
       setPreferencesPath(join(tempDir("notify-off-"), "preferences.json"));
-      assert.equal(await writeDesktopNotice(PAUSED, "062", ROOT, target(listener.pipe, { platform: "linux" })), "skipped");
+      assert.equal(await writeDesktopNotice(PAUSED, "062", ROOT, target(listener.pipe, { platform: "linux" })), "off");
       writePreferences({ desktopNotices: "off" });
-      assert.equal(await writeDesktopNotice(PAUSED, "062", ROOT, target(listener.pipe)), "skipped");
+      assert.equal(await writeDesktopNotice(PAUSED, "062", ROOT, target(listener.pipe)), "off");
       writePreferences({ desktopNotices: "on" });
       assert.equal(await writeDesktopNotice(ENDED, "062", ROOT, target(listener.pipe)), "written");
       await listener.arrived(1);

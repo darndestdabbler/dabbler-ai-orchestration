@@ -26915,8 +26915,8 @@ ask for it.
 
 ### Session 464 of 465: Two notices sent together are both shown
 
-Scope: `tools/dabbler-notifier/` (the core library's pipe and its
-tests), `packages/router/src/desktopNotice.ts`,
+Scope: `tools/dabbler-notifier/` (the core library's pipe and chime
+rules, their tests, and the tray app's playing of a chime), `packages/router/src/desktopNotice.ts`,
 `packages/router/src/views/terminalLines.ts` and their test files,
 `docs/design/desktop-notifications.md`,
 `docs/uat/uat-desktop-notifier.md`, and the extension's changelog
@@ -26957,6 +26957,20 @@ had to find out: the second account needs a git name and email, and
 `dabbler` is found in a terminal only once the Dabbler view has been
 opened in that window.
 
+**Step 6 -- a chime sounds with its own pop-up.** The operator saw a
+second notice come a few seconds after the first and did not hear it
+(2026-12-28). Windows shows one pop-up at a time, for about seven
+seconds, and the second notice's chime had sounded while the first was
+still up. A chime now waits until its own pop-up appears: at once where
+none is up, and otherwise when Windows says the one before it has gone.
+Every notice has its chime, and none is cut off by another notice's.
+Where Windows says nothing for ten seconds the next chime sounds all the
+same. The rule of one chime a second is removed. A sample chosen in the
+menu is still heard at once, and a mute silences the chimes that wait.
+Notices two seconds apart and at the same moment are then played on the
+operator's desktop, and the operator says whether each pop-up had its
+own chime.
+
 **Non-goals.**
 
 - A queue, a retry, or a notice kept for a Notifier that starts later.
@@ -26965,7 +26979,9 @@ opened in that window.
 - More than one entry for a session in the notification center.
 - The guide's own gaps on the Notifier.
 
-**Tests.** In the core library's pipe tests: a whole line from a writer
+**Tests.** In the core library's chime tests: a chime asked for while
+a pop-up is up waits until that one has gone; several that wait are
+played in order, one to a pop-up; one waits no longer than the limit. In its pipe tests: a whole line from a writer
 that stays connected is received; two writers at once are both
 received; a writer that connects and sends nothing is dropped after the
 limit, and the next writer is still received. In `desktopNotice.test.ts`:

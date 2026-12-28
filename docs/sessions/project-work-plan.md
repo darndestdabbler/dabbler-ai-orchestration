@@ -501,6 +501,8 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 461 | A click on a notice brings its window forward | no | 2026-12-26 |
 | 462 | An instruction left waiting too long is said on the desktop in every session | no | 2026-12-26 |
 | 463 | Release 4.2.0 (release: 4.2.0) | yes | 2026-12-26 |
+| 464 | Two notices sent together are both shown | no | 2026-12-28 |
+| 465 | Release 4.2.1 (release: 4.2.1) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4878,3 +4880,15 @@ The Dabbler terminal raises the instruction-overdue notice itself, in every sess
 **Releasable: yes.**
 
 Release 4.2.0: the framework packs and publishes what is on the trunk.
+
+### Session 464 — Two notices sent together are both shown
+
+**Releasable: no.**
+
+Make two notices sent close together both reach the desktop. First measure, with two scripted sessions pausing together, which part of the writer's connection was late and what its process was doing. Then the Notifier's pipe takes a message at the end of its line, without waiting for the writer to close, and gives a connection that sent no whole line ten seconds instead of two; the router hands its message to the connection when it opens it, and no timer of its own gives up a made connection before the message is written; and the Dabbler terminal says once in a session that a notice was tried and not taken. Part 4 of the walk page is walked ten times by script on one account, and the design page, the walk page and the changelog say what is now true.
+
+**Amended after acceptance:**
+
+- 2026-12-28 — the session's section of the session plan: a person approved the edited text from its card (darndestdabbler)
+- 2026-12-28 — the remaining steps, replaced: walk-part-four, docs-and-changelog -> walk-part-four, second-chime, docs-and-changelog: The person approved a sixth step in the session's plan: a second chime is heard (claude-code (anthropic, claude-opus-5-6))
+- 2026-12-28 — the session's section of the session plan: a person approved the edited text from its card (darndestdabbler)

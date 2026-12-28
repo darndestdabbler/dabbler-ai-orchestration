@@ -18,8 +18,8 @@ export const NOTIFIER_PIPE = "\\\\.\\pipe\\dabbler-notify-v1";
 const MAX_BYTES = 4096;
 
 const CONNECT_TIMEOUT_MS = 250;
-/** How long a listener that accepted has to read, before the connection is given up. */
-const WRITE_TIMEOUT_MS = 2000;
+/** How long a listener that accepted has to read, before the message is given up. */
+const READ_TIMEOUT_MS = 10_000;
 
 export type NoticeHost = DesktopNotice["host"];
 
@@ -36,6 +36,8 @@ export interface DesktopTarget {
   readonly platform?: NodeJS.Platform;
   /** How long a connection may take; 250 ms when absent. */
   readonly connectTimeoutMs?: number;
+  /** How long a listener has to read; ten seconds when absent. */
+  readonly readTimeoutMs?: number;
 }
 
 /** What of a terminal's notice goes to the desktop; every `TerminalNotice` is one. */
@@ -48,8 +50,8 @@ export interface NoticeToWrite {
   readonly outcome?: string;
 }
 
-/** `absent` is nothing listening; `skipped` is not attempted, or attempted and lost. */
-export type NoticeWritten = "written" | "absent" | "skipped";
+/** `off` is not attempted; `absent` is nothing listening; `skipped` is attempted and lost. */
+export type NoticeWritten = "written" | "off" | "absent" | "skipped";
 
 /** The message as it goes on the pipe, its sentence cut where the whole would be too long. */
 function encode(notice: DesktopNotice): string {
@@ -70,9 +72,9 @@ export async function writeDesktopNotice(
   repoRoot: string,
   target: DesktopTarget,
 ): Promise<NoticeWritten> {
-  if ((target.platform ?? process.platform) !== "win32") return "skipped";
+  if ((target.platform ?? process.platform) !== "win32") return "off";
   try {
-    if (readPreferences().desktop_notices === "off") return "skipped";
+    if (readPreferences().desktop_notices === "off") return "off";
     return await send(
       target.pipe ?? NOTIFIER_PIPE,
       encode({
@@ -88,26 +90,36 @@ export async function writeDesktopNotice(
         at: new Date().toISOString(),
       }),
       target.connectTimeoutMs ?? CONNECT_TIMEOUT_MS,
+      target.readTimeoutMs ?? READ_TIMEOUT_MS,
     );
   } catch {
     return "skipped";
   }
 }
 
-function send(pipe: string, line: string, connectTimeoutMs: number): Promise<NoticeWritten> {
+function send(pipe: string, line: string, connectTimeoutMs: number, readTimeoutMs: number): Promise<NoticeWritten> {
   return new Promise((settle) => {
     const socket = net.connect(pipe);
-    let timer = setTimeout(() => finish("skipped"), connectTimeoutMs);
+    let timer: NodeJS.Timeout | undefined;
     const finish = (outcome: NoticeWritten): void => {
       clearTimeout(timer);
       socket.destroy();
       settle(outcome);
     };
-    socket.on("error", (error: NodeJS.ErrnoException) => finish(error.code === "ENOENT" ? "absent" : "skipped"));
-    socket.on("connect", () => {
+    // The connection is made inside the call above and heard of on a later
+    // turn. After this process has been busy its timers run first, so one that
+    // is due waits for what has already happened to be heard.
+    const giveUpAfter = (ms: number): void => {
       clearTimeout(timer);
-      timer = setTimeout(() => finish("skipped"), WRITE_TIMEOUT_MS);
-      socket.end(line, () => finish("written"));
-    });
+      const mine = setTimeout(() => setImmediate(() => {
+        if (timer === mine) finish("skipped");
+      }), ms);
+      timer = mine;
+    };
+    giveUpAfter(connectTimeoutMs);
+    socket.on("error", (error: NodeJS.ErrnoException) => finish(error.code === "ENOENT" ? "absent" : "skipped"));
+    socket.on("connect", () => giveUpAfter(readTimeoutMs));
+    // On a named pipe this ends once the listener has read it all.
+    socket.end(line, () => finish("written"));
   });
 }

@@ -12,6 +12,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Two sessions that pause together are both shown on the desktop.** A notice
+  could be lost when VS Code was busy for a moment just as it was sent. The
+  Dabbler Notifier and the Dabbler terminal now wait for it, and where a notice
+  is lost all the same, the Dabbler terminal says so once in a session. Take
+  the Notifier of this version too.
+
+- **Each pop-up has its own chime.** Windows shows one pop-up at a time, and
+  the second one's chime used to play while the first was still up, so the
+  second came up silent. Its chime now waits for it.
+
 ## [4.2.0] — 2026-12-26
 
 ### Added

@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Text;
 using System.Threading.Channels;
 using Xunit;
 
@@ -29,9 +30,9 @@ public sealed class NoticePipeTests : IDisposable
         stop.Dispose();
     }
 
-    private async Task<NamedPipeClientStream> Connect()
+    private async Task<NamedPipeClientStream> Connect(string? to = null)
     {
-        var client = new NamedPipeClientStream(".", name, PipeDirection.Out, PipeOptions.Asynchronous);
+        var client = new NamedPipeClientStream(".", to ?? name, PipeDirection.Out, PipeOptions.Asynchronous);
         await client.ConnectAsync((int)Patience.TotalMilliseconds);
         return client;
     }
@@ -78,15 +79,49 @@ public sealed class NoticePipeTests : IDisposable
     }
 
     [Fact]
-    public async Task Listen_gives_up_on_a_writer_that_stalls_and_reads_another_meanwhile()
+    public async Task Listen_takes_a_whole_line_from_a_writer_that_stays_connected()
     {
-        await using var stalled = await Connect();
-        await stalled.WriteAsync("{"u8.ToArray());
+        await using var client = await Connect();
+        var line = Messages.Paused();
+        // In two parts, so the line's end is looked for in what came later too.
+        await client.WriteAsync(line.AsMemory(0, 10));
+        await client.FlushAsync();
+        await client.WriteAsync(line.AsMemory(10));
 
-        await Send(Messages.Paused());
+        // Sooner than the limit, which is not what ended it.
+        Assert.Equal(line, await received.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5)));
+    }
 
-        Assert.Equal(Messages.Paused(), await Next(received));
-        Assert.Equal("it was not finished within 2 seconds", await Next(dropped));
+    [Fact]
+    public async Task Listen_takes_two_writers_at_once()
+    {
+        await using var shop = await Connect();
+        await using var bank = await Connect();
+        await bank.WriteAsync("bank\n"u8.ToArray());
+        await shop.WriteAsync("shop\n"u8.ToArray());
+
+        string[] both = [Encoding.UTF8.GetString(await Next(received)), Encoding.UTF8.GetString(await Next(received))];
+        Assert.Equal(["bank\n", "shop\n"], both.Order());
+    }
+
+    [Fact]
+    public async Task Listen_drops_writers_that_send_no_whole_line_and_reads_the_next()
+    {
+        var brief = $"{name}-brief";
+        using var limited = new NoticePipe(brief, TimeSpan.FromSeconds(1));
+        _ = limited.Listen(message => received.Writer.TryWrite(message), reason => dropped.Writer.TryWrite(reason), stop.Token);
+
+        // Every server is held, so the next writer is read only once one is let go.
+        await using var silent = await Connect(brief);
+        await using var second = await Connect(brief);
+        await using var third = await Connect(brief);
+        await using var begun = await Connect(brief);
+        await begun.WriteAsync("{"u8.ToArray());
+        for (var writer = 0; writer < 4; writer++) Assert.Equal("it was not finished within 1 seconds", await Next(dropped));
+
+        await using var next = await Connect(brief);
+        await next.WriteAsync("next\n"u8.ToArray());
+        Assert.Equal("next\n"u8.ToArray(), await Next(received));
     }
 
     [Fact]

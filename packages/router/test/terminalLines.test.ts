@@ -1657,6 +1657,28 @@ describe("the watcher", () => {
     rmrf(root);
   });
 
+  it("says once in a session that a notice was tried and not taken", async () => {
+    // Something is there and takes no message: a file, which nothing can connect to.
+    const pipe = path.join(tempDir("notify-lost-"), "file");
+    fs.writeFileSync(pipe, "");
+    const desktop = { host: "cli", workspace: "web", pipe, platform: "win32" } as const;
+    const run = { session_number: 62, phase: "work", stop: null, job: null };
+    const { root, driver, written, terminal } = drivenRepo(run, [], { desktop });
+    terminal.poll();
+    const lost = (): string[] => written.map(plain).filter((text) => text.includes("notice-lost"));
+    for (const kind of ["blocked", "close"]) {
+      writeRun(driver, { ...run, stop: { ...BLOCKED, kind } });
+      terminal.poll();
+      const until = Date.now() + (kind === "blocked" ? 10_000 : 300);
+      while (Date.now() < until && lost().length !== (kind === "blocked" ? 1 : 2)) {
+        await new Promise((settle) => setTimeout(settle, 20));
+      }
+      assert.strictEqual(lost().length, 1);
+    }
+    terminal.dispose();
+    rmrf(root);
+  });
+
   it("says a reason with no stop of its own and who acts next as two sentences", () => {
     const warned: TerminalNotice[] = [];
     const { root, driver, terminal } = drivenRepo(RUNNING, warned);

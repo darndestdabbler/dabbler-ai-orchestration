@@ -64,6 +64,13 @@ public static class ChimeSound
         return sound;
     }
 
+    /// <summary>How long a sound that <see cref="AtVolume"/> made plays.</summary>
+    public static TimeSpan Length(byte[] sound)
+    {
+        var bytesPerSecond = (double)BinaryPrimitives.ReadUInt32LittleEndian(sound.AsSpan(24)) * BinaryPrimitives.ReadUInt16LittleEndian(sound.AsSpan(32));
+        return bytesPerSecond == 0 ? TimeSpan.Zero : TimeSpan.FromSeconds((sound.Length - HeaderBytes) / bytesPerSecond);
+    }
+
     private static (byte[] Format, ArraySegment<byte> Samples) Read(byte[] wav)
     {
         if (wav.Length < 12 || !wav.AsSpan(0, 4).SequenceEqual("RIFF"u8) || !wav.AsSpan(8, 4).SequenceEqual("WAVE"u8))

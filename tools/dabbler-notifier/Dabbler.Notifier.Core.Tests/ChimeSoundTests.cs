@@ -41,6 +41,10 @@ public sealed class ChimeSoundTests : IDisposable
     }
 
     [Fact]
+    public void Length_is_the_time_the_samples_take() =>
+        Assert.Equal(TimeSpan.FromSeconds(0.5), ChimeSound.Length(ChimeSound.AtVolume(Wav(new short[4000]), 50)));
+
+    [Fact]
     public void AtVolume_100_leaves_the_samples_as_the_file_has_them() =>
         Assert.Equal([short.MinValue, -1, 0, 1, short.MaxValue], Samples(ChimeSound.AtVolume(Wav([short.MinValue, -1, 0, 1, short.MaxValue]), 100)));
 

@@ -14778,6 +14778,37 @@
       "dateTime": "2026-12-26T18:18:04.926000-05:00",
       "task": "Release 4.2.0: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 464,
+      "dateTime": "2026-12-28T13:42:37.690000-05:00",
+      "task": "Make two notices sent close together both reach the desktop. First measure, with two scripted sessions pausing together, which part of the writer's connection was late and what its process was doing. Then the Notifier's pipe takes a message at the end of its line, without waiting for the writer to close, and gives a connection that sent no whole line ten seconds instead of two; the router hands its message to the connection when it opens it, and no timer of its own gives up a made connection before the message is written; and the Dabbler terminal says once in a session that a notice was tried and not taken. Part 4 of the walk page is walked ten times by script on one account, and the design page, the walk page and the changelog say what is now true.",
+      "releasable": false
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 464,
+      "dateTime": "2026-12-28T14:07:18.610000-05:00",
+      "what": "the session's section of the session plan",
+      "reason": "a person approved the edited text from its card",
+      "by": "darndestdabbler"
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 464,
+      "dateTime": "2026-12-28T14:08:34.149000-05:00",
+      "what": "the remaining steps, replaced: walk-part-four, docs-and-changelog -> walk-part-four, second-chime, docs-and-changelog",
+      "reason": "The person approved a sixth step in the session's plan: a second chime is heard",
+      "by": "claude-code (anthropic, claude-opus-5-6)"
+    },
+    {
+      "kind": "amendment",
+      "sessionNumber": 464,
+      "dateTime": "2026-12-28T14:22:28.946000-05:00",
+      "what": "the session's section of the session plan",
+      "reason": "a person approved the edited text from its card",
+      "by": "darndestdabbler"
     }
   ]
 }

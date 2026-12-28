@@ -9265,9 +9265,9 @@
     {
       "number": 464,
       "title": "Two notices sent together are both shown",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2026-12-28T13:41:24.913000-05:00",
-      "completedAt": null,
+      "completedAt": "2026-12-28T14:35:38.786000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -9289,6 +9289,13 @@
         "verifierModel": "mai-code-2",
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
+      },
+      "outcome": {
+        "finished": true,
+        "passed": true,
+        "approved": false,
+        "committed": "4f3c5f5a6cc90a81dc193fd1a17debf79d15ab0a",
+        "pushed": true
       }
     },
     {
@@ -9302,7 +9309,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "793e0cbd662c5b729b5aa0cde44a6217e2faa7c2",
+    "lookedAt": "4f3c5f5a6cc90a81dc193fd1a17debf79d15ab0a",
     "commits": []
   }
 }

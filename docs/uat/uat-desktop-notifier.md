@@ -189,9 +189,9 @@ Dabbler: `shop — session 001` and `bank — session 001`.
 second apart.
 
 *2026-12-28, two domain accounts, by a person:* only the later entry was in
-the notification center. The log was not read for whether both were received,
-and the list was not looked at for a link that shows the rest of Dabbler's
-entries, so the cause is not known.
+the notification center, and only one pop-up was seen. The log shows both
+were received, one for `shop` and one for `bank`, so the Notifier handed both
+to Windows. Why Windows showed one is not known.
 
 ## 5. The Notifier not running
 

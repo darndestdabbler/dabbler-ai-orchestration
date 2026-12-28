@@ -193,6 +193,20 @@ the notification center, and only one pop-up was seen. The log shows both
 were received, one for `shop` and one for `bank`, so the Notifier handed both
 to Windows. Why Windows showed one is not known.
 
+*2026-12-28, a second machine, the AI account local, by a person:* two
+sessions, `store` and `bank`, were brought to a pause at one clock time and
+nothing was clicked. One pop-up and one chime came, and one entry was kept.
+The log says why, and it is not Windows:
+
+```
+12:52:16 received paused from vscode, bank — session 001: ...
+12:52:22 dropped: it was not finished within 2 seconds
+```
+
+The second connection was made and its message was not whole two seconds
+later, so the Notifier gave it up and showed nothing for it. What kept the
+writer is not known.
+
 ## 5. The Notifier not running
 
 Choose **Exit** in the Notifier's menu, and bring a session to a pause.

@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [4.2.1] — 2026-12-28
+
 ### Added
 
 - **The guide has a page on desktop notices.** It says what raises one, how to

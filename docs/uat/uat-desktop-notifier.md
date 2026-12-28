@@ -11,7 +11,8 @@ in `tools/dabbler-notifier/`, started by the desktop's own user.
 machine than the one the program was built on, with 4.2.0 from the release.
 Both accounts were domain accounts. Every part was as this page expects but
 part 4: with two sessions paused, the notification center held one entry and
-not two. Two more things were noticed, and neither is a part of this page:
+not two. Part 4 was walked again that day with the fix, and both entries were
+there. Two more things were noticed, and neither is a part of this page:
 
 - A question the AI asks in its chat raises no notice until the limit of
   part 3 has passed, which is half an hour unless it is shortened.
@@ -32,7 +33,7 @@ windows and made-up messages, by a script that pressed the entries.
 | 1. A pause | Seen, by script | Seen, 2026-12-28 |
 | 2. An end | **Owed** | Seen, 2026-12-28 |
 | 3. An overdue instruction | Seen, by script | Seen, 2026-12-28 |
-| 4. Two repositories at once | Seen ten times, by script, 2026-12-28, with the fix | **Owed** again: one entry, not two, on 2026-12-28 with 4.2.0 |
+| 4. Two repositories at once | Seen ten times, by script, 2026-12-28, with the fix | Seen, 2026-12-28, with the fix; one entry, not two, with 4.2.0 |
 | 5. The Notifier not running | Seen, by script | Seen, 2026-12-28 |
 | 6. Mute | Seen, by script | Seen, 2026-12-28 |
 | 7. A malformed message | Seen, by script | Seen, 2026-12-28 |
@@ -116,10 +117,14 @@ with none of your own settings. In that window:
 ## 1. A pause
 
 In the `shop` window, choose **Start Session** on the repository's row in the
-Work Explorer. When the AI asks what the project is, tell it:
+Work Explorer. The AI's first instruction asks for a plan, and only a step can
+be reported blocked, so when the AI asks what the project is, tell it:
 
-> Report this step blocked, with no step able to follow, and give as the
-> reason: which database should the shop use?
+> Answer with a plan of one step: choose the database. Do not ask me anything
+> else. When you are handed that step, do no work on it and report it blocked,
+> with this command, putting in the instruction's own seq and step id:
+>
+> `dabbler session report --sessions-dir docs/sessions --seq <seq> --next --step <step id> --status blocked --no-step-can-follow --notes "which database should the shop use?"`
 
 **Expect**, within about two seconds of the Dabbler terminal's `paused` line:
 
@@ -224,13 +229,17 @@ wait, and a notice that is lost all the same is said in the Dabbler terminal as
 VS Code windows, ten times. Both records of the pause were written in the same
 hundredth of a second each time, and both entries were there each time,
 received within two seconds of each other. In one round a message was taken 570
-ms after its connection was made, which the earlier writer would have lost. Two
-accounts are owed again.
+ms after its connection was made, which the earlier writer would have lost.
 
 *2026-12-28, one account, the chimes, heard by a person:* the second pop-up of
 two had been silent, because its chime had played while the first was still up.
 With the fix, four made-up notices were sent, two of them two seconds apart and
 two at the same moment, and each of the four pop-ups had its own chime.
+
+*2026-12-28, two accounts, by a person, with local builds of session 464:* the
+`bank` and `shop` sessions were brought to a pause, and the log has both
+received, six seconds apart. Each pop-up had its chime, and both entries were in
+the notification center.
 
 ## 5. The Notifier not running
 
@@ -326,8 +335,8 @@ Visual Studio moved nothing: `the notice did not come from VS Code`. With the
 Notifier stopped, clicking an entry started it, and the window came forward.
 
 *2026-12-28, two domain accounts, by a person:* the pop-up and the entry each
-brought the window forward. Step 3 expects two entries, and part 4 found one
-that day, so step 3 is not settled.
+brought the window forward. Step 3 expects two entries, and 4.2.0 kept one, so
+step 3 is not settled with two accounts.
 
 ## The rest of the menu
 

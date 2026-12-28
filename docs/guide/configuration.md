@@ -123,6 +123,9 @@ Dabbler terminal says so once in a run and the session goes on.
 `on` starts them again. It is kept in `preferences.json` and holds for
 every repository here; a repository has no such setting.
 
+[Desktop notices](desktop-notices.md) says how to set the Notifier up, with
+one Windows account or two, and what to do when nothing shows.
+
 ## Keep as Machine Default, and a different model for one session
 
 **Keep as Machine Default** is on every row that holds a choice: both

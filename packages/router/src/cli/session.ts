@@ -400,6 +400,12 @@ const RETIRED_FLAGS: ReadonlyMap<string, string> = new Map([
   ],
 ]);
 
+/** The two statuses of a step, spelt as options; each is answered with the option it is a value of. */
+const STATUS_AS_FLAG: ReadonlyMap<string, string> = new Map([
+  ["--blocked", "--blocked is not an option: a blocked step is reported with `--status blocked` and why in `--notes`"],
+  ["--done", "--done is not an option: a finished step is reported with `--status done` and one line in `--notes`"],
+]);
+
 const SWITCHES = new Set([
   "--commit-changes",
   "--dry-run",
@@ -420,7 +426,7 @@ export const APPROVER_GONE =
   `${APPROVER_FLAG} is gone: the record already knows who is working, from ` +
   "`dabbler session start`, and writes it into the row -- give --reason and nothing about who";
 
-function parseArgs(argv: readonly string[]): Parsed | string {
+function parseArgs(argv: readonly string[], subcommand: string): Parsed | string {
   const values = new Map<string, string>();
   const switches = new Set<string>();
   const positional: string[] = [];
@@ -431,8 +437,11 @@ function parseArgs(argv: readonly string[]): Parsed | string {
       continue;
     }
     const equals = token.indexOf("=");
-    const retired = RETIRED_FLAGS.get(equals === -1 ? token : token.slice(0, equals));
+    const flag = equals === -1 ? token : token.slice(0, equals);
+    const retired = RETIRED_FLAGS.get(flag);
     if (retired !== undefined) return retired;
+    const status = subcommand === "report" ? STATUS_AS_FLAG.get(flag) : undefined;
+    if (status !== undefined) return status;
     if (equals !== -1) {
       values.set(token.slice(0, equals), token.slice(equals + 1));
       continue;
@@ -480,7 +489,7 @@ export async function sessionVerb(argv: string[]): Promise<number> {
     return 0;
   }
 
-  const parsed = parseArgs(rest);
+  const parsed = parseArgs(rest, subcommand);
   if (typeof parsed === "string") {
     writeErr(`dabbler session ${subcommand}: ${parsed}\n`);
     return EXIT_USAGE;

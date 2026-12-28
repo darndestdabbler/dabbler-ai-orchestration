@@ -12,6 +12,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **The guide has a page on desktop notices.** It says what raises one, how to
+  set the Dabbler Notifier up with one Windows account or two, and what to do
+  when nothing shows or sounds.
+
 ### Fixed
 
 - **Two sessions that pause together are both shown on the desktop.** A notice
@@ -23,6 +29,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **Each pop-up has its own chime.** Windows shows one pop-up at a time, and
   the second one's chime used to play while the first was still up, so the
   second came up silent. Its chime now waits for it.
+
+- **`dabbler session report --blocked` says how a blocked step is reported.**
+  It used to answer "expected one argument", as if there were such an option.
 
 ## [4.2.0] — 2026-12-26
 

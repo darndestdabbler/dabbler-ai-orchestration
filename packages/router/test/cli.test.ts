@@ -268,6 +268,14 @@ describe("dabbler session, the whole surface", () => {
     }
   });
 
+  it("refuses --blocked and --done on a report, and gives the right spelling", async () => {
+    for (const given of [["--blocked"], ["--blocked", "why"], ["--blocked=why"], ["--done"]]) {
+      const refused = await run(() => sessionVerb(["report", "--seq", "2", "--step", "widget", ...given]));
+      assert.equal(refused.code, 2, refused.err);
+      assert.match(refused.err, given[0].startsWith("--blocked") ? /not an option: .*`--status blocked`.*`--notes`/ : /not an option: .*`--status done`/);
+    }
+  });
+
   it("refuses a subcommand that does not exist, and says so differently", async () => {
     const result = await run(() => sessionVerb(["clsoe"]));
     assert.equal(result.code, 2);

@@ -14809,6 +14809,13 @@
       "what": "the session's section of the session plan",
       "reason": "a person approved the edited text from its card",
       "by": "darndestdabbler"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 465,
+      "dateTime": "2026-12-28T15:29:38.348000-05:00",
+      "task": "Write the guide page that takes a person from nothing to a first desktop notice, with one Windows account or two, and says what to do when nothing shows or sounds. Link to it from the guide's list, the Configuration page and the quick start, so nothing is said twice. Correct the walk page so the words it gives the AI ask for something that can be done, and record the two-account walk of part 4 on 2026-12-28. Refuse `dabbler session report --blocked` and `--done` with one sentence that gives the right spelling. The operator reads the page before the session ends.",
+      "releasable": false
     }
   ]
 }

@@ -502,7 +502,8 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 462 | An instruction left waiting too long is said on the desktop in every session | no | 2026-12-26 |
 | 463 | Release 4.2.0 (release: 4.2.0) | yes | 2026-12-26 |
 | 464 | Two notices sent together are both shown | no | 2026-12-28 |
-| 465 | Release 4.2.1 (release: 4.2.1) | — | not declared |
+| 465 | The guide says how to set up desktop notices | no | 2026-12-28 |
+| 466 | Release 4.2.1 (release: 4.2.1) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4892,3 +4893,9 @@ Make two notices sent close together both reach the desktop. First measure, with
 - 2026-12-28 — the session's section of the session plan: a person approved the edited text from its card (darndestdabbler)
 - 2026-12-28 — the remaining steps, replaced: walk-part-four, docs-and-changelog -> walk-part-four, second-chime, docs-and-changelog: The person approved a sixth step in the session's plan: a second chime is heard (claude-code (anthropic, claude-opus-5-6))
 - 2026-12-28 — the session's section of the session plan: a person approved the edited text from its card (darndestdabbler)
+
+### Session 465 — The guide says how to set up desktop notices
+
+**Releasable: no.**
+
+Write the guide page that takes a person from nothing to a first desktop notice, with one Windows account or two, and says what to do when nothing shows or sounds. Link to it from the guide's list, the Configuration page and the quick start, so nothing is said twice. Correct the walk page so the words it gives the AI ask for something that can be done, and record the two-account walk of part 4 on 2026-12-28. Refuse `dabbler session report --blocked` and `--done` with one sentence that gives the right spelling. The operator reads the page before the session ends.

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 473 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 473 transcript</h1>
+<p class="stamp">Rendered 2027-01-01T12:49:18.018Z by dabbler-ai-router 4.3.0 at 121ea97a4690c46f43fd74f539636c95e90c66ca.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2027-01-01T07:06:31.438-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 473 of 475: Both extensions start and show a person's own line</h3>
+<p>Scope: <code>tools/dabbler-ai-orchestration/src/</code> (the session commands, the Work Explorer and their tests), <code>tools/dabbler-visual-studio/</code> (the Work Explorer and its tests), <code>packages/router/src/views/workExplorer.ts</code> and its test, and the extension's changelog</p>
+<p><strong>Why.</strong> Staff start sessions from the Work Explorer. Until it knows a person's line, Start Session starts on the main line or not at all.</p>
+<p><strong>Step 1 -- the router says which line.</strong> The data both extensions render names the line it is of and the other lines in the repository. Neither extension works a line out for itself.</p>
+<p><strong>Step 2 -- VS Code.</strong> The Work Explorer shows the person's own line, and Start Session starts on it. The one question of session 470 is asked in a dialog. The other lines are listed below, closed, and can be opened to read.</p>
+<p><strong>Step 3 -- Visual Studio.</strong> The same, rendered from the same data.</p>
+<p><strong>Step 4 -- seen in a real window.</strong> Each extension is opened on a scratch repository with two lines, and the session's notes say what was seen and what was not.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Starting a session on another person's line.</li><li>One list of every line's sessions in the order they merged.</li><li>A change to the Solution Explorer.</li></ul>
+<p><strong>Tests.</strong> In <code>workExplorer.test.ts</code>: the view names its line and the others. In the VS Code extension's suite: Start Session passes the person's line; a new git name is asked once. In the Visual Studio tests: the tree shows the person's line first.</p>
+<p><strong>Releasable.</strong> Yes, as 4.4.0 in session 475.</p>
+<h2>Work Plan</h2>
+<p>Both extensions show a person's own line of sessions and start on it. The router's Work Explorer data names the line each repository row is of and lists the repository's other lines below it, closed and read-only: an other line's rows come from its committed state and plan alone, never from this checkout's run records, and offer only what opens a file. The question <code>session start</code> already asks a git name new to the repository becomes two ways on in the start's JSON answer (own line, main line), which both extensions ask as a dialog with two buttons, so neither works a line out for itself. The places in each extension that read the main line's folder or expect a bare session number are corrected to use the line the checkout is on. Besides the files in the session's scope this touches the router's start answer (session.ts, cli/session.ts), the progress reading (progress.ts), the watched files (views/follow.ts) and the Work Explorer schema, because the data and the question come from there. A repository with one line looks as it does today. No session is started on another person's line, there is no merged list of lines, and the Solution Explorer is unchanged.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/713353de7d5466c79ddeedb6ecadff9e91f5349b"><code>713353de7d5466c79ddeedb6ecadff9e91f5349b</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Router line rows</td><td><p>In the router, make the Work Explorer's data name the line a repository row is of, and list the repository's other lines beneath it as collapsed, read-only rows with unique ids, whose sessions are read from that line's own state and plan and never from this checkout's run records. Add the new row kind to the schema and its generated types, and follow the files a change of line or of another line moves. Tests in workExplorer.test.ts (the view names its line and the others), progress and follow where changed.</p></td><td><span class="mono">packages/router/schemas/work-explorer.schema.json</span><br><span class="mono">packages/router/src/generated/work-explorer.ts</span><br><span class="mono">packages/router/src/index.ts</span><br><span class="mono">packages/router/src/journal.ts</span><br><span class="mono">packages/router/src/progress.ts</span><br><span class="mono">packages/router/src/views/follow.ts</span><br><span class="mono">packages/router/src/views/workExplorer.ts</span><br><span class="mono">packages/router/test/follow.test.ts</span><br><span class="mono">packages/router/test/workExplorer.test.ts</span></td><td>done</td></tr>
+<tr><td>Router line question</td><td><p>In the router's <code>session start --json</code>, offer the two answers to the line question as ways on (<code>own</code> and <code>main</code>), each with the arguments that take it, with the question in words fit for a dialog while the command line keeps naming the options. Test in session.test.ts.</p></td><td><span class="mono">packages/router/src/session.ts</span><br><span class="mono">packages/router/test/session.test.ts</span></td><td>done</td></tr>
+<tr><td>Vscode line</td><td><p>In the VS Code extension, show the line rows with only the menus their rows offer, ask the line question once in a dialog with two buttons and start with the answer, a release start included, tie the engine terminal to the session the start registered, and use the checkout's own line wherever the main line's folder is read today. Tests in the extension's suite: Start Session passes the person's line, and a new git name is asked once.</p></td><td><span class="mono">packages/router/scripts/operating-problems.json</span><br><span class="mono">packages/router/src/index.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/package.json</span><br><span class="mono">tools/dabbler-ai-orchestration/src/commands/engineTerminals.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/src/commands/sessionCommands.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/src/commands/troubleshoot.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/src/commands/workExplorerTreeCommands.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/src/providers/WorkExplorerTreeProvider.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/src/test/suite/commandFlows.test.ts</span></td><td>done</td></tr>
+<tr><td>Visual studio line</td><td><p>In the Visual Studio extension, render the same rows and the same two buttons, offer no comparison on another line's session, and find a session's row and engine tab when a notice names it with its line. Tests: the tree shows the person's line first, and the start's two answers are titled buttons.</p></td><td><span class="mono">packages/router/src/views/workExplorer.ts</span><br><span class="mono">packages/router/test/workExplorer.test.ts</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/EngineOpeningTests.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/SessionChangesTests.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/StartAnswerTests.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/WorkExplorerTreeTests.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/EngineOpening.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/SessionChanges.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/StartAnswer.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/TerminalNotices.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/WorkExplorerDocument.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/WorkExplorerTree.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/CompareWithStart.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/SessionStarter.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/StartRefusalDialog.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerControl.xaml.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerWindow.cs</span></td><td>done</td></tr>
+<tr><td>Seen in windows</td><td><p>Open each extension in a real window on a scratch repository with two lines, look at the tree and the start question, fix what is wrong, and report in the notes what was seen and what was not.</p></td><td></td><td>done</td></tr>
+<tr><td>Changelog</td><td><p>Bring the extension's changelog up to what was built: the entry for a line of one's own no longer says the question is shown as a refused start, and says what each extension shows.</p></td><td><span class="mono">docs/driving-a-session.md</span><br><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[12:06:31]</span> <span class="muted">run-started</span> session=473 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[12:06:31]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[12:08:28]</span> <span class="muted">run-resumed</span> session=473 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[12:08:28]</span> <span class="muted">answer-taken</span> seq=1 steps=6</div>
+<div class="line"><span class="at">[12:08:28]</span> <span class="muted">plan-accepted</span> steps=[&quot;router-line-rows&quot;,&quot;router-line-question&quot;,&quot;vscode-line&quot;,&quot;visual-studio-line&quot;,&quot;seen-in-windows&quot;,&quot;changelog&quot;]</div>
+<div class="line"><span class="at">[12:08:29]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[12:08:29]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=router-line-rows</div>
+<div class="line"><span class="at">[12:10:31]</span> <span class="muted">run-resumed</span> session=473 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:10:31]</span> <span class="muted">answer-taken</span> seq=2 step=router-line-rows status=done notes=The repository row names its line where there is more than one; other lines are closed, read-only rows under it, read from their own state and plan; watchers follow line.json and every line</div>
+<div class="line"><span class="at">[12:10:31]</span> <span class="muted">report-accepted</span> seq=2 step=router-line-rows files=[&quot;packages/router/schemas/work-explorer.schema.json&quot;,&quot;packages/router/src/generated/work-explorer.ts&quot;,&quot;packages/router/src/index.ts&quot;,&quot;packages/router/src/journal.ts&quot;,&quot;packages/router/src/progress.ts&quot;,&quot;packages/router/src/views/follow.ts&quot;,&quot;packages/router/src/views/workExplorer.ts&quot;,&quot;packages/router/test/follow.test.ts&quot;,&quot;packages/router/test/workExplorer.test.ts&quot;] notes=The repository row names its line where there is more than one; other lines are closed, read-only rows under it, read from their own state and plan; watchers follow line.json and every line</div>
+<div class="line"><span class="at">[12:10:31]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=router-line-question</div>
+<div class="line"><span class="at">[12:11:36]</span> <span class="muted">run-resumed</span> session=473 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:11:36]</span> <span class="muted">answer-taken</span> seq=3 step=router-line-question status=done notes=session start --json offers own and main as ways on, each with its arguments, and asks in words that name no option; the terminal wording is unchanged</div>
+<div class="line"><span class="at">[12:11:36]</span> <span class="muted">report-accepted</span> seq=3 step=router-line-question files=[&quot;packages/router/src/session.ts&quot;,&quot;packages/router/test/session.test.ts&quot;] notes=session start --json offers own and main as ways on, each with its arguments, and asks in words that name no option; the terminal wording is unchanged</div>
+<div class="line"><span class="at">[12:11:36]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=vscode-line</div>
+<div class="line"><span class="at">[12:13:29]</span> <span class="muted">run-resumed</span> session=473 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:13:29]</span> <span class="muted">answer-taken</span> seq=4 step=vscode-line status=done notes=Start Session asks the line question in a dialog with two buttons and starts with the answer, a release start included; the other lines open from their rows; the engine terminal is tied to the session the start registered on whichever line. The refusals list in operating-problems.json follows the reworded question from the step before</div>
+<div class="line"><span class="at">[12:13:30]</span> <span class="muted">report-accepted</span> seq=4 step=vscode-line files=[&quot;packages/router/scripts/operating-problems.json&quot;,&quot;packages/router/src/index.ts&quot;,&quot;tools/dabbler-ai-orchestration/package.json&quot;,&quot;tools/dabbler-ai-orchestration/src/commands/engineTerminals.ts&quot;,&quot;tools/dabbler-ai-orchestration/src/commands/sessionCommands.ts&quot;,&quot;tools/dabbler-ai-orchestration/src/commands/troubleshoot.ts&quot;,&quot;tools/dabbler-ai-orchestration/src/commands/workExplorerTreeCommands.ts&quot;,&quot;tools/dabbler-ai-orchestration/src/providers/WorkExplorerTreeProvider.ts&quot;,&quot;tools/dabbler-ai-orchestration/src/test/suite/commandFlows.test.ts&quot;] notes=Start Session asks the line question in a dialog with two buttons and starts with the answer, a release start included; the other lines open from their rows; the engine terminal is tied to the session the start registered on whichever line. The refusals list in operating-problems.json follows the reworded question from the step before</div>
+<div class="line"><span class="at">[12:13:30]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=visual-studio-line</div>
+<div class="line"><span class="at">[12:14:54]</span> <span class="muted">run-resumed</span> session=473 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:14:55]</span> <span class="muted">answer-taken</span> seq=5 step=visual-studio-line status=done notes=The same rows and two buttons, titled as VS Code titles them; a notice, an engine tab and a comparison find a session named with its line, and another line's session is never taken for this checkout's</div>
+<div class="line"><span class="at">[12:14:55]</span> <span class="muted">report-accepted</span> seq=5 step=visual-studio-line files=[&quot;packages/router/src/views/workExplorer.ts&quot;,&quot;packages/router/test/workExplorer.test.ts&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/EngineOpeningTests.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/SessionChangesTests.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/StartAnswerTests.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/WorkExplorerTreeTests.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/EngineOpening.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/SessionChanges.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/StartAnswer.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/TerminalNotices.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/WorkExplorerDocument.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/WorkExplorerTree.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/CompareWithStart.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/SessionStarter.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/StartRefusalDialog.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerControl.xaml.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerWindow.cs&quot;] notes=The same rows and two buttons, titled as VS Code titles them; a notice, an engine tab and a comparison find a session named with its line, and another line's session is never taken for this checkout's</div>
+<div class="line"><span class="at">[12:14:55]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=seen-in-windows</div>
+<div class="line"><span class="at">[12:26:16]</span> <span class="muted">run-resumed</span> session=473 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:26:16]</span> <span class="muted">answer-taken</span> seq=6 step=seen-in-windows status=done notes=Seen in VS Code 1.151 and Visual Studio 2026 (isolated instance), each on a scratch repository with a main line and lee-park's, used as Kim Mills with a stand-in for the claude command: the checkout's line first with its name, the other lines below it; the start question with its two buttons; Use My Own Line kept in line.json and not asked again; then kim-mills-1 registered and the engine tab opened on docs/sessions/kim-mills. Another line's row offered only files to open in Visual Studio, and only Open File in VS Code. Nothing needed fixing. In VS Code the question's text and buttons were read from the native dialog call, which the walk answered, so its drawn box was not seen. Not seen: Use the Main Line pressed, a real engine working on a line, a comparison or a desktop notice on a line, a release start asking the question, and two people on two machines.</div>
+<div class="line"><span class="at">[12:26:16]</span> <span class="muted">report-accepted</span> seq=6 step=seen-in-windows files=[] notes=Seen in VS Code 1.151 and Visual Studio 2026 (isolated instance), each on a scratch repository with a main line and lee-park's, used as Kim Mills with a stand-in for the claude command: the checkout's line first with its name, the other lines below it; the start question with its two buttons; Use My Own Line kept in line.json and not asked again; then kim-mills-1 registered and the engine tab opened on docs/sessions/kim-mills. Another line's row offered only files to open in Visual Studio, and only Open File in VS Code. Nothing needed fixing. In VS Code the question's text and buttons were read from the native dialog call, which the walk answered, so its drawn box was not seen. Not seen: Use the Main Line pressed, a real engine working on a line, a comparison or a desktop notice on a line, a release start asking the question, and two people on two machines.</div>
+<div class="line"><span class="at">[12:26:16]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=changelog</div>
+<div class="line"><span class="at">[12:39:29]</span> <span class="muted">run-resumed</span> session=473 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:39:29]</span> <span class="muted">answer-taken</span> seq=7 step=changelog status=done notes=The changelog entry says the question is a dialog with two buttons in both editors and what each Work Explorer shows; the same is said in A line of your own in docs/driving-a-session.md. Lint and the router typecheck are clean, and the router, VS Code and Visual Studio Core tests pass; walk-session was cut off by a 290-second limit in the whole run and passed alone, 62 of 62</div>
+<div class="line"><span class="at">[12:39:29]</span> <span class="muted">report-accepted</span> seq=7 step=changelog files=[&quot;docs/driving-a-session.md&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] notes=The changelog entry says the question is a dialog with two buttons in both editors and what each Work Explorer shows; the same is said in A line of your own in docs/driving-a-session.md. Lint and the router typecheck are clean, and the router, VS Code and Visual Studio Core tests pass; walk-session was cut off by a 290-second limit in the whole run and passed alone, 62 of 62</div>
+<div class="line"><span class="at">[12:39:29]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[12:39:29]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[12:39:30]</span> <span class="muted">job-started</span> name=verification pid=44464 log=.dabbler/runs/s473/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[12:42:20]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s473/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[12:42:20]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[12:42:20]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[12:42:20]</span> <span class="muted">instruction-issued</span> seq=8 kind=rejection reasons=2</div>
+<div class="line"><span class="at">[12:42:50]</span> <span class="muted">run-resumed</span> session=473 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[12:42:50]</span> <span class="muted">answer-taken</span> seq=8 round=1 dispositions=1</div>
+<div class="line"><span class="at">[12:42:50]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[0] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[12:42:50]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[12:42:50]</span> <span class="muted">instruction-issued</span> seq=9 kind=step step=fix-round-1</div>
+<div class="line"><span class="at">[12:43:21]</span> <span class="muted">run-resumed</span> session=473 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[12:43:21]</span> <span class="muted">answer-taken</span> seq=9 step=fix-round-1 status=done notes=Visual Studio no longer names a sessions folder when it asks for the engine's launch line: the router reads the line the checkout is on after the start. The case the finding names, main line to own line, already resolved, since docs/sessions means the checkout's own line; the reverse, a checkout moved back to the main line, was refused and is what this fixes. Checked by running session launch in the scratch repository both ways. On finding 1: the window walk was made, and what was and was not seen is in the notes of step seen-in-windows</div>
+<div class="line"><span class="at">[12:43:22]</span> <span class="muted">report-accepted</span> seq=9 step=fix-round-1 files=[&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/EngineLaunchTests.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/EngineLaunch.cs&quot;] notes=Visual Studio no longer names a sessions folder when it asks for the engine's launch line: the router reads the line the checkout is on after the start. The case the finding names, main line to own line, already resolved, since docs/sessions means the checkout's own line; the reverse, a checkout moved back to the main line, was refused and is what this fixes. Checked by running session launch in the scratch repository both ways. On finding 1: the window walk was made, and what was and was not seen is in the notes of step seen-in-windows</div>
+<div class="line"><span class="at">[12:43:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[12:43:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[12:43:22]</span> <span class="muted">job-started</span> name=verification pid=63892 log=.dabbler/runs/s473/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[12:44:49]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s473/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[12:44:49]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[12:44:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[12:44:50]</span> <span class="muted">run-of-record</span> suite=control:compile stage=final-full why=control:compile declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</div>
+<div class="line"><span class="at">[12:44:50]</span> <span class="muted">job-started</span> name=run of record: control:compile pid=21120 log=.dabbler/runs/s473/driver/jobs/run-of-record-control-compile.log usual=0:01</div>
+<div class="line"><span class="at">[12:44:52]</span> <span class="muted">job-finished</span> name=run of record: control:compile exit=<span class="good">0</span> log=.dabbler/runs/s473/driver/jobs/run-of-record-control-compile.log</div>
+<div class="line"><span class="at">[12:44:52]</span> <span class="muted">run-of-record</span> suite=control:typecheck stage=final-full why=control:typecheck declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</div>
+<div class="line"><span class="at">[12:44:52]</span> <span class="muted">job-started</span> name=run of record: control:typecheck pid=27616 log=.dabbler/runs/s473/driver/jobs/run-of-record-control-typecheck.log usual=0:10</div>
+<div class="line"><span class="at">[12:45:07]</span> <span class="muted">job-finished</span> name=run of record: control:typecheck exit=<span class="good">0</span> log=.dabbler/runs/s473/driver/jobs/run-of-record-control-typecheck.log</div>
+<div class="line"><span class="at">[12:45:08]</span> <span class="muted">run-of-record</span> suite=control:lint stage=final-full why=control:lint declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</div>
+<div class="line"><span class="at">[12:45:08]</span> <span class="muted">job-started</span> name=run of record: control:lint pid=24172 log=.dabbler/runs/s473/driver/jobs/run-of-record-control-lint.log usual=0:20</div>
+<div class="line"><span class="at">[12:45:30]</span> <span class="muted">job-finished</span> name=run of record: control:lint exit=<span class="good">0</span> log=.dabbler/runs/s473/driver/jobs/run-of-record-control-lint.log</div>
+<div class="line"><span class="at">[12:45:30]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[12:45:30]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=28016 log=.dabbler/runs/s473/driver/jobs/run-of-record-typescript-windows.log usual=0:02</div>
+<div class="line"><span class="at">[12:45:35]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s473/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[12:45:35]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[12:45:35]</span> <span class="muted">job-started</span> name=run of record: typescript pid=10980 log=.dabbler/runs/s473/driver/jobs/run-of-record-typescript.log usual=3:01</div>
+<div class="line"><span class="at">[12:48:31]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s473/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[12:48:31]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[12:48:31]</span> <span class="muted">job-started</span> name=run of record: extension pid=48504 log=.dabbler/runs/s473/driver/jobs/run-of-record-extension.log usual=0:23</div>
+<div class="line"><span class="at">[12:48:56]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s473/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[12:48:56]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[12:48:56]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=62960 log=.dabbler/runs/s473/driver/jobs/run-of-record-visual-studio.log usual=0:17</div>
+<div class="line"><span class="at">[12:49:04]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s473/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[12:49:04]</span> <span class="muted">suite-not-run</span> suite=notifier reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[12:49:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[12:49:06]</span> <span class="muted">committing</span> subject=Session 473: Both extensions start and show a person's own line</div>
+<div class="line"><span class="at">[12:49:06]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[12:49:09]</span> <span class="muted">landed</span> commit=713353de7d5466c79ddeedb6ecadff9e91f5349b</div>
+<div class="line"><span class="at">[12:49:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[12:49:09]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[12:49:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[12:49:10]</span> <span class="muted">job-started</span> name=close pid=76188 log=.dabbler/runs/s473/driver/jobs/close.log</div>
+<div class="line"><span class="at">[12:49:17]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s473/driver/jobs/close.log</div>
+<div class="line"><span class="at">[12:49:17]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[12:49:17]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details open><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>Visual Studio launches the engine from the stale pre-choice sessions directory**</td><td>fixed — Visual Studio no longer names a sessions folder when it asks for the engine's launch line: the router reads the line the checkout is on after the start. The case the finding names, main line to own line, already resolved, since docs/sessions means the checkout's own line; the reverse, a checkout moved back to the main line, was refused and is what this fixes. Checked by running session launch in the scratch repository both ways. On finding 1: the window walk was made, and what was and was not seen is in the notes of step seen-in-windows — (tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/EngineLaunchTests.cs, tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/EngineLaunch.cs)</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** Session 473’s `docs/sessions/session-plan.md` requires a real-window scratch-repository walkthrough and notes of what was seen. The visible session 473 bookkeeping contains the task declaration but no recorded VS Code or Visual Studio walkthrough observations, so that promised evidence is not yet present.</td><td>not answered</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** Round 1’s walkthrough finding remains unanswered: Step 4 explicitly requires real-window VS Code and Visual Studio observations on a two-line scratch repository, but the visible session 473 bookkeeping still contains only the task declaration (`docs/sessions/activity-log.json`, `docs/sessions/session-plan.md`, `docs/sessions/project-work-plan.md`).</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>control:compile</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</span></td></tr>
+<tr><td>control:typecheck</td><td>final-full</td><td><span class="good">passed</span></td><td>14s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</span></td></tr>
+<tr><td>control:lint</td><td>final-full</td><td><span class="good">passed</span></td><td>21s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</span></td></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>4s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>175s</td><td>1919</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>25s</td><td>215</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>6s</td><td>132</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-compile</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-lint</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-typecheck</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

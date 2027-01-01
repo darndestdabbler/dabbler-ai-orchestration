@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 438 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 438 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T12:38:22.586Z by dabbler-ai-router 3.47.0 at 89bf425cc778246c298b12b29a305aee9528144a.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T05:42:02.795-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 438 of 449: The reviewer says whether the work serves the plan, and a plan's references travel</h3>
+<p>Scope: <code>packages/router/prompt-templates/verification.md</code>, <code>packages/router/src/verify/prompts.ts</code>, <code>packages/router/src/session.ts</code> (reading a plan section), <code>packages/router/src/drive.ts</code> (only the commit message at the land), <code>packages/router/src/writers.ts</code> (only the session's record), <code>packages/router/src/cli/consult.ts</code> (how a section is written), <code>docs/driving-a-session.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> Rule 3, and the staff's request for traceability. Today the reviewer is told that work beyond the plan is a minor note that never changes a verdict, unless the plan's Non-goals paragraph forbids it. So an author can build well past the plan and still be verified. See the introduction.</p>
+<p><strong>Step 1 -- the reviewer's instruction changes.</strong> Substantial work that serves nothing the plan section asks for is a serious finding. Its evidence quotes what the section asks for beside the part of the change that goes past it. Tidying inside the files the work touched, and supporting work the asked-for work needs, are not findings. Work the Non-goals paragraph forbids blocks as today. The author answers such a finding as any other: remove it, or reject it with a reason.</p>
+<p><strong>Step 2 -- the five warnings.</strong> Above the change the reviewer is shown at most five lines, each only where it applies: test files or test settings changed; code files changed that no test is named after; the plan changed during the session; what the project builds for changed; the project depends on a neighbouring source folder. A line refuses nothing and the author is not asked to answer it. The session lists which of these the reviewer is already shown today, and adds only what is missing.</p>
+<p>**Step 3 -- a <code>Refs:</code> line is copied.** A plan section may carry a line beginning <code>Refs:</code>. The framework copies its text, unread, into the session's record and into the session's commit message. A section with none changes nothing. The consult brief says how to write one.</p>
+<p><strong>Step 4 -- the page says so.</strong></p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Reading, checking or looking up a reference. The tracker owns that.</li><li>A setting for traceability.</li><li>Reading the plan's <code>Scope:</code> line. A list of files does not say whether work serves the plan.</li><li>A sixth warning. A new one replaces one of the five.</li><li>Turning any rule that exists today into a warning. Sessions 439 and 440 remove rules.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source: the reviewer's instruction carries the new sentence and not the old one; each warning appears when its condition holds and not otherwise; a section's <code>Refs:</code> text is in the record and the commit message; a section without one gives a commit message as today.</p>
+<p><strong>Releasable.</strong> Yes, as 3.48.0 in session 441.</p>
+<h2>Work Plan</h2>
+<p>The reviewer is told that substantial work serving nothing the plan section asks for is a serious finding, where today it is a nit that never changes a verdict. Above the change it is shown at most five one-line warnings, each only where it applies. Two of the five are shown today in some form (code files no test is named after, as a list; the plan changed during the session, as both texts) and one only under the maintenance posture (what the project builds for); the session adds the missing ones and says all five as single lines gathered in one place, which rounds.ts asks for. A plan section's Refs: line is copied, unread, onto the session's row in sessions.json and into the session's commit message, and the consult brief says how to write one.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/8f6851f8c505ce85f39dc302f6bcf16d30712108"><code>8f6851f8c505ce85f39dc302f6bcf16d30712108</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Reviewer instruction</td><td><p>In the reviewer's instruction, make substantial work that serves nothing the plan section asks for a blocking finding whose evidence quotes what the section asks for beside the part of the change that goes past it; say that tidying inside touched files and supporting work are not findings; leave Non-goals work blocking as today; remove the sentence that made work beyond the task a nit.</p></td><td></td><td><code>node --test packages/router/test/prompts.test.ts</code></td><td>yes</td></tr>
+<tr><td>Five warnings</td><td><p>Gather the five warnings in prompts.ts and show each as one line above the change only where it applies: test files or test settings changed; code files changed that no test is named after (replacing today's list); the plan changed during the session; what the project builds for changed, under any posture; the project depends on a neighbouring source folder. rounds.ts passes them to the task block. Nothing is refused by one.</p></td><td></td><td><code>node --test packages/router/test/prompts.test.ts packages/router/test/rounds.test.ts</code></td><td>yes</td></tr>
+<tr><td>Refs line</td><td><p>Read a plan section's Refs: line at the start of the session, record its text on the session's row in sessions.json, and add it to the commit message at the land; a section with none changes neither. Say in the consult brief how to write one.</p></td><td></td><td><code>node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</code><br><code>node --test packages/router/test/writers.test.ts packages/router/test/consult.test.ts</code></td><td>yes</td></tr>
+<tr><td>Page</td><td><p>Say in docs/driving-a-session.md and the changelog's Unreleased section what the reviewer now does with work beyond the plan, what the five warnings are, and what a Refs: line does.</p></td><td></td><td><code>git grep -q Refs: -- docs/driving-a-session.md</code><br><code>git grep -q Refs: -- tools/dabbler-ai-orchestration/CHANGELOG.md</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[10:42:02]</span> <span class="muted">run-started</span> session=438 mode=pull</div>
+<div class="line"><span class="at">[10:42:02]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[12:13:07]</span> <span class="muted">run-resumed</span> session=438 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[12:13:07]</span> <span class="muted">instruction-outstanding</span> seq=1 step=plan</div>
+<div class="line"><span class="at">[12:14:47]</span> <span class="muted">run-resumed</span> session=438 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[12:14:47]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[12:14:47]</span> <span class="muted">plan-accepted</span> steps=[&quot;reviewer-instruction&quot;,&quot;five-warnings&quot;,&quot;refs-line&quot;,&quot;page&quot;]</div>
+<div class="line"><span class="at">[12:14:48]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[12:14:48]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=reviewer-instruction</div>
+<div class="line"><span class="at">[12:15:03]</span> <span class="muted">run-resumed</span> session=438 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:15:03]</span> <span class="muted">answer-taken</span> seq=2 step=reviewer-instruction status=done notes=Substantial work past the plan section is a blocking finding; tidying and supporting work are not findings</div>
+<div class="line"><span class="at">[12:15:04]</span> <span class="muted">check-started</span> step=reviewer-instruction argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;]</div>
+<div class="line"><span class="at">[12:15:05]</span> <span class="muted">check-ended</span> step=reviewer-instruction argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[12:15:05]</span> <span class="muted">check-started</span> step=reviewer-instruction suite=typescript command=node scripts/suite.mjs container packages/router/test/prompts.test.ts</div>
+<div class="line"><span class="at">[12:15:11]</span> <span class="muted">check-ended</span> step=reviewer-instruction suite=typescript command=node scripts/suite.mjs container packages/router/test/prompts.test.ts outcome=<span class="good">passed</span> seconds=5</div>
+<div class="line"><span class="at">[12:15:11]</span> <span class="muted">report-accepted</span> seq=2 step=reviewer-instruction files=[] notes=Substantial work past the plan section is a blocking finding; tidying and supporting work are not findings</div>
+<div class="line"><span class="at">[12:15:11]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=five-warnings</div>
+<div class="line"><span class="at">[12:16:29]</span> <span class="muted">run-resumed</span> session=438 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:16:29]</span> <span class="muted">answer-taken</span> seq=3 step=five-warnings status=done notes=Shown before: untested files (list), plan change (both texts), build targets under maintenance only. Added: test files/settings, neighbouring source, targets in any posture; all five are now one line each</div>
+<div class="line"><span class="at">[12:16:30]</span> <span class="muted">check-started</span> step=five-warnings argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;,&quot;packages/router/test/rounds.test.ts&quot;]</div>
+<div class="line"><span class="at">[12:16:32]</span> <span class="muted">check-ended</span> step=five-warnings argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;,&quot;packages/router/test/rounds.test.ts&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[12:16:32]</span> <span class="muted">check-started</span> step=five-warnings suite=typescript command=node scripts/suite.mjs container packages/router/test/prompts.test.ts packages/router/test/rounds.test.ts</div>
+<div class="line"><span class="at">[12:16:37]</span> <span class="muted">check-ended</span> step=five-warnings suite=typescript command=node scripts/suite.mjs container packages/router/test/prompts.test.ts packages/router/test/rounds.test.ts outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[12:16:37]</span> <span class="muted">report-accepted</span> seq=3 step=five-warnings files=[] notes=Shown before: untested files (list), plan change (both texts), build targets under maintenance only. Added: test files/settings, neighbouring source, targets in any posture; all five are now one line each</div>
+<div class="line"><span class="at">[12:16:37]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=refs-line</div>
+<div class="line"><span class="at">[12:30:37]</span> <span class="muted">run-resumed</span> session=438 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:30:37]</span> <span class="muted">answer-taken</span> seq=4 step=refs-line status=done notes=Refs: text is recorded at the start on the session's row and is the commit body's last paragraph; two mailbox walks hang on this Windows host at HEAD too, unrelated</div>
+<div class="line"><span class="at">[12:30:38]</span> <span class="muted">check-started</span> step=refs-line argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/check-types-fresh.ts&quot;]</div>
+<div class="line"><span class="at">[12:30:39]</span> <span class="muted">check-ended</span> step=refs-line argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/check-types-fresh.ts&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[12:30:39]</span> <span class="muted">check-started</span> step=refs-line argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/writers.test.ts&quot;,&quot;packages/router/test/consult.test.ts&quot;]</div>
+<div class="line"><span class="at">[12:30:42]</span> <span class="muted">check-ended</span> step=refs-line argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/writers.test.ts&quot;,&quot;packages/router/test/consult.test.ts&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[12:30:42]</span> <span class="muted">check-started</span> step=refs-line suite=typescript command=node scripts/suite.mjs container packages/router/test/consult.test.ts packages/router/test/drive.test.ts packages/router/test/schema.test.ts packages/router/test/session.test.ts packages/router/test/walk-session.test.ts packages/router/test/writers.test.ts</div>
+<div class="line"><span class="at">[12:32:26]</span> <span class="muted">check-ended</span> step=refs-line suite=typescript command=node scripts/suite.mjs container packages/router/test/consult.test.ts packages/router/test/drive.test.ts packages/router/test/schema.test.ts packages/router/test/session.test.ts packages/router/test/walk-session.test.ts packages/router/test/writers.test.ts outcome=<span class="good">passed</span> seconds=104</div>
+<div class="line"><span class="at">[12:32:26]</span> <span class="muted">report-accepted</span> seq=4 step=refs-line files=[] notes=Refs: text is recorded at the start on the session's row and is the commit body's last paragraph; two mailbox walks hang on this Windows host at HEAD too, unrelated</div>
+<div class="line"><span class="at">[12:32:26]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=page</div>
+<div class="line"><span class="at">[12:32:43]</span> <span class="muted">run-resumed</span> session=438 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[12:32:43]</span> <span class="muted">answer-taken</span> seq=5 step=page status=done notes=The page and the changelog say what the reviewer does with work past the plan, the five warnings and the Refs: line</div>
+<div class="line"><span class="at">[12:32:44]</span> <span class="muted">check-started</span> step=page argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;Refs:&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;]</div>
+<div class="line"><span class="at">[12:32:44]</span> <span class="muted">check-ended</span> step=page argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;Refs:&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[12:32:44]</span> <span class="muted">check-started</span> step=page argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;Refs:&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;]</div>
+<div class="line"><span class="at">[12:32:45]</span> <span class="muted">check-ended</span> step=page argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;Refs:&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[12:32:45]</span> <span class="muted">report-accepted</span> seq=5 step=page files=[] notes=The page and the changelog say what the reviewer does with work past the plan, the five warnings and the Refs: line</div>
+<div class="line"><span class="at">[12:32:45]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[12:32:46]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[12:32:46]</span> <span class="muted">job-started</span> name=verification pid=54340 log=.dabbler/runs/s438/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[12:35:21]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s438/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[12:35:21]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[12:35:21]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[12:35:21]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[12:35:21]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=56412 log=.dabbler/runs/s438/driver/jobs/run-of-record-typescript-windows.log usual=0:03</div>
+<div class="line"><span class="at">[12:35:26]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s438/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[12:35:26]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[12:35:26]</span> <span class="muted">job-started</span> name=run of record: typescript pid=54260 log=.dabbler/runs/s438/driver/jobs/run-of-record-typescript.log usual=2:11</div>
+<div class="line"><span class="at">[12:37:38]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s438/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[12:37:38]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[12:37:38]</span> <span class="muted">job-started</span> name=run of record: extension pid=18724 log=.dabbler/runs/s438/driver/jobs/run-of-record-extension.log usual=0:20</div>
+<div class="line"><span class="at">[12:37:59]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s438/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[12:38:00]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[12:38:00]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=44100 log=.dabbler/runs/s438/driver/jobs/run-of-record-visual-studio.log usual=0:09</div>
+<div class="line"><span class="at">[12:38:10]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s438/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[12:38:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[12:38:11]</span> <span class="muted">committing</span> subject=Session 438: The reviewer says whether the work serves the plan, and a…</div>
+<div class="line"><span class="at">[12:38:11]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[12:38:14]</span> <span class="muted">landed</span> commit=8f6851f8c505ce85f39dc302f6bcf16d30712108</div>
+<div class="line"><span class="at">[12:38:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[12:38:15]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[12:38:15]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[12:38:15]</span> <span class="muted">job-started</span> name=close pid=16908 log=.dabbler/runs/s438/driver/jobs/close.log</div>
+<div class="line"><span class="at">[12:38:22]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s438/driver/jobs/close.log</div>
+<div class="line"><span class="at">[12:38:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[12:38:22]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>15 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/src/drive.ts:345` (`landCommitMessage`), checking `refs === null` rather than `const trimmed = refs?.trim() || null` means a direct caller passing `&quot;&quot;` or whitespace would produce a trailing `\n\nRefs: ` line (cannot occur via `sessions.json` because `planRefs` trims and requires `\S` and `sessions.schema.json` enforces `minLength: 1`).</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/src/verify/prompts.ts:657` (`reviewerWarnings`), reading the current plan via `now(repoRelativePath(repoRoot, join(sessionsDir, SESSION_PLAN_FILENAME)))` relies on `sessionsDir` residing inside `repoRoot`, whereas `specExcerpt` in the same file (`prompts.ts:41`) reads `join(sessionsDir, SESSION_PLAN_FILENAME)` directly.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit (test case — `packages/router/test/prompts.test.ts`):** `reviewerWarnings` explicitly excludes `packages.config` from Warning 4 (`!/(^|\/)packages\.config$/i.test(path)` at `prompts.ts:666`), but no test in the diff pins that exclusion.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Precondition:** A repo with `App/packages.config` committed at `start`.</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Input:** Modify `App/packages.config` (e.g., adding or changing a `&lt;package&gt;` entry) and call `reviewerWarnings` with `changed: [&quot;App/packages.config&quot;]`.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Expectation:** Returns `[]`; without the `packages.config` exclusion, a contract-reading diff on `packages.config` would emit a Warning 4 line.</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Nit (test case — `packages/router/test/prompts.test.ts`):** `testSettings` (`prompts.ts:608-615`) catches YAML parse errors and compares only the `testing` key, but the diff's negative test only prepends a comment to `dabbler.yaml` rather than editing a non-`testing` key, and no test exercises malformed YAML.</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Precondition:** A repo with `dabbler.yaml` containing a `testing` block at `start`.</td><td>not answered</td></tr>
+<tr><td>8</td><td><strong>minor</strong></td><td>**Input:** (a) Change a non-`testing` key such as `posture: maintenance` in `dabbler.yaml`; (b) replace `dabbler.yaml` with invalid YAML (e.g., `testing: [`). Call `reviewerWarnings` with `changed: [&quot;dabbler.yaml&quot;]`.</td><td>not answered</td></tr>
+<tr><td>9</td><td><strong>minor</strong></td><td>**Expectation:** (a) Returns `[]`; (b) returns `[&quot;Test files or test settings changed: dabbler.yaml (the test settings).&quot;]`.</td><td>not answered</td></tr>
+<tr><td>10</td><td><strong>minor</strong></td><td>**Nit (test case — `packages/router/test/session.test.ts`):** No test exercises a blank `Refs:` line (e.g., `Refs:   \n`) to pin that `planRefs` returns `null` rather than an empty string that would fail `sessions.schema.json`'s `minLength: 1`.</td><td>not answered</td></tr>
+<tr><td>11</td><td><strong>minor</strong></td><td>**Precondition:** A `session-plan.md` whose Session 1 section contains a bare `Refs:   ` line.</td><td>not answered</td></tr>
+<tr><td>12</td><td><strong>minor</strong></td><td>**Input:** Call `start(state.sessionsDir, { engine: &quot;claude-code&quot;, provider: &quot;anthropic&quot; })`.</td><td>not answered</td></tr>
+<tr><td>13</td><td><strong>minor</strong></td><td>**Expectation:** Returns `EXIT_OK` and `&quot;refs&quot; in sessionOf(state.sessionsDir)` is `false`.</td><td>not answered</td></tr>
+<tr><td>14</td><td><strong>minor</strong></td><td>**Nit (test case — `packages/router/test/walk-session.test.ts`):** After close (`walk-session.test.ts:460-465`), the test asserts `session?.[&quot;status&quot;]` and `session?.[&quot;verificationVerdict&quot;]`, and proves `Refs:` reached the commit message at land, but does not assert `session?.[&quot;refs&quot;] === &quot;REQ-12, #340&quot;` on the closed `sessions.json` row to pin that close-out preserves `refs`.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>4s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>131s</td><td>1882</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>20s</td><td>200</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>9s</td><td>115</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

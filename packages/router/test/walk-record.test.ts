@@ -289,6 +289,7 @@ describe("a repository walked through the record one session leaves", () => {
   });
 
   milestone("the freshness gate refuses a suite with no run of record and names the run to make", () => {
+    writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
     const [passed, remediation] = checkTestRunFresh(sessionsDir, CONFIG);
     assert.equal(passed, false);
     assert.match(remediation, /unit: this session changed unit's covered surfaces but no final-full run of record exists \(1 preverify-targeted record\(s\) are present/);

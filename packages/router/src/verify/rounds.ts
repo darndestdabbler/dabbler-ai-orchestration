@@ -43,7 +43,7 @@ import {
   planDigest,
   planMovedSinceReview,
   planTexts,
-  sessionStartCommit,
+  reviewBase,
   withoutOwnPlanEdit,
 } from "../approvedPlan.ts";
 import { writeErr, writeOut } from "../output.ts";
@@ -116,7 +116,7 @@ import {
   sessionVerdict,
 } from "../verdict.ts";
 import { buildVerificationPrompt } from "../verifyjob.ts";
-import { DECIDE_WHERE, outsideCommitsBase, roundCards } from "../land.ts";
+import { DECIDE_WHERE, roundCards } from "../land.ts";
 import { readDispositions } from "../driver.ts";
 import { runInWords } from "../testEvidence.ts";
 import { appendChangeLogBlock, recordSessionVerification } from "../writers.ts";
@@ -619,10 +619,17 @@ export async function runOfRecordLines(
   config: RouterConfig,
 ): Promise<string> {
   if (process.env[DRIVEN_MARKER] === "1") return DRIVER_RUNS_THE_REST;
-  const { loadSuitesChecked, runOfRecordRecipe } = await import("../testEvidence.ts");
+  const { loadSuitesChecked, runOfRecordRecipe, suitesOwed } = await import("../testEvidence.ts");
+  const { changeOwingSuites } = await import("../gates.ts");
 
   const loaded = loadSuitesChecked(config);
-  const owed = [...controlSuites(config).suites, ...loaded.suites.filter((entry) => entry.expensive)];
+  const repoRoot = repoRootFor(sessionsDir) ?? sessionsDir;
+  const suites = loaded.suites.filter((entry) => entry.expensive);
+  const owing = suitesOwed(repoRoot, sessionsDir, changeOwingSuites(sessionsDir, repoRoot), suites);
+  const owed = [...controlSuites(config).suites, ...suites.filter((entry) => owing.get(entry.name)?.owed !== false)];
+  if (loaded.errors.length === 0 && suites.length > 0 && owed.length === 0) {
+    return "No suite covers what the session changed, so only the push remains before `dabbler session close`.";
+  }
   if (loaded.errors.length > 0 || owed.length === 0) {
     return (
       "The run of record and the push remain before " +
@@ -760,7 +767,7 @@ export async function runRound(
 
   // Not HEAD: a commit made between two rounds would take its work out of
   // every round after it.
-  const start = outsideCommitsBase(repoRoot, sessionsDir, current) ?? sessionStartCommit(sessionsDir, current);
+  const start = reviewBase(repoRoot, sessionsDir, current);
   let evidence: string;
   try {
     evidence = assembleEvidence(repoRoot, start);

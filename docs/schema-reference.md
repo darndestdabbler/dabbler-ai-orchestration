@@ -527,18 +527,29 @@ comma unless it says otherwise) and quoted where a shell would split them.
 no subset form may still declare **`runs_whole: true`**. The framework does
 not guess a narrowing syntax per ecosystem.
 
+**`covers`** lists the files and folders a suite depends on, and decides when it
+runs: at the end of a session a suite runs only where the session changed
+something it covers. A change to `dabbler.yaml` counts for every suite. A
+changed document (`.md`, `.markdown`, `.rst`, `.adoc`) counts only where
+`covers` names that file, or a folder that holds documents and pictures and
+nothing else; a picture counts as any other file. A file every suite depends on
+and none covers, such as a lock file, runs nothing until the next release: name
+it in the `covers` of each. A suite not run is a `suite-not-run` row in the
+session's `events.jsonl`, with the reason, and a session that ran none has a
+`run-of-record-none` row.
+
 A changed source file with no test named after it is listed for the
-reviewer. At the end of a
-session a suite runs whole, recorded as `final-full`, unless it declares
+reviewer. A suite that does run at the end of a
+session runs whole, recorded as `final-full`, unless it declares
 `select`, does not declare **`whole_at_close: true`**, and its last whole
 run in an earlier session took longer than both a minute and 5% of the
 median wall-clock time of the last five closed sessions; then it runs the
 tests the session's changes select plus every test under a project that
 references a changed project, recorded as `final-targeted` with the command
 that ran and the tests it selected, and the freshness gate and the land
-accept that record over the same tree. A releasing session runs whole every
-suite that ran targeted before it packages; a red whole run holds the release
-and the session closes with the failure on its record. Hand-written selection
+accept that record over the same tree. A releasing session runs every suite
+whole before it packages, except one whose last whole run was on exactly the
+files released; a red one stops the release. Hand-written selection
 maps are no longer read. The loaded config records the file as
 `_project_config_path` (null when there is none).
 

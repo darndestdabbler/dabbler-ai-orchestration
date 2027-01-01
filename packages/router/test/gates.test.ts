@@ -44,7 +44,7 @@ import { LEDGER_ABSENT } from "../src/evidence.ts";
 import { snapshotWorktreeTree } from "../src/journal.ts";
 import { appendException } from "../src/ledger.ts";
 import { underRule } from "../src/rules.ts";
-import { registerSessionStart } from "../src/writers.ts";
+import { declareSessionTask, registerSessionStart } from "../src/writers.ts";
 import type { RouterConfig } from "../src/config.ts";
 import { type Answer, cleanRepoAnswers, makeAnsweredSandbox, seed } from "./support/answers.ts";
 import { type SuiteLoadResult, type SuiteSpec, freshnessVerdict } from "../src/testEvidence.ts";
@@ -285,6 +285,27 @@ describe("test_run_fresh: the declaration, then the verdicts", () => {
       assert.match(why, /control:lint: .*no final-full run of record exists/);
     } finally {
       restore();
+    }
+  });
+
+  it("holds a session to the suites that cover what it changed, and a release to every one", () => {
+    const suite = (name: string) => ({ name, command: "x", expensive: true, covers: [`${name}/`] });
+    const config = { testing: { suites: [suite("src"), suite("tests")] } } as unknown as RouterConfig;
+    for (const releasable of [false, true]) {
+      const { repo, sessionsDir, restore } = makeAnsweredSandbox({});
+      try {
+        registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+        declareSessionTask(sessionsDir, { sessionNumber: 1, task: "Make it.", releasable });
+        seed(repo, { "README.md": "Read me.\n" });
+        assert.equal(checkTestRunFresh(sessionsDir, config)[0], !releasable);
+        seed(repo, { "src/widget.py": "def widget():\n    return 2\n" });
+        const [passed, why] = checkTestRunFresh(sessionsDir, config);
+        assert.equal(passed, false);
+        assert.match(why, /src: /);
+        assert.equal(/tests: /.test(why), releasable);
+      } finally {
+        restore();
+      }
     }
   });
 

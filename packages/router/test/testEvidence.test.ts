@@ -9,13 +9,13 @@ import { describe, it } from "node:test";
 
 import {
   RecordError,
-  affectedSuites,
   closedSessionSeconds,
   digestOfEntries,
   dropSessionRecords,
   evaluateFreshness,
   freshnessVerdict,
   inFlightSession,
+  judgeSuiteOwed,
   loadSuitesChecked,
   readRecords,
   recordRun,
@@ -140,13 +140,45 @@ describe("the suite declaration", () => {
   });
 });
 
-describe("which suites a change affects", () => {
-  it("intersects the change with each suite's covers and drops the session's own bookkeeping", () => {
-    const docs: SuiteSpec = { ...UNIT, name: "docs", covers: ["docs/"] };
-    const affected = affectedSuites(["src/a.ts", "docs/sessions/sessions.json", "docs/sessions/session-plan.md", "docs/guide.md"], [UNIT, docs], {
-      sessionsRel: "docs/sessions",
+describe("which suites a session's change owes", () => {
+  const FILES = ["src/a.ts", "src/README.md", "src/logo.png", "guide/index.md", "guide/shot.png", "dabbler.yaml"];
+  const owes = (covers: string[], changed: string[] | null, name = "unit") =>
+    judgeSuiteOwed({ ...UNIT, name, covers }, changed, FILES, "docs/sessions");
+
+  it("owes a suite whose covers the change touches, naming the files, and not one it does not touch", () => {
+    assert.deepEqual(owes(["src/"], ["src/a.ts", "guide/shot.png"]), { owed: true, changed: ["src/a.ts"], reason: "" });
+    assert.deepEqual(owes(["src/"], ["guide/shot.png"]), {
+      owed: false, changed: [], reason: "the session changed no file it covers",
     });
-    assert.deepEqual([...affected.entries()], [["unit", ["src/a.ts"]], ["docs", ["docs/guide.md"]]]);
+    // A file the change deleted is in the change and in no listing.
+    assert.equal(owes(["src/"], ["src/gone.ts"]).owed, true);
+  });
+
+  it("owes every suite for the project's own configuration, and for a change nothing could read", () => {
+    assert.equal(owes(["src/"], ["dabbler.yaml"]).owed, true);
+    assert.equal(owes(["src/"], null).owed, true);
+  });
+
+  it("does not count a document in a folder that also holds code, and says so", () => {
+    for (const covers of [["src/"], ["."]]) {
+      assert.deepEqual(owes(covers, ["src/README.md"]), {
+        owed: false, changed: [], reason: "the session changed only documents among the files it covers",
+      });
+    }
+  });
+
+  it("counts a document the suite covers by name, or in a folder of documents and pictures alone", () => {
+    assert.equal(owes(["src/a.ts", "./src/README.md"], ["src/README.md"]).owed, true);
+    assert.equal(owes(["src/", "guide/"], ["guide/index.md"]).owed, true);
+  });
+
+  it("counts a picture as any other file", () => {
+    assert.equal(owes(["src/"], ["src/logo.png"]).owed, true);
+  });
+
+  it("never counts the session's own record, and always owes a declared build or lint", () => {
+    assert.equal(owes(["."], ["docs/sessions/sessions.json", "docs/sessions/session-plan.md", "docs/transcripts/session-001.html"]).owed, false);
+    assert.equal(owes(["."], ["src/README.md"], "control:lint").owed, true);
   });
 });
 

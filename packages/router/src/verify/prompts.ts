@@ -16,7 +16,7 @@ import { parse as parseYaml } from "yaml";
 
 import { briefing, type AgencyGrant } from "../agency.ts";
 import { readAmendments, readDriverEvents, readWorkPlan } from "../driver.ts";
-import { planTexts, sessionStartCommit } from "../approvedPlan.ts";
+import { planTexts, reviewBase } from "../approvedPlan.ts";
 import { type SelectionConfig, namesATest, selectTests } from "../checks.ts";
 import { PROJECT_CONFIG_FILENAME } from "../config.ts";
 import { repoRootFromSessionsDir, runGit } from "../evidence.ts";
@@ -27,7 +27,7 @@ import { OUTCOME_LEFT_TO_A_PERSON, type Row } from "../ledger.ts";
 import { dumps } from "../pythonJson.ts";
 import { SolutionDepsError, buildFilesIn, readBuildFile } from "../solutionDeps.ts";
 import { findingResponse } from "../transcript.ts";
-import { outsideCommitsBase, roundCards } from "../land.ts";
+import { roundCards } from "../land.ts";
 import { isBeyondPlan } from "../verdict.ts";
 import { decisionEntries } from "../writers.ts";
 
@@ -612,7 +612,7 @@ export function reviewerWarnings(
   changed: readonly string[],
   selection: SelectionConfig,
 ): string[] {
-  const start = outsideCommitsBase(repoRoot, sessionsDir, sessionNumber) ?? sessionStartCommit(sessionsDir, sessionNumber);
+  const start = reviewBase(repoRoot, sessionsDir, sessionNumber);
   const before = (path: string): string | null => {
     const shown = runGit(repoRoot, ["show", `${start}:${path}`]);
     return shown.code === 0 ? shown.stdout : null;

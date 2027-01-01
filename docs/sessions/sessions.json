@@ -9339,21 +9339,53 @@
         "engine": "framework",
         "identityProvenance": "direct"
       },
-      "verificationVerdict": null,
-      "startCommit": "9d1db79e8fba8be3197d38817349366009ab4f58",
       "frameworkVersion": "4.2.0",
-      "noChange": true,
+      "startCommit": "9d1db79e8fba8be3197d38817349366009ab4f58",
       "outcome": {
         "finished": true,
         "passed": false,
         "approved": false,
         "committed": null,
         "pushed": true
+      },
+      "verificationVerdict": null
+    },
+    {
+      "number": 467,
+      "title": "A suite runs only when the session changed what it covers",
+      "status": "in-progress",
+      "startedAt": "2027-01-01T02:31:03.447000-05:00",
+      "completedAt": null,
+      "orchestrator": {
+        "engine": "claude-code",
+        "provider": "anthropic",
+        "model": "claude-opus-5-6",
+        "identityProvenance": "direct",
+        "effortUsed": "engine default",
+        "contextSizeUsed": "engine default"
+      },
+      "verificationVerdict": "VERIFIED",
+      "startCommit": "0bf26375e1ae1c28557a9c53801fccff3c4c63e2",
+      "frameworkVersion": "4.2.1",
+      "verification": {
+        "rounds": 2,
+        "verifierModel": "mai-code-2",
+        "verifierProvider": "microsoft",
+        "transport": "copilot-cli"
       }
+    },
+    {
+      "number": 468,
+      "title": "Release 4.3.0 (release: 4.3.0)",
+      "status": "not-started",
+      "startedAt": null,
+      "completedAt": null,
+      "orchestrator": null,
+      "verificationVerdict": null
     }
   ],
   "outsideCommits": {
-    "lookedAt": "703455f20def6989756e89320293ce2885307127",
+    "lookedAt": "0bf26375e1ae1c28557a9c53801fccff3c4c63e2",
     "commits": []
   }
 }

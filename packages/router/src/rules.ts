@@ -11,7 +11,7 @@ export const RULES = {
   3: "Nothing is pushed until the reviewer has explicitly passed the whole change, including whether the work serves the plan.",
   4: "Every serious finding is fixed or rejected with evidence, and a third company's model settles a rejection the reviewer does not accept, without changing the plan.",
   5: "After three rounds, whatever is still open goes on an approval list and the session finishes without stopping.",
-  6: "When the review has passed, the project's tests run once on exactly the files to be committed and must pass, and if anything changes after that, review and tests happen again.",
+  6: "When the review has passed, the test suites that cover what the session changed run once on exactly the files to be committed and must pass, and if anything changes after that, review and tests happen again.",
   7: "The framework commits exactly what was reviewed and tested, and pushes it only when nothing is waiting for a person's approval.",
   8: "Only the framework writes the record of tests, reviews and verdicts, and nobody types a verdict or a test result.",
   9: "Cancelling, rolling back, going past a stop, approving an open item and approving a change to the plan are a person's to do, each with a reason that is recorded.",

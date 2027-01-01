@@ -9,9 +9,9 @@
 //
 // Suites are declared by the repository in `dabbler.yaml` under
 // `testing.suites`. A suite's `covers` is its complete input allowlist --
-// product source, tests, fixtures, lockfiles, test config. The failure
-// direction is deliberate: run a suite you did not need rather than skip one
-// you did.
+// product source, tests, fixtures, lockfiles, test config. A session runs only
+// the suites that cover what it changed (`suitesOwed`), so a file left out of
+// every allowlist runs nothing. A change that cannot be read runs them all.
 
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -45,6 +45,7 @@ import {
   runGit,
   runGitOnPaths,
 } from "./journal.ts";
+import { PROJECT_CONFIG_FILENAME } from "./config.ts";
 import { LIFECYCLE_WRITTEN_FILES, RUNS_DIRNAME } from "./ledger.ts";
 import { PythonFloat, dumps, pythonFloatRepr, pythonRepr } from "./pythonJson.ts";
 
@@ -623,6 +624,28 @@ export function isSessionBookkeeping(
 }
 
 /**
+ * Whether a path can be part of a suite's surface at all: never the session's
+ * bookkeeping, and never its record. A digest is recorded and then its caller
+ * appends a row to `.dabbler/runs/`, so counting that would make the digest
+ * wrong the instant it is stored; the transcript is committed after the close,
+ * and a release reads the digest back. Both are written AFTER the tree they
+ * describe, which is the whole of why neither counts.
+ */
+function isSurfacePath(rel: string, sessionsRel: string | null): boolean {
+  return !isSessionBookkeeping(rel, sessionsRel) && !isSessionRecordPath(rel);
+}
+
+/** Every tracked or untracked non-ignored path a suite could cover. Null when git is unavailable. */
+function surfacePaths(repoRoot: string, sessionsRel: string | null): string[] | null {
+  const tracked = gitZ(repoRoot, ["ls-files", "-z", "--"]);
+  const untracked = gitZ(repoRoot, [
+    "ls-files", "--others", "--exclude-standard", "-z", "--",
+  ]);
+  if (tracked === null || untracked === null) return null;
+  return [...new Set([...tracked, ...untracked])].filter((rel) => isSurfacePath(rel, sessionsRel));
+}
+
+/**
  * SHA-256 over the sorted (path, content-hash) pairs of every tracked or
  * untracked non-ignored file under the covered prefixes. Null when git is
  * unavailable -- an unmeasurable surface is never "unchanged".
@@ -659,27 +682,11 @@ export function enumerateSurface(
   covers: readonly string[],
   options: { sessionsDir?: string | null } = {},
 ): SurfaceEntry[] | null {
-  const tracked = gitZ(repoRoot, ["ls-files", "-z", "--"]);
-  const untracked = gitZ(repoRoot, [
-    "ls-files", "--others", "--exclude-standard", "-z", "--",
-  ]);
-  if (tracked === null || untracked === null) return null;
-  const sessionsRel = sessionsRelFor(repoRoot, options.sessionsDir);
+  const paths = surfacePaths(repoRoot, sessionsRelFor(repoRoot, options.sessionsDir));
+  if (paths === null) return null;
   const entries: SurfaceEntry[] = [];
-  for (const rel of [...new Set([...tracked, ...untracked])]) {
+  for (const rel of paths) {
     if (matchingPrefixes(rel, covers).length === 0) continue;
-    if (isSessionBookkeeping(rel, sessionsRel)) continue;
-    if (isSessionRecordPath(rel)) {
-      // The fifth reader that has to know a session's record is not its
-      // work. This digest is recorded and then its caller appends a row to
-      // `.dabbler/runs/` -- so counting that makes the digest it just
-      // stored wrong the instant it is stored, and the freshness gate can
-      // never pass. The transcript is the same shape one phase later: it is
-      // committed after the close, and this digest is stamped on the run of
-      // record a release reads back. Both are written AFTER the tree they
-      // describe, which is the whole of why neither counts.
-      continue;
-    }
     let bytes: Buffer | null;
     try {
       bytes = readFileSync(join(repoRoot, ...rel.split("/")));
@@ -1120,35 +1127,88 @@ function pyTuple(values: readonly string[]): string {
 
 // --- Judging freshness ------------------------------------------------------------
 
+/** A file of prose. */
+const DOCUMENT = /\.(md|markdown|rst|adoc)$/i;
+const PICTURE = /\.(png|jpe?g|gif|svg|webp|bmp|ico|avif|tiff?)$/i;
+
+/** Whether a session owes a suite a run of record, and why where it does not. */
+export interface SuiteOwed {
+  readonly owed: boolean;
+  /** The changed files the suite is owed for; empty where the change was not read. */
+  readonly changed: readonly string[];
+  /** Empty where the suite is owed. */
+  readonly reason: string;
+}
+
 /**
- * `{suite name: changed inputs}` for suites whose covers intersect the change
- * set, with session bookkeeping dropped from the changes.
+ * Whether `suite` is owed for a change, given the repository's own `files`.
+ *
+ * A changed file counts where the suite covers it, and the project's
+ * configuration counts for every suite, because it can change what any suite
+ * is. A document counts only where the suite covers it by its own name or
+ * covers a folder of documents and pictures alone: a suite over a whole
+ * source folder does not read the prose in it. A change nothing could read is
+ * never "no change", and a declared build or lint is not a suite: both are owed.
  */
-export function affectedSuites(
-  filesChanged: readonly string[],
+export function judgeSuiteOwed(
+  suite: SuiteSpec,
+  filesChanged: readonly string[] | null,
+  files: readonly string[],
+  sessionsRel: string | null = null,
+): SuiteOwed {
+  if (filesChanged === null || isControlRun(suite.name)) return { owed: true, changed: [], reason: "" };
+  const prose = (cover: string): boolean =>
+    files
+      .filter((rel) => matchingPrefixes(rel, [cover]).length > 0)
+      .every((rel) => DOCUMENT.test(rel) || PICTURE.test(rel));
+  const covered = filesChanged.filter(
+    (rel) =>
+      isSurfacePath(rel, sessionsRel) &&
+      (rel === PROJECT_CONFIG_FILENAME || matchingPrefixes(rel, suite.covers).length > 0),
+  );
+  const changed = covered.filter(
+    (rel) =>
+      !DOCUMENT.test(rel) ||
+      matchingPrefixes(rel, suite.covers).some((cover) => normaliseRel(cover) === rel || prose(cover)),
+  );
+  if (changed.length > 0) return { owed: true, changed, reason: "" };
+  return {
+    owed: false,
+    changed,
+    reason:
+      covered.length > 0
+        ? "the session changed only documents among the files it covers"
+        : "the session changed no file it covers",
+  };
+}
+
+/**
+ * Each suite by name, and whether the session's change owes it a run. The run
+ * of record, the land and the close all read this.
+ */
+export function suitesOwed(
+  repoRoot: string,
+  sessionsDir: string,
+  filesChanged: readonly string[] | null,
   suites: readonly SuiteSpec[],
-  options: { sessionsRel?: string | null } = {},
-): Map<string, string[]> {
-  const out = new Map<string, string[]>();
-  for (const suite of suites) {
-    const hits = filesChanged.filter(
-      (rel) =>
-        matchingPrefixes(rel, suite.covers).length > 0 &&
-        !isSessionBookkeeping(rel, options.sessionsRel ?? null),
-    );
-    if (hits.length > 0) out.set(suite.name, hits);
-  }
-  return out;
+): Map<string, SuiteOwed> {
+  const sessionsRel = sessionsRelFor(repoRoot, sessionsDir);
+  const files = filesChanged === null ? null : surfacePaths(repoRoot, sessionsRel);
+  return new Map(
+    suites.map((suite) => [
+      suite.name,
+      judgeSuiteOwed(suite, files === null ? null : filesChanged, files ?? [], sessionsRel),
+    ]),
+  );
 }
 
 /**
  * Every expensive suite must have a green record whose digest still matches
  * the covered surfaces.
  *
- * A surface untouched since the last green run digest-matches automatically,
- * so "the session changed nothing here" needs no separate change list; pass
- * `filesChanged` to narrow required suites to the intersection when a change
- * set is known. No timestamps are compared anywhere.
+ * `filesChanged` is the session's change, and only the suites it owes are
+ * required; null asks it of every suite, as a release does. No timestamps are
+ * compared anywhere.
  */
 export function evaluateFreshness(
   sessionsDir: string,
@@ -1158,9 +1218,7 @@ export function evaluateFreshness(
 ): FreshnessVerdict[] {
   const driven = options.driven === true;
   const root = options.repoRoot ?? repoRootFor(sessionsDir);
-  const sessionsRel = root ? sessionsRelFor(root, sessionsDir) : null;
-  const affected =
-    filesChanged === null ? null : affectedSuites(filesChanged, suites, { sessionsRel });
+  const owing = root ? suitesOwed(root, sessionsDir, filesChanged, suites) : null;
   const records = root ? readRecords(root) : [];
   const state = readRawSessionState(sessionsDir);
   const sessionSeconds = closedSessionSeconds(state);
@@ -1169,7 +1227,8 @@ export function evaluateFreshness(
 
   for (const suite of suites) {
     if (!suite.expensive) continue;
-    const changed = affected === null ? [] : affected.get(suite.name) ?? [];
+    const owed = owing?.get(suite.name);
+    const changed = owed?.changed ?? [];
     if (root === null || root === undefined) {
       verdicts.push({
         suite: suite.name,
@@ -1182,12 +1241,12 @@ export function evaluateFreshness(
       });
       continue;
     }
-    if (affected !== null && changed.length === 0) {
+    if (owed?.owed === false) {
       verdicts.push({
         suite: suite.name,
         required: false,
         passed: true,
-        reason: "session touched none of this suite's surfaces",
+        reason: owed.reason,
         changedInputs: [],
       });
       continue;

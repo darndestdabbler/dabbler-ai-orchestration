@@ -115,6 +115,10 @@ const JOBS_DIRNAME = "jobs";
  */
 const ROUNDS_FILENAME = "rounds.jsonl";
 
+/** What the driver said, per session, and the lines of it said here: a suite not run leaves no other row to read. */
+const EVENTS_FILENAME = "events.jsonl";
+const NOT_RUN_EVENTS: readonly unknown[] = ["suite-not-run", "run-of-record-none"];
+
 /**
  * Every test run this repository has recorded, across every session.
  *
@@ -711,6 +715,15 @@ function testRunFields(row: Record<string, unknown>): Record<string, string> {
     suite: String(row["suite"] ?? "?"),
     stage: String(row["stage"] ?? ""),
     outcome: String(row["outcome"] ?? "?"),
+  };
+}
+
+/** The fields a suite not run, or none run, is said with. */
+function notRunFields(row: Record<string, unknown>): Record<string, string> {
+  const fields = (row["fields"] ?? {}) as Record<string, unknown>;
+  return {
+    ...(fields["suite"] === undefined ? {} : { suite: String(fields["suite"]) }),
+    reason: String(fields["reason"] ?? ""),
   };
 }
 
@@ -1586,6 +1599,9 @@ export class TerminalLines {
     const runDir = path.dirname(path.dirname(runPath));
     this.drainRounds(path.join(runDir, ROUNDS_FILENAME));
     this.drainTestRuns(path.join(runsDir(this.repoRoot), TEST_RUNS_FILENAME));
+    for (const row of this.newRows(path.join(path.dirname(runPath), EVENTS_FILENAME), true)) {
+      if (NOT_RUN_EVENTS.includes(row["event"])) this.line(String(row["event"]), notRunFields(row));
+    }
 
     if (collected !== null) {
       // What it exited with is the record's to say, not this terminal's to
@@ -1955,6 +1971,10 @@ export class TerminalLines {
     for (const row of this.newRows(path.join(runsDir(this.repoRoot), TEST_RUNS_FILENAME), true)) {
       if (row["sessionNumber"] !== run.session_number) continue;
       earlier.push({ at: recordedAt(row["recordedAt"]) ?? now, event: "tests", fields: testRunFields(row) });
+    }
+    for (const row of this.newRows(path.join(path.dirname(runPath), EVENTS_FILENAME), true)) {
+      if (!NOT_RUN_EVENTS.includes(row["event"])) continue;
+      earlier.push({ at: recordedAt(row["at"]) ?? now, event: String(row["event"]), fields: notRunFields(row) });
     }
     const current = run.job?.log ? path.join(this.repoRoot, ...run.job.log.split("/")) : null;
     const dir = path.join(path.dirname(runPath), JOBS_DIRNAME);

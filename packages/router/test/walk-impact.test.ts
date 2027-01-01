@@ -125,7 +125,7 @@ const repo = makeRepo({ ...SEED, "dabbler.yaml": `${DABBLER_YAML}\n` }, { origin
 const sessions = join(repo, "docs", "sessions");
 
 describe("a session in a solution with no root build files", () => {
-  it("writes the root build files before the round, runs every expensive suite, and lands and closes", async () => {
+  it("writes the root build files before the round, runs the suite its change reaches and not the other, and lands and closes", async () => {
     setProviderKeys();
     resetRouter();
     resetRuntimeMode();
@@ -189,10 +189,11 @@ describe("a session in a solution with no root build files", () => {
     }
     const log = trail.join("");
 
-    // Every expensive suite ran as the run of record, in the order declared,
-    // whichever project the change was in.
-    assert.doesNotMatch(log, /run-of-record-skipped/);
-    assert.deepEqual(readFileSync(join(repo, "tests", "ran.log"), "utf8").trim().split("\n"), ["model-unit", "persister-unit"]);
+    // The suite over the project the change was in ran as the run of record;
+    // the land and the close asked nothing of the other, which is named.
+    assert.match(log, /suite-not-run suite=model-unit reason=the session changed no file it covers/);
+    assert.doesNotMatch(log, /run-of-record-none/);
+    assert.deepEqual(readFileSync(join(repo, "tests", "ran.log"), "utf8").trim().split("\n"), ["persister-unit"]);
 
     // The solution had no root build files: the framework wrote them before
     // the round, and they landed with the work.

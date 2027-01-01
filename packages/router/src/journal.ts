@@ -696,9 +696,15 @@ export function changedPathsBetween(
   repoRoot: string,
   treeA: string,
   treeB: string,
+  options: {
+    /** A rename as both its paths, where a path left behind has to count too. */
+    readonly bothNames?: boolean;
+  } = {},
 ): string[] | null {
   const result = runGit(repoRoot, [
-    "diff", "--name-only", "-z", "--no-ext-diff", treeA, treeB,
+    "diff", "--name-only", "-z", "--no-ext-diff",
+    ...(options.bothNames === true ? ["--no-renames"] : []),
+    treeA, treeB,
   ]);
   if (result.code !== 0) return null;
   return result.stdout.split("\0").filter((path) => path !== "");

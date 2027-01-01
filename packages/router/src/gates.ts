@@ -84,7 +84,7 @@ import {
   type SuiteLoadResult,
 } from "./testEvidence.ts";
 import { controlSuites } from "./facts.ts";
-import { planMovedSinceReview, withoutOwnPlanEdit } from "./approvedPlan.ts";
+import { planMovedSinceReview, sessionChange, withoutOwnPlanEdit } from "./approvedPlan.ts";
 import { cardedRuns, heldPush, outsideCommitsBase } from "./land.ts";
 import { SESSION_VERDICTS } from "./verdict.ts";
 import { type RuleNumber, underRule } from "./rules.ts";
@@ -760,6 +760,17 @@ export function codeEcosystems(root: string): string[] {
   }
 }
 
+/**
+ * The change that decides which suites the session in flight owes, for the run
+ * of record, the land and the close alike. Null is every suite: a release runs
+ * them all, and so does a change git could not read.
+ */
+export function changeOwingSuites(sessionsDir: string, root: string): string[] | null {
+  const current = currentSession(sessionsDir);
+  if (typeof current !== "number" || releasabilityOf(sessionsDir, current).declared) return null;
+  return sessionChange(root, sessionsDir, current);
+}
+
 export function checkTestRunFresh(
   sessionsDir: string,
   config: RouterConfig | null = null,
@@ -778,7 +789,8 @@ export function checkTestRunFresh(
   // Driven: the framework runs the suite itself after verification, so the
   // row inside a session states what it measured and no way to satisfy it.
   const driven = inFlight && readRun(root, current) !== null;
-  const verdicts = evaluateFreshness(sessionsDir, null, [...controls, ...loaded.suites], { driven });
+  const change = root === null ? null : changeOwingSuites(sessionsDir, root);
+  const verdicts = evaluateFreshness(sessionsDir, change, [...controls, ...loaded.suites], { driven });
   const carded = inFlight ? cardedRuns(readRounds(root, current)) : [];
   if (root === null || carded.length === 0) return judgeFreshness(verdicts);
   // A failed run left to a person does not hold the close, while the tree is

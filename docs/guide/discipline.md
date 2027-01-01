@@ -60,8 +60,8 @@ the last step:
 
 - **What changed.** It reads the change from the working tree as git would
   commit it, and the reviewer, from another provider, is shown all of it.
-- **Whether it works.** It runs the test suites itself, over the reviewed
-  tree, and commits nothing they did not pass on.
+- **Whether it works.** It runs the test suites that cover the change
+  itself, over the reviewed tree, and commits nothing they did not pass on.
 
 A test failure the engine missed while it worked is therefore found after
 the review, and costs a fix and another review.
@@ -72,8 +72,16 @@ Terminal as they happen.
 
 ## The run of record is held to the tree it ran against
 
-After review, the framework runs the repository's declared test suites
-itself. The result is recorded with a digest of the code it ran against:
+After review, the framework itself runs each declared test suite that
+covers a file the session changed. A document counts only for a suite that
+covers it by name, or covers a folder of documents and pictures alone, so a
+session that changes a README waits for no tests. A suite that is not run is
+named in the Dabbler terminal and on the session's record, with the reason,
+and a release runs every suite whole. A file that no suite covers runs
+nothing, so a project names each file its tests depend on, a lock file among
+them, in the suite's `covers`.
+
+The result is recorded with a digest of the code it ran against:
 SHA-256 over the path and the SHA-256 of the content of every file the
 suite covers, tracked or new, sorted by path, so
 that only bytes move it and never a timestamp. If the code changes after
@@ -94,7 +102,7 @@ the repository, never the engine's account of them:
 | `verification_clean` | The review ledger: the latest round is not blocking, the tree has not changed since that round, and the session state was written only by the framework. |
 | `working_tree_clean` | `git status`: nothing is left uncommitted. |
 | `pushed_to_remote` | git: the branch has an upstream and is not ahead of it. |
-| `test_run_fresh` | The run of record: every required suite passed, against the digest of the tree as it now stands. |
+| `test_run_fresh` | The run of record: every required suite that covers what the session changed passed, against the digest of the tree as it now stands. |
 | `published_when_releasable` | The packaging record: a session that declared itself releasable has a publish recorded. |
 | `verdict_vocabulary` | Every stored review verdict: each one is exactly a word from a closed list. |
 

@@ -20,7 +20,7 @@ which the session resumed. Its lines are as they were printed too.
 
 A session is a numbered block of work in `docs/sessions/session-plan.md`
 with a lifecycle around it: register, declare, work (each step reported
-done or blocked), verify with a different provider, run the whole suite,
+done or blocked), verify with a different provider, run the test suites,
 commit and push, close. Following that list in prose is what an engine is
 worst at — it wanders, and a less capable engine wanders further.
 
@@ -741,12 +741,35 @@ that resumes the session judge it before the phase's own work.
 
 **The run of record is one run, made once a round has passed**, on exactly
 the files to be committed: the commands under `testing.controls` (compile,
-typecheck, lint, analyzer) first, then the suites. No declared command and
+typecheck, lint, analyzer) first, then each suite that `covers` something the
+session changed. No declared command and
 no suite runs before a round or between two. A command is recorded like a
 suite, under the name `control:<kind>`, and one that is `required: true` is
 held to green at the land and the close. One that is not has its failure
 recorded and no more. A release session runs its whole suites and not
 these commands, because the session before it was held to them.
+
+**A suite runs only where the session changed what it covers.** What the
+session changed is what the reviewer was sent: every file that differs from
+the commit the session started on, new, deleted and renamed ones among them.
+
+- A change to `dabbler.yaml` counts for every suite.
+- A document (`.md`, `.markdown`, `.rst`, `.adoc`) counts only for a suite
+  that names it in `covers`, or that covers a folder holding documents and
+  pictures and nothing else. A session that changes only a README under `src/`
+  runs no suite over `src/`.
+- A picture counts as any other file.
+- A change git cannot read counts for every suite.
+
+The Dabbler terminal says each suite that was not run, as `suite-not-run` with
+the reason, and `run-of-record-none` where none ran. Both lines are kept in the
+session's `events.jsonl` and its transcript, so a suite that was not run is
+never read as one that passed. A release session leaves none of them out.
+
+**Name in `covers` every file a suite depends on.** A file that no suite covers
+runs nothing until the next release. A lock file, a shared build file or the
+test runner's settings at the root are the usual ones left out: add each to the
+`covers` of every suite it can break.
 
 A result cannot be typed. `dabbler test-evidence run --suite <name> --stage
 final-full` runs the declared command and records what it exited with;
@@ -858,12 +881,12 @@ document looks is the person's to judge before they rely on it.
 
 Three things take longer than a tool call: a verification round, the
 build, the lint and the suites as the run of record, and the close. A release session has
-no round and no step: its whole suites, its publish and its close are all
+no round and no step: all its suites, run whole, its publish and its close are all
 it runs, and the close's `published_when_releasable` row says whether it
 shipped. (The preverify phase runs nothing: the tests that run are the
-suites as the run of record — whole, or `final-targeted` where a whole run
-costs more than a session should spend, with the whole suite before a
-release — and the Primary Reviewer reviews without writing or running one.)
+suites as the run of record, each one that covers what the session changed —
+whole, or `final-targeted` where a whole run costs more than a session should
+spend, with every suite whole before a release — and the Primary Reviewer reviews without writing or running one.)
 None
 of them blocks an answer. The framework starts each one detached, and its
 loop sleeps the wait out itself while the engine's waiter keeps waiting for
@@ -1206,7 +1229,8 @@ newer than `version.json` is refused: change the version in the heading.
 **A release runs a suite again only where its last whole run no longer
 proves the tree.** That run is bound to the whole tree, not only to what
 the suite `covers`: change any file after it and the release runs the
-suite whole. The framework's own record of its sessions is left out, and
+suite whole, and so does a change a session closed without running it for.
+The framework's own record of its sessions is left out, and
 the choices `dabbler configure` writes — the engine, the models, the
 vehicles and the credential names —
 in `.vscode/settings.json` do not count either. Choosing a model just

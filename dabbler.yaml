@@ -273,6 +273,9 @@ testing:
       expensive: true
       covers:
         - tools/dabbler-ai-orchestration/
+        # The specs link against the router's built bundle, and a session runs
+        # only the suites that cover what it changed.
+        - packages/router/
         - package.json
         - package-lock.json
         - dabbler.yaml

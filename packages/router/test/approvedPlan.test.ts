@@ -17,6 +17,7 @@ import {
   planDigest,
   planMovedSinceReview,
   planTexts,
+  sessionChange,
   sessionStartCommit,
   withoutOwnPlanEdit,
   writePlan,
@@ -243,6 +244,30 @@ describe("a session's three plan texts", () => {
       const moved = (to: string) => withoutOwnPlanEdit(repo, join(repo, "docs", "sessions"), 4, [plan, "src/a.ts"], "a", to);
       assert.deepEqual(moved("own"), ["src/a.ts"]);
       assert.deepEqual(moved("other"), [plan, "src/a.ts"]);
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("what a session changed", () => {
+  it("is read from the commit it started on to the tree as it stands, a renamed file under both its names, and is unknown where git cannot say", () => {
+    const repo = tempDir();
+    const sessionsDir = join(repo, "docs", "sessions");
+    seed(repo, { "docs/sessions/sessions.json": JSON.stringify({ sessions: [{ number: 4, startCommit: "a1b2c3d4e5f6a7b8" }] }) });
+    let code = 0;
+    const restore = gitAnswers([
+      [(args) => ["read-tree", "add", "rm"].includes(args[0] ?? ""), { code: 0 }],
+      [["write-tree"], { stdout: "the-tree-now" }],
+      [
+        (args) => args[0] === "diff" && args.includes("--no-renames") && args.at(-2) === "a1b2c3d4e5f6a7b8" && args.at(-1) === "the-tree-now",
+        () => ({ code, stdout: "src/new.ts\0src/old.ts\0" }),
+      ],
+    ]);
+    try {
+      assert.deepEqual(sessionChange(repo, sessionsDir, 4), ["src/new.ts", "src/old.ts"]);
+      code = 128;
+      assert.equal(sessionChange(repo, sessionsDir, 4), null);
     } finally {
       restore();
     }

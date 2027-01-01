@@ -9,7 +9,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 
-import { writeRun, writeWorkPlan } from "../src/driver.ts";
+import { appendDriverEvent, writeRun, writeWorkPlan } from "../src/driver.ts";
 import { beatWaiter } from "../src/drive.ts";
 import { appendException, appendRound, roundsPath } from "../src/ledger.ts";
 import {
@@ -581,6 +581,18 @@ describe("the task rows", () => {
     flipStateToClosed(sessionsDir, { verdict: "VERIFIED", forced: false });
     assert.deepEqual(states(sessionsDir), ["done", "done", "done", "done", "done", "done"]);
     assert.equal(openId(sessionsDir), null);
+  });
+
+  it("ends the run of record where no suite was owed, in the record's own words", () => {
+    const { repo, sessionsDir } = makeStateDirs();
+    start(sessionsDir);
+    declareSessionTask(sessionsDir, { sessionNumber: 1, task: "Do it.", releasable: false });
+    fileRun(repo, "preverify-targeted");
+    recordRound(repo, { round: 1, verdict: "VERIFIED", blocking: false });
+    assert.equal(states(sessionsDir)[4], "in flight");
+    appendDriverEvent(repo, 1, "run-of-record-none", { reason: "nothing it covers changed" });
+    assert.equal(states(sessionsDir)[4], "done");
+    assert.equal(buildTaskRows(sessionsDir, 1)[4]!["intent"], "No suite ran: nothing it covers changed.");
   });
 
   it("has no tasks and no refusal in a repository nothing has run in", () => {

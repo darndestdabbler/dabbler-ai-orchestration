@@ -14823,6 +14823,13 @@
       "dateTime": "2026-12-28T16:20:51.947000-05:00",
       "task": "Release 4.2.1: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 467,
+      "dateTime": "2027-01-01T02:35:43.082000-05:00",
+      "task": "After the review passes, run a suite only where the session changed a file it covers. One function in testEvidence.ts decides which suites the session owes, from the change the reviewer was sent; the run of record, the land and the close all ask it. A changed document counts only for a suite that covers it by name or covers a folder of documents and pictures only, and a change to dabbler.yaml counts for every suite. A suite that is not run is said in the Dabbler terminal and kept on the session's record. What a release runs does not change, and is checked. Rule 6, the guide, the schema reference and the changelog say the new rule, and the answers for three past sessions of the chromatic-notation-trainer are worked out in a scratch copy and noted.",
+      "releasable": false
     }
   ]
 }

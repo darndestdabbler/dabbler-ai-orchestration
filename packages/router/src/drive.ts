@@ -107,6 +107,7 @@ import {
 } from "./selection.ts";
 import { SESSION_PLAN_FILENAME } from "./evidence.ts";
 import {
+  changeOwingSuites,
   type EvidencePhase,
   checkVerificationClean,
   codeEcosystems,
@@ -197,6 +198,7 @@ import {
   usualSuiteSeconds,
   type SuiteSpec,
   type TestRunRecord,
+  suitesOwed,
 } from "./testEvidence.ts";
 import { controlSuites } from "./facts.ts";
 import {
@@ -3422,9 +3424,18 @@ class Driver {
     return loaded.suites.filter((suite) => suite.expensive);
   }
 
-  /** What the run of record runs, in order: the declared build, type-check and lint commands, then the suites. */
+  /** What the run of record runs, in order: the declared build, type-check and lint commands, then the suites the session owes. */
   private finalRuns(): readonly SuiteSpec[] {
-    return [...controlSuites(this.config()).suites, ...this.expensiveSuites()];
+    const left = new Set(this.suitesNotOwed().map(({ suite }) => suite));
+    return [...controlSuites(this.config()).suites, ...this.expensiveSuites()].filter((suite) => !left.has(suite.name));
+  }
+
+  /** The suites this session's change does not reach, and why each is not run. */
+  private suitesNotOwed(): { readonly suite: string; readonly reason: string }[] {
+    const change = changeOwingSuites(this.sessionsDir, this.repoRoot);
+    return [...suitesOwed(this.repoRoot, this.sessionsDir, change, this.expensiveSuites())]
+      .filter(([, { owed }]) => !owed)
+      .map(([suite, { reason }]) => ({ suite, reason }));
   }
 
   /**
@@ -4084,7 +4095,7 @@ class Driver {
         );
         return;
       }
-      if (runs.length === 0) this.log("run-of-record-none", { reason: "no suite declared; nothing to run" });
+      if (runs.length === 0) this.log("run-of-record-none", { reason: "no suite is declared, so none ran" });
     }
     const records = readRecords(this.repoRoot);
     const sessionSeconds = closedSessionSeconds(readSessionState(this.sessionsDir));
@@ -4215,6 +4226,12 @@ class Driver {
       );
       return;
     }
+    // Said on the way out, so once however often this phase was entered.
+    const notRun = this.suitesNotOwed();
+    for (const { suite, reason } of notRun) this.log("suite-not-run", { suite, reason });
+    if (suites.length > 0 && notRun.length === suites.length) {
+      this.log("run-of-record-none", { reason: "no suite covers what the session changed, so none ran" });
+    }
     this.setPhase("land");
   }
 
@@ -4234,10 +4251,7 @@ class Driver {
    * since the verified tree.
    */
   private landFacts(): LandFacts {
-    const loaded = checkedSuites(this.config());
-    const owed = [...controlSuites(this.config()).suites, ...loaded.suites].filter(
-      (suite) => suite.expensive && suiteRequiredForClose(suite),
-    );
+    const owed = this.finalRuns().filter((suite) => suiteRequiredForClose(suite));
     const runs = readRecords(this.repoRoot);
     const sessionSeconds = closedSessionSeconds(readSessionState(this.sessionsDir));
     const suites: LandSuiteFact[] = owed.map((suite) => {

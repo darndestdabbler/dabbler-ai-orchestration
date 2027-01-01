@@ -30,6 +30,7 @@ import {
 } from "./evidence.ts";
 import {
   isWorkPhase,
+  readDriverEvents,
   readInstruction,
   readReport,
   readRun,
@@ -1290,6 +1291,13 @@ export function buildTaskRows(
     ? passedRun(STAGE_FINAL_FULL, epoch(latestRoundAt)) ?? passedRun(STAGE_FINAL_TARGETED, epoch(latestRoundAt))
     : null;
 
+  // A session whose change no suite covers ran none, and that ends the phase.
+  const noneRan = verified && runOfRecord === null
+    ? readDriverEvents(repoRoot, sessionNumber)
+        .filter((row) => row.event === "run-of-record-none" && (epoch(row.at) ?? -1) >= (epoch(latestRoundAt) ?? 0))
+        .at(-1)
+    : undefined;
+
   // A driven session that stopped short of the close is an attention row:
   // the first phase not done is blocked, and its intent says which bound
   // the loop met. Read from the driver's own state rather than inferred,
@@ -1360,8 +1368,10 @@ export function buildTaskRows(
       id: TASK_RUN_OF_RECORD,
       intent: runOfRecord
         ? `The complete suite against the verified tree (${runOfRecord.suite}).`
-        : "The declared build and lint, then the suites, run once against the verified tree.",
-      doneAt: runOfRecord ? runOfRecord.recordedAt : null,
+        : noneRan
+          ? `No suite ran: ${String(noneRan.fields["reason"])}.`
+          : "The declared build and lint, then the suites, run once against the verified tree.",
+      doneAt: runOfRecord?.recordedAt ?? noneRan?.at ?? null,
       blocked: false,
     },
     {

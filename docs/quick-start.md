@@ -286,8 +286,10 @@ closed **held**, which means it is not pushed. You decide each card in the
 a new session work on it. No command takes that decision, and no verdict can be
 typed. See [driving-a-session.md](driving-a-session.md#when-the-rounds-are-used-up).
 
-Then make the run of record, which runs the suite and records what it
+Then make the run of record, which runs a suite and records what it
 exited with (a result cannot be typed), and commit/push the verified work.
+Run each suite that `covers` something you changed; the close asks for no
+other. The `verify` command that passed names them.
 Run each declared build or lint command first, as `--suite control:<kind>`:
 
 ```
@@ -380,8 +382,13 @@ paths:
 - A source file's tests are the tests named after it. `test_name` is the
   name they take, `{name}` standing for the source file's stem, and
   `select` runs a selection: `{paths}` the selected test files, `{names}`
-  their class names. After each step the framework runs the tests named
-  after what the step changed.
+  their class names.
+- **`covers` decides when a suite runs.** After the review, a session runs
+  only the suites that cover a file it changed, and a release runs them all. A
+  file no suite covers runs nothing, so name every file a suite depends on:
+  a lock file or a shared build file at the root as well as the source. A
+  changed `.md`, `.markdown`, `.rst` or `.adoc` file runs a suite only where
+  `covers` names that file, or a folder of documents and pictures alone.
 - `test_roots` and `test_glob` belong to a **suite**, not the
   repository: one that is Java and .NET at once has two of each.
 - **A runner that prints nothing until it ends** looks the same as one

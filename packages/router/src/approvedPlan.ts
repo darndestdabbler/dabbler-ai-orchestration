@@ -24,8 +24,16 @@ import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 
 import { workingTreeChanges } from "./affected.ts";
 import { SESSION_PLAN_FILENAME, hashBytes, planSection, sessionsDirFor, withPlanSection } from "./evidence.ts";
-import { TRANSCRIPTS_DIRNAME, nowIso, platformNewlines, repoRelativePath, runGit } from "./journal.ts";
-import { undecidedCards, undecidedOutsideCommits } from "./land.ts";
+import {
+  TRANSCRIPTS_DIRNAME,
+  changedPathsBetween,
+  nowIso,
+  platformNewlines,
+  repoRelativePath,
+  runGit,
+  snapshotWorktreeTree,
+} from "./journal.ts";
+import { outsideCommitsBase, undecidedCards, undecidedOutsideCommits } from "./land.ts";
 import {
   LIFECYCLE_WRITTEN_FILES,
   atomicWriteJsonIndented,
@@ -648,6 +656,26 @@ export function contractChangeOf(section: string): ContractChange | null {
 export function sessionStartCommit(sessionsDir: string, sessionNumber: number): string {
   const recorded = sessionRow(sessionsDir, sessionNumber)?.["startCommit"];
   return typeof recorded === "string" && recorded.trim() !== "" ? recorded.trim() : "HEAD";
+}
+
+/**
+ * What the review of a session starts from: the commit before the oldest one
+ * made outside a session and sent to it, or else the commit it started on.
+ */
+export function reviewBase(repoRoot: string, sessionsDir: string, sessionNumber: number): string {
+  return outsideCommitsBase(repoRoot, sessionsDir, sessionNumber) ?? sessionStartCommit(sessionsDir, sessionNumber);
+}
+
+/**
+ * Every path the session changed, as the reviewer was sent it: what differs
+ * from `reviewBase`, committed or not, a deleted file and both names of a
+ * renamed one among them. Null where git cannot say.
+ */
+export function sessionChange(repoRoot: string, sessionsDir: string, sessionNumber: number): string[] | null {
+  const tree = snapshotWorktreeTree(repoRoot);
+  return tree === null
+    ? null
+    : changedPathsBetween(repoRoot, reviewBase(repoRoot, sessionsDir, sessionNumber), tree, { bothNames: true });
 }
 
 function sessionRow(sessionsDir: string, sessionNumber: number): Record<string, unknown> | undefined {

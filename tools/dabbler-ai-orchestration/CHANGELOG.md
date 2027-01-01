@@ -12,6 +12,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **A test suite runs only when the session changed something it covers.** After
+  the review, the framework used to run every suite in `dabbler.yaml` whatever
+  the session had changed. It now runs the ones whose `covers` names a changed
+  file, and a session that changes only documents usually runs none. The Dabbler
+  terminal and the session's record name each suite that was not run, and why.
+  A release still runs every suite whole.
+
+  **What to check in your project.** A file no suite covers no longer runs
+  anything until the next release. Where your tests depend on a file outside
+  the folders in `covers`, such as a lock file or a shared build file at the
+  root, add it to the `covers` of each suite it can break.
+
 ## [4.2.1] — 2026-12-28
 
 ### Added

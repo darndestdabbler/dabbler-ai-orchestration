@@ -17,9 +17,10 @@ the rule's sentence. How the ten were chosen is in
    does not accept, without changing the plan.
 5. **Bounded.** After three rounds, whatever is still open goes on an
    approval list and the session finishes without stopping.
-6. **Tested once.** When the review has passed, the project's tests run once
-   on exactly the files to be committed and must pass, and if anything
-   changes after that, review and tests happen again.
+6. **Tested once.** When the review has passed, the test suites that cover
+   what the session changed run once on exactly the files to be committed and
+   must pass, and if anything changes after that, review and tests happen
+   again.
 7. **The framework commits.** The framework commits exactly what was reviewed
    and tested, and pushes it only when nothing is waiting for a person's
    approval.

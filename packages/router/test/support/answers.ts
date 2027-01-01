@@ -412,6 +412,17 @@ export function makeAnsweredRepo(
       ["merge-base", "--is-ancestor"],
       (args) => (state.landed.has(String(args[2])) ? { code: 0 } : { code: 1 }),
     ],
+    // What a session changed since the commit it started on: the files on
+    // disk against the ones this repository was seeded with.
+    [
+      (args) => args[0] === "diff" && args.includes("--no-renames") && ["HEAD", HEAD_COMMIT].includes(String(args.at(-2))),
+      () => {
+        const now = treeListing(repo);
+        const moved = now.filter((path) => readFileSync(join(repo, ...path.split("/")), "utf8") !== files[path]);
+        const gone = Object.keys(files).filter((path) => !now.includes(path));
+        return { stdout: [...moved, ...gone].join("\0") };
+      },
+    ],
     [
       ["diff", "--name-only"],
       (args) => {

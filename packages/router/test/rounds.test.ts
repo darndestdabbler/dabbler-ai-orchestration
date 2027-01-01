@@ -35,7 +35,8 @@ import {
   type RouteResult,
 } from "../src/route.ts";
 import { planDigest } from "../src/approvedPlan.ts";
-import { gitAnswers, seed, tempDir } from "./support/answers.ts";
+import { registerSessionStart } from "../src/writers.ts";
+import { gitAnswers, makeAnsweredSandbox, seed, tempDir } from "./support/answers.ts";
 
 // A directory with no repository holds no object, so a round's tree is never
 // anchored: that is what git said of a temp directory before, and it is fed
@@ -282,14 +283,21 @@ describe("what stands between a verified tree and a close", () => {
     // in this process's environment; the typed answer is the one WITHOUT it.
     const before = process.env["DABBLER_DRIVEN"];
     delete process.env["DABBLER_DRIVEN"];
+    // No session is in flight here, so every suite is owed.
+    const { sessionsDir, restore } = makeAnsweredSandbox();
     try {
-      const generic = await runOfRecordLines("docs/sessions", { testing: {} } as never);
+      const generic = await runOfRecordLines(sessionsDir, { testing: {} } as never);
       assert.match(generic, /The run of record and the push remain before `dabbler session close`/);
-      const named = await runOfRecordLines("docs/sessions", { testing: { suites: [{ name: "unit", command: "npm test", expensive: true, covers: ["."] }] } } as never);
+      const named = await runOfRecordLines(sessionsDir, { testing: { suites: [{ name: "unit", command: "npm test", expensive: true, covers: ["."] }] } } as never);
       assert.ok(named.includes("dabbler test-evidence run") && named.includes("--suite unit"));
-      const linted = await runOfRecordLines("docs/sessions", { testing: { controls: [{ kind: "lint", command: "x" }], suites: [{ name: "unit", command: "npm test", expensive: true, covers: ["."] }] } } as never);
+      const linted = await runOfRecordLines(sessionsDir, { testing: { controls: [{ kind: "lint", command: "x" }], suites: [{ name: "unit", command: "npm test", expensive: true, covers: ["."] }] } } as never);
       assert.match(linted, /--suite control:lint [^]*--suite unit /);
+      // In a session, only the suites its change owes are named.
+      registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+      const none = await runOfRecordLines(sessionsDir, { testing: { suites: [{ name: "unit", command: "npm test", expensive: true, covers: ["src/"] }] } } as never);
+      assert.match(none, /^No suite covers what the session changed, so only the push remains/);
     } finally {
+      restore();
       if (before !== undefined) process.env["DABBLER_DRIVEN"] = before;
     }
   });

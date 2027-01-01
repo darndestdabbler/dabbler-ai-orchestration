@@ -40,7 +40,7 @@ import { owedView } from "../src/views/owed.ts";
 import { workExplorerRepository } from "../src/views/workExplorer.ts";
 import { buildProjection } from "../src/progress.ts";
 import { EXIT_OK, EXIT_USAGE, RELEASE_ENGINE, cancel, declare, holdRelease, interrupt, planAmend, releasePreflight, report, restore, rollback, start, waiveStop } from "../src/session.ts";
-import { readRecords } from "../src/testEvidence.ts";
+import { loadSuitesChecked, readRecords, recordRun } from "../src/testEvidence.ts";
 import { amendmentEntries, readTaskDeclaration } from "../src/writers.ts";
 import { makeConfig, seed, setProviderKeys, tempDir } from "./support/answers.ts";
 import { OfflineTransport } from "../src/transports/offline.ts";
@@ -546,6 +546,62 @@ describe("a release session", () => {
     assert.match(JSON.stringify(published?.["artifacts"]), /widget-1\.0\.0\.tgz/);
     const whole = readRecords(repo).filter((row) => row.sessionNumber === 1 && row.stage === "final-full");
     assert.deepEqual(whole.map((row) => row.suite).sort(), ["integration", "unit"]);
+  });
+
+  it("runs whole the suites a session before it left out, which changed only a document and closed with none run", async () => {
+    setProviderKeys();
+    resetRouter();
+    resetRuntimeMode();
+    const repo = makeRepo(
+      {
+        ...SEED,
+        "docs/sessions/session-plan.md":
+          "### Session 1 of 2: Say what it does\n1. Write it down.\n\n### Session 2 of 2: Release 1.0.0 (release: 1.0.0)\n",
+      },
+      { origin: true },
+    );
+    const sessionsDir = join(repo, "docs", "sessions");
+    configure([VERIFIED], TESTING, PACK);
+    // Each suite was green, whole, before the document was written.
+    for (const suite of loadSuitesChecked({ testing: TESTING }).suites) {
+      recordRun(sessionsDir, suite, "passed", { stage: "final-full", durationSeconds: 1 });
+    }
+    const toDone = async (): Promise<void> => {
+      const deadline = Date.now() + 180_000;
+      for (;;) {
+        const move = await next(sessionsDir);
+        if (move.instruction?.kind === "done") return;
+        assert.equal(move.instruction?.kind, "wait", move.err);
+        if (Date.now() > deadline) assert.fail("the framework's own jobs never finished");
+        await settleJobs();
+      }
+    };
+    assert.equal(
+      (await capture(() => Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })))).value,
+      EXIT_OK,
+    );
+    const plan = await next(sessionsDir);
+    assert.equal(await answerPlan(sessionsDir, plan.instruction?.seq ?? 0, PLAN), EXIT_OK);
+    const step = await next(sessionsDir);
+    writeFileSync(join(repo, "src", "README.md"), "widget() returns 1.\n", "utf8");
+    assert.equal((await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget")).code, EXIT_OK);
+    await toDone();
+
+    const row = (readSessionState(sessionsDir)?.["sessions"] as Array<Record<string, unknown>>)[0];
+    assert.deepEqual([row?.["status"], row?.["verificationVerdict"]], ["complete", "VERIFIED"]);
+    assert.deepEqual(readRecords(repo).filter((run) => run.sessionNumber === 1), []);
+    const notRun = readDriverEvents(repo, 1).filter((event) => event.event === "suite-not-run");
+    assert.deepEqual(notRun.map((event) => event.fields["suite"]), ["unit", "integration"]);
+    assert.match(String(notRun[0]?.fields["reason"]), /only documents/);
+    assert.equal(readDriverEvents(repo, 1).filter((event) => event.event === "run-of-record-none").length, 1);
+
+    await startRelease(sessionsDir);
+    await toDone();
+    assert.deepEqual(
+      readRecords(repo).filter((run) => run.sessionNumber === 2).map((run) => [run.suite, run.stage, run.outcome]),
+      [["unit", "final-full", "passed"], ["integration", "final-full", "passed"]],
+    );
+    assert.equal(readPackaging(repo, 2).at(-1)?.["outcome"], "published");
   });
 
   it("is judged on what the start pulled, and refuses before registering when origin's version is not older", async () => {
@@ -1706,7 +1762,7 @@ describe("a session with no suite declared", () => {
       if (Date.now() > deadline) assert.fail("the framework's own jobs never finished");
       await settleJobs();
     }
-    assert.match(said.join("\n"), /run-of-record-none reason=no suite declared; nothing to run/);
+    assert.match(said.join("\n"), /run-of-record-none reason=no suite is declared, so none ran/);
   });
 
   it("asks no plan for a suite in a repository holding only an empty solution", async () => {
@@ -2270,6 +2326,7 @@ describe("a stop, from its message to its way on", () => {
     configure([VERIFIED]);
     const { repo, sessionsDir } = makeSandbox();
     registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic" });
+    writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
     writeRun(repo, 1, {
       schema_version: 1, session_number: 1, engine: "cli", phase: "verify", seq: 2,
       invocations: 0, max_invocations: 24, accepted_steps: ["one"], baseline_tree: null,

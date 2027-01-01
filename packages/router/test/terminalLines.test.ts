@@ -529,6 +529,32 @@ describe("the Dabbler terminal's lines", () => {
     rmrf(root);
   });
 
+  it("says each suite not run and why, and that none ran, once each, whether it was there first or came since", () => {
+    const { root, driver, terminal, written } = drivenRepo(RUNNING);
+    const events = path.join(driver, "events.jsonl");
+    const row = (event: string, fields: Record<string, string>) =>
+      fs.appendFileSync(events, JSON.stringify({ event, at: "2026-08-31T14:10:00.000Z", fields }) + "\n", "utf8");
+    row("suite-not-run", { suite: "unit", reason: "the session changed no file it covers" });
+    row("verification-passed", {});
+    terminal.poll();
+    row("suite-not-run", { suite: "e2e", reason: "the session changed only documents among the files it covers" });
+    row("run-of-record-none", { reason: "no suite covers what the session changed, so none ran" });
+    terminal.poll();
+    terminal.poll();
+    const said = written.map(plain).join("").replace(/\s+/g, " ");
+    for (const line of [
+      "suite-not-run suite=unit reason=the session changed no file it covers",
+      "suite-not-run suite=e2e reason=the session changed only documents among the files it covers",
+      "run-of-record-none reason=no suite covers what the session changed, so none ran",
+    ]) {
+      assert.strictEqual(said.split(line).length - 1, 1, said);
+    }
+    assert.ok(!said.includes("verification-passed"), said);
+
+    terminal.dispose();
+    rmrf(root);
+  });
+
   it("says progress resumed once the phase has left the pause, and not before, and not past a replacement", () => {
     const { root, driver, written, terminal } = drivenRepo({
       session_number: 62,

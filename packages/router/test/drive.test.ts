@@ -378,6 +378,9 @@ describe("a review that passed while a person approved a plan change", () => {
   });
 });
 
+/** A change the sandbox's suite covers, so the session owes it a run. */
+const WORKED: Record<string, string> = { "src/widget.py": "def widget():\n    return 2\n" };
+
 describe("the one run after the review", () => {
   const YAML =
     "schema_version: 1\n\ntesting:\n  controls:\n" +
@@ -403,9 +406,10 @@ describe("the one run after the review", () => {
   }
 
   /** One call from `phase`: the jobs it started, each ending as `red` says, and what it left. */
-  async function callFrom(phase: "preverify" | "run-of-record", red: readonly string[] = []) {
+  async function callFrom(phase: "preverify" | "run-of-record", red: readonly string[] = [], changed = WORKED) {
     const { repo, sessionsDir } = makeAnsweredSandbox({ "dabbler.yaml": YAML });
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    seed(repo, changed);
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
       steps: [{ id: "one", ask: "Make it." }],
@@ -438,7 +442,7 @@ describe("the one run after the review", () => {
     } finally {
       restore();
     }
-    return { run: readRun(repo, 1), started, stdout, events: readDriverEvents(repo, 1).map((event) => event.event) };
+    return { repo, run: readRun(repo, 1), started, stdout, events: readDriverEvents(repo, 1).map((event) => event.event) };
   }
 
   it("starts no declared command and no suite before a round", async () => {
@@ -452,6 +456,17 @@ describe("the one run after the review", () => {
     assert.deepEqual([...started].sort(), [...once].sort());
     assert.equal(started[3], "run of record: unit");
     assert.equal(run?.phase, "land");
+  });
+
+  it("runs the build and the lint and no suite where the session changed nothing a suite covers, and says so once", async () => {
+    const { repo, started, run } = await callFrom("run-of-record", [], { "README.md": "Read me.\n" });
+    assert.deepEqual([...started].sort(), ["analyzer", "compile", "lint"].map((kind) => `run of record: control:${kind}`));
+    assert.equal(run?.phase, "land");
+    const said = readDriverEvents(repo, 1).filter((event) => ["suite-not-run", "run-of-record-none"].includes(event.event));
+    assert.deepEqual(said.map((event) => [event.event, event.fields]), [
+      ["suite-not-run", { suite: "unit", reason: "the session changed no file it covers" }],
+      ["run-of-record-none", { reason: "no suite covers what the session changed, so none ran" }],
+    ]);
   });
 
   it("gives a failing command to the author as one step with its output, to be reviewed again, and runs nothing after it", async () => {
@@ -479,6 +494,7 @@ describe("the one run after the review", () => {
         .replace("    - kind: compile\n      command: npm run build\n      required: true\n", ""),
     });
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    seed(repo, WORKED);
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
       steps: [{ id: "one", ask: "Make it." }],
@@ -574,6 +590,7 @@ describe("an author's request to have a dispute judged", () => {
   function requested(): { repo: string; sessionsDir: string } {
     const { repo, sessionsDir } = makeAnsweredSandbox();
     registerSessionStart(sessionsDir, 1, { engine: "claude-code", provider: "anthropic", model: "claude-sonnet-5-5" });
+    seed(repo, WORKED);
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
       steps: [{ id: "one", ask: "Make it." }],
@@ -1362,6 +1379,7 @@ describe("a red run of record and what the close demands of the suite", () => {
   async function redRunOfRecord(extra: Record<string, string>): Promise<{ repo: string; stdout: string; events: string[] }> {
     const { repo, sessionsDir } = makeAnsweredSandbox(extra);
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    seed(repo, WORKED);
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
       steps: [{ id: "one", ask: "Make it." }],
@@ -1415,6 +1433,7 @@ describe("a red run of record and what the close demands of the suite", () => {
         .join("");
     const { repo, sessionsDir } = makeAnsweredSandbox({ "dabbler.yaml": yaml });
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    seed(repo, WORKED);
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
       steps: [{ id: "one", ask: "Make it." }],
@@ -1478,6 +1497,7 @@ describe("a red run of record and what the close demands of the suite", () => {
         .join("");
     const { repo, sessionsDir } = makeAnsweredSandbox({ "dabbler.yaml": yaml });
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
+    seed(repo, WORKED);
     writeWorkPlan(repo, 1, {
       schema_version: 1, session_number: 1, task: "Make the widget real.",
       steps: [{ id: "one", ask: "Make it." }],

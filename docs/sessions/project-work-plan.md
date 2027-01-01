@@ -512,7 +512,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 472 | A line's sessions are accepted when they merge, by the record | no | 2027-01-01 |
 | 473 | Both extensions start and show a person's own line | no | 2027-01-01 |
 | 474 | Two lines are walked, and the guide says how a team works | no | 2027-01-01 |
-| 475 | Release 4.4.0 (release: 4.4.0) | — | not declared |
+| 475 | Release 4.4.0 (release: 4.4.0) | yes | 2027-01-01 |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4967,3 +4967,9 @@ Walk two people's lines of sessions in a scratch repository: two git names run t
 
 - 2027-01-01 — the remaining steps, replaced: settle-what-the-walk-found, write-the-team-page, replace-the-old-sentence, operator-reads-the-page -> write-the-team-page, replace-the-old-sentence, settle-what-the-walk-found, operator-reads-the-page: Settling the fault the walk found waits for a person's decision, so the pages are written first (claude-code (anthropic, claude-opus-5-6))
 - 2027-01-01 — the session's section of the session plan: a person approved the edited text from its card (darndestdabbler)
+
+### Session 475 — Release 4.4.0 (release: 4.4.0)
+
+**Releasable: yes.**
+
+Release 4.4.0: the framework packs and publishes what is on the trunk.

@@ -9592,18 +9592,18 @@
         "contextSizeUsed": "engine default"
       },
       "verificationVerdict": "VERIFIED",
-      "startCommit": "151f47e6a1ee1cd32642dc7167946b1ea810d6e9",
-      "frameworkVersion": "4.3.0",
-      "approvedPlan": {
-        "text": "### Session 474 of 475: Two lines are walked, and the guide says how a team works\n\nScope: `docs/guide/teams.md` (new), `docs/guide/README.md`,\n`docs/driving-a-session.md`, `docs/quick-start.md`,\n`docs/uat/uat-two-lines.md` (new), and the extension's changelog\n\n**Why.** Nothing built in sessions 469 to 473 has been used by two\npeople, and nothing tells a team how to work.\n\n**Step 1 -- the walk.** In a scratch repository two git names each run\ntwo sessions on a branch of their own, and both branches are merged into\nthe main line with merge commits. One of the four sessions is brought to\nclose at the round cap. The walk page records, for each merge: conflicts\non record files, apart from code; what the next start on the main line\nlisted; and what a release then said.\n\n**Step 2 -- what the walk found is fixed or planned.** A fault that\nstops the walk is fixed here where it is small, and otherwise a session\nis inserted before the release. The walk found one that stops nothing\nand is small, and it is fixed here too, with its test: a person's own\nline that takes in the main line lists commits the main line's record\nhas already accounted for, so each developer is asked again after every\nrelease.\n\n**Step 3 -- the page for a team.** `docs/guide/teams.md` says how a\nsecond developer begins, where their sessions are kept, that a person\nruns sessions on one branch at a time, how a line is merged, and what\nthe maintainer sees afterwards. Every command can be copied and run as\nit stands.\n\n**Step 4 -- the sentence for contributors.** The same page has the\nsentence a project puts in its CONTRIBUTING file for a person who is not\non the team: the pull request leaves the sessions root and the\ntranscripts as they are on the main branch.\n\n**Step 5 -- the old sentence goes.** The guide's line that says to run\nsessions on one branch only is replaced by a link to the new page.\n\n**Step 6 -- a person reads the page.** The operator reads it and says\nwhat is missing or wrong, and it is corrected before the session ends.\n\n**Non-goals.**\n\n- A walk on GitHub or Azure DevOps with real pull requests.\n- A walk on a staff machine.\n- New code beyond what step 2 allows.\n\n**Tests.** None of its own: the walk is recorded on its page.\n\n**Releasable.** Yes, as 4.4.0 in session 475.",
-        "by": "darndestdabbler",
-        "at": "2027-01-01T08:21:02-05:00"
-      },
       "verification": {
         "rounds": 2,
         "verifierModel": "gpt-6-sol",
         "verifierProvider": "openai",
         "transport": "copilot-cli"
+      },
+      "frameworkVersion": "4.3.0",
+      "startCommit": "151f47e6a1ee1cd32642dc7167946b1ea810d6e9",
+      "approvedPlan": {
+        "text": "### Session 474 of 475: Two lines are walked, and the guide says how a team works\n\nScope: `docs/guide/teams.md` (new), `docs/guide/README.md`,\n`docs/driving-a-session.md`, `docs/quick-start.md`,\n`docs/uat/uat-two-lines.md` (new), and the extension's changelog\n\n**Why.** Nothing built in sessions 469 to 473 has been used by two\npeople, and nothing tells a team how to work.\n\n**Step 1 -- the walk.** In a scratch repository two git names each run\ntwo sessions on a branch of their own, and both branches are merged into\nthe main line with merge commits. One of the four sessions is brought to\nclose at the round cap. The walk page records, for each merge: conflicts\non record files, apart from code; what the next start on the main line\nlisted; and what a release then said.\n\n**Step 2 -- what the walk found is fixed or planned.** A fault that\nstops the walk is fixed here where it is small, and otherwise a session\nis inserted before the release. The walk found one that stops nothing\nand is small, and it is fixed here too, with its test: a person's own\nline that takes in the main line lists commits the main line's record\nhas already accounted for, so each developer is asked again after every\nrelease.\n\n**Step 3 -- the page for a team.** `docs/guide/teams.md` says how a\nsecond developer begins, where their sessions are kept, that a person\nruns sessions on one branch at a time, how a line is merged, and what\nthe maintainer sees afterwards. Every command can be copied and run as\nit stands.\n\n**Step 4 -- the sentence for contributors.** The same page has the\nsentence a project puts in its CONTRIBUTING file for a person who is not\non the team: the pull request leaves the sessions root and the\ntranscripts as they are on the main branch.\n\n**Step 5 -- the old sentence goes.** The guide's line that says to run\nsessions on one branch only is replaced by a link to the new page.\n\n**Step 6 -- a person reads the page.** The operator reads it and says\nwhat is missing or wrong, and it is corrected before the session ends.\n\n**Non-goals.**\n\n- A walk on GitHub or Azure DevOps with real pull requests.\n- A walk on a staff machine.\n- New code beyond what step 2 allows.\n\n**Tests.** None of its own: the walk is recorded on its page.\n\n**Releasable.** Yes, as 4.4.0 in session 475.",
+        "by": "darndestdabbler",
+        "at": "2027-01-01T08:21:02-05:00"
       },
       "outcome": {
         "finished": true,
@@ -9616,15 +9616,28 @@
     {
       "number": 475,
       "title": "Release 4.4.0 (release: 4.4.0)",
-      "status": "not-started",
-      "startedAt": null,
-      "completedAt": null,
-      "orchestrator": null,
-      "verificationVerdict": null
+      "status": "complete",
+      "startedAt": "2027-01-01T10:16:45.683000-05:00",
+      "completedAt": "2027-01-01T10:39:36.965000-05:00",
+      "orchestrator": {
+        "engine": "framework",
+        "identityProvenance": "direct"
+      },
+      "verificationVerdict": null,
+      "startCommit": "e8b3aab3f7452eb0bdefd1f673c66a5882ff9f4e",
+      "frameworkVersion": "4.3.0",
+      "noChange": true,
+      "outcome": {
+        "finished": true,
+        "passed": false,
+        "approved": false,
+        "committed": null,
+        "pushed": true
+      }
     }
   ],
   "outsideCommits": {
-    "lookedAt": "dae0c55948aa29084db9603a4f1938f8983b9403",
+    "lookedAt": "5fadb8175284c82c63534cc7efff06430727af23",
     "commits": [
       {
         "commit": "1914d36342315f9f44d8cd6ec02311638aab084c",

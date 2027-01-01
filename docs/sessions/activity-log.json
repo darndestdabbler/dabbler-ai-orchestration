@@ -14895,6 +14895,13 @@
       "what": "the session's section of the session plan",
       "reason": "a person approved the edited text from its card",
       "by": "darndestdabbler"
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 475,
+      "dateTime": "2027-01-01T10:16:46.209000-05:00",
+      "task": "Release 4.4.0: the framework packs and publishes what is on the trunk.",
+      "releasable": true
     }
   ]
 }

@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [4.3.0] — 2027-01-01
+
 ### Changed
 
 - **A test suite runs only when the session changed something it covers.** After

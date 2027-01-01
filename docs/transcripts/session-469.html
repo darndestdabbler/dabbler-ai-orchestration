@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 469 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 469 transcript</h1>
+<p class="stamp">Rendered 2027-01-01T10:16:59.598Z by dabbler-ai-router 4.3.0 at 145b960583ce768042083833f82eccb853f29a3e.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2027-01-01T04:54:40.528-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 469 of 474: The framework's line does not clear a commit by itself</h3>
+<p>Scope: <code>packages/router/src/land.ts</code>, <code>packages/router/src/journal.ts</code> and their test files, <code>docs/driving-a-session.md</code>, <code>docs/guide/discipline.md</code>, and the extension's changelog</p>
+<p><strong>Why.</strong> A commit that carries <code>Dabbler-Commit: framework</code> is passed over by the check for code committed outside a session, whoever made it. Commits a contributor's own Dabbler made in a fork carry the line, so merged into a maintainer's repository they are never listed, and a release publishes code no session here reviewed.</p>
+<p><strong>Step 1 -- every commit the framework makes is listed.</strong> The session's notes name each kind of commit the framework makes, and what the committed record says of it: a session's work, its close, its transcript, a version stamp, a plan commit, and changes a person had committed at a start. The steps after this are amended first if one of them has nothing in the record.</p>
+<p><strong>Step 2 -- a commit is the framework's only where the record says so.</strong> A commit with the line is passed over where it changes only the record's files, or where this repository's <code>sessions.json</code> accounts for it: a session's row names it, or it is one a person had the framework commit at a start. Any other commit is listed like one made by hand, with the line or without it.</p>
+<p><strong>Step 3 -- a repository that is already in use sees nothing new.</strong> The check starts where it starts today. A commit made before that point is not read again, so no repository gains a list of old commits at its next start.</p>
+<p><strong>Step 4 -- the documents.</strong> The guide's section on commits made outside a session says what clears a commit, and no longer says only that the line can be typed by hand. The extension's changelog has the entry.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>A signature, or any proof against a person who edits the record by hand as well.</li><li>Lines of sessions. They are sessions 470 to 473.</li><li>A change to what the item in Waiting on You offers.</li><li>A stop or a refusal at a start.</li></ul>
+<p><strong>Tests.</strong> In <code>land.test.ts</code>: a commit with the line that no row names is listed; one a row names is not; one that changes only the record's files is not; changes a person had committed at a start are not; a commit before the check's starting point is not read.</p>
+<p><strong>Releasable.</strong> Yes, as 4.4.0 in session 474.</p>
+<h2>Work Plan</h2>
+<p>Make the check for commits made outside a session believe this repository's record and not the line in a commit message. A commit that carries <code>Dabbler-Commit: framework</code> is passed over only where it changes nothing but the record's files, or where sessions.json accounts for it: a session's row names it, or the record's own mark already covers it. The framework makes four kinds of commit outside a session that the record says nothing of today (changes a person had committed at a start, a version stamp, a configuration choice, and a refresh of the managed files by bootstrap); each is accounted for in sessions.json when it is made, with no change to the record's schema, so that none of them is listed to a person. The check starts where it starts today, and the guide and the extension's changelog say what clears a commit.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/4b4ee58a1e40d95198601ac0163d2a880095f77a"><code>4b4ee58a1e40d95198601ac0163d2a880095f77a</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Name the commits</td><td><p>List every kind of commit the framework makes, from the callers of commitAsFramework and asFrameworkMessage, with what the committed record says of each, and put the list in this step's notes. Where a kind has nothing in the record, the later steps of this plan must cover it; amend them if they do not. Change no file.</p></td><td></td><td>done</td></tr>
+<tr><td>Believe the record</td><td><p>In packages/router/src/land.ts, make lookForOutsideCommits pass a commit with the framework's line only where it changes only the record's files or a row of this repository's sessions.json names it: the commit a session landed, or the one a release started from, which is its stamp. List any other, with the line or without it. The mark is read as it is today, so nothing before it is read again; where rewritten history has lost the mark, no row can name a commit by its new id, so the line is still believed there and no list of old commits appears. Correct the comment on FRAMEWORK_TRAILER in journal.ts. Cover it in land.test.ts.</p></td><td><span class="mono">packages/router/src/journal.ts</span><br><span class="mono">packages/router/src/land.ts</span><br><span class="mono">packages/router/test/land.test.ts</span></td><td>done</td></tr>
+<tr><td>Account for own commits</td><td><p>Account in sessions.json for the commits the framework makes outside a session that no row names: changes a person had committed at a start, a version stamp, a configuration choice, and bootstrap's own files. After such a commit, and before its push, what came before it is looked at as a start would, the mark moves to it, and sessions.json is committed. Do nothing where no start has looked yet or a session is in flight. A start that commits changes still says what it found made outside a session, and a release that stamped and was refused can be started again without its stamp being listed. Cover it in the test files named after the sources changed, with the case of changes committed at a start in land.test.ts.</p></td><td><span class="mono">packages/router/src/cli/bootstrap.ts</span><br><span class="mono">packages/router/src/cli/configure.ts</span><br><span class="mono">packages/router/src/land.ts</span><br><span class="mono">packages/router/src/packaging.ts</span><br><span class="mono">packages/router/src/session.ts</span><br><span class="mono">packages/router/test/configure.test.ts</span><br><span class="mono">packages/router/test/land.test.ts</span><br><span class="mono">packages/router/test/packaging.test.ts</span><br><span class="mono">packages/router/test/support/answers.ts</span><br><span class="mono">packages/router/test/walk-bootstrap.test.ts</span><br><span class="mono">packages/router/test/walk-session.test.ts</span></td><td>done</td></tr>
+<tr><td>Documents</td><td><p>Say what clears a commit in the section on commits made outside a session in docs/driving-a-session.md, and in docs/guide/discipline.md where it speaks of it, in place of saying only that the line can be typed by hand. Add the entry to the extension's changelog under Unreleased.</p></td><td><span class="mono">docs/driving-a-session.md</span><br><span class="mono">docs/guide/discipline.md</span><br><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[09:54:40]</span> <span class="muted">run-started</span> session=469 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[09:54:40]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[09:57:01]</span> <span class="muted">run-resumed</span> session=469 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[09:57:01]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[09:57:01]</span> <span class="muted">plan-accepted</span> steps=[&quot;name-the-commits&quot;,&quot;believe-the-record&quot;,&quot;account-for-own-commits&quot;,&quot;documents&quot;]</div>
+<div class="line"><span class="at">[09:57:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[09:57:01]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=name-the-commits</div>
+<div class="line"><span class="at">[09:57:11]</span> <span class="muted">run-resumed</span> session=469 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[09:57:11]</span> <span class="muted">answer-taken</span> seq=2 step=name-the-commits status=done notes=Every kind of commit the framework makes, and what the committed record says of it. NAMED BY A ROW: a session's work (the row's outcome.committed); a version stamp, only once its release has registered (the release row's startCommit). ONLY THE RECORD'S FILES, so never listed: a session's close, a cancellation, a decision on a card or on commits made outside a session, the line that held work was pushed, the record of a rollback, a transcript page (after a close, and by dabbler transcript), a plan commit, which changes session-plan.md under the sessions root. CHANGES NO FILE OF ITS OWN: the merge of an origin that shares no history. COVERED BY THE MARK: the revert a rollback makes, which moves lookedAt to it. NOTHING IN THE RECORD: changes a person had committed at a start, a stamp whose release was then refused, a configuration choice (.vscode/settings.json), and bootstrap's own files or starting point when it is run again in a repository in use. Step account-for-own-commits already covers those four, so no step is amended.</div>
+<div class="line"><span class="at">[09:57:11]</span> <span class="muted">report-accepted</span> seq=2 step=name-the-commits files=[] notes=Every kind of commit the framework makes, and what the committed record says of it. NAMED BY A ROW: a session's work (the row's outcome.committed); a version stamp, only once its release has registered (the release row's startCommit). ONLY THE RECORD'S FILES, so never listed: a session's close, a cancellation, a decision on a card or on commits made outside a session, the line that held work was pushed, the record of a rollback, a transcript page (after a close, and by dabbler transcript), a plan commit, which changes session-plan.md under the sessions root. CHANGES NO FILE OF ITS OWN: the merge of an origin that shares no history. COVERED BY THE MARK: the revert a rollback makes, which moves lookedAt to it. NOTHING IN THE RECORD: changes a person had committed at a start, a stamp whose release was then refused, a configuration choice (.vscode/settings.json), and bootstrap's own files or starting point when it is run again in a repository in use. Step account-for-own-commits already covers those four, so no step is amended.</div>
+<div class="line"><span class="at">[09:57:11]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=believe-the-record</div>
+<div class="line"><span class="at">[10:03:02]</span> <span class="muted">run-resumed</span> session=469 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:03:02]</span> <span class="muted">answer-taken</span> seq=3 step=believe-the-record status=done notes=A commit with the framework's line is passed over only where it changes the record's files alone or a row names it: outcome.committed, or a release row's startCommit. Where rewritten history lost the mark the line is still believed, because no row knows the new ids.</div>
+<div class="line"><span class="at">[10:03:03]</span> <span class="muted">report-accepted</span> seq=3 step=believe-the-record files=[&quot;packages/router/src/journal.ts&quot;,&quot;packages/router/src/land.ts&quot;,&quot;packages/router/test/land.test.ts&quot;] notes=A commit with the framework's line is passed over only where it changes the record's files alone or a row names it: outcome.committed, or a release row's startCommit. Where rewritten history lost the mark the line is still believed, because no row knows the new ids.</div>
+<div class="line"><span class="at">[10:03:03]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=account-for-own-commits</div>
+<div class="line"><span class="at">[10:07:43]</span> <span class="muted">run-resumed</span> session=469 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:07:43]</span> <span class="muted">answer-taken</span> seq=4 step=account-for-own-commits status=done notes=accountForOwnCommit in land.ts moves the record's mark past a commit the framework just made outside a session, listing what came before it, and commits sessions.json before the push. Called for changes committed at a start, a stamp, a configuration choice and bootstrap's commits. No schema change. A release's start looks again after its stamp.</div>
+<div class="line"><span class="at">[10:07:44]</span> <span class="muted">report-accepted</span> seq=4 step=account-for-own-commits files=[&quot;packages/router/src/cli/bootstrap.ts&quot;,&quot;packages/router/src/cli/configure.ts&quot;,&quot;packages/router/src/land.ts&quot;,&quot;packages/router/src/packaging.ts&quot;,&quot;packages/router/src/session.ts&quot;,&quot;packages/router/test/configure.test.ts&quot;,&quot;packages/router/test/land.test.ts&quot;,&quot;packages/router/test/packaging.test.ts&quot;,&quot;packages/router/test/support/answers.ts&quot;,&quot;packages/router/test/walk-bootstrap.test.ts&quot;,&quot;packages/router/test/walk-session.test.ts&quot;] notes=accountForOwnCommit in land.ts moves the record's mark past a commit the framework just made outside a session, listing what came before it, and commits sessions.json before the push. Called for changes committed at a start, a stamp, a configuration choice and bootstrap's commits. No schema change. A release's start looks again after its stamp.</div>
+<div class="line"><span class="at">[10:07:44]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=documents</div>
+<div class="line"><span class="at">[10:08:07]</span> <span class="muted">run-resumed</span> session=469 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[10:08:07]</span> <span class="muted">answer-taken</span> seq=5 step=documents status=done notes=driving-a-session.md says what clears a commit and that the line alone clears nothing; discipline.md had no section on this, so it gains a short one; the changelog has the entry, with the one commit an upgrade may list.</div>
+<div class="line"><span class="at">[10:08:07]</span> <span class="muted">report-accepted</span> seq=5 step=documents files=[&quot;docs/driving-a-session.md&quot;,&quot;docs/guide/discipline.md&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] notes=driving-a-session.md says what clears a commit and that the line alone clears nothing; discipline.md had no section on this, so it gains a short one; the changelog has the entry, with the one commit an upgrade may list.</div>
+<div class="line"><span class="at">[10:08:07]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[10:08:07]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[10:08:08]</span> <span class="muted">job-started</span> name=verification pid=48344 log=.dabbler/runs/s469/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[10:09:49]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s469/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[10:09:49]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[10:09:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[10:10:14]</span> <span class="muted">run-of-record</span> suite=control:compile stage=final-full why=control:compile declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</div>
+<div class="line"><span class="at">[10:10:14]</span> <span class="muted">job-started</span> name=run of record: control:compile pid=540 log=.dabbler/runs/s469/driver/jobs/run-of-record-control-compile.log usual=0:04</div>
+<div class="line"><span class="at">[10:10:30]</span> <span class="muted">job-finished</span> name=run of record: control:compile exit=<span class="good">0</span> log=.dabbler/runs/s469/driver/jobs/run-of-record-control-compile.log</div>
+<div class="line"><span class="at">[10:10:31]</span> <span class="muted">run-of-record</span> suite=control:typecheck stage=final-full why=control:typecheck declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</div>
+<div class="line"><span class="at">[10:10:31]</span> <span class="muted">job-started</span> name=run of record: control:typecheck pid=76988 log=.dabbler/runs/s469/driver/jobs/run-of-record-control-typecheck.log usual=0:12</div>
+<div class="line"><span class="at">[10:10:44]</span> <span class="muted">job-finished</span> name=run of record: control:typecheck exit=<span class="good">0</span> log=.dabbler/runs/s469/driver/jobs/run-of-record-control-typecheck.log</div>
+<div class="line"><span class="at">[10:10:44]</span> <span class="muted">run-of-record</span> suite=control:lint stage=final-full why=control:lint declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</div>
+<div class="line"><span class="at">[10:10:44]</span> <span class="muted">job-started</span> name=run of record: control:lint pid=55128 log=.dabbler/runs/s469/driver/jobs/run-of-record-control-lint.log usual=0:23</div>
+<div class="line"><span class="at">[10:11:01]</span> <span class="muted">job-finished</span> name=run of record: control:lint exit=<span class="bad">1</span> log=.dabbler/runs/s469/driver/jobs/run-of-record-control-lint.log</div>
+<div class="line"><span class="at">[10:11:01]</span> <span class="muted">tests-failed</span> command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</div>
+<div class="line"><span class="at">[10:11:02]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=fix-run-of-record</div>
+<div class="line"><span class="at">[10:12:08]</span> <span class="muted">run-resumed</span> session=469 phase=<span class="milestone">run-of-record</span> mode=pull</div>
+<div class="line"><span class="at">[10:12:08]</span> <span class="muted">answer-taken</span> seq=6 step=fix-run-of-record status=done notes=land.ts imported writers.ts, which made an import cycle. accountForOwnCommit moved unchanged in behaviour to writers.ts, beside the other writes of sessions.json; lint and typecheck now pass.</div>
+<div class="line"><span class="at">[10:12:08]</span> <span class="muted">report-accepted</span> seq=6 step=fix-run-of-record files=[&quot;packages/router/src/cli/bootstrap.ts&quot;,&quot;packages/router/src/cli/configure.ts&quot;,&quot;packages/router/src/land.ts&quot;,&quot;packages/router/src/packaging.ts&quot;,&quot;packages/router/src/session.ts&quot;,&quot;packages/router/src/writers.ts&quot;,&quot;packages/router/test/land.test.ts&quot;] notes=land.ts imported writers.ts, which made an import cycle. accountForOwnCommit moved unchanged in behaviour to writers.ts, beside the other writes of sessions.json; lint and typecheck now pass.</div>
+<div class="line"><span class="at">[10:12:08]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[10:12:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[10:12:09]</span> <span class="muted">job-started</span> name=verification pid=12640 log=.dabbler/runs/s469/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[10:13:21]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s469/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[10:13:21]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[10:13:21]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[10:13:22]</span> <span class="muted">run-of-record</span> suite=control:compile stage=final-full why=control:compile declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</div>
+<div class="line"><span class="at">[10:13:22]</span> <span class="muted">job-started</span> name=run of record: control:compile pid=62408 log=.dabbler/runs/s469/driver/jobs/run-of-record-control-compile.log usual=0:04</div>
+<div class="line"><span class="at">[10:13:23]</span> <span class="muted">job-finished</span> name=run of record: control:compile exit=<span class="good">0</span> log=.dabbler/runs/s469/driver/jobs/run-of-record-control-compile.log</div>
+<div class="line"><span class="at">[10:13:23]</span> <span class="muted">run-of-record</span> suite=control:typecheck stage=final-full why=control:typecheck declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</div>
+<div class="line"><span class="at">[10:13:24]</span> <span class="muted">job-started</span> name=run of record: control:typecheck pid=77636 log=.dabbler/runs/s469/driver/jobs/run-of-record-control-typecheck.log usual=0:12</div>
+<div class="line"><span class="at">[10:13:33]</span> <span class="muted">job-finished</span> name=run of record: control:typecheck exit=<span class="good">0</span> log=.dabbler/runs/s469/driver/jobs/run-of-record-control-typecheck.log</div>
+<div class="line"><span class="at">[10:13:33]</span> <span class="muted">run-of-record</span> suite=control:lint stage=final-full why=control:lint declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</div>
+<div class="line"><span class="at">[10:13:33]</span> <span class="muted">job-started</span> name=run of record: control:lint pid=27956 log=.dabbler/runs/s469/driver/jobs/run-of-record-control-lint.log usual=0:23</div>
+<div class="line"><span class="at">[10:13:54]</span> <span class="muted">job-finished</span> name=run of record: control:lint exit=<span class="good">0</span> log=.dabbler/runs/s469/driver/jobs/run-of-record-control-lint.log</div>
+<div class="line"><span class="at">[10:13:54]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[10:13:54]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=45404 log=.dabbler/runs/s469/driver/jobs/run-of-record-typescript-windows.log usual=0:11</div>
+<div class="line"><span class="at">[10:13:57]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s469/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[10:13:57]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[10:13:57]</span> <span class="muted">job-started</span> name=run of record: typescript pid=48372 log=.dabbler/runs/s469/driver/jobs/run-of-record-typescript.log usual=3:06</div>
+<div class="line"><span class="at">[10:16:25]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s469/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[10:16:25]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[10:16:25]</span> <span class="muted">job-started</span> name=run of record: extension pid=76840 log=.dabbler/runs/s469/driver/jobs/run-of-record-extension.log usual=0:29</div>
+<div class="line"><span class="at">[10:16:47]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s469/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[10:16:47]</span> <span class="muted">suite-not-run</span> suite=visual-studio reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[10:16:47]</span> <span class="muted">suite-not-run</span> suite=notifier reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[10:16:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[10:16:49]</span> <span class="muted">committing</span> subject=Session 469: The framework's line does not clear a commit by itself</div>
+<div class="line"><span class="at">[10:16:49]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[10:16:52]</span> <span class="muted">landed</span> commit=4b4ee58a1e40d95198601ac0163d2a880095f77a</div>
+<div class="line"><span class="at">[10:16:52]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[10:16:52]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[10:16:52]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[10:16:52]</span> <span class="muted">job-started</span> name=close pid=4248 log=.dabbler/runs/s469/driver/jobs/close.log</div>
+<div class="line"><span class="at">[10:16:59]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s469/driver/jobs/close.log</div>
+<div class="line"><span class="at">[10:16:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[10:16:59]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `lookForOutsideCommits` still trusts any framework trailer after the recorded mark disappears due to rewritten history (`packages/router/src/land.ts`). This reintroduces trailer-only clearing in that uncommon state, contrary to the strict “only” rule, though the behavior is explicitly documented.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** `accountForOwnCommit` ignores failures from `git add` and the accounting commit. A caller can therefore report/push the original framework commit while leaving `sessions.json` unaccounted for if a second commit fails; the added tests do not drive that failure case.</td><td>not answered</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** Round 1 finding 1 is **not answered**. The acceptance criterion still fails after rewritten history: `lookForOutsideCommits` trusts `Dabbler-Commit: framework` alone when the old mark disappears (`packages/router/src/land.ts`, `packages/router/test/land.test.ts`), contradicting the strict record-only rule.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** Round 1 finding 2 is **not answered**. The failure criterion remains unmet because `accountForOwnCommit` ignores `git add` and framework accounting-commit failures; callers can push the original commit while reporting success (`packages/router/src/writers.ts`, callers in `packages/router/src/cli/configure.ts`, `packages/router/src/packaging.ts`, `packages/router/src/cli/bootstrap.ts`). A focused case should stub either failure and assert that success/push is withheld and the error is surfaced.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>control:compile</td><td>final-full</td><td><span class="good">passed</span></td><td>4s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</span></td></tr>
+<tr><td>control:typecheck</td><td>final-full</td><td><span class="good">passed</span></td><td>12s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</span></td></tr>
+<tr><td>control:lint</td><td>final-full</td><td><span class="bad">failed</span></td><td>15s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</span></td></tr>
+<tr><td>control:compile</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</span></td></tr>
+<tr><td>control:typecheck</td><td>final-full</td><td><span class="good">passed</span></td><td>9s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</span></td></tr>
+<tr><td>control:lint</td><td>final-full</td><td><span class="good">passed</span></td><td>20s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</span></td></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>2s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>147s</td><td>1888</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>21s</td><td>212</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-compile</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-lint</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-typecheck</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

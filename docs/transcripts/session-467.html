@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 467 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 467 transcript</h1>
+<p class="stamp">Rendered 2027-01-01T08:32:34.842Z by dabbler-ai-router 4.2.1 at 58eefbaeda08616468562bb25dc2581b660d1934.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2027-01-01T02:32:09.671-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 467 of 468: A suite runs only when the session changed what it covers</h3>
+<p>Scope: <code>packages/router/src/testEvidence.ts</code>, <code>packages/router/src/drive.ts</code>, <code>packages/router/src/gates.ts</code>, <code>packages/router/src/land.ts</code>, <code>packages/router/src/views/terminalLines.ts</code> and their test files, <code>docs/rules.md</code>, <code>docs/driving-a-session.md</code>, <code>docs/guide/discipline.md</code>, <code>docs/quick-start.md</code>, <code>docs/schema-reference.md</code>, and the extension's changelog</p>
+<p><strong>Why.</strong> A session that changes a README waits for every suite in the repository. See the introduction above.</p>
+<p><strong>Step 1 -- a suite is owed only for what it covers.</strong> After the review passes, a suite is run only where the session changed a file under its <code>covers</code>. The session's change is the one the reviewer was sent: every file that differs from the commit the session started at, new and deleted files among them. The run of record, the land and the close all ask the one function, so they cannot disagree. A change to <code>dabbler.yaml</code> counts for every suite, because it can change what any suite is. The declared build and lint are not suites and run as before.</p>
+<p><strong>Step 2 -- a document is not a reason to run a suite.</strong> A changed document counts for a suite only where the suite covers it by its own name, or covers a folder that holds documents and pictures and nothing else. A document is a file of prose: <code>.md</code>, <code>.markdown</code>, <code>.rst</code> and <code>.adoc</code>. So a session that changes only documents runs no suite in a repository whose suite covers everything, and a suite that covers a folder of guide pages in order to check their links still runs when a page changes. A picture is not a document: a picture can be what a test compares against, and step 1 already leaves out one that no suite covers.</p>
+<p><strong>Step 3 -- a suite that is not run is said.</strong> The Dabbler terminal names each suite that was not run and why, in one line each, and says so in one line where no suite ran at all. The session's record carries the same, so a reader can tell a suite that was not owed from one that passed.</p>
+<p><strong>Step 4 -- a release is unchanged, and checked.</strong> A release session still runs every suite whole, and steps over only a suite whose whole run stands over exactly the files released. A suite that sessions left out since its last whole run is run at the release. This step changes no code unless the check finds otherwise.</p>
+<p><strong>Step 5 -- the documents.</strong> Rule 6 in <code>docs/rules.md</code> says which tests run: the suites that cover what the session changed. The guide and the schema reference say the same, and say what a project owner does about a file every suite depends on and none covers, such as a lock file: name it in <code>covers</code>. The extension's changelog has the entry.</p>
+<p><strong>Step 6 -- the trainer's three sessions, replayed.</strong> In a scratch copy of the chromatic-notation-trainer, with no suite run, the framework is asked what sessions 132, 138 and 140 would owe. The session's notes record the answer for each: 132 and 140 should owe nothing, and 138 should owe <code>core-unit</code>, <code>packs-build</code> and <code>tools-unit</code> only.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>The Author proposing what to run. It is held; see the introduction.</li><li>A new key in <code>dabbler.yaml</code>, or a new verb.</li><li>A change to <code>select</code>, to <code>whole_at_close</code>, or to the rule that decides between a whole run and a selection. They apply, as before, to a suite that is owed.</li><li>A change to what a release runs, or to CI.</li><li>A change to the declared build and lint.</li><li>Tests run before the review.</li></ul>
+<p><strong>Tests.</strong> In <code>testEvidence.test.ts</code>: a suite whose <code>covers</code> the change does not touch is not owed; one it touches is; a change to <code>dabbler.yaml</code> owes every suite; a changed document under a folder that also holds code owes nothing; a changed document the suite covers by name, or in a folder of documents only, owes the suite; a picture counts as any other file. In the drive walk tests: a session that changes only a document closes with no suite run and the record says so; a release after it runs that suite whole. In <code>terminalLines.test.ts</code>: the line for a suite not run, and the line for none run.</p>
+<p><strong>Releasable.</strong> Yes, as 4.3.0 in session 468.</p>
+<h2>Work Plan</h2>
+<p>After the review passes, run a suite only where the session changed a file it covers. One function in testEvidence.ts decides which suites the session owes, from the change the reviewer was sent; the run of record, the land and the close all ask it. A changed document counts only for a suite that covers it by name or covers a folder of documents and pictures only, and a change to dabbler.yaml counts for every suite. A suite that is not run is said in the Dabbler terminal and kept on the session's record. What a release runs does not change, and is checked. Rule 6, the guide, the schema reference and the changelog say the new rule, and the answers for three past sessions of the chromatic-notation-trainer are worked out in a scratch copy and noted.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/4c91ad86224988ed555c45e6657e1e6df6916cf3"><code>4c91ad86224988ed555c45e6657e1e6df6916cf3</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Owed rule</td><td><p>In testEvidence.ts, write the one rule for which suites a session owes: a suite is owed where a changed path is under its covers, with dabbler.yaml owing every suite, and a document (.md, .markdown, .rst, .adoc) counting only where the suite covers it by its own name or covers a folder holding only documents and pictures. The change is every path that differs from the commit the reviewer's change starts at, a deleted file and both names of a renamed one among them; a change that cannot be read owes every suite. Test each case in testEvidence.test.ts.</p></td><td><span class="mono">packages/router/src/approvedPlan.ts</span><br><span class="mono">packages/router/src/journal.ts</span><br><span class="mono">packages/router/src/testEvidence.ts</span><br><span class="mono">packages/router/src/verify/prompts.ts</span><br><span class="mono">packages/router/src/verify/rounds.ts</span><br><span class="mono">packages/router/test/approvedPlan.test.ts</span><br><span class="mono">packages/router/test/testEvidence.test.ts</span></td><td>done</td></tr>
+<tr><td>Run land close</td><td><p>Make the run of record and the land in drive.ts and the close's freshness gate in gates.ts ask that rule, so they agree. The declared build and lint run as before, and a release session still owes every suite. Log each suite not run, and the case where none ran, as driver events on the session's record with the reason, and make any view that reads the run of record still read right where no suite was owed. Update the tests of each.</p></td><td><span class="mono">packages/router/src/drive.ts</span><br><span class="mono">packages/router/src/gates.ts</span><br><span class="mono">packages/router/src/progress.ts</span><br><span class="mono">packages/router/src/verify/rounds.ts</span><br><span class="mono">packages/router/test/drive.test.ts</span><br><span class="mono">packages/router/test/gates.test.ts</span><br><span class="mono">packages/router/test/progress.test.ts</span><br><span class="mono">packages/router/test/rounds.test.ts</span><br><span class="mono">packages/router/test/support/answers.ts</span><br><span class="mono">packages/router/test/walk-impact.test.ts</span><br><span class="mono">packages/router/test/walk-record.test.ts</span><br><span class="mono">packages/router/test/walk-session.test.ts</span></td><td>done</td></tr>
+<tr><td>Terminal lines</td><td><p>Make the Dabbler terminal say each suite that was not run and why in one line each, and say in one line that no suite ran where none did, with tests in terminalLines.test.ts.</p></td><td><span class="mono">packages/router/src/views/terminalLines.ts</span><br><span class="mono">packages/router/test/terminalLines.test.ts</span></td><td>done</td></tr>
+<tr><td>Walk and release</td><td><p>Add the walk tests: a session that changes only a document closes with no suite run and its record says so, and a release after it runs that suite whole. Check in the code that a release still runs every suite whole unless a whole run stands over exactly the files released, and change code only if that check finds a fault.</p></td><td><span class="mono">packages/router/test/walk-session.test.ts</span></td><td>done</td></tr>
+<tr><td>Documents</td><td><p>Say the new rule in rule 6 of docs/rules.md, docs/driving-a-session.md, docs/guide/discipline.md, docs/quick-start.md and docs/schema-reference.md, including that a file every suite depends on, such as a lock file, is named in covers. Add the entry to the extension's changelog, and correct any comment or copy of rule 6 in the code that now says something else.</p></td><td><span class="mono">dabbler.yaml</span><br><span class="mono">docs/driving-a-session.md</span><br><span class="mono">docs/guide/discipline.md</span><br><span class="mono">docs/quick-start.md</span><br><span class="mono">docs/rules.md</span><br><span class="mono">docs/schema-reference.md</span><br><span class="mono">packages/router/src/rules.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span></td><td>done</td></tr>
+<tr><td>Trainer replay</td><td><p>In a scratch copy of the chromatic-notation-trainer, running no suite, ask the built rule what sessions 132, 138 and 140 would owe, and record the answer for each in the step's notes. 132 and 140 should owe nothing, and 138 should owe core-unit, packs-build and tools-unit only. Run the router's tests, the typecheck and the workspace lint before reporting.</p></td><td></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[07:32:09]</span> <span class="muted">run-started</span> session=467 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[07:32:15]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[07:35:36]</span> <span class="muted">run-resumed</span> session=467 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[07:35:36]</span> <span class="muted">answer-taken</span> seq=1 steps=6</div>
+<div class="line"><span class="at">[07:35:36]</span> <span class="muted">plan-accepted</span> steps=[&quot;owed-rule&quot;,&quot;run-land-close&quot;,&quot;terminal-lines&quot;,&quot;walk-and-release&quot;,&quot;documents&quot;,&quot;trainer-replay&quot;]</div>
+<div class="line"><span class="at">[07:35:54]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[07:35:54]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=owed-rule</div>
+<div class="line"><span class="at">[07:39:26]</span> <span class="muted">run-resumed</span> session=467 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[07:39:26]</span> <span class="muted">answer-taken</span> seq=2 step=owed-rule status=done notes=suitesOwed and judgeSuiteOwed in testEvidence.ts decide which suites a session owes; sessionChange in approvedPlan.ts reads the reviewed change, both names of a rename included; the reviewer's base is now one function</div>
+<div class="line"><span class="at">[07:39:35]</span> <span class="muted">report-accepted</span> seq=2 step=owed-rule files=[&quot;packages/router/src/approvedPlan.ts&quot;,&quot;packages/router/src/journal.ts&quot;,&quot;packages/router/src/testEvidence.ts&quot;,&quot;packages/router/src/verify/prompts.ts&quot;,&quot;packages/router/src/verify/rounds.ts&quot;,&quot;packages/router/test/approvedPlan.test.ts&quot;,&quot;packages/router/test/testEvidence.test.ts&quot;] notes=suitesOwed and judgeSuiteOwed in testEvidence.ts decide which suites a session owes; sessionChange in approvedPlan.ts reads the reviewed change, both names of a rename included; the reviewer's base is now one function</div>
+<div class="line"><span class="at">[07:39:35]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=run-land-close</div>
+<div class="line"><span class="at">[07:52:08]</span> <span class="muted">run-resumed</span> session=467 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[07:52:08]</span> <span class="muted">answer-taken</span> seq=3 step=run-land-close status=done notes=the run of record, the land and the close take the change from one function in gates.ts and ask suitesOwed; a release still owes every suite; suite-not-run and run-of-record-none events say what was not run; the task row ends where none ran</div>
+<div class="line"><span class="at">[07:52:20]</span> <span class="muted">report-accepted</span> seq=3 step=run-land-close files=[&quot;packages/router/src/drive.ts&quot;,&quot;packages/router/src/gates.ts&quot;,&quot;packages/router/src/progress.ts&quot;,&quot;packages/router/src/verify/rounds.ts&quot;,&quot;packages/router/test/drive.test.ts&quot;,&quot;packages/router/test/gates.test.ts&quot;,&quot;packages/router/test/progress.test.ts&quot;,&quot;packages/router/test/rounds.test.ts&quot;,&quot;packages/router/test/support/answers.ts&quot;,&quot;packages/router/test/walk-impact.test.ts&quot;,&quot;packages/router/test/walk-record.test.ts&quot;,&quot;packages/router/test/walk-session.test.ts&quot;] notes=the run of record, the land and the close take the change from one function in gates.ts and ask suitesOwed; a release still owes every suite; suite-not-run and run-of-record-none events say what was not run; the task row ends where none ran</div>
+<div class="line"><span class="at">[07:52:20]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=terminal-lines</div>
+<div class="line"><span class="at">[07:53:34]</span> <span class="muted">run-resumed</span> session=467 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[07:53:34]</span> <span class="muted">answer-taken</span> seq=4 step=terminal-lines status=done notes=the Dabbler terminal says suite-not-run and run-of-record-none from the session's own event record, once each, live and when opened later</div>
+<div class="line"><span class="at">[07:53:44]</span> <span class="muted">report-accepted</span> seq=4 step=terminal-lines files=[&quot;packages/router/src/views/terminalLines.ts&quot;,&quot;packages/router/test/terminalLines.test.ts&quot;] notes=the Dabbler terminal says suite-not-run and run-of-record-none from the session's own event record, once each, live and when opened later</div>
+<div class="line"><span class="at">[07:53:44]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=walk-and-release</div>
+<div class="line"><span class="at">[07:57:08]</span> <span class="muted">run-resumed</span> session=467 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[07:57:08]</span> <span class="muted">answer-taken</span> seq=5 step=walk-and-release status=done notes=a walk takes a documents-only session to a close with no suite run and a release after it that runs both suites whole though each had a whole run before the document; the release code needed no change</div>
+<div class="line"><span class="at">[07:57:39]</span> <span class="muted">report-accepted</span> seq=5 step=walk-and-release files=[&quot;packages/router/test/walk-session.test.ts&quot;] notes=a walk takes a documents-only session to a close with no suite run and a release after it that runs both suites whole though each had a whole run before the document; the release code needed no change</div>
+<div class="line"><span class="at">[07:57:39]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=documents</div>
+<div class="line"><span class="at">[08:04:59]</span> <span class="muted">run-resumed</span> session=467 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:04:59]</span> <span class="muted">answer-taken</span> seq=6 step=documents status=done notes=rule 6, its copy in rules.ts, the guide, driving-a-session, quick-start, schema-reference and the changelog say the new rule; this repository's own extension suite now names packages/router/ in covers, because its specs link the router's bundle and it would otherwise stop running for router changes</div>
+<div class="line"><span class="at">[08:05:22]</span> <span class="muted">report-accepted</span> seq=6 step=documents files=[&quot;dabbler.yaml&quot;,&quot;docs/driving-a-session.md&quot;,&quot;docs/guide/discipline.md&quot;,&quot;docs/quick-start.md&quot;,&quot;docs/rules.md&quot;,&quot;docs/schema-reference.md&quot;,&quot;packages/router/src/rules.ts&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] notes=rule 6, its copy in rules.ts, the guide, driving-a-session, quick-start, schema-reference and the changelog say the new rule; this repository's own extension suite now names packages/router/ in covers, because its specs link the router's bundle and it would otherwise stop running for router changes</div>
+<div class="line"><span class="at">[08:05:22]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=trainer-replay</div>
+<div class="line"><span class="at">[08:07:20]</span> <span class="muted">run-resumed</span> session=467 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[08:07:20]</span> <span class="muted">answer-taken</span> seq=7 step=trainer-replay status=done notes=Built rule asked in a scratch clone at each session's own commit, no suite run. 132 owes nothing. 140 owes nothing. 138 owes core-unit (packages/core/package.json), packs-build (packages/packs/package.json), tools-unit (docs/guide/index.md, tools/build-guide.mjs), and ALSO app-check and app-web-uat, which the plan did not expect: 138 changed apps/trainer/app.json and apps/trainer/package.json, and both suites cover apps/trainer/. That follows the rule in step 1, so the rule stands and the plan's expectation was wrong; only core-oracle is left out of 138.</div>
+<div class="line"><span class="at">[08:07:30]</span> <span class="muted">report-accepted</span> seq=7 step=trainer-replay files=[] notes=Built rule asked in a scratch clone at each session's own commit, no suite run. 132 owes nothing. 140 owes nothing. 138 owes core-unit (packages/core/package.json), packs-build (packages/packs/package.json), tools-unit (docs/guide/index.md, tools/build-guide.mjs), and ALSO app-check and app-web-uat, which the plan did not expect: 138 changed apps/trainer/app.json and apps/trainer/package.json, and both suites cover apps/trainer/. That follows the rule in step 1, so the rule stands and the plan's expectation was wrong; only core-oracle is left out of 138.</div>
+<div class="line"><span class="at">[08:07:30]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[08:07:30]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[08:07:39]</span> <span class="muted">job-started</span> name=verification pid=38040 log=.dabbler/runs/s467/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:14:21]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s467/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:14:21]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[08:14:21]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[08:14:21]</span> <span class="muted">instruction-issued</span> seq=8 kind=rejection reasons=2</div>
+<div class="line"><span class="at">[08:15:52]</span> <span class="muted">run-resumed</span> session=467 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[08:15:52]</span> <span class="muted">answer-taken</span> seq=8 round=1 dispositions=2</div>
+<div class="line"><span class="at">[08:15:57]</span> <span class="muted">dispute-recorded</span> round=1 finding=0</div>
+<div class="line"><span class="at">[08:15:57]</span> <span class="muted">dispute-recorded</span> round=1 finding=1</div>
+<div class="line"><span class="at">[08:15:57]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[] reject=[0,1] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;reject&quot;,&quot;reason&quot;:&quot;The file is not work of this session's author. It is the write-up of a consult the operator asked for on 2027-01-01, and the plan's introduction to sessions 467-468 names that consult. Another conversation committed it by hand as 15ff6d13 at 02:31:25, 22 seconds after this session registered at 02:31:03, so it lies after the start commit and shows in the change. Its first paragraph says nothing is planned by it and that its recommendation waits for the operator, so it sets no project direction, and no code or document of this session follows from it. session-plan.md, also cited, has no change since the start commit. Removing the file would delete the operator's own committed record from the trunk, which is the operator's to decide and not the author's. It should stay.&quot;},{&quot;finding&quot;:1,&quot;action&quot;:&quot;reject&quot;,&quot;reason&quot;:&quot;The plan asks that the session's notes record the answers, and they do: the notes of step trainer-replay, on the session's own event record, which the committed transcript page quotes after the close. 132 and 140 owe nothing. 138 owes core-unit, packs-build and tools-unit, and also app-check and app-web-uat, because it changed apps/trainer/app.json and apps/trainer/package.json, which both suites cover. activity-log.json and project-work-plan.md are written by the framework only, so the author may not add notes there.&quot;}]</div>
+<div class="line"><span class="at">[08:15:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[08:16:01]</span> <span class="muted">job-started</span> name=verification pid=49956 log=.dabbler/runs/s467/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:18:44]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s467/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[08:18:47]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[08:18:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[08:18:55]</span> <span class="muted">run-of-record</span> suite=control:compile stage=final-full why=control:compile declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</div>
+<div class="line"><span class="at">[08:19:00]</span> <span class="muted">job-started</span> name=run of record: control:compile pid=73660 log=.dabbler/runs/s467/driver/jobs/run-of-record-control-compile.log usual=0:02</div>
+<div class="line"><span class="at">[08:19:34]</span> <span class="muted">job-finished</span> name=run of record: control:compile exit=<span class="good">0</span> log=.dabbler/runs/s467/driver/jobs/run-of-record-control-compile.log</div>
+<div class="line"><span class="at">[08:19:41]</span> <span class="muted">run-of-record</span> suite=control:typecheck stage=final-full why=control:typecheck declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</div>
+<div class="line"><span class="at">[08:19:43]</span> <span class="muted">job-started</span> name=run of record: control:typecheck pid=60596 log=.dabbler/runs/s467/driver/jobs/run-of-record-control-typecheck.log usual=0:10</div>
+<div class="line"><span class="at">[08:20:34]</span> <span class="muted">job-finished</span> name=run of record: control:typecheck exit=<span class="good">0</span> log=.dabbler/runs/s467/driver/jobs/run-of-record-control-typecheck.log</div>
+<div class="line"><span class="at">[08:20:37]</span> <span class="muted">run-of-record</span> suite=control:lint stage=final-full why=control:lint declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</div>
+<div class="line"><span class="at">[08:20:39]</span> <span class="muted">job-started</span> name=run of record: control:lint pid=76584 log=.dabbler/runs/s467/driver/jobs/run-of-record-control-lint.log usual=0:16</div>
+<div class="line"><span class="at">[08:21:42]</span> <span class="muted">job-finished</span> name=run of record: control:lint exit=<span class="good">0</span> log=.dabbler/runs/s467/driver/jobs/run-of-record-control-lint.log</div>
+<div class="line"><span class="at">[08:21:46]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[08:21:48]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=47244 log=.dabbler/runs/s467/driver/jobs/run-of-record-typescript-windows.log usual=0:08</div>
+<div class="line"><span class="at">[08:22:44]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s467/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[08:22:49]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[08:22:51]</span> <span class="muted">job-started</span> name=run of record: typescript pid=37520 log=.dabbler/runs/s467/driver/jobs/run-of-record-typescript.log usual=2:26</div>
+<div class="line"><span class="at">[08:26:38]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s467/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[08:26:44]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[08:26:47]</span> <span class="muted">job-started</span> name=run of record: extension pid=18652 log=.dabbler/runs/s467/driver/jobs/run-of-record-extension.log usual=0:28</div>
+<div class="line"><span class="at">[08:28:02]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s467/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[08:28:05]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[08:28:07]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=72952 log=.dabbler/runs/s467/driver/jobs/run-of-record-visual-studio.log usual=0:13</div>
+<div class="line"><span class="at">[08:29:05]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s467/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[08:29:07]</span> <span class="muted">run-of-record</span> suite=notifier stage=final-full why=notifier declares whole_at_close command=dotnet test tools/dabbler-notifier/Dabbler.Notifier.Core.Tests/Dabbler.Notifier.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[08:29:08]</span> <span class="muted">job-started</span> name=run of record: notifier pid=6884 log=.dabbler/runs/s467/driver/jobs/run-of-record-notifier.log usual=0:09</div>
+<div class="line"><span class="at">[08:29:42]</span> <span class="muted">job-finished</span> name=run of record: notifier exit=<span class="good">0</span> log=.dabbler/runs/s467/driver/jobs/run-of-record-notifier.log</div>
+<div class="line"><span class="at">[08:29:42]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[08:30:18]</span> <span class="muted">committing</span> subject=Session 467: A suite runs only when the session changed what it covers</div>
+<div class="line"><span class="at">[08:30:27]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[08:30:43]</span> <span class="muted">landed</span> commit=4c91ad86224988ed555c45e6657e1e6df6916cf3</div>
+<div class="line"><span class="at">[08:30:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[08:30:45]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[08:30:45]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[08:30:50]</span> <span class="muted">job-started</span> name=close pid=52072 log=.dabbler/runs/s467/driver/jobs/close.log</div>
+<div class="line"><span class="at">[08:32:34]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s467/driver/jobs/close.log</div>
+<div class="line"><span class="at">[08:32:34]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[08:32:34]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details open><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>Unplanned multi-developer design work was added to this session.</td><td>disputed — The file is not work of this session's author. It is the write-up of a consult the operator asked for on 2027-01-01, and the plan's introduction to sessions 467-468 names that consult. Another conversation committed it by hand as 15ff6d13 at 02:31:25, 22 seconds after this session registered at 02:31:03, so it lies after the start commit and shows in the change. Its first paragraph says nothing is planned by it and that its recommendation waits for the operator, so it sets no project direction, and no code or document of this session follows from it. session-plan.md, also cited, has no change since the start commit. Removing the file would delete the operator's own committed record from the trunk, which is the operator's to decide and not the author's. It should stay.</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit:** The promised trainer replay notes are not present in the session records. Step 6 requires answers for sessions 132, 138, and 140, but `docs/sessions/activity-log.json` and `project-work-plan.md` only contain the task declaration—not the expected results or scratch-walk record.</td><td>disputed — The plan asks that the session's notes record the answers, and they do: the notes of step trainer-replay, on the session's own event record, which the committed transcript page quotes after the close. 132 and 140 owe nothing. 138 owes core-unit, packs-build and tools-unit, and also app-check and app-web-uat, because it changed apps/trainer/app.json and apps/trainer/package.json, which both suites cover. activity-log.json and project-work-plan.md are written by the framework only, so the author may not add notes there.</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>control:compile</td><td>final-full</td><td><span class="good">passed</span></td><td>8s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</span></td></tr>
+<tr><td>control:typecheck</td><td>final-full</td><td><span class="good">passed</span></td><td>31s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</span></td></tr>
+<tr><td>control:lint</td><td>final-full</td><td><span class="good">passed</span></td><td>45s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</span></td></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>38s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>206s</td><td>1883</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>58s</td><td>212</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>39s</td><td>129</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+<tr><td>notifier</td><td>final-full</td><td><span class="good">passed</span></td><td>23s</td><td>82</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-notifier/Dabbler.Notifier.Core.Tests/Dabbler.Notifier.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-compile</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-lint</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-typecheck</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-notifier</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

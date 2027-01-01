@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 453 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 453 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T14:06:08.692Z by dabbler-ai-router 3.48.0 at e7538771d95eddd76357cfd78a1ee4240f53a3ce.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-25T08:48:59.992-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 453 of 457: A Microsoft reviewer's prompt is held to Microsoft's window, and a window on an older extension says to reload</h3>
+<p>Scope: <code>packages/router/router-config.yaml</code>, <code>packages/router/schemas/router-config.schema.json</code> (one description), <code>packages/router/test/route.test.ts</code>, <code>tools/dabbler-ai-orchestration/src/router/terminalShim.ts</code>, <code>tools/dabbler-ai-orchestration/src/</code> (only where the Work Explorer draws a record it could not read), <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> Two faults met on 2026-12-25, each of which cost a person time and will again.</p>
+<p>A review sent to a Microsoft model through the Copilot seat was refused as too large. <code>provider_defaults</code> states a window for Anthropic, OpenAI and Google and none for Microsoft, so the prompt was held to the 200,000-token default (<code>route.ts</code>). The review was about 333,000 tokens and the model takes it. A person had to find the cause and raise the limit by hand.</p>
+<p>The Work Explorer said &quot;Execution record unreadable&quot; in three repositories whose records were whole. Two versions of the extension were installed, 3.47.0 and 3.48.0. The <code>dabbler</code> command is shared by every window and ran 3.48.0, which no longer gives a step a <code>files</code> list. A window not reloaded since the update still ran 3.47.0 inside it, which requires that list, and it refused the plan: &quot;must have required property 'files'&quot;. The label is meant for damage. 4.0.0 changes the record again, so this recurs at the next update.</p>
+<p><strong>Step 1 -- the window is read, not assumed.</strong> The smallest window the seat's Microsoft models serve is read from the seat's own model list or from the vendor's published figure, and the report says which and what it was. The figure in the chat that day, 1,000,000, is not taken on trust.</p>
+<p><strong>Step 2 -- Microsoft has a window.</strong> <code>provider_defaults</code> gains a <code>microsoft</code> entry carrying <code>max_context_tokens</code> and nothing else: the seat exposes no other knob. The two comments that say the seat reads none of this block, in the configuration and in its schema, are corrected: it reads the window.</p>
+<p><strong>Step 3 -- an older window says to reload.</strong> The shared launcher names the extension directory it runs. Where that is not the directory this window's extension was loaded from, this window is not the build that writes the record. A record it cannot read is then shown as &quot;Reload this window&quot;, with the version running and the version installed, and not as unreadable. A record the window's own build cannot read is shown as it is today.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>A window for each model, or any model name in <code>provider_defaults</code>.</li><li>A change to the 200,000 default for a provider nothing names.</li><li>A change to how a prompt is sized, narrowed or refused.</li><li>Teaching an older build to read a newer record. A build already published cannot be changed, and the newer one is a reload away.</li><li>A version stamp on any record, or any new record.</li><li>Reloading the window for the person.</li><li>The Visual Studio extension. It runs the shared command and holds no router of its own.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source: a seat candidate whose provider is <code>microsoft</code> is held to the Microsoft window and not the default; a window whose extension directory is not the launcher's shows a record it cannot read as a reload, with both versions; a window on the launcher's own build shows it as unreadable.</p>
+<p><strong>Releasable.</strong> Yes, as 4.1.0 in session 457.</p>
+<h2>Work Plan</h2>
+<p>Hold a prompt sent to a Microsoft model through the Copilot seat to Microsoft's own window instead of the 200,000-token default, and make a VS Code window still running an older build of the extension say to reload rather than call a sound record unreadable. The window is read from the seat's own model list, which bills nothing: provider_defaults gains a microsoft entry with max_context_tokens and nothing else, and the comments saying the seat reads none of that block are corrected. In the extension, the shared launcher says which build it runs; where that is not this window's own build, a session record the window cannot read is shown as Reload this window with both versions, and otherwise it is shown as unreadable, as today. How a prompt is sized, narrowed or refused does not change, and no record changes.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/1002b5574671001e67adc5f804ea26f47449ad5d"><code>1002b5574671001e67adc5f804ea26f47449ad5d</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Microsoft window</td><td><p>Add a microsoft entry to provider_defaults in packages/router/router-config.yaml carrying max_context_tokens only, set to the smallest prompt window the seat's models.list states for its Microsoft models, and report the source and the figures. Correct the comment there and the provider_defaults description in schemas/router-config.schema.json that say the seat reads none of the block: it reads the window. Regenerate whatever is generated from the schema. In route.test.ts, test that a seat candidate whose provider is microsoft is held to the shipped Microsoft window and not the default.</p></td><td><span class="mono">packages/router/router-config.yaml</span><br><span class="mono">packages/router/schemas/router-config.schema.json</span><br><span class="mono">packages/router/src/generated/router-config.ts</span><br><span class="mono">packages/router/test/route.test.ts</span></td><td>done</td></tr>
+<tr><td>Launcher build</td><td><p>In terminalShim.ts, add a function that reads which extension directory the shared launcher runs and, where that is not the directory this window's extension was loaded from, answers with the version running and the version installed; it answers null when they are the same or when either cannot be read. Test it in terminalShim.test.ts.</p></td><td><span class="mono">tools/dabbler-ai-orchestration/src/router/terminalShim.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/src/test/suite/terminalShim.test.ts</span></td><td>done</td></tr>
+<tr><td>Reload row</td><td><p>In WorkExplorerTreeProvider.ts, where a session's record could not be read and the launcher runs another build, show the row as Reload this window with both versions, and keep the session row's tooltip from calling the record unreadable. On the launcher's own build both stay as they are. Test both cases in workExplorerTreeProvider.test.ts, and add the two fixes to the extension's CHANGELOG.md under Unreleased.</p></td><td><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span><br><span class="mono">tools/dabbler-ai-orchestration/src/providers/WorkExplorerTreeProvider.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/src/test/suite/workExplorerTreeProvider.test.ts</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[13:49:00]</span> <span class="muted">run-started</span> session=453 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[13:49:01]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[13:51:42]</span> <span class="muted">run-resumed</span> session=453 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[13:51:42]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[13:51:42]</span> <span class="muted">plan-accepted</span> steps=[&quot;microsoft-window&quot;,&quot;launcher-build&quot;,&quot;reload-row&quot;]</div>
+<div class="line"><span class="at">[13:51:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[13:51:47]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=microsoft-window</div>
+<div class="line"><span class="at">[13:53:33]</span> <span class="muted">run-resumed</span> session=453 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[13:53:33]</span> <span class="muted">answer-taken</span> seq=2 step=microsoft-window status=done notes=Read 2026-12-25 from the seat's own models.list (free, no prompt sent): mai-code-2, mai-code-2-flash and mai-code-2.1 each state max_prompt_tokens 922000 in a 1050000-token window, so microsoft is 922000. mai-code-2.1 is not enabled on this seat; its default context size is 300K and it reaches 922K only at its long-context size.</div>
+<div class="line"><span class="at">[13:53:38]</span> <span class="muted">report-accepted</span> seq=2 step=microsoft-window files=[&quot;packages/router/router-config.yaml&quot;,&quot;packages/router/schemas/router-config.schema.json&quot;,&quot;packages/router/src/generated/router-config.ts&quot;,&quot;packages/router/test/route.test.ts&quot;] notes=Read 2026-12-25 from the seat's own models.list (free, no prompt sent): mai-code-2, mai-code-2-flash and mai-code-2.1 each state max_prompt_tokens 922000 in a 1050000-token window, so microsoft is 922000. mai-code-2.1 is not enabled on this seat; its default context size is 300K and it reaches 922K only at its long-context size.</div>
+<div class="line"><span class="at">[13:53:38]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=launcher-build</div>
+<div class="line"><span class="at">[13:54:30]</span> <span class="muted">run-resumed</span> session=453 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[13:54:30]</span> <span class="muted">answer-taken</span> seq=3 step=launcher-build status=done notes=otherBuild() reads the shared launcher and answers with the running and installed versions where it runs another build; null where they are the same or either cannot be read.</div>
+<div class="line"><span class="at">[13:54:33]</span> <span class="muted">report-accepted</span> seq=3 step=launcher-build files=[&quot;tools/dabbler-ai-orchestration/src/router/terminalShim.ts&quot;,&quot;tools/dabbler-ai-orchestration/src/test/suite/terminalShim.test.ts&quot;] notes=otherBuild() reads the shared launcher and answers with the running and installed versions where it runs another build; null where they are the same or either cannot be read.</div>
+<div class="line"><span class="at">[13:54:33]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=reload-row</div>
+<div class="line"><span class="at">[13:56:02]</span> <span class="muted">run-resumed</span> session=453 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[13:56:02]</span> <span class="muted">answer-taken</span> seq=4 step=reload-row status=done notes=A session record this window cannot read shows as Reload this window with both versions where the launcher runs another build, and the session row's tooltip says the same; on the launcher's own build both read as before. Checked by unit tests, not looked at in a running VS Code window.</div>
+<div class="line"><span class="at">[13:56:05]</span> <span class="muted">report-accepted</span> seq=4 step=reload-row files=[&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;,&quot;tools/dabbler-ai-orchestration/src/providers/WorkExplorerTreeProvider.ts&quot;,&quot;tools/dabbler-ai-orchestration/src/test/suite/workExplorerTreeProvider.test.ts&quot;] notes=A session record this window cannot read shows as Reload this window with both versions where the launcher runs another build, and the session row's tooltip says the same; on the launcher's own build both read as before. Checked by unit tests, not looked at in a running VS Code window.</div>
+<div class="line"><span class="at">[13:56:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[13:56:06]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[13:56:09]</span> <span class="muted">job-started</span> name=verification pid=51060 log=.dabbler/runs/s453/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[13:57:28]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s453/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[13:57:28]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[13:57:28]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[13:57:30]</span> <span class="muted">run-of-record</span> suite=control:compile stage=final-full why=control:compile declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</div>
+<div class="line"><span class="at">[13:57:32]</span> <span class="muted">job-started</span> name=run of record: control:compile pid=64832 log=.dabbler/runs/s453/driver/jobs/run-of-record-control-compile.log usual=0:01</div>
+<div class="line"><span class="at">[13:57:41]</span> <span class="muted">job-finished</span> name=run of record: control:compile exit=<span class="good">0</span> log=.dabbler/runs/s453/driver/jobs/run-of-record-control-compile.log</div>
+<div class="line"><span class="at">[13:57:42]</span> <span class="muted">run-of-record</span> suite=control:typecheck stage=final-full why=control:typecheck declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</div>
+<div class="line"><span class="at">[13:57:43]</span> <span class="muted">job-started</span> name=run of record: control:typecheck pid=66644 log=.dabbler/runs/s453/driver/jobs/run-of-record-control-typecheck.log usual=0:14</div>
+<div class="line"><span class="at">[13:57:58]</span> <span class="muted">job-finished</span> name=run of record: control:typecheck exit=<span class="good">0</span> log=.dabbler/runs/s453/driver/jobs/run-of-record-control-typecheck.log</div>
+<div class="line"><span class="at">[13:57:58]</span> <span class="muted">run-of-record</span> suite=control:lint stage=final-full why=control:lint declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</div>
+<div class="line"><span class="at">[13:57:59]</span> <span class="muted">job-started</span> name=run of record: control:lint pid=56588 log=.dabbler/runs/s453/driver/jobs/run-of-record-control-lint.log usual=0:18</div>
+<div class="line"><span class="at">[13:58:20]</span> <span class="muted">job-finished</span> name=run of record: control:lint exit=<span class="good">0</span> log=.dabbler/runs/s453/driver/jobs/run-of-record-control-lint.log</div>
+<div class="line"><span class="at">[13:58:21]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[13:58:22]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=56840 log=.dabbler/runs/s453/driver/jobs/run-of-record-typescript-windows.log usual=0:06</div>
+<div class="line"><span class="at">[13:58:34]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s453/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[13:58:34]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[13:58:35]</span> <span class="muted">job-started</span> name=run of record: typescript pid=37516 log=.dabbler/runs/s453/driver/jobs/run-of-record-typescript.log usual=2:36</div>
+<div class="line"><span class="at">[14:01:32]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s453/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[14:01:34]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[14:01:35]</span> <span class="muted">job-started</span> name=run of record: extension pid=64264 log=.dabbler/runs/s453/driver/jobs/run-of-record-extension.log usual=0:23</div>
+<div class="line"><span class="at">[14:02:24]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s453/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[14:02:33]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[14:02:37]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=69128 log=.dabbler/runs/s453/driver/jobs/run-of-record-visual-studio.log usual=0:09</div>
+<div class="line"><span class="at">[14:03:47]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s453/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[14:03:47]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[14:04:47]</span> <span class="muted">committing</span> subject=Session 453: A Microsoft reviewer's prompt is held to Microsoft's windo…</div>
+<div class="line"><span class="at">[14:04:49]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[14:04:55]</span> <span class="muted">landed</span> commit=1002b5574671001e67adc5f804ea26f47449ad5d</div>
+<div class="line"><span class="at">[14:04:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[14:04:56]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[14:04:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[14:04:58]</span> <span class="muted">job-started</span> name=close pid=53880 log=.dabbler/runs/s453/driver/jobs/close.log</div>
+<div class="line"><span class="at">[14:06:08]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s453/driver/jobs/close.log</div>
+<div class="line"><span class="at">[14:06:08]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[14:06:08]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>control:compile</td><td>final-full</td><td><span class="good">passed</span></td><td>3s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</span></td></tr>
+<tr><td>control:typecheck</td><td>final-full</td><td><span class="good">passed</span></td><td>11s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</span></td></tr>
+<tr><td>control:lint</td><td>final-full</td><td><span class="good">passed</span></td><td>17s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</span></td></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>7s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>172s</td><td>1871</td><td>0</td><td>18</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>44s</td><td>217</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>47s</td><td>127</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-compile</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-lint</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-typecheck</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

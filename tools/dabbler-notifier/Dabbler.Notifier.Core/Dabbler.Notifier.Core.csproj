@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Everything the Notifier decides, so it can be tested without a desktop.
+       The windows framework because the pipe's access list is Windows' own. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Dabbler.Notifier.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\media\SG-1_horn_fifths.wav" LogicalName="needs-input.wav" />
+    <EmbeddedResource Include="..\media\SG-2_horn_fifths.wav" LogicalName="ended.wav" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dabbler.Notifier.Core.Tests" />
+  </ItemGroup>
+
+</Project>

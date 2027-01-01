@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 434 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 434 transcript</h1>
+<p class="stamp">Rendered 2026-12-23T16:37:31.155Z by dabbler-ai-router 3.46.0 at 105ee02be55beca5ae495cca70dc9e70af0d7ef7.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-23T11:21:46.153-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 434 of 449: A long job, and an unanswered instruction, say how they are going</h3>
+<p>Scope: <code>packages/router/src/views/terminalLines.ts</code>, <code>packages/router/src/progress.ts</code>, <code>packages/router/src/drive.ts</code> (only what a job's start records about how long it usually takes), <code>packages/router/src/testEvidence.ts</code> (only reading earlier durations), <code>packages/router/src/views/</code> and <code>tools/dabbler-ai-orchestration/src/</code> (the Work Explorer's row for the step in hand), <code>docs/driving-a-session.md</code>, <code>docs/quick-start.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> People with long test suites wonder whether the tests are running, and ask the author. The ten longest sessions in the record, 9 to 27 hours, were all an instruction to the author left unanswered, and nothing made that plain while it happened. See the introduction.</p>
+<p><strong>Step 1 -- what is printed today is read first.</strong> The terminal already announces a background job and prints its output as it arrives. The session records, for a suite, a review call, a package build and an outstanding instruction, exactly what a person sees today during a five-minute wait. The report gives it.</p>
+<p><strong>Step 2 -- a job says how long it usually takes.</strong> When a suite starts, its line gives the median of its recent passing runs in this repository, where there are any. While it runs, the terminal says the time elapsed against that, no more often than every 30 seconds, and only when the job itself has printed nothing since the last such line. With no history it gives the elapsed time alone.</p>
+<p><strong>Step 3 -- silence is said.</strong> When a job has printed nothing for three minutes, the line says so: how long it has run and how long it has been quiet. It is a statement and never a failure. Nothing is stopped, retried or restarted by it.</p>
+<p><strong>Step 4 -- an unanswered instruction is shown the same way.</strong> The terminal and the Work Explorer's row for the step in hand say when the step was handed over, when the author was last seen to do anything, and who owes the next move: the author, the reviewer, the framework or a person. Where the framework cannot tell whether the author is working, it says that it cannot tell.</p>
+<p><strong>Step 5 -- the pages say how to make a quiet runner speak.</strong> One paragraph on a runner that prints nothing until it ends, with <code>dotnet test</code> as the example, and one on declaring several suites where a project owner wants a long suite reported in parts.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Splitting a suite into batches, or running tests one at a time.</li><li>Ending, retrying or restarting anything because it is quiet. The existing overdue rule is untouched.</li><li>Asking the author to report progress in words.</li><li>Reading a test runner's output to find test names.</li><li>More than one new line every 30 seconds, or any dump of a log.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source: a suite with history is announced with its usual time; one with none is not given one; the elapsed line is not printed while the job is printing; the quiet line appears after three minutes of nothing and not before; an outstanding instruction's row says who owes the next move and since when. The extension's tests show the row.</p>
+<p><strong>Releasable.</strong> Yes, as 3.47.0 in session 436.</p>
+<h2>Work Plan</h2>
+<p>Make a long job and an unanswered instruction say how they are going. A suite's job records the median time of its recent passing runs, and the Dabbler terminal gives it when the suite starts. While a job prints nothing the terminal says, at most every 30 seconds, how long it has run against that time, and after three minutes of nothing how long it has been quiet. The terminal, <code>dabbler status</code> and the Work Explorer's row for the step in hand say who owes the next move, since when, when the author was last seen to change a file, and that the framework cannot tell whether the author is working where it cannot. The pages say how to make a quiet test runner speak. Nothing is stopped, retried or restarted by any of it.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/54488b11da689f86654506053d044ba16d551ed5"><code>54488b11da689f86654506053d044ba16d551ed5</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Usual time</td><td><p>Read what a person sees today during a five-minute wait on a suite, a review call, a package build and an outstanding instruction, and give it in the report. Then have a suite's job record its usual time: the median of its last few passing runs at the same stage in this repository, absent where there are none, on the job in run.json and on the job-started line.</p></td><td></td><td><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router</code><br><code>node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</code><br><code>node --test packages/router/test/testEvidence.test.ts</code></td><td>yes</td></tr>
+<tr><td>Job lines</td><td><p>In the Dabbler terminal, give a suite's usual time on the line that announces it. While a job runs and has printed nothing for 30 seconds since its last output or the last such line, say the time elapsed against the usual time, or alone where there is none. After three minutes of nothing the line also says how long the job has been quiet.</p></td><td></td><td><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router</code><br><code>node --test packages/router/test/terminalLines.test.ts</code></td><td>yes</td></tr>
+<tr><td>Who owes</td><td><p>Have the one waiting sentence, and a short form of it for the row of the step in hand, say who owes the next move (author, reviewer, framework or you), since when, when the author was last seen to change a file, and after three minutes of nothing seen that the framework cannot tell whether the author is working. The terminal says it again as the silence doubles, and the Work Explorer's row for the step in hand shows the short form.</p></td><td></td><td><code>node node_modules/typescript/bin/tsc --noEmit -p packages/router</code><br><code>node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</code><br><code>node --test packages/router/test/progress.test.ts packages/router/test/workExplorer.test.ts packages/router/test/terminalLines.test.ts</code></td><td>yes</td></tr>
+<tr><td>Explorer row</td><td><p>In the VS Code extension, read the projection again once a minute while the author owes an answer, since no record moves then and the cached row would stay as it was, and test that the row for the step in hand shows who owes the next move.</p></td><td></td><td><code>node node_modules/typescript/bin/tsc --noEmit -p tools/dabbler-ai-orchestration</code></td><td>yes</td></tr>
+<tr><td>Pages and changelog</td><td><p>Describe the new lines in docs/driving-a-session.md. In docs/quick-start.md add one paragraph on a runner that prints nothing until it ends, with dotnet test as the example, and one on declaring several suites where a long suite is wanted in parts. Add the changelog entry.</p></td><td></td><td><code>node -e const f=require('fs');const r=p=&gt;f.readFileSync(p,'utf8');const miss=[];if(!/still-running/.test(r('docs/driving-a-session.md')))miss.push('still-running');if(!/cannot tell/.test(r('docs/driving-a-session.md')))miss.push('cannot tell');if(!/dotnet test[^]*verbosity/.test(r('docs/quick-start.md')))miss.push('dotnet test');if(!/still-running/.test(r('tools/dabbler-ai-orchestration/CHANGELOG.md').split('## [Unreleased]')[1].split('\n## [')[0]))miss.push('changelog');if(miss.length){console.error(miss.join('; '));process.exit(1)}</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[16:21:46]</span> <span class="muted">run-started</span> session=434 mode=pull</div>
+<div class="line"><span class="at">[16:21:46]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[16:24:55]</span> <span class="muted">run-resumed</span> session=434 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[16:24:55]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[16:24:55]</span> <span class="muted">plan-accepted</span> steps=[&quot;usual-time&quot;,&quot;job-lines&quot;,&quot;who-owes&quot;,&quot;explorer-row&quot;,&quot;pages-and-changelog&quot;]</div>
+<div class="line"><span class="at">[16:24:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[16:24:56]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=usual-time</div>
+<div class="line"><span class="at">[16:25:45]</span> <span class="muted">run-resumed</span> session=434 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:25:45]</span> <span class="muted">answer-taken</span> seq=2 step=usual-time status=done notes=What a person sees today in a five-minute wait, read from terminalLines.ts, progress.ts and session 433's logs. SUITE: job-started, then one waiting-on line such as 'Run of record: typescript - 0:00 of &lt;deadline&gt;', where the limit is the hang deadline and not the usual time, then working once, then whatever the runner prints. dotnet test printed 5 lines, one project-running and the results at the end. A runner that is silent leaves only the spinner. REVIEW CALL: the same three lines, then nothing: session 433's took 2:44 and its log is two lines (115 bytes) written at the end. PACKAGE BUILD (publish job): the same three lines, and its log (222 bytes in session 432) comes at the end. OUTSTANDING INSTRUCTION: the step line and one waiting-on line 'Author owes step X - 0:00, nothing has read it', said once more when it is read, then nothing until the watcher line at 30 minutes. The Work Explorer's step row shows no time or owner, and its cached elapsed time does not move. DONE: a suite's job carries usual_seconds, the median of its last five passing runs at that stage, and job-started says it as usual=m:ss.</div>
+<div class="line"><span class="at">[16:25:46]</span> <span class="muted">check-started</span> step=usual-time argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;]</div>
+<div class="line"><span class="at">[16:25:50]</span> <span class="muted">check-ended</span> step=usual-time argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[16:25:50]</span> <span class="muted">check-started</span> step=usual-time argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/check-types-fresh.ts&quot;]</div>
+<div class="line"><span class="at">[16:25:50]</span> <span class="muted">check-ended</span> step=usual-time argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/check-types-fresh.ts&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[16:25:50]</span> <span class="muted">check-started</span> step=usual-time argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/testEvidence.test.ts&quot;]</div>
+<div class="line"><span class="at">[16:25:53]</span> <span class="muted">check-ended</span> step=usual-time argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/testEvidence.test.ts&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[16:25:53]</span> <span class="muted">check-started</span> step=usual-time suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/schema.test.ts packages/router/test/testEvidence.test.ts</div>
+<div class="line"><span class="at">[16:27:01]</span> <span class="muted">check-ended</span> step=usual-time suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/schema.test.ts packages/router/test/testEvidence.test.ts outcome=<span class="good">passed</span> seconds=68</div>
+<div class="line"><span class="at">[16:27:01]</span> <span class="muted">report-accepted</span> seq=2 step=usual-time files=[] notes=What a person sees today in a five-minute wait, read from terminalLines.ts, progress.ts and session 433's logs. SUITE: job-started, then one waiting-on line such as 'Run of record: typescript - 0:00 of &lt;deadline&gt;', where the limit is the hang deadline and not the usual time, then working once, then whatever the runner prints. dotnet test printed 5 lines, one project-running and the results at the end. A runner that is silent leaves only the spinner. REVIEW CALL: the same three lines, then nothing: session 433's took 2:44 and its log is two lines (115 bytes) written at the end. PACKAGE BUILD (publish job): the same three lines, and its log (222 bytes in session 432) comes at the end. OUTSTANDING INSTRUCTION: the step line and one waiting-on line 'Author owes step X - 0:00, nothing has read it', said once more when it is read, then nothing until the watcher line at 30 minutes. The Work Explorer's step row shows no time or owner, and its cached elapsed time does not move. DONE: a suite's job carries usual_seconds, the median of its last five passing runs at that stage, and job-started says it as usual=m:ss.</div>
+<div class="line"><span class="at">[16:27:01]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=job-lines</div>
+<div class="line"><span class="at">[16:27:42]</span> <span class="muted">run-resumed</span> session=434 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:27:42]</span> <span class="muted">answer-taken</span> seq=3 step=job-lines status=done notes=job-started gives a suite's usual time. A job that has printed nothing for 30 seconds gets one still-running line (ran, usual where known), at most one every 30 seconds, and after three minutes of nothing the line adds quiet=. Quiet is read from the job log's own modification time, so a terminal opened part-way through knows it too. Nothing is stopped or retried. Step checks run in-process are not covered: they are not background jobs and their waiting-on line already names the check and its limit.</div>
+<div class="line"><span class="at">[16:27:43]</span> <span class="muted">check-started</span> step=job-lines argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;]</div>
+<div class="line"><span class="at">[16:27:47]</span> <span class="muted">check-ended</span> step=job-lines argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[16:27:47]</span> <span class="muted">check-started</span> step=job-lines argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/terminalLines.test.ts&quot;]</div>
+<div class="line"><span class="at">[16:27:49]</span> <span class="muted">check-ended</span> step=job-lines argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/terminalLines.test.ts&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[16:27:49]</span> <span class="muted">check-started</span> step=job-lines suite=typescript command=node scripts/suite.mjs container packages/router/test/progress.test.ts packages/router/test/terminalLines.test.ts</div>
+<div class="line"><span class="at">[16:27:55]</span> <span class="muted">check-ended</span> step=job-lines suite=typescript command=node scripts/suite.mjs container packages/router/test/progress.test.ts packages/router/test/terminalLines.test.ts outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[16:27:56]</span> <span class="muted">report-accepted</span> seq=3 step=job-lines files=[] notes=job-started gives a suite's usual time. A job that has printed nothing for 30 seconds gets one still-running line (ran, usual where known), at most one every 30 seconds, and after three minutes of nothing the line adds quiet=. Quiet is read from the job log's own modification time, so a terminal opened part-way through knows it too. Nothing is stopped or retried. Step checks run in-process are not covered: they are not background jobs and their waiting-on line already names the check and its limit.</div>
+<div class="line"><span class="at">[16:27:56]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=who-owes</div>
+<div class="line"><span class="at">[16:29:19]</span> <span class="muted">run-resumed</span> session=434 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:29:19]</span> <span class="muted">answer-taken</span> seq=4 step=who-owes status=done notes=The waiting sentence and its short form (brief, for the step row) name the author, reviewer, framework or you, and give the time of handing over. For an author they add when a file was last changed in the working tree, and after three minutes unseen that the framework cannot tell whether it is working. The only sign used is a changed file: reading and thinking leave none, so the words are 'cannot tell' and never 'idle'. The terminal repeats the line at 3 minutes and as the silence doubles, looking at most once a minute.</div>
+<div class="line"><span class="at">[16:29:19]</span> <span class="muted">check-started</span> step=who-owes argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;]</div>
+<div class="line"><span class="at">[16:29:24]</span> <span class="muted">check-ended</span> step=who-owes argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;packages/router&quot;] outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[16:29:24]</span> <span class="muted">check-started</span> step=who-owes argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/check-types-fresh.ts&quot;]</div>
+<div class="line"><span class="at">[16:29:24]</span> <span class="muted">check-ended</span> step=who-owes argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/check-types-fresh.ts&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[16:29:24]</span> <span class="muted">check-started</span> step=who-owes argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/progress.test.ts&quot;,&quot;packages/router/test/workExplorer.test.ts&quot;,&quot;packages/router/test/terminalLines.test.ts&quot;]</div>
+<div class="line"><span class="at">[16:29:27]</span> <span class="muted">check-ended</span> step=who-owes argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/progress.test.ts&quot;,&quot;packages/router/test/workExplorer.test.ts&quot;,&quot;packages/router/test/terminalLines.test.ts&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[16:29:27]</span> <span class="muted">check-started</span> step=who-owes suite=typescript command=node scripts/suite.mjs container packages/router/test/progress.test.ts packages/router/test/schema.test.ts packages/router/test/terminalLines.test.ts packages/router/test/workExplorer.test.ts</div>
+<div class="line"><span class="at">[16:29:35]</span> <span class="muted">check-ended</span> step=who-owes suite=typescript command=node scripts/suite.mjs container packages/router/test/progress.test.ts packages/router/test/schema.test.ts packages/router/test/terminalLines.test.ts packages/router/test/workExplorer.test.ts outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[16:29:35]</span> <span class="muted">report-accepted</span> seq=4 step=who-owes files=[] notes=The waiting sentence and its short form (brief, for the step row) name the author, reviewer, framework or you, and give the time of handing over. For an author they add when a file was last changed in the working tree, and after three minutes unseen that the framework cannot tell whether it is working. The only sign used is a changed file: reading and thinking leave none, so the words are 'cannot tell' and never 'idle'. The terminal repeats the line at 3 minutes and as the silence doubles, looking at most once a minute.</div>
+<div class="line"><span class="at">[16:29:35]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=explorer-row</div>
+<div class="line"><span class="at">[16:30:12]</span> <span class="muted">run-resumed</span> session=434 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:30:12]</span> <span class="muted">answer-taken</span> seq=5 step=explorer-row status=done notes=The cached projection is read again once it is a minute old while the author owes an answer, because no record moves then and the row would stand still. A job's or a person's wait stays cached as before. The step-in-hand row is tested through the tree provider. Not covered: Visual Studio and dabbler view --follow redraw only when a record changes, so there the last-seen part can lag until one does.</div>
+<div class="line"><span class="at">[16:30:12]</span> <span class="muted">check-started</span> step=explorer-row argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;tools/dabbler-ai-orchestration&quot;]</div>
+<div class="line"><span class="at">[16:30:16]</span> <span class="muted">check-ended</span> step=explorer-row argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;--noEmit&quot;,&quot;-p&quot;,&quot;tools/dabbler-ai-orchestration&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[16:30:16]</span> <span class="muted">check-started</span> step=explorer-row suite=typescript command=node scripts/suite.mjs container packages/router/test/projection.test.ts</div>
+<div class="line"><span class="at">[16:30:22]</span> <span class="muted">check-ended</span> step=explorer-row suite=typescript command=node scripts/suite.mjs container packages/router/test/projection.test.ts outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[16:30:22]</span> <span class="muted">check-started</span> step=explorer-row suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/projection.test.ts tools/dabbler-ai-orchestration/src/test/suite/workExplorerTreeProvider.test.ts</div>
+<div class="line"><span class="at">[16:30:29]</span> <span class="muted">check-ended</span> step=explorer-row suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/projection.test.ts tools/dabbler-ai-orchestration/src/test/suite/workExplorerTreeProvider.test.ts outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[16:30:29]</span> <span class="muted">report-accepted</span> seq=5 step=explorer-row files=[] notes=The cached projection is read again once it is a minute old while the author owes an answer, because no record moves then and the row would stand still. A job's or a person's wait stays cached as before. The step-in-hand row is tested through the tree provider. Not covered: Visual Studio and dabbler view --follow redraw only when a record changes, so there the last-seen part can lag until one does.</div>
+<div class="line"><span class="at">[16:30:29]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=pages-and-changelog</div>
+<div class="line"><span class="at">[16:31:13]</span> <span class="muted">run-resumed</span> session=434 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:31:13]</span> <span class="muted">answer-taken</span> seq=6 step=pages-and-changelog status=done notes=The pages describe the new lines, the quiet-runner advice and declaring several suites. The dotnet advice was measured: with --logger console;verbosity=normal each of 115 tests is printed as it finishes, but the summary line changes to a form the framework's dotnet reader does not know. The tests therefore appear live only in .dabbler/test-output, and the terminal prints the whole output at the end. Teaching the reader that form is outside this session, so the page says what happens.</div>
+<div class="line"><span class="at">[16:31:14]</span> <span class="muted">check-started</span> step=pages-and-changelog argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const f=require('fs');const r=p=&gt;f.readFileSync(p,'utf8');const miss=[];if(!/still-running/.test(r('docs/driving-a-session.md')))miss.push('still-running');if(!/cannot tell/.test(r('docs/driving-a-session.md')))miss.push('cannot tell');if(!/dotnet test[^]*verbosity/.test(r('docs/quick-start.md')))miss.push('dotnet test');if(!/still-running/.test(r('tools/dabbler-ai-orchestration/CHANGELOG.md').split('## [Unreleased]')[1].split('\\n## [')[0]))miss.push('changelog');if(miss.length){console.error(miss.join('; '));process.exit(1)}&quot;]</div>
+<div class="line"><span class="at">[16:31:14]</span> <span class="muted">check-ended</span> step=pages-and-changelog argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const f=require('fs');const r=p=&gt;f.readFileSync(p,'utf8');const miss=[];if(!/still-running/.test(r('docs/driving-a-session.md')))miss.push('still-running');if(!/cannot tell/.test(r('docs/driving-a-session.md')))miss.push('cannot tell');if(!/dotnet test[^]*verbosity/.test(r('docs/quick-start.md')))miss.push('dotnet test');if(!/still-running/.test(r('tools/dabbler-ai-orchestration/CHANGELOG.md').split('## [Unreleased]')[1].split('\\n## [')[0]))miss.push('changelog');if(miss.length){console.error(miss.join('; '));process.exit(1)}&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[16:31:15]</span> <span class="muted">report-accepted</span> seq=6 step=pages-and-changelog files=[] notes=The pages describe the new lines, the quiet-runner advice and declaring several suites. The dotnet advice was measured: with --logger console;verbosity=normal each of 115 tests is printed as it finishes, but the summary line changes to a form the framework's dotnet reader does not know. The tests therefore appear live only in .dabbler/test-output, and the terminal prints the whole output at the end. Teaching the reader that form is outside this session, so the page says what happens.</div>
+<div class="line"><span class="at">[16:31:15]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[16:31:15]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[16:31:15]</span> <span class="muted">job-started</span> name=verification pid=5984 log=.dabbler/runs/s434/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:34:30]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s434/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:34:30]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[16:34:30]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[16:34:31]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[16:34:31]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=48992 log=.dabbler/runs/s434/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[16:34:35]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s434/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[16:34:35]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[16:34:35]</span> <span class="muted">job-started</span> name=run of record: typescript pid=44088 log=.dabbler/runs/s434/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[16:36:47]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s434/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[16:36:47]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[16:36:47]</span> <span class="muted">job-started</span> name=run of record: extension pid=19276 log=.dabbler/runs/s434/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[16:37:09]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s434/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[16:37:09]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[16:37:09]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=12692 log=.dabbler/runs/s434/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[16:37:16]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s434/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[16:37:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[16:37:18]</span> <span class="muted">committing</span> subject=Session 434: A long job, and an unanswered instruction, say how they ar…</div>
+<div class="line"><span class="at">[16:37:19]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[16:37:22]</span> <span class="muted">landed</span> commit=54488b11da689f86654506053d044ba16d551ed5</div>
+<div class="line"><span class="at">[16:37:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[16:37:23]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[16:37:23]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[16:37:23]</span> <span class="muted">job-started</span> name=close pid=26860 log=.dabbler/runs/s434/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:37:31]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s434/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:37:31]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[16:37:31]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>8 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `clockTime` in `packages/router/src/progress.ts` does not guard against an unparseable timestamp string (unlike `renderWaiting`, which checks `Number.isFinite(since)`). If `waitingBrief` is ever passed an empty or malformed `since` or `last_seen`, `clockTime` emits `NaN-NaN-NaN NaN:NaN`. Low probability since `run.json` writes ISO timestamps via `nowIso()`, but worth guarding to match `renderWaiting`.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Nit (untested case — `packages/router/src/drive.ts`):** `drive.test.ts` is not in the diff (so it is unclear whether it covers this elsewhere), and no test in the diff verifies the wiring from `usualSuiteSeconds` into `Driver.longWork`. Proposed case: precondition — seed `.dabbler/runs/test-runs.jsonl` with two passing `final-full` runs for suite `unit` taking `60`s and `120`s; input — start `run-of-record` (or `longWork` with `usualSeconds: 90`) and trigger an overdue retry; expectation — `run.json`'s `job.usual_seconds` is `90` on both initial start and retry, and the driver log's `job-started` line carries `usual=1:30` (currently unexercised by any test in the diff).</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit (untested case — `packages/router/test/progress.test.ts`):** `buildProjection` / `waitingView` tests assert `waiting.says` but do not assert `waiting.brief`, nor do they exercise `authorSeenSince`'s `Date.parse(touched) &gt; Date.parse(since)` boundary through `waitingView`. Proposed case: precondition — in-flight session with `waiting.owner === &quot;author&quot;` handed over at `T`, a tracked/untracked file in `repo` returned by `git status --porcelain`; input — call `buildProjection(sessionsDir)` once with the file's mtime at `T - 60_000` and once at `T + 60_000`; expectation — `waiting.brief` and `waiting.says` omit `last seen` when mtime `&lt; since`, and both include `last seen &lt;HH:MM&gt;` when mtime `&gt; since`.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Nit (untested case — `packages/router/test/terminalLines.test.ts`):** In `describe(&quot;a job that prints nothing&quot;)`, three boundary behaviors of `sayStillRunning` are not directly pinned:</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>Exact 3-minute `quiet` threshold: precondition — `suiteJob({})` with `job.print(20)` and `look(170)`; input — `look(200)`; expectation — emits `still-running` containing `quiet=3:00` (today's test calls `look(199)` which throttles `look(200)` until `look(230)`).</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>Zero-second usual time: precondition — `suiteJob({ usual_seconds: 0 })`; input — `look(0)` and `look(30)`; expectation — both `job-started` and `still-running` include `usual=0:00` (pins that `0` is not dropped as falsy).</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>Mid-run terminal attach: precondition — `job.started_at` is 120s before `clock`, log has bytes with `mtime` 100s before `clock`; input — first `terminal.poll()` at `t=0`, second at `t=29s`, third at `t=30s`; expectation — `still-running` emits on the first poll with `ran=2:00`, stays silent at `t=29s`, and emits again at `t=30s`.</td><td>not answered</td></tr>
+<tr><td>7</td><td><strong>minor</strong></td><td>**Nit (untested case — `packages/router/test/workExplorer.test.ts`):** `taskDescriptor` is tested for a `work:*` child step and a parent `work` row with children, but not for a `work` row before a work plan is accepted (`workStepNodes(node).length === 0`) or for a `verify` row while a verification job runs. Proposed case: precondition — session with `waiting` owned by `&quot;job&quot;` for `&quot;verification&quot;` and an open `verify` task row (no child steps); input — `taskDescriptor(...)`; expectation — `description` is `waiting.brief` (`&quot;Reviewer since ...&quot;`) and `tooltip` includes `waiting.says`.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>3s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>131s</td><td>1861</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>20s</td><td>198</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>6s</td><td>115</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

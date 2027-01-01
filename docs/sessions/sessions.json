@@ -9580,9 +9580,9 @@
     {
       "number": 474,
       "title": "Two lines are walked, and the guide says how a team works",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2027-01-01T07:50:03.979000-05:00",
-      "completedAt": null,
+      "completedAt": "2027-01-01T09:13:48.543000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -9604,6 +9604,13 @@
         "verifierModel": "gpt-6-sol",
         "verifierProvider": "openai",
         "transport": "copilot-cli"
+      },
+      "outcome": {
+        "finished": true,
+        "passed": true,
+        "approved": false,
+        "committed": "dae0c55948aa29084db9603a4f1938f8983b9403",
+        "pushed": true
       }
     },
     {
@@ -9617,7 +9624,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "151f47e6a1ee1cd32642dc7167946b1ea810d6e9",
+    "lookedAt": "dae0c55948aa29084db9603a4f1938f8983b9403",
     "commits": [
       {
         "commit": "1914d36342315f9f44d8cd6ec02311638aab084c",

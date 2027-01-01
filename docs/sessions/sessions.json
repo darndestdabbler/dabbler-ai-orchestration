@@ -9405,9 +9405,9 @@
     {
       "number": 469,
       "title": "The framework's line does not clear a commit by itself",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2027-01-01T04:54:35.700000-05:00",
-      "completedAt": null,
+      "completedAt": "2027-01-01T05:16:56.221000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -9424,6 +9424,13 @@
         "verifierModel": "mai-code-2",
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
+      },
+      "outcome": {
+        "finished": true,
+        "passed": true,
+        "approved": false,
+        "committed": "4b4ee58a1e40d95198601ac0163d2a880095f77a",
+        "pushed": true
       }
     },
     {
@@ -9473,7 +9480,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "d534dcb6ddebef48db38a49bde57fa7676fdfad8",
+    "lookedAt": "4b4ee58a1e40d95198601ac0163d2a880095f77a",
     "commits": [
       {
         "commit": "1914d36342315f9f44d8cd6ec02311638aab084c",

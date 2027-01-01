@@ -505,7 +505,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 465 | The guide says how to set up desktop notices | no | 2026-12-28 |
 | 466 | Release 4.2.1 (release: 4.2.1) | yes | 2026-12-28 |
 | 467 | A suite runs only when the session changed what it covers | no | 2027-01-01 |
-| 468 | Release 4.3.0 (release: 4.3.0) | — | not declared |
+| 468 | Release 4.3.0 (release: 4.3.0) | yes | 2027-01-01 |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4913,3 +4913,9 @@ Release 4.2.1: the framework packs and publishes what is on the trunk.
 **Releasable: no.**
 
 After the review passes, run a suite only where the session changed a file it covers. One function in testEvidence.ts decides which suites the session owes, from the change the reviewer was sent; the run of record, the land and the close all ask it. A changed document counts only for a suite that covers it by name or covers a folder of documents and pictures only, and a change to dabbler.yaml counts for every suite. A suite that is not run is said in the Dabbler terminal and kept on the session's record. What a release runs does not change, and is checked. Rule 6, the guide, the schema reference and the changelog say the new rule, and the answers for three past sessions of the chromatic-notation-trainer are worked out in a scratch copy and noted.
+
+### Session 468 — Release 4.3.0 (release: 4.3.0)
+
+**Releasable: yes.**
+
+Release 4.3.0: the framework packs and publishes what is on the trunk.

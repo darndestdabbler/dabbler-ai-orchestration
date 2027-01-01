@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 385 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 385 transcript</h1>
+<p class="stamp">Rendered 2026-12-03T20:59:01.784Z by dabbler-ai-router 3.41.0 at 24ca5448f3071b61ffbf89135592875c2459c242.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-03T15:56:11.928-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 385 of 385: Release 3.42.1 (release: 3.42.1)</h3>
+<p>The framework publishes session 384 as 3.42.1, the Visual Studio extension to the Visual Studio Marketplace for the first time, and nothing else.</p>
+<p>The <code>dabbler</code> that runs this session is the installed 3.42.0, which does not ask the Marketplace. So after it closes, the operator runs <code>node packages/router/dist/dabbler.cjs release --verify-install</code> from this tree, built. The tag error stopped every earlier publish before the upload, so the publisher and the <code>VSCE_PAT</code> token have not yet been tried for this extension; they are the ones the VS Code extension publishes with. If the Visual Studio extension is still not served, the workflow's log says why, and the fix is a session of its own.</p>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[20:56:11]</span> <span class="muted">run-started</span> session=385 mode=pull</div>
+<div class="line"><span class="at">[20:56:12]</span> <span class="muted">release-declared</span> version=3.42.1</div>
+<div class="line"><span class="at">[20:56:12]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[20:56:12]</span> <span class="muted">whole-run-before-release</span> suite=typescript-windows command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[20:56:12]</span> <span class="muted">job-started</span> name=whole run before release: typescript-windows pid=36480 log=.dabbler/runs/s385/driver/jobs/whole-run-before-release-typescript-windows.log</div>
+<div class="line"><span class="at">[20:56:16]</span> <span class="muted">job-finished</span> name=whole run before release: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s385/driver/jobs/whole-run-before-release-typescript-windows.log</div>
+<div class="line"><span class="at">[20:56:17]</span> <span class="muted">whole-run-before-release</span> suite=typescript command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[20:56:17]</span> <span class="muted">job-started</span> name=whole run before release: typescript pid=23688 log=.dabbler/runs/s385/driver/jobs/whole-run-before-release-typescript.log</div>
+<div class="line"><span class="at">[20:57:02]</span> <span class="muted">instruction-issued</span> seq=1 kind=wait</div>
+<div class="line"><span class="at">[20:57:02]</span> <span class="muted">run-resumed</span> session=385 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[20:57:03]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-03T15:56:16.764000-05:00 by session 385</div>
+<div class="line"><span class="at">[20:57:03]</span> <span class="muted">whole-run-before-release</span> suite=typescript command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[20:57:48]</span> <span class="muted">instruction-issued</span> seq=2 kind=wait</div>
+<div class="line"><span class="at">[20:57:49]</span> <span class="muted">run-resumed</span> session=385 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[20:57:49]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-03T15:56:16.764000-05:00 by session 385</div>
+<div class="line"><span class="at">[20:57:49]</span> <span class="muted">whole-run-before-release</span> suite=typescript command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[20:58:21]</span> <span class="muted">job-finished</span> name=whole run before release: typescript exit=<span class="good">0</span> log=.dabbler/runs/s385/driver/jobs/whole-run-before-release-typescript.log</div>
+<div class="line"><span class="at">[20:58:22]</span> <span class="muted">whole-run-before-release</span> suite=extension command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[20:58:22]</span> <span class="muted">job-started</span> name=whole run before release: extension pid=60856 log=.dabbler/runs/s385/driver/jobs/whole-run-before-release-extension.log</div>
+<div class="line"><span class="at">[20:58:41]</span> <span class="muted">job-finished</span> name=whole run before release: extension exit=<span class="good">0</span> log=.dabbler/runs/s385/driver/jobs/whole-run-before-release-extension.log</div>
+<div class="line"><span class="at">[20:58:42]</span> <span class="muted">whole-run-before-release</span> suite=visual-studio command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[20:58:42]</span> <span class="muted">job-started</span> name=whole run before release: visual-studio pid=18208 log=.dabbler/runs/s385/driver/jobs/whole-run-before-release-visual-studio.log</div>
+<div class="line"><span class="at">[20:58:49]</span> <span class="muted">job-finished</span> name=whole run before release: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s385/driver/jobs/whole-run-before-release-visual-studio.log</div>
+<div class="line"><span class="at">[20:58:49]</span> <span class="muted">job-started</span> name=publish pid=72628 log=.dabbler/runs/s385/driver/jobs/publish.log</div>
+<div class="line"><span class="at">[20:58:55]</span> <span class="muted">job-finished</span> name=publish exit=<span class="good">0</span> log=.dabbler/runs/s385/driver/jobs/publish.log</div>
+<div class="line"><span class="at">[20:58:55]</span> <span class="muted">published</span> session=385</div>
+<div class="line"><span class="at">[20:58:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[20:58:55]</span> <span class="muted">job-started</span> name=close pid=14548 log=.dabbler/runs/s385/driver/jobs/close.log</div>
+<div class="line"><span class="at">[20:59:01]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s385/driver/jobs/close.log</div>
+<div class="line"><span class="at">[20:59:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[20:59:01]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<p>No verification round was recorded.</p>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>3s</td><td></td><td></td><td></td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>124s</td><td></td><td></td><td></td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>19s</td><td></td><td></td><td></td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>7s</td><td></td><td></td><td></td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>publish</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>whole-run-before-release-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>whole-run-before-release-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>whole-run-before-release-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>whole-run-before-release-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

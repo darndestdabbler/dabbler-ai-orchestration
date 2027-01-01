@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 447 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 447 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T20:55:22.517Z by dabbler-ai-router 3.47.0 at f55809a3eef39890a3882a91327af0a2b8a65bd1.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T15:23:07.137-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 447 of 454: What a person owes is one list, shown in one place</h3>
+<p>Scope: <code>packages/router/src/views/</code> (a new view beside the Work Explorer's), <code>packages/router/src/projection.ts</code> and <code>packages/router/src/cli/view.ts</code> (where <code>dabbler view</code> and <code>dabbler status</code> are assembled), <code>packages/router/src/drive.ts</code> (only reading a stop and its ways on), <code>tools/dabbler-ai-orchestration/</code> (a third panel and <code>package.json</code>), <code>tools/dabbler-visual-studio/</code> (the same list, rendered), <code>docs/driving-a-session.md</code>, <code>docs/quick-start.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> Rule 9. What a person owes a session is today spread across the Work Explorer, the terminal and a stop's message. The approval list of sessions 448 to 450 needs one place to be shown and decided. This session builds the place, read only, from the stops that exist today.</p>
+<p><strong>Step 1 -- the router produces the list.</strong> <code>dabbler view</code> gains one view: every item a person owes in this repository, as data. Each item says which session, what kind it is, one plain sentence, since when, and the commands that are its ways on. In this session every item is a stop that exists today, in a group called blocked work. A second group, decisions, exists and is empty.</p>
+<p><strong>Step 2 -- the VS Code panel.</strong> A third panel below the Work Explorer, titled for the session it concerns. It scrolls. Each item shows its sentence, a hover with the detail, and a page for the whole of it. Each way on is an action on the item, and runs what the stop's message names today. The panel is hidden when the list is empty, and the extension's icon carries the count.</p>
+<p><strong>Step 3 -- Visual Studio and the command line show the same list.</strong> The Visual Studio extension renders the view and runs the commands it names. <code>dabbler status</code> prints the list.</p>
+<p><strong>Step 4 -- a stop is walked as a person.</strong> One stop of each kind is walked from the panel to its way on, and each works.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Any new item, any decision, or any change to what stops a session. Sessions 448 to 450.</li><li>Removing a stop's message from the terminal or the Work Explorer.</li><li>A tick box. Blocked work has actions and no tick.</li><li>Notifications outside the editor.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source: the view lists a stopped session's stop with its ways on, and is empty when nothing is owed; a way on named by the view is the one the stop's message names. The extensions' tests show the panel hidden when empty, the count, and an item's actions.</p>
+<p><strong>Releasable.</strong> Yes, as 4.0.0 in session 451.</p>
+<h2>Work Plan</h2>
+<p>Build the one place that shows what a person owes, read only, from the stops that exist today. The router gains one view, <code>dabbler view owed</code>: every item a person owes in the repositories it is given, as data -- the session, its kind, one plain sentence, since when, the detail, the whole of it as a page, and each way on exactly as the stop's own message names it, taken from the one rendering of a stop (<code>renderStop</code>). Items are grouped as decisions (present, empty until session 448) and blocked work. <code>dabbler status</code> prints the same list. VS Code shows it in a third panel below the Work Explorer, titled for the session, hidden when nothing is owed, with the count on the extension's icon; each way on is an action on its item. Visual Studio shows the same list in its Work Explorer window and runs the same commands. No stop changes, no message is removed, nothing can be ticked, and no decision is taken.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/e4ad4994325d075edd9a2fec4f528ca39702b112"><code>e4ad4994325d075edd9a2fec4f528ca39702b112</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Router owed view</td><td><p>Add the owed view to the router: its schema and generated types, <code>views/owed.ts</code> built from the Work Explorer's repository reading and <code>renderStop</code>, <code>dabbler view owed</code> (with --follow), the list in what <code>dabbler status</code> prints, and the package's exports. A way on carries the stop's command as argv, what a person must fill in, and the Work Explorer action it is where it is one. Tests: a stopped session's stop is listed with the ways its message names, for every kind of stop; nothing is listed when nothing is owed; the decisions group is there and empty.</p></td><td></td><td><code>node --test packages/router/test/owed.test.ts</code><br><code>node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</code></td><td>yes</td></tr>
+<tr><td>Vscode panel</td><td><p>Add the third panel below the Work Explorer in VS Code: a tree of the router's owed view, titled for the session it concerns, hidden while the list is empty, its count on the extension's icon. An item shows its sentence, a hover with the detail, and opens a page with the whole of it; each way on is an action on the item and runs what the stop's message names -- the Work Explorer's own flow where it is one of its actions, the AI's terminal for what the AI is asked to run, and otherwise the router's command in a terminal once its blanks are filled in. Tests: hidden when empty, the count, and an item's actions.</p></td><td></td><td><code>node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</code></td><td>yes</td></tr>
+<tr><td>Visual studio list</td><td><p>Show the same list in Visual Studio: the Work Explorer window follows <code>dabbler view owed</code> and shows its items above the tree, hidden while there are none, each with its sentence, its detail on hover, its page, and its ways on as a menu that runs the commands the view names. Tests in the library: the document is read, the list is hidden when empty, and a way on's arguments are the command with its blanks filled in.</p></td><td><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/OwedDocument.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/OwedDocumentTests.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/OwedActions.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/ActionDialog.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerControl.xaml</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerControl.xaml.cs</span><br><span class="mono">tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerWindow.cs</span></td><td><code>dotnet build tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</code></td><td>yes</td></tr>
+<tr><td>Walk and pages</td><td><p>Walk one stop of each kind as a person, in scratch repositories only: from the panel's item to a way on, running it, and fix what does not work. Then say in <code>docs/driving-a-session.md</code> and <code>docs/quick-start.md</code> where what a person owes is shown and what its actions do, and in the changelog what a person will notice.</p></td><td></td><td><code>node packages/router/scripts/check-shipped-docs.mjs</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[20:23:07]</span> <span class="muted">run-started</span> session=447 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[20:23:07]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[20:26:11]</span> <span class="muted">run-resumed</span> session=447 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[20:26:11]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[20:26:12]</span> <span class="muted">plan-accepted</span> steps=[&quot;router-owed-view&quot;,&quot;vscode-panel&quot;,&quot;visual-studio-list&quot;,&quot;walk-and-pages&quot;]</div>
+<div class="line"><span class="at">[20:26:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[20:26:14]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=router-owed-view</div>
+<div class="line"><span class="at">[20:29:38]</span> <span class="muted">run-resumed</span> session=447 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[20:29:38]</span> <span class="muted">answer-taken</span> seq=2 step=router-owed-view status=done notes=dabbler view owed and the owed list in dabbler status, built from renderStop; every kind of stop tested</div>
+<div class="line"><span class="at">[20:29:39]</span> <span class="muted">step-file-unchanged</span> step=router-owed-view file=packages/router/src/views/follow.ts</div>
+<div class="line"><span class="at">[20:29:39]</span> <span class="muted">check-started</span> step=router-owed-view argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/owed.test.ts&quot;]</div>
+<div class="line"><span class="at">[20:29:42]</span> <span class="muted">check-ended</span> step=router-owed-view argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/owed.test.ts&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[20:29:42]</span> <span class="muted">check-started</span> step=router-owed-view argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/check-types-fresh.ts&quot;]</div>
+<div class="line"><span class="at">[20:29:43]</span> <span class="muted">check-ended</span> step=router-owed-view argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/check-types-fresh.ts&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[20:29:43]</span> <span class="muted">check-started</span> step=router-owed-view suite=typescript command=node scripts/suite.mjs container packages/router/test/owed.test.ts packages/router/test/schema.test.ts</div>
+<div class="line"><span class="at">[20:29:51]</span> <span class="muted">check-ended</span> step=router-owed-view suite=typescript command=node scripts/suite.mjs container packages/router/test/owed.test.ts packages/router/test/schema.test.ts outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[20:29:51]</span> <span class="muted">report-accepted</span> seq=2 step=router-owed-view files=[] notes=dabbler view owed and the owed list in dabbler status, built from renderStop; every kind of stop tested</div>
+<div class="line"><span class="at">[20:29:51]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=vscode-panel</div>
+<div class="line"><span class="at">[20:33:09]</span> <span class="muted">run-resumed</span> session=447 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[20:33:09]</span> <span class="muted">answer-taken</span> seq=3 step=vscode-panel status=done notes=Third panel of what a person owes: title, count, page, and each way on as a row; also activates where a repository has sessions, so the icon has its count</div>
+<div class="line"><span class="at">[20:33:10]</span> <span class="muted">check-started</span> step=vscode-panel argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/workspace-check.ts&quot;,&quot;typecheck&quot;]</div>
+<div class="line"><span class="at">[20:33:22]</span> <span class="muted">check-ended</span> step=vscode-panel argv=[&quot;node&quot;,&quot;packages/router/scripts/run-ts.mjs&quot;,&quot;packages/router/scripts/workspace-check.ts&quot;,&quot;typecheck&quot;] outcome=<span class="good">passed</span> seconds=11</div>
+<div class="line"><span class="at">[20:33:22]</span> <span class="muted">check-started</span> step=vscode-panel suite=typescript command=node scripts/suite.mjs container packages/router/test/owed.test.ts packages/router/test/schema.test.ts</div>
+<div class="line"><span class="at">[20:33:30]</span> <span class="muted">check-ended</span> step=vscode-panel suite=typescript command=node scripts/suite.mjs container packages/router/test/owed.test.ts packages/router/test/schema.test.ts outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[20:33:30]</span> <span class="muted">check-started</span> step=vscode-panel suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/engineTerminals.test.ts tools/dabbler-ai-orchestration/src/test/suite/owedCommands.test.ts tools/dabbler-ai-orchestration/src/test/suite/owedTreeProvider.test.ts</div>
+<div class="line"><span class="at">[20:33:39]</span> <span class="muted">check-ended</span> step=vscode-panel suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/engineTerminals.test.ts tools/dabbler-ai-orchestration/src/test/suite/owedCommands.test.ts tools/dabbler-ai-orchestration/src/test/suite/owedTreeProvider.test.ts outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[20:33:39]</span> <span class="muted">report-accepted</span> seq=3 step=vscode-panel files=[] notes=Third panel of what a person owes: title, count, page, and each way on as a row; also activates where a repository has sessions, so the icon has its count</div>
+<div class="line"><span class="at">[20:33:39]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=visual-studio-list</div>
+<div class="line"><span class="at">[20:36:24]</span> <span class="muted">run-resumed</span> session=447 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[20:36:24]</span> <span class="muted">answer-taken</span> seq=4 step=visual-studio-list status=done notes=The list of what a person owes above the Work Explorer tree, with its ways on as a menu; built with MSBuild, not yet seen running in Visual Studio</div>
+<div class="line"><span class="at">[20:36:25]</span> <span class="muted">check-started</span> step=visual-studio-list argv=[&quot;dotnet&quot;,&quot;build&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj&quot;,&quot;--nologo&quot;]</div>
+<div class="line"><span class="at">[20:36:27]</span> <span class="muted">check-ended</span> step=visual-studio-list argv=[&quot;dotnet&quot;,&quot;build&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj&quot;,&quot;--nologo&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[20:36:27]</span> <span class="muted">check-started</span> step=visual-studio-list suite=typescript command=node scripts/suite.mjs container packages/router/test/schema.test.ts</div>
+<div class="line"><span class="at">[20:36:34]</span> <span class="muted">check-ended</span> step=visual-studio-list suite=typescript command=node scripts/suite.mjs container packages/router/test/schema.test.ts outcome=<span class="good">passed</span> seconds=7</div>
+<div class="line"><span class="at">[20:36:34]</span> <span class="muted">check-started</span> step=visual-studio-list suite=visual-studio command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo --filter OwedDocumentTests</div>
+<div class="line"><span class="at">[20:36:38]</span> <span class="muted">check-ended</span> step=visual-studio-list suite=visual-studio command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo --filter OwedDocumentTests outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[20:36:39]</span> <span class="muted">report-accepted</span> seq=4 step=visual-studio-list files=[&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/OwedDocument.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/OwedDocumentTests.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/OwedActions.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/ActionDialog.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerControl.xaml&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerControl.xaml.cs&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerWindow.cs&quot;] notes=The list of what a person owes above the Work Explorer tree, with its ways on as a menu; built with MSBuild, not yet seen running in Visual Studio</div>
+<div class="line"><span class="at">[20:36:39]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=walk-and-pages</div>
+<div class="line"><span class="at">[20:49:48]</span> <span class="muted">run-resumed</span> session=447 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[20:49:48]</span> <span class="muted">answer-taken</span> seq=5 step=walk-and-pages status=done notes=All 23 kinds of stop walked from the panel in a real VS Code window on scratch repositories, first way on of each, and all 15 commands run; fixed: commands now print to the Output panel (a terminal showed nothing), and discovery refresh is no longer refused at reviewer-unreachable, the stop that names it. The Visual Studio list was built and its control rendered, not walked inside the IDE</div>
+<div class="line"><span class="at">[20:49:49]</span> <span class="muted">check-started</span> step=walk-and-pages argv=[&quot;node&quot;,&quot;packages/router/scripts/check-shipped-docs.mjs&quot;]</div>
+<div class="line"><span class="at">[20:49:50]</span> <span class="muted">check-ended</span> step=walk-and-pages argv=[&quot;node&quot;,&quot;packages/router/scripts/check-shipped-docs.mjs&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[20:49:50]</span> <span class="muted">check-started</span> step=walk-and-pages suite=typescript command=node scripts/suite.mjs container packages/router/test/discovery.test.ts packages/router/test/owed.test.ts packages/router/test/schema.test.ts</div>
+<div class="line"><span class="at">[20:49:56]</span> <span class="muted">check-ended</span> step=walk-and-pages suite=typescript command=node scripts/suite.mjs container packages/router/test/discovery.test.ts packages/router/test/owed.test.ts packages/router/test/schema.test.ts outcome=<span class="good">passed</span> seconds=6</div>
+<div class="line"><span class="at">[20:49:56]</span> <span class="muted">check-started</span> step=walk-and-pages suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/owedCommands.test.ts tools/dabbler-ai-orchestration/src/test/suite/owedTreeProvider.test.ts</div>
+<div class="line"><span class="at">[20:50:04]</span> <span class="muted">check-ended</span> step=walk-and-pages suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/owedCommands.test.ts tools/dabbler-ai-orchestration/src/test/suite/owedTreeProvider.test.ts outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[20:50:05]</span> <span class="muted">report-accepted</span> seq=5 step=walk-and-pages files=[] notes=All 23 kinds of stop walked from the panel in a real VS Code window on scratch repositories, first way on of each, and all 15 commands run; fixed: commands now print to the Output panel (a terminal showed nothing), and discovery refresh is no longer refused at reviewer-unreachable, the stop that names it. The Visual Studio list was built and its control rendered, not walked inside the IDE</div>
+<div class="line"><span class="at">[20:50:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[20:50:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[20:50:06]</span> <span class="muted">job-started</span> name=verification pid=27400 log=.dabbler/runs/s447/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[20:52:00]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s447/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[20:52:00]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[20:52:00]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[20:52:01]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[20:52:01]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=27904 log=.dabbler/runs/s447/driver/jobs/run-of-record-typescript-windows.log usual=0:05</div>
+<div class="line"><span class="at">[20:52:06]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s447/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[20:52:07]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[20:52:07]</span> <span class="muted">job-started</span> name=run of record: typescript pid=5016 log=.dabbler/runs/s447/driver/jobs/run-of-record-typescript.log usual=2:12</div>
+<div class="line"><span class="at">[20:54:07]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s447/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[20:54:07]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[20:54:07]</span> <span class="muted">job-started</span> name=run of record: extension pid=50560 log=.dabbler/runs/s447/driver/jobs/run-of-record-extension.log usual=0:21</div>
+<div class="line"><span class="at">[20:54:34]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s447/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[20:54:35]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[20:54:35]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=48252 log=.dabbler/runs/s447/driver/jobs/run-of-record-visual-studio.log usual=0:08</div>
+<div class="line"><span class="at">[20:54:49]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s447/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[20:54:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[20:54:53]</span> <span class="muted">committing</span> subject=Session 447: What a person owes is one list, shown in one place</div>
+<div class="line"><span class="at">[20:54:55]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[20:55:01]</span> <span class="muted">landed</span> commit=e4ad4994325d075edd9a2fec4f528ca39702b112</div>
+<div class="line"><span class="at">[20:55:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[20:55:01]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[20:55:01]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[20:55:02]</span> <span class="muted">job-started</span> name=close pid=37536 log=.dabbler/runs/s447/driver/jobs/close.log</div>
+<div class="line"><span class="at">[20:55:22]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s447/driver/jobs/close.log</div>
+<div class="line"><span class="at">[20:55:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[20:55:22]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>5s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>119s</td><td>1860</td><td>0</td><td>18</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>25s</td><td>211</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>11s</td><td>123</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 420 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 420 transcript</h1>
+<div class="cancelled" id="cancelled"><strong>CANCELLED</strong> <span class="at">at 2026-12-16T11:03:23-05:00</span><div>the session is stuck with a framework issue.</div><div>The run had reached the <span class="milestone">run-of-record</span> phase.</div></div>
+<p class="stamp">Rendered 2026-12-16T16:03:31.330Z by dabbler-ai-router 3.44.0 at 1c65c95984d5212e518850036d000c61ddde8095.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">run-of-record</span>, started 2026-12-16T09:41:55.890-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 420 of 420: Release 3.44.1 (release: 3.44.1)</h3>
+<p>The framework publishes session 419 as 3.44.1, both extensions, and nothing else: a patch, because it mends how a session a person already runs is started.</p>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[14:41:55]</span> <span class="muted">run-started</span> session=420 mode=pull</div>
+<div class="line"><span class="at">[14:42:03]</span> <span class="muted">release-declared</span> version=3.44.1</div>
+<div class="line"><span class="at">[14:42:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[14:42:09]</span> <span class="muted">whole-run-before-release</span> suite=typescript-windows command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[14:42:10]</span> <span class="muted">job-started</span> name=whole run before release: typescript-windows pid=15720 log=.dabbler/runs/s420/driver/jobs/whole-run-before-release-typescript-windows.log</div>
+<div class="line"><span class="at">[14:42:31]</span> <span class="muted">job-finished</span> name=whole run before release: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s420/driver/jobs/whole-run-before-release-typescript-windows.log</div>
+<div class="line"><span class="at">[14:42:32]</span> <span class="muted">whole-run-before-release</span> suite=typescript command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[14:42:33]</span> <span class="muted">job-started</span> name=whole run before release: typescript pid=66040 log=.dabbler/runs/s420/driver/jobs/whole-run-before-release-typescript.log</div>
+<div class="line"><span class="at">[14:43:18]</span> <span class="muted">instruction-issued</span> seq=1 kind=wait</div>
+<div class="line"><span class="at">[14:43:24]</span> <span class="muted">run-resumed</span> session=420 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[14:43:31]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-16T09:42:30.772000-05:00 by session 420</div>
+<div class="line"><span class="at">[14:43:35]</span> <span class="muted">whole-run-before-release</span> suite=typescript command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[14:44:20]</span> <span class="muted">instruction-issued</span> seq=2 kind=wait</div>
+<div class="line"><span class="at">[14:44:24]</span> <span class="muted">run-resumed</span> session=420 phase=<span class="milestone">publish</span> mode=pull</div>
+<div class="line"><span class="at">[14:44:29]</span> <span class="muted">whole-run-standing</span> suite=typescript-windows reason=proved by the whole run recorded 2026-12-16T09:42:30.772000-05:00 by session 420</div>
+<div class="line"><span class="at">[14:44:30]</span> <span class="muted">whole-run-before-release</span> suite=typescript command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[14:45:07]</span> <span class="muted">job-finished</span> name=whole run before release: typescript exit=<span class="good">0</span> log=.dabbler/runs/s420/driver/jobs/whole-run-before-release-typescript.log</div>
+<div class="line"><span class="at">[14:45:08]</span> <span class="muted">whole-run-before-release</span> suite=extension command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[14:45:09]</span> <span class="muted">job-started</span> name=whole run before release: extension pid=57972 log=.dabbler/runs/s420/driver/jobs/whole-run-before-release-extension.log</div>
+<div class="line"><span class="at">[14:45:43]</span> <span class="muted">job-finished</span> name=whole run before release: extension exit=<span class="bad">1</span> log=.dabbler/runs/s420/driver/jobs/whole-run-before-release-extension.log</div>
+<div class="line"><span class="at">[14:45:43]</span> <span class="muted">mechanic-not-called</span> why=a release session is the person's</div>
+<div class="line"><span class="at">[15:28:36]</span> <span class="muted">run-resumed</span> session=420 phase=<span class="milestone">publish</span> mode=pull after=tests</div>
+<div class="line"><span class="at">[15:28:40]</span> <span class="muted">intervention</span> phase=<span class="milestone">publish</span> reason=Session 420 -- the whole extension run failed before the release of 3.44.1 files=[&quot;docs/sessions/mechanic-log.md&quot;,&quot;tools/dabbler-ai-orchestration/src/test/suite/commandFlows.test.ts&quot;]</div>
+<div class="line"><span class="at">[15:28:40]</span> <span class="muted">rewound</span> to=verify why=intervention: Session 420 -- the whole extension run failed before the release of 3.44.1</div>
+<div class="line"><span class="at">[15:28:40]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[15:28:40]</span> <span class="good">progress-resumed</span> past=tests from=publish phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[15:28:43]</span> <span class="muted">job-started</span> name=verification pid=67304 log=.dabbler/runs/s420/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[15:28:49]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">3</span> log=.dabbler/runs/s420/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[15:28:49]</span> <span class="muted">mechanic-not-called</span> why=a release session is the person's</div>
+<div class="line"><span class="at">[15:30:34]</span> <span class="muted">run-resumed</span> session=420 phase=<span class="milestone">verify</span> mode=pull after=verification</div>
+<div class="line"><span class="at">[15:30:40]</span> <span class="muted">job-started</span> name=verification pid=37168 log=.dabbler/runs/s420/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[15:30:43]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">3</span> log=.dabbler/runs/s420/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[15:30:43]</span> <span class="muted">mechanic-not-called</span> why=a release session is the person's</div>
+<div class="line"><span class="at">[15:46:35]</span> <span class="muted">run-resumed</span> session=420 phase=<span class="milestone">verify</span> mode=pull after=verification</div>
+<div class="line"><span class="at">[15:46:41]</span> <span class="muted">verification-reviewed</span> by=darndestdabbler</div>
+<div class="line"><span class="at">[15:46:41]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[15:46:41]</span> <span class="good">progress-resumed</span> past=verification from=verify phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[15:46:46]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[15:46:47]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=24468 log=.dabbler/runs/s420/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[15:47:09]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s420/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[15:47:17]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[15:47:18]</span> <span class="muted">job-started</span> name=run of record: typescript pid=53756 log=.dabbler/runs/s420/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[15:48:04]</span> <span class="muted">instruction-issued</span> seq=3 kind=wait</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td></td><td><span class="good">reviewed by a person</span></td><td>darndestdabbler</td><td>a person</td><td></td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>13s</td><td></td><td></td><td></td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>144s</td><td></td><td></td><td></td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="bad">failed</span></td><td>26s</td><td></td><td></td><td></td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>13s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>120s</td><td>1813</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<details><summary><strong>verification</strong> exit <span class="bad">3</span></summary>
+<pre>verify: orchestrator block resolves no provider: its model is not in this machine's model catalog and it carries no provider label. Start the session again with --model; `dabbler configuration options` prints what this machine may choose, and `dabbler discovery refresh` re-reads the catalog for nothing.
+</pre></details>
+<details><summary><strong>whole-run-before-release-extension</strong> exit <span class="bad">1</span></summary>
+<pre>running extension: node scripts/suite.mjs extension
+(node:10) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///repo/tools/dabbler-ai-orchestration/src/test/suite/commandFlows.test.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add &quot;type&quot;: &quot;module&quot; to /repo/tools/dabbler-ai-orchestration/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+  cancel/restore flows
+    ✔ cancel runs the CLI and names the session on success
+    ✔ dismissing the confirm aborts without running anything
+    ✔ a CLI refusal surfaces as an error and does not refresh
+    ✔ restore names the session it returned
+    ✔ rollback asks the router's dry run, states its facts in one dialog, runs the verb with the fixed reason and names the session
+    ✔ a rollback declined or dismissed at the dialog runs nothing
+    ✔ with a stop standing, Report, Then Roll Back reports, then rolls back at the facts' HEAD, then opens the report
+    ✔ with no stop standing the dialog offers two choices and writes no report
+    ✔ a refused report is said in its words, asked about once, and rolled back only on the person's say-so
+    ✔ a rollback that fails after the report was written still opens the report
+    ✔ a rollback the router refuses at the dry run surfaces in its words, asks nothing, and does not refresh
+
+  set up new project
+    ✔ offers to start session 1 rather than naming a command to type
+    ✔ starts the session in the project it prepared
+    ✔ creates the project when VS Code has no folder open at all, and hands bootstrap the remote it asked for
+    ✔ offers to pull a remote that holds files, and a new folder's bootstrap starts from it
+    ✔ declining the pull writes nothing
+    ✔ offers the folder's own files as the starting point, and commits them only on yes
+    ✔ does not ask a folder whose repository has an origin where it pushes, nor offer the pull
+    ✔ asks which branch when origin has the one checked out, and a new name reaches bootstrap
+    ✔ asks a new project nothing about its branch
+    ✔ opens a folder it created before offering anything about it
+    ✔ still offers in place when the folder was already open
+    ✔ makes the deferred offer once, in the window that opened
+    ✔ does not make it in a window that is a different project
+    ✔ names no transport, because setting up one project is not a statement about how it routes
+    ✔ cancelling the folder question cancels the command
+    ✔ initialises a repository when bootstrap refuses for want of one
+    ✔ says why it could not initialise, rather than retrying blindly
+    ✔ no workspace folder is an error, and nothing is asked of the router
+    ✔ a refusal that an init cannot fix is shown, not swallowed
+
+  Start opens the person's own CLI
+    ✔ a model the engine's own list does not name stops the launch, before anything opens (174ms)
+    1) the chosen model reaches both engines' argv, and an empty one adds no flag
+    ✔ the terminal an AI's CLI runs in says it is one, and the loop's does not
+    ✔ asks before a start merges origin's unrelated work, and starts with the merge only on yes (112ms)
+    ✔ asks what to do with uncommitted changes, and starts with the flag for the answer chosen (148ms)
+    ✔ at session 1 the files already there are offered as the starting point first, and choosing it deletes nothing (50ms)
+    2) Consult with AI opens the chosen CLI with the chosen model and the consult sentence, and registers nothing
+    ✔ Open a Mechanic opens a terminal of its own on the Mechanic Model, briefed with --mechanic
+    ✔ Check this stop says it is one provider call before it runs, and runs triage only on a yes
+    ✔ Review exception shows the card, then waives only on a reason the person typed
+    ✔ Report this stop says it is one provider call, opens the report, and copies and browses only on the person's say-so
+    ✔ Open Transcript opens the committed page at its exceptions, and says so where there is no page yet
+    ✔ Open a Mechanic on a Copilot session in flight offers the model it declared, and refuses nothing
+    ✔ Open a Mechanic on a release in flight opens on the configured engine
+    ✔ passes a dated model id exactly as it was chosen
+    3) registers the session, starts the framework's loop, then opens the CLI with the waiter sentence
+    ✔ a registration the router refuses opens nothing, and says why in the router's words (47ms)
+    ✔ splits the terminal activation already made, rather than showing it as its own tab (38ms)
+    ✔ opens the pair as two editor tabs by default, left to right (78ms)
+    ✔ a seat without a model opens nothing, and a dismissed pick opens nothing
+    ✔ Start asks nothing: the engine and the model are the repository's Configuration (61ms)
+    ✔ Different Models asks for the reviewing vehicle first, because it decides the reviewers' lists (45ms)
+    ✔ Different Models asks for the reviewers too, each narrowed by the picks before it, and writes nothing (45ms)
+    ✔ says so when no reviewer can be named, and never starts a session it was silent about (69ms)
+    ✔ a Configuration that cannot start a session offers the row that ends it, and asks for nothing itself
+
+  What the Configuration starts a session with
+    ✔ a seat with no authoring model refuses, and offers the Model row
+    ✔ a seat this machine has never read refuses with Update the Catalog, not an empty Model row
+    ✔ a reading that names no engine refuses, and offers the Vehicle row
+    ✔ a reading naming both returns the pair and refuses nothing
+    ✔ an engine that needs no model is not refused for want of one, and starts on its own default
+
+  The way on a Start refusal carries
+    ✔ taking the offer runs that command, and registers nothing
+    ✔ declining it runs nothing and registers nothing
+
+  Start Session on a release session
+    ✔ opens no engine CLI, asks nothing, and starts it with no engine
+
+  tree command argument narrowing
+    ✔ the two narrowings fail closed on foreign arguments
+    ✔ Start Session reads its repository off either row it is offered on
+    ✔ cancellableSessionOf reads the spawn root and number off the row
+    ✔ sessionNumberOf accepts only positive-integer session nodes
+    ✔ specSectionTargetFor degrades to top-of-file on an unreadable plan
+    ✔ specSectionTargetFor finds the session block in a real file
+
+  commandFlows: cancel at planning time
+    ✔ cancel passes --force only for a session in flight and unresolved at the cap
+
+  Open Existing Folder or Repository
+    ✔ hands each answer to VS Code's own command, and runs nothing on escape
+
+  placing a repository the Explorer cannot reach
+    ✔ each command writes through the router, naming the repository the row is about
+    ✔ a cancelled prompt writes nothing, and a refusal does not claim it did
+
+  Troubleshoot's prerequisite report
+    ✔ names a present tool with its version, a missing one as missing, and never a key's value
+
+  the Configuration section's model pick
+    ✔ labels each option's provider against the author, and prices only what a source priced
+    ✔ sets the authoring model from the engine's own list, and writes it as the authoring model
+    ✔ sets the Mechanic Model from the authoring engine's list, the Authoring Model's first
+    ✔ sets the Mechanic delegation from its three modes
+    ✔ reports the authoring model of a session in flight instead of offering to change it
+    ✔ says which record was read when the engine's own list offers nothing
+    ✔ the Primary Reviewer model row asks no vehicle, even with two to choose from
+    ✔ setReviewerTransport writes the reviewing vehicle, the one the row shows
+    ✔ with no folder open, a row writes the machine's default and says a repository's own choice is kept
+    ✔ picks the Auxiliary Reviewer from its own candidates and writes it as that role
+
+  the Configuration node's refresh
+    ✔ runs the verb the router named, off the Configuration node rather than a row of its own
+    ✔ reads an unread reachable transport on the first paint, unasked and once; a current record runs nothing
+    ✔ a machine with no engine CLI on PATH is warned, with the way to install one; one with an engine is not
+    ✔ asks for a key in a terminal and never in this window
+    ✔ keeps any row's choice as the machine's default and nothing else, the engine and the reviewers' included
+    ✔ refuses to keep a row that has nothing on it
+    ✔ repaints even when the refresh did not finish, and says so
+    ✔ does nothing at all when the operator declines
+
+  the Dabbler terminal
+    ✔ writes exactly what the router's lines write, byte for byte (90ms)
+    ✔ re-reads the theme when it changes rather than painting the old palette (40ms)
+    ✔ shows a stop's notice where the operator is, once, in the notice's own words (53ms)
+    ✔ stops when the terminal goes away
+
+  where Start puts the two terminals
+    ✔ defaults to the editor area, and reads an unknown value as the default
+    ✔ puts the framework's terminal in the next editor column, or splits the CLI
+    ✔ opens the framework's terminal where the setting says, and shows it
+
+  a session starting brings the framework's terminal into view
+    ✔ a start shows it; activation, a scan and a close do not
+    ✔ shows itself when a run begins after it was built, from the run record and without the Explorer (44ms)
+
+  the way back to the framework terminal
+    ✔ builds one when the person closed it, and shows the one that is open
+
+  the watcher's threshold
+    ✔ takes the operator's threshold over the repository's
+
+  DabblerTerminal: the two surfaces over one record
+    ✔ the terminal and the Work Explorer name the same step, from one instruction at one seq (235ms)
+
+  the driver process
+    ✔ runs the bundled command as Node, streams both of its streams line by line, and keeps its exit code
+
+  engineTerminals
+    finishedEngineTerminals
+      ✔ a terminal is finished only once its session is complete or cancelled
+      ✔ a terminal the person closed is forgotten
+      ✔ a terminal never remembered is never reported
+    closeFinishedTerminals
+      ✔ with the default limit a fourth terminal closes the oldest, with an information toast naming it
+      ✔ a limit of 0 closes a terminal when its session closes
+      ✔ nothing closes and no toast appears within the limit
+      ✔ in-progress terminals and the person's own are never disposed
+      ✔ a terminal closed before or during the check is no error, and the new terminal still opens
+
+  fileSystem: workspace scan
+    ✔ a repository row carries the projection's sessions and its own paths
+    ✔ a failed projection reports the error and shows no sessions
+    ✔ a folder with a plan and no ledger is a row, from the plan
+    ✔ a folder with neither file contributes no row
+    ✔ the scan takes the roots it is given and starts no git process
+
+  machine state: the suite does not read the machine it runs on
+    ✔ both per-user records are pointed somewhere throwaway, by whichever door ran this
+
+  projection: projectionCacheKey
+    ✔ moves when the current run's driver/run.json moves
+    ✔ moves when a run directory is added
+
+  projection: ProjectionCache
+    ✔ a failed projection then a good one under an unchanged key renders the good one
+
+  publish-marketplace: what a failure was
+    ✔ the fault that cost 2.1.2 is the weather, not a verdict
+    ✔ a dropped or refused connection is the same weather
+    ✔ a refusal is a refusal and is never retried
+    ✔ a refusal delivered through a proxy is still a refusal
+    ✔ an unrecognised failure is not claimed as transient
+
+  publish-marketplace: what the gallery already holds
+    ✔ a version the gallery lists is not published over
+    ✔ an upload that landed behind a timeout is recognised, not repeated
+    ✔ an unreadable gallery after an upload stops the publish rather than sending a second
+    ✔ a gallery that recovers after the upload settles it without a second upload
+    ✔ a gallery that cannot be read does not stop the publish
+
+  publish-marketplace: retrying
+    ✔ the weather is waited out, up to the bound
+    ✔ a refusal ends it at the first attempt
+    ✔ an unrecognised failure is not retried either
+
+  publish-marketplace: reading the gallery's answer
+    ✔ a version present and a version absent
+    ✔ an extension the gallery has never heard of holds nothing
+
+  solutionTreeModel: projects
+    ✔ renders a projection's project rows in the router's dependency order, with depends-on and used-by
+    ✔ a repository with no build files is one row with nothing under it
+    ✔ a projection with no projects, or one an older router wrote, says what session 1 does
+    ✔ every node kind resolves to a descriptor with a stable id
+
+  solutionTreeModel: what other repositories build
+    ✔ does not render a folder for a solution that consumes nothing
+    ✔ renders the drift line nothing has rendered before
+    ✔ says a producer's checkout is ahead without calling it an upgrade
+    ✔ tells three location states apart, and gates each row's menu on which
+    ✔ renders a repository nothing depends on, and says which way each edge runs
+    ✔ resolves the path through the row the operator clicked
+    ✔ the tree watches what the projection is derived from, not only the projection
+    ✔ a membership row can be opened, cloned or located like a producer row
+    ✔ explains an absent sibling rather than failing at it
+    ✔ renders the consumers of a package as derived rows
+    ✔ flags two repositories on two versions of one package
+    ✔ does not open a package only this repository takes
+    ✔ asks for a row when it was given none
+
+  solutionTreeModel: what a configuration reading costs
+    ✔ refuses to LAUNCH a model the engine's own list does not name
+    ✔ Consult with AI refuses a model the engine's own list does not name, and opens nothing
+    ✔ the model question offers the engine's candidates, the chosen one first
+    ✔ the model question marks an authoring model from the chosen Primary Reviewer's vendor, and still offers it
+    ✔ the model question falls back to the text box on 'Enter a model id…', no list, or the alias floor
+
+  SolutionTreeProvider: derives at startup
+    ✔ a fresh clone with build files but no projection derives one without any watcher event (831ms)
+    ✔ a folder not yet set up shows the Configuration alone, and a set-up one shows both (1652ms)
+    ✔ with no folder open shows the Configuration alone, labelled as this machine's defaults
+    ✔ a projection already on disk is re-derived, because a stale one looks current (829ms)
+    ✔ the configuration is asked for at read, never taken from the file (830ms)
+    ✔ watches the user-level directory and repaints when it moves (817ms)
+    ✔ re-reads the configuration when nothing in the workspace moved (1902ms)
+    ✔ a picker reads the configuration again, without waiting out the reuse window (839ms)
+
+  the Solution Explorer: every row that acts has a menu
+    ✔ every Solution Explorer row carrying a command has a context menu entry that matches it
+    ✔ every Configuration row offers, on right-click, the actions its children carry
+    ✔ every Solution Explorer menu entry is reachable from a row the model can draw
+
+  specSectionLocator
+    ✔ finds a session's own heading and runs to the next one, blanks trimmed
+    ✔ the last session runs to end of file with trailing blanks trimmed
+    ✔ a missing session is a first-class null, not an error
+    ✔ a heading inside a fence is a sample, not a section
+    ✔ a duplicate heading resolves to the first, matching the Python extractor
+    ✔ stripFencedBlocks preserves line count
+    ✔ scanSessionHeads reads the number and offsets of each heading
+
+  the terminal shim
+    ✔ runs the bundled CLI on the editor's own Node
+    ✔ passes its arguments through and returns the CLI's exit code
+    ✔ gives Windows a POSIX launcher as well as a .cmd
+    ✔ spells Windows paths with forward slashes in the POSIX launcher
+    ✔ finds the command the build puts beside it, and nothing else
+    ✔ writes the launchers and prepends their directory to PATH
+
+  WorkExplorerTreeProvider: refresh
+    ✔ three refresh() calls inside the window fire one change (350ms)
+    ✔ refresh(true) fires at once (350ms)
+
+  WorkExplorerTreeProvider: the manifest's menus match the rows' actions
+    ✔ every registry action has a menu contribution gated on its token
+    ✔ Consult with AI is contributed on the repository row and on every session row
+    ✔ the Work Explorer's welcome offers two ways in with no folder and one with a folder; the Solution Explorer declares none
+    ✔ every act- token in package.json maps back to a registry action
+    ✔ every menu command is a declared command
+    ✔ no declared command hands anyone a prompt to paste
+    ✔ at most two inline actions per row
+
+  WorkExplorerTreeProvider: the operator's status icons
+    ✔ every status icon is sixteen PIXELS, which is what a tree row draws
+
+
+  190 passing (10s)
+  3 failing
+
+  1) Start opens the person's own CLI
+       the chosen model reaches both engines' argv, and an empty one adds no flag:
+
+      AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    '--model',
+    'gpt-5-6-luna',
+    '--allow-tool',
+    'shell(dabbler:*)',
++   '--allow-tool'
+-   '-i'
+  ]
+
+      + expected - actual
+
+         &quot;--model&quot;
+         &quot;gpt-5-6-luna&quot;
+         &quot;--allow-tool&quot;
+         &quot;shell(dabbler:*)&quot;
+      -  &quot;--allow-tool&quot;
+      +  &quot;-i&quot;
+       ]
+      
+      at Context.&lt;anonymous&gt; (src/test/suite/commandFlows.test.ts:859:12)
+      at processImmediate (node:internal/timers:484:21)
+
+  2) Start opens the person's own CLI
+       Consult with AI opens the chosen CLI with the chosen model and the consult sentence, and registers nothing:
+
+      AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    '--model',
+    'gpt-5-6-luna',
+    '--allow-tool',
+    'shell(dabbler:*)',
++   '--allow-tool'
+-   '-i'
+  ]
+
+      + expected - actual
+
+         &quot;--model&quot;
+         &quot;gpt-5-6-luna&quot;
+         &quot;--allow-tool&quot;
+         &quot;shell(dabbler:*)&quot;
+      -  &quot;--allow-tool&quot;
+      +  &quot;-i&quot;
+       ]
+      
+      at Context.&lt;anonymous&gt; (src/test/suite/commandFlows.test.ts:960:12)
+
+  3) Start opens the person's own CLI
+       registers the session, starts the framework's loop, then opens the CLI with the waiter sentence:
+
+      AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    '--model',
+    'gpt-5-6-luna',
+    '--allow-tool',
+    'shell(dabbler:*)',
++   '--allow-tool'
+-   '-i'
+  ]
+
+      + expected - actual
+
+         &quot;--model&quot;
+         &quot;gpt-5-6-luna&quot;
+         &quot;--allow-tool&quot;
+         &quot;shell(dabbler:*)&quot;
+      -  &quot;--allow-tool&quot;
+      +  &quot;-i&quot;
+       ]
+      
+      at Context.&lt;anonymous&gt; (src/test/suite/commandFlows.test.ts:1210:12)
+
+
+
+recorded extension [final-full]: failed in 26s (timed here)
+</pre></details>
+<div><strong>whole-run-before-release-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>whole-run-before-release-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

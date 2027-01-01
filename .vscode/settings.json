@@ -7,6 +7,6 @@
   "dabbler.authoringModel": "claude-opus-5-6",
   "dabbler.reviewerTransport": "copilot-cli",
   "dabbler.reviewerModel": "mai-code-2",
-  "dabbler.auxiliaryModel": "gemini-helium",
+  "dabbler.auxiliaryModel": "gpt-6-sol",
   "dabbler.engine": "claude-code"
 }

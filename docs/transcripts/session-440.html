@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 440 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 440 transcript</h1>
+<p class="stamp">Rendered 2026-12-24T16:51:18.320Z by dabbler-ai-router 3.47.0 at 7a41b98910f0b2b4696f2303ce0a585007743332.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-24T11:40:01.921-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 440 of 451: An engine and its model are chosen together, and a session in flight keeps its own</h3>
+<p>Scope: <code>packages/router/src/cli/configure.ts</code>, <code>packages/router/src/config.ts</code> (reading the authoring model), <code>packages/router/src/session.ts</code> (starting again a session in flight), <code>docs/driving-a-session.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> On 2026-12-24 the operator chose Copilot and <code>mai-code-2</code> while setting up a new repository. They were saved as this machine's defaults, as a choice is where no repository is there to hold it. This repository, dabbler-tracker and darndestdabbler-blog had each saved an authoring model and no engine. Each now read Copilot from the default beside its own Claude model, which Copilot does not list, and its next session would have stopped at the start. Two more cases of the same fault were found by looking:</p>
+<ul><li>A repository that saves only its engine takes the machine's default model, whichever engine that model is for. Claude Code beside <code>mai-code-2</code> was reproduced.</li><li>A session in flight in a repository with no choice of its own is refused when it is started again after the default model changes: the start reads the new default and finds it is not the model on record.</li></ul>
+<p><strong>Step 1 -- a repository's model is saved with its engine.</strong> Saving an authoring model in a repository that names no engine saves the engine in force there too, in the same write, and the answer says both.</p>
+<p><strong>Step 2 -- a default model goes only with the default engine.</strong> The machine's default authoring model applies only where the engine in force is the machine's default engine. Elsewhere no model is named, and what happens then is what happens today when nobody has chosen one.</p>
+<p><strong>Step 3 -- a session in flight keeps its model.</strong> Starting it again without naming a model leaves the model on its row as it is. Naming a different one is refused as today.</p>
+<p><strong>Step 4 -- the page says so.</strong></p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Changing where a choice is saved when no repository is open.</li><li>Repairing repositories that already hold a model and no engine. The start stops and names the setting, and the next model saved there saves the engine.</li><li>The two reviewers' and the Mechanic's models.</li><li>A new setting, or a new question at the start.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source: a model saved in a repository with no engine saves both, and one saved beside an engine leaves it alone; the default model is read beside the default engine and not beside another; a session in flight is started again after the default model changed, and one started again with another model named is refused.</p>
+<p><strong>Releasable.</strong> Yes, as 3.48.0 in session 443.</p>
+<h2>Work Plan</h2>
+<p>An engine and its authoring model are kept together. Saving an authoring model in a repository that names no engine saves the engine that model was checked for in the same write, and the answer says both. The machine's default authoring model is read only where the engine in force is the machine's default engine; beside another engine no model is named, as when nobody has chosen one. Starting a session already in flight without naming a model leaves the model on its row as it is, and naming a different one is refused as today. The driving guide and the changelog say so. No new setting, question or repair of repositories that already hold a model and no engine.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/4ce08b64b4210da4147ea666423146793ddd7a33"><code>4ce08b64b4210da4147ea666423146793ddd7a33</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Save engine with model</td><td><p>In configure, when an authoring model is saved to a checkout that names no engine and the call names none, save the engine in force there in the same write, so the answer lists both. The engine in force is the one whose list the model was checked against, and the machine's-default-model rule reads that same engine. Test that a model saved in a repository with no engine saves both, and that one saved beside an engine leaves the engine alone.</p></td><td></td><td><code>node --test packages/router/test/configure.test.ts</code></td><td>yes</td></tr>
+<tr><td>Default model with default engine</td><td><p>In explainAuthoringModel, read the machine's default authoring model only where the engine in force is the machine's default engine. The engine in force is the one the caller names, or the one this checkout's layers name. The callers that know the engine pass it: the authoring row in projection.ts, the start, the start's model refusal and the handover in session.ts, and the launch reading in configure.ts. Test that the default model is read beside the default engine and not beside another, whether the checkout or the call names the other engine.</p></td><td></td><td><code>node --test packages/router/test/config.test.ts packages/router/test/configuration.test.ts packages/router/test/configure.test.ts packages/router/test/projection.test.ts</code></td><td>yes</td></tr>
+<tr><td>In flight keeps model</td><td><p>In the start, fill an unnamed authoring model from the saved layers only for a session that is not already in flight, so starting one again leaves the model on its row as it is. Test that a session in flight is started again after the default model changed and keeps its model, and that one started again with another model named is refused.</p></td><td></td><td><code>node --test packages/router/test/session.test.ts</code></td><td>yes</td></tr>
+<tr><td>Say so</td><td><p>Say the three rules in docs/driving-a-session.md where it says how a choice is kept, and add them to the Unreleased section of the extension's changelog in plain words for the person who uses it.</p></td><td></td><td><code>node -e const f=require('fs');const g=f.readFileSync('docs/driving-a-session.md','utf8').replace(/\s+/g,' ');const t=f.readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8').split('## [3.47.0]')[0].replace(/\s+/g,' ');process.exit(g.includes('saved with its engine')&amp;&amp;t.includes('saved with its engine')?0:1)</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[16:40:01]</span> <span class="muted">run-started</span> session=440 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[16:40:02]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[16:41:21]</span> <span class="muted">run-resumed</span> session=440 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[16:41:21]</span> <span class="muted">answer-taken</span> seq=1 steps=4</div>
+<div class="line"><span class="at">[16:41:21]</span> <span class="muted">plan-accepted</span> steps=[&quot;save-engine-with-model&quot;,&quot;default-model-with-default-engine&quot;,&quot;in-flight-keeps-model&quot;,&quot;say-so&quot;]</div>
+<div class="line"><span class="at">[16:41:22]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[16:41:22]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=save-engine-with-model</div>
+<div class="line"><span class="at">[16:42:30]</span> <span class="muted">run-resumed</span> session=440 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:42:30]</span> <span class="muted">answer-taken</span> seq=2 step=save-engine-with-model status=done notes=An authoring model saved in a checkout that names no engine saves the engine its list was read for, in the same write</div>
+<div class="line"><span class="at">[16:42:31]</span> <span class="muted">check-started</span> step=save-engine-with-model argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/configure.test.ts&quot;]</div>
+<div class="line"><span class="at">[16:42:47]</span> <span class="muted">check-ended</span> step=save-engine-with-model argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/configure.test.ts&quot;] outcome=<span class="good">passed</span> seconds=16</div>
+<div class="line"><span class="at">[16:42:47]</span> <span class="muted">check-started</span> step=save-engine-with-model suite=typescript command=node scripts/suite.mjs container packages/router/test/configure.test.ts</div>
+<div class="line"><span class="at">[16:42:58]</span> <span class="muted">check-ended</span> step=save-engine-with-model suite=typescript command=node scripts/suite.mjs container packages/router/test/configure.test.ts outcome=<span class="good">passed</span> seconds=11</div>
+<div class="line"><span class="at">[16:42:58]</span> <span class="muted">report-accepted</span> seq=2 step=save-engine-with-model files=[] notes=An authoring model saved in a checkout that names no engine saves the engine its list was read for, in the same write</div>
+<div class="line"><span class="at">[16:42:58]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=default-model-with-default-engine</div>
+<div class="line"><span class="at">[16:43:56]</span> <span class="muted">run-resumed</span> session=440 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:43:56]</span> <span class="muted">answer-taken</span> seq=3 step=default-model-with-default-engine status=done notes=The machine's default authoring model is read only beside the machine's default engine; an existing test that read it beside another engine was changed to the new rule</div>
+<div class="line"><span class="at">[16:43:57]</span> <span class="muted">check-started</span> step=default-model-with-default-engine argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/config.test.ts&quot;,&quot;packages/router/test/configuration.test.ts&quot;,&quot;packages/router/test/configure.test.ts&quot;,&quot;packages/router/test/projection.test.ts&quot;]</div>
+<div class="line"><span class="at">[16:44:17]</span> <span class="muted">check-ended</span> step=default-model-with-default-engine argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/config.test.ts&quot;,&quot;packages/router/test/configuration.test.ts&quot;,&quot;packages/router/test/configure.test.ts&quot;,&quot;packages/router/test/projection.test.ts&quot;] outcome=<span class="good">passed</span> seconds=20</div>
+<div class="line"><span class="at">[16:44:17]</span> <span class="muted">check-started</span> step=default-model-with-default-engine suite=typescript command=node scripts/suite.mjs container packages/router/test/config.test.ts packages/router/test/configuration.test.ts packages/router/test/configure.test.ts packages/router/test/projection.test.ts packages/router/test/session.test.ts</div>
+<div class="line"><span class="at">[16:44:30]</span> <span class="muted">check-ended</span> step=default-model-with-default-engine suite=typescript command=node scripts/suite.mjs container packages/router/test/config.test.ts packages/router/test/configuration.test.ts packages/router/test/configure.test.ts packages/router/test/projection.test.ts packages/router/test/session.test.ts outcome=<span class="good">passed</span> seconds=13</div>
+<div class="line"><span class="at">[16:44:30]</span> <span class="muted">check-started</span> step=default-model-with-default-engine suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/projection.test.ts</div>
+<div class="line"><span class="at">[16:44:38]</span> <span class="muted">check-ended</span> step=default-model-with-default-engine suite=extension command=node scripts/suite.mjs extension tools/dabbler-ai-orchestration/src/test/suite/projection.test.ts outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[16:44:39]</span> <span class="muted">report-accepted</span> seq=3 step=default-model-with-default-engine files=[] notes=The machine's default authoring model is read only beside the machine's default engine; an existing test that read it beside another engine was changed to the new rule</div>
+<div class="line"><span class="at">[16:44:39]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=in-flight-keeps-model</div>
+<div class="line"><span class="at">[16:45:07]</span> <span class="muted">run-resumed</span> session=440 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:45:07]</span> <span class="muted">answer-taken</span> seq=4 step=in-flight-keeps-model status=done notes=Starting a session in flight without naming a model keeps the model on its row; naming another is refused</div>
+<div class="line"><span class="at">[16:45:08]</span> <span class="muted">check-started</span> step=in-flight-keeps-model argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/session.test.ts&quot;]</div>
+<div class="line"><span class="at">[16:45:16]</span> <span class="muted">check-ended</span> step=in-flight-keeps-model argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/session.test.ts&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[16:45:16]</span> <span class="muted">check-started</span> step=in-flight-keeps-model suite=typescript command=node scripts/suite.mjs container packages/router/test/session.test.ts</div>
+<div class="line"><span class="at">[16:45:25]</span> <span class="muted">check-ended</span> step=in-flight-keeps-model suite=typescript command=node scripts/suite.mjs container packages/router/test/session.test.ts outcome=<span class="good">passed</span> seconds=9</div>
+<div class="line"><span class="at">[16:45:25]</span> <span class="muted">report-accepted</span> seq=4 step=in-flight-keeps-model files=[] notes=Starting a session in flight without naming a model keeps the model on its row; naming another is refused</div>
+<div class="line"><span class="at">[16:45:25]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=say-so</div>
+<div class="line"><span class="at">[16:45:36]</span> <span class="muted">run-resumed</span> session=440 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:45:36]</span> <span class="muted">answer-taken</span> seq=5 step=say-so status=done notes=The driving guide and the changelog say the three rules</div>
+<div class="line"><span class="at">[16:45:37]</span> <span class="muted">check-started</span> step=say-so argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const f=require('fs');const g=f.readFileSync('docs/driving-a-session.md','utf8').replace(/\\s+/g,' ');const t=f.readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8').split('## [3.47.0]')[0].replace(/\\s+/g,' ');process.exit(g.includes('saved with its engine')&amp;&amp;t.includes('saved with its engine')?0:1)&quot;]</div>
+<div class="line"><span class="at">[16:45:38]</span> <span class="muted">check-ended</span> step=say-so argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const f=require('fs');const g=f.readFileSync('docs/driving-a-session.md','utf8').replace(/\\s+/g,' ');const t=f.readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8').split('## [3.47.0]')[0].replace(/\\s+/g,' ');process.exit(g.includes('saved with its engine')&amp;&amp;t.includes('saved with its engine')?0:1)&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[16:45:38]</span> <span class="muted">report-accepted</span> seq=5 step=say-so files=[] notes=The driving guide and the changelog say the three rules</div>
+<div class="line"><span class="at">[16:45:38]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[16:45:38]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[16:45:38]</span> <span class="muted">job-started</span> name=verification pid=2676 log=.dabbler/runs/s440/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:48:15]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s440/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:48:15]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[16:48:15]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[16:48:16]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[16:48:16]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=17040 log=.dabbler/runs/s440/driver/jobs/run-of-record-typescript-windows.log usual=0:03</div>
+<div class="line"><span class="at">[16:48:21]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s440/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[16:48:21]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[16:48:21]</span> <span class="muted">job-started</span> name=run of record: typescript pid=53912 log=.dabbler/runs/s440/driver/jobs/run-of-record-typescript.log usual=2:11</div>
+<div class="line"><span class="at">[16:50:30]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s440/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[16:50:30]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[16:50:30]</span> <span class="muted">job-started</span> name=run of record: extension pid=50524 log=.dabbler/runs/s440/driver/jobs/run-of-record-extension.log usual=0:20</div>
+<div class="line"><span class="at">[16:50:54]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s440/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[16:50:55]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[16:50:55]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=54696 log=.dabbler/runs/s440/driver/jobs/run-of-record-visual-studio.log usual=0:09</div>
+<div class="line"><span class="at">[16:51:03]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s440/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[16:51:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[16:51:05]</span> <span class="muted">committing</span> subject=Session 440: An engine and its model are chosen together, and a session…</div>
+<div class="line"><span class="at">[16:51:06]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[16:51:09]</span> <span class="muted">landed</span> commit=4ce08b64b4210da4147ea666423146793ddd7a33</div>
+<div class="line"><span class="at">[16:51:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[16:51:09]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[16:51:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[16:51:09]</span> <span class="muted">job-started</span> name=close pid=51496 log=.dabbler/runs/s440/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:51:18]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s440/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:51:18]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[16:51:18]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gemini-4-neon</td><td>google</td><td>api</td><td><details><summary>7 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/src/config.ts` (`explainAuthoringModel`), `explainEngine(engine, checkout).transport === explainEngine(null, null).transport` evaluates `&quot;&quot; === &quot;&quot;` to `true` when the machine holds no default engine, the checkout holds no engine, and the caller omits `engine`, allowing a stray `authoring_model` in `preferences.json` to be read despite no default engine existing (whereas calls passing an `engine` such as `start` or `handover` evaluate `&lt;engine&gt; === &quot;&quot;` to `false`). Guarding with `defaultEngine !== &quot;&quot;` removes that inconsistency.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Proposed test case (`packages/router/test/config.test.ts`):** Precondition: `preferences.json` has `{ engine: &quot;&quot;, authoringModel: &quot;mai-code-2&quot; }` and a temp checkout `plain` has no `dabbler.engine` or `dabbler.authoringModel`. Input: `explainAuthoringModel(null, plain)`. Expectation: `decidedBy` is `null` (today's code returns `transport: &quot;mai-code-2&quot;` instead).</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/test/configure.test.ts`, the new test verifies saving a model with and without a checkout engine, but nothing visible in the diff pins the two negative guards on the `engine` fallback in `packages/router/src/cli/configure.ts` (`(named[&quot;authoringModel&quot;] ?? &quot;&quot;) !== &quot;&quot;` and `options.mine !== true`):</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Proposed test case 1 (clearing a model):** Precondition: `preferences.json` has `{ engine: &quot;claude-code&quot; }`, and checkout `bare` has `dabbler.authoringModel: &quot;claude-opus-5&quot;` and no `dabbler.engine`. Input: `configure({ repoRoot: bare, authoringModel: &quot;&quot; })`. Expectation: `refusal === null`, `settingValue(bare, SETTING_AUTHORING_MODEL)` is `undefined`, and `settingValue(bare, SETTING_ENGINE)` remains `undefined` (if the non-empty check were removed, clearing a model would unexpectedly write `dabbler.engine`).</td><td>not answered</td></tr>
+<tr><td>4</td><td><strong>minor</strong></td><td>**Proposed test case 2 (`--mine` in a bare checkout):** Precondition: `preferences.json` has `{ engine: &quot;claude-code&quot; }`, and checkout `bare` has no `dabbler.engine`. Input: `configure({ repoRoot: bare, authoringModel: &quot;claude-opus-5&quot;, mine: true })`. Expectation: `refusal === null`, `readPreferences().authoring_model === &quot;claude-opus-5&quot;`, and `settingValue(bare, SETTING_ENGINE)` remains `undefined`.</td><td>not answered</td></tr>
+<tr><td>5</td><td><strong>minor</strong></td><td>**Nit:** In `packages/router/test/session.test.ts`, the diff pins re-starting an in-flight session after a default model change, while the engine-mismatch behavior of `start()` (passing `options.engine` to `explainAuthoringModel`) is only exercised indirectly via `config.test.ts` and `configuredModelRefusal` in the visible diff (an unseen test elsewhere in `session.test.ts` may already cover it).</td><td>not answered</td></tr>
+<tr><td>6</td><td><strong>minor</strong></td><td>**Proposed test case (`packages/router/test/session.test.ts`):** Precondition: `preferences.json` has `{ engine: &quot;copilot&quot;, authoringModel: &quot;mai-code-2&quot; }`, and a repo has `dabbler.engine: &quot;claude-code&quot;` with no `dabbler.authoringModel`. Input: `start(state.sessionsDir, { engine: &quot;claude-code&quot;, provider: &quot;anthropic&quot; })`. Expectation: `code === EXIT_OK` and recorded `orchestrator.model` is `null` (verifying end-to-end that `start()` does not inherit `mai-code-2` beside Claude Code).</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>4s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>127s</td><td>1887</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>23s</td><td>200</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>7s</td><td>115</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

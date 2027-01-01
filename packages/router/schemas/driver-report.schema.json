@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "driver/report.json (the engine's answer to one step instruction)",
+  "description": "What the engine says it did, under .dabbler/runs/s<N>/driver/report.json. Written only by `dabbler session report`, which shapes the flags into this record, validates it, and replaces the file whole; the engine never writes it by hand, and a file that fails validation on read is refused, never skipped. The verb checks the shape. The driver takes it where `seq` is the outstanding instruction's and `step_id` is the step it asked for, and issues a rejection where it is not; nothing is run at a report.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "seq",
+    "session_number",
+    "step_id",
+    "status",
+    "tests_run",
+    "notes",
+    "reported_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Frozen at v1. A reader that finds any other value refuses the file rather than interpreting it."
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The seq of the instruction this answers."
+    },
+    "session_number": { "type": "integer", "minimum": 1 },
+    "step_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$",
+      "description": "The step the instruction named."
+    },
+    "status": {
+      "enum": ["done", "blocked"],
+      "description": "Two words. `blocked` is the engine saying it could not finish, with `notes` saying why; there is no word for a verdict, because the engine has none to give."
+    },
+    "no_step_can_follow": {
+      "type": "boolean",
+      "description": "True when a `blocked` report says that no later step can be done either: the session stops. Otherwise a blocked step is shown as blocked and the next one is handed over."
+    },
+    "files_changed": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(?![A-Za-z]:)(?!/)(?![\\s\\S]*(^|/)\\.\\.?(/|$))[^\\\\]+$",
+        "description": "Repository-relative, forward slashes, no `.` or `..` segments, never absolute."
+      },
+      "description": "An older report's member: the files the engine named. Written and read by nothing."
+    },
+    "files_from_diff": {
+      "type": "boolean",
+      "description": "An older report's member: true when the report named no files. Written and read by nothing."
+    },
+    "tests_run": {
+      "type": ["string", "null"],
+      "description": "The test command the engine ran, or null when it ran none."
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One line for the log. People read it; the driver does not."
+    },
+    "reported_at": { "type": "string", "minLength": 1 }
+  }
+}

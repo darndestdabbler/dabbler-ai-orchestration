@@ -58,7 +58,7 @@ namespace Dabbler.VisualStudio.Core
         [JsonProperty("id")]
         public string Id { get; private set; } = "";
 
-        /// <summary>repository, bucket, session, task, verification, finding, attention or refusal.</summary>
+        /// <summary>repository, line (another line of the repository's sessions, to read), bucket, session, task, verification, finding, attention or refusal.</summary>
         [JsonProperty("kind")]
         public string Kind { get; private set; } = "";
 

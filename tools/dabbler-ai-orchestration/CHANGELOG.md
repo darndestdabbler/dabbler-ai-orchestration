@@ -21,11 +21,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   with its own plan, its own numbers from 1, and its own transcripts. Its
   sessions are named `kim-mills-12`.
 
-  The first start asks once which line to use. Answer with
-  `dabbler session start --line own` or `--line main`; the Work Explorer shows
-  the question as a refused start until it can ask it in a dialog. A
-  repository with one developer stays exactly as it is. Releases are run on
-  the main line. See *A line of your own* in `docs/driving-a-session.md`.
+  The first start asks once which line to use. In VS Code and in Visual Studio
+  it is a dialog with two buttons, **Use My Own Line** and **Use the Main
+  Line**; in a terminal, answer with `dabbler session start --line own` or
+  `--line main`.
+
+  Both Work Explorers show the line this checkout is on first, with its name
+  beside the repository's. Every other line is a closed row below it. Open one
+  to see its sessions and read its files; nothing on it can be started,
+  stopped or changed from there. A repository with one developer stays exactly
+  as it is. Releases are run on the main line. See *A line of your own* in
+  `docs/driving-a-session.md`.
 
 - **Work reviewed on a person's own line is accepted when it is merged.** The
   next start on the main line reads the line's record. A session is accepted

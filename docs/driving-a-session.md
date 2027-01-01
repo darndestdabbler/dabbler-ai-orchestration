@@ -301,6 +301,10 @@ dabbler session start --line own     your own line
 dabbler session start --line main    the main line
 ```
 
+In VS Code and Visual Studio, **Start Session** asks it in a dialog, with the
+buttons **Use My Own Line** and **Use the Main Line**. The Work Explorer shows
+your line first, and every other line as a closed row below it, to read only.
+
 Your own line is a folder named from your git name, so Kim Mills has
 `docs/sessions/kim-mills/`: lower case, letters of any script kept, and a hyphen
 for anything else. It has its own plan, its own state and logs, and

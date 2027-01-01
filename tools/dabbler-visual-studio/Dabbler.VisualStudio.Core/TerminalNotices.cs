@@ -29,6 +29,16 @@ namespace Dabbler.VisualStudio.Core
         /// <summary>The session's label as the router prints it, such as 358; null where the stream has not named one.</summary>
         public string? Session { get; }
 
+        /// <summary>
+        /// The number in a session's label: 358, or kim-mills-12 on a person's
+        /// own line, whose sessions the stream of this checkout is then of.
+        /// Null where there is none.
+        /// </summary>
+        public static int? NumberIn(string? session)
+        {
+            return session != null && int.TryParse(session.Substring(session.LastIndexOf('-') + 1), out var number) ? number : (int?)null;
+        }
+
         /// <summary>The router's sentence for the notice.</summary>
         public string Message { get; }
     }

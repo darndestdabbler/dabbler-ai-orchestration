@@ -510,7 +510,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 470 | A person who is not the main line's author has a line of their own | no | 2027-01-01 |
 | 471 | Settle what session 470 left to a person | no | 2027-01-01 |
 | 472 | A line's sessions are accepted when they merge, by the record | no | 2027-01-01 |
-| 473 | Both extensions start and show a person's own line | — | not declared |
+| 473 | Both extensions start and show a person's own line | no | 2027-01-01 |
 | 474 | Two lines are walked, and the guide says how a team works | — | not declared |
 | 475 | Release 4.4.0 (release: 4.4.0) | — | not declared |
 
@@ -4950,3 +4950,9 @@ Settle the card session 470 left: a start no longer silently carries on a sessio
 **Releasable: no.**
 
 When a person's own line of sessions is merged into the main line, a start on the main line accepts the sessions their rows say a reviewer passed and whose transcript pages are there, and lists the others in the existing Waiting on You item for commits made outside a session, named by line and number with the reason. A merge commit is matched exactly to the commit each row names; a squash is accepted on the passed rows that arrived with the code, and the record says which of the two it was. A release already refuses while that item is open, and a test shows it does for a merged line's session. The guide and the changelog say so, and rule 10's sentence is read against it. No new verb, item or choice is added, and no transcript's text is read.
+
+### Session 473 — Both extensions start and show a person's own line
+
+**Releasable: no.**
+
+Both extensions show a person's own line of sessions and start on it. The router's Work Explorer data names the line each repository row is of and lists the repository's other lines below it, closed and read-only: an other line's rows come from its committed state and plan alone, never from this checkout's run records, and offer only what opens a file. The question `session start` already asks a git name new to the repository becomes two ways on in the start's JSON answer (own line, main line), which both extensions ask as a dialog with two buttons, so neither works a line out for itself. The places in each extension that read the main line's folder or expect a bare session number are corrected to use the line the checkout is on. Besides the files in the session's scope this touches the router's start answer (session.ts, cli/session.ts), the progress reading (progress.ts), the watched files (views/follow.ts) and the Work Explorer schema, because the data and the question come from there. A repository with one line looks as it does today. No session is started on another person's line, there is no merged list of lines, and the Solution Explorer is unchanged.

@@ -20,6 +20,7 @@ namespace Dabbler.VisualStudio.Core.Tests
         public void Closes_the_finished_sessions_tab_and_no_other()
         {
             Assert.True(EngineOpening.Closes(@"C:\Repos\Shop", 370, @"c:\repos\shop\", "370"));
+            Assert.True(EngineOpening.Closes(@"C:\Repos\Shop", 12, @"C:\Repos\Shop", "kim-mills-12"));
             Assert.False(EngineOpening.Closes(@"C:\Repos\Shop", null, @"C:\Repos\Shop", "370"));
             Assert.False(EngineOpening.Closes(@"C:\Repos\Shop", 369, @"C:\Repos\Shop", "370"));
             Assert.False(EngineOpening.Closes(@"C:\Repos\Other", 370, @"C:\Repos\Shop", "370"));

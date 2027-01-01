@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "dabbler view work-explorer (the Work Explorer's rows)",
-  "description": "The whole Work Explorer tree as `dabbler view work-explorer` prints it: each repository it was given, its buckets, its sessions, and under a session its tasks, verification, findings and what needs attention. It is a read, not a record: nothing on disk is written in this shape. Every rule that decides a row -- its words, its icon, whether it starts open, which actions it offers and what each one runs -- is the router's, so an interface renders these rows and works none of them out again. Every level is present in the data, whatever starts collapsed on screen.",
+  "description": "The whole Work Explorer tree as `dabbler view work-explorer` prints it: each repository it was given, on the line of sessions its checkout is on, which its description names where the repository has more than one; its buckets, its sessions, and under a session its tasks, verification, findings and what needs attention; and, last under the repository, a closed `line` row for each other line, whose rows open files and run nothing. It is a read, not a record: nothing on disk is written in this shape. Every rule that decides a row -- its words, its icon, whether it starts open, which actions it offers and what each one runs -- is the router's, so an interface renders these rows and works none of them out again. Every level is present in the data, whatever starts collapsed on screen.",
   "type": "object",
   "required": ["schemaVersion", "repositories"],
   "additionalProperties": false,
@@ -31,7 +31,7 @@
         },
         "kind": {
           "type": "string",
-          "enum": ["repository", "bucket", "session", "task", "verification", "finding", "attention", "refusal"]
+          "enum": ["repository", "line", "bucket", "session", "task", "verification", "finding", "attention", "refusal"]
         },
         "label": { "type": "string" },
         "description": { "type": ["string", "null"] },

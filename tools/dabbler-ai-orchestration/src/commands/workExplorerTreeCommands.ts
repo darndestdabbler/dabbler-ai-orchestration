@@ -8,14 +8,14 @@
 // unmodified.
 
 import * as vscode from "vscode";
-import type { RepositoryNode, SessionNode } from "dabbler-ai-router";
+import type { LineNode, RepositoryNode, SessionNode } from "dabbler-ai-router";
 
-/** Narrow an untrusted command argument to a repository tree node. */
-export function asRepositoryNode(arg: unknown): RepositoryNode | undefined {
+/** Narrow an untrusted command argument to a repository's tree node, or another line's. */
+export function asRepositoryNode(arg: unknown): RepositoryNode | LineNode | undefined {
   if (arg === null || typeof arg !== "object") return undefined;
-  const node = arg as Partial<RepositoryNode>;
-  return node.kind === "repository" && node.repository
-    ? (node as RepositoryNode)
+  const node = arg as Partial<RepositoryNode | LineNode>;
+  return (node.kind === "repository" || node.kind === "line") && node.repository
+    ? (node as RepositoryNode | LineNode)
     : undefined;
 }
 
@@ -36,7 +36,7 @@ export function asSessionNode(arg: unknown): SessionNode | undefined {
 }
 
 /**
- * Left-click on a repository row opens the session plan. It used to also
+ * Left-click on a repository row, or another line's, opens its session plan. It used to also
  * copy a "start the next session" prompt for the operator to paste into an
  * engine; the framework launches the engine itself now (Start Session), so
  * there is nothing to paste.

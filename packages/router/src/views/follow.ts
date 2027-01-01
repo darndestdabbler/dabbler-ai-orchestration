@@ -12,11 +12,11 @@ import * as path from "node:path";
 import { currentCatalogPath } from "../catalog.ts";
 import { PROJECT_CONFIG_FILENAME } from "../config.ts";
 import { currentCredentialsPath } from "../credentials.ts";
-import { ACTIVITY_LOG_FILENAME, SESSION_PLAN_FILENAME, STATE_FILENAME } from "../evidence.ts";
-import { runsDir } from "../journal.ts";
+import { ACTIVITY_LOG_FILENAME, SESSION_PLAN_FILENAME, STATE_FILENAME, mainSessionsDirFor } from "../evidence.ts";
+import { RUNS_DIRNAME, keptLinePath, runsDir } from "../journal.ts";
 import { currentPreferencesPath } from "../preferences.ts";
 import { SETTINGS_RELPATH } from "../settings.ts";
-import { CHANGE_LOG_FILENAME, sessionsDirOf } from "./workExplorer.ts";
+import { CHANGE_LOG_FILENAME, otherLinesOf, sessionsDirOf } from "./workExplorer.ts";
 
 export type FollowedView = "work-explorer" | "configuration";
 
@@ -105,6 +105,10 @@ export function followedPaths(
     const run = session ?? latestRun(root);
     return [
       ...SESSIONS_FILES.map((file) => path.join(sessionsDir, file)),
+      keptLinePath(root),
+      ...otherLinesOf(root).flatMap((line) =>
+        [STATE_FILENAME, SESSION_PLAN_FILENAME].map((file) => path.join(mainSessionsDirFor(root), line ?? "", file)),
+      ),
       runs,
       ...(run === null ? [] : RUN_FILES.map((file) => path.join(runs, `s${run}`, file))),
     ];
@@ -130,18 +134,28 @@ function byDirectory(files: readonly string[]): FollowedPattern[] {
  *
  * Unlike `followedPaths`, the runs are every run (`*`), since a watcher is
  * built once and a run that starts after it was built must still fire it.
+ * Every line is watched for the same reason: a checkout that changes line,
+ * or is handed another by a pull, keeps the watcher it has.
  */
 export function followedPatterns(view: FollowedView, root: string | null): FollowedPattern[] {
   if (view === "configuration") {
     return byDirectory(followedPaths("configuration", root === null ? [] : [root]));
   }
   if (root === null) return [];
-  const runs = runsDir(root);
-  const runPatterns = byDirectory(RUN_FILES).map(({ base, glob }) => ({
-    base: runs,
-    glob: base === "." ? `*/${glob}` : `*/${base}/${glob}`,
-  }));
-  return [{ base: sessionsDirOf(root), glob: oneOf(SESSIONS_FILES) }, ...runPatterns];
+  const runs = path.join(root, ...RUNS_DIRNAME.split("/"));
+  const sessions = mainSessionsDirFor(root);
+  const kept = keptLinePath(root);
+  return [
+    { base: path.dirname(kept), glob: path.basename(kept) },
+    // On the main line, and one folder deeper on any other.
+    ...["", "*/"].flatMap((line) => [
+      { base: sessions, glob: `${line}${oneOf(SESSIONS_FILES)}` },
+      ...byDirectory(RUN_FILES).map(({ base, glob }) => ({
+        base: runs,
+        glob: base === "." ? `${line}*/${glob}` : `${line}*/${base}/${glob}`,
+      })),
+    ]),
+  ];
 }
 
 /** How often the files are looked at, and how long a change must be quiet before it is printed. */

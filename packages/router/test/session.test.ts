@@ -264,6 +264,35 @@ describe("whose line a start is on", () => {
     assert.equal(keptLine(said.repo), null);
   });
 
+  it("is asked under --json with both answers as the arguments that take them, in words that name no option", async () => {
+    const repo = tempDir("line-json-");
+    const main = join(repo, "docs", "sessions");
+    seed(repo, {
+      "docs/sessions/sessions.json": JSON.stringify({
+        schemaVersion: 1, sessions: [{ number: 1, title: "Work", status: "complete", outcome: { committed: "c0ffee", pushed: true } }],
+      }),
+    });
+    const restore = gitAnswers([
+      [["config", "user.name"], { stdout: "Kim Mills" }],
+      [(args) => args[0] === "log" && args.includes("c0ffee"), { stdout: "Dennis" }],
+    ]);
+    try {
+      const argv = ["start", "--sessions-dir", main, "--json"];
+      const answer = JSON.parse((await run(() => sessionVerb(argv))).out);
+      assert.deepEqual(answer.ways_on, [
+        { way: "own", args: ["session", ...argv, "--line=own"] },
+        { way: "main", args: ["session", ...argv, "--line=main"] },
+      ]);
+      assert.match(answer.refusal, /Dennis's.*Kim Mills\?[^]*docs\/sessions\/kim-mills\//);
+      assert.doesNotMatch(answer.refusal, /--line/);
+      // What each answer does, from its own arguments; the plan it then wants is another refusal.
+      await run(() => sessionVerb(answer.ways_on[0].args.slice(1)));
+      assert.deepEqual(keptLine(repo), { gitName: "Kim Mills", line: "kim-mills" });
+    } finally {
+      restore();
+    }
+  });
+
   it("is what the person answered, kept for the next start, which asks nothing", async () => {
     const own = await asked("Kim Mills", "own");
     assert.equal(own.code, 1);

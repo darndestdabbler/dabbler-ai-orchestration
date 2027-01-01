@@ -166,9 +166,8 @@
       "session.ts:planAmend: plan amend: refused -- ${file} could not be read as JSON: ${error instanceof Error ? error",
       "verify/disputes.ts:recordDispute: verify dispute: round ${options.roundNumber} is not recorded for session ${current} (recor",
       "verify/disputes.ts:recordDispute: verify dispute: finding ${options.findingIndex} does not exist in round ${options.roundNum",
-      "session.ts:lineToStartOn: the main line of sessions in this repository is ${author}'s, and ${name} has not said whic",
-      "session.ts:lineToStartOn: anothersSessionRefusal(theirs, name)",
-      "session.ts:pulledInAnothersSession: anothersSessionRefusal(theirs, name)"
+      "session.ts:ask: question.typed",
+      "session.ts:pulledInAnothersSession: question.typed"
     ]
   },
   {

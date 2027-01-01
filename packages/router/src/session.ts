@@ -837,7 +837,7 @@ export interface StartOptions {
 
 /** One way on a refused start offers: the same start, with this flag. */
 export interface StartWayOn {
-  readonly way: "commit" | "undo" | "merge";
+  readonly way: "commit" | "undo" | "merge" | "own" | "main";
   readonly flag: string;
 }
 
@@ -904,14 +904,34 @@ function anothersSession(sessionsDir: string, name: string | null): { readonly n
   return typeof by === "string" && !isSamePerson(by, name) ? { number: Number(row?.["number"]), by } : null;
 }
 
+/** A question about the line a start is on: as a terminal is told it, and as a dialog with a button for each answer asks it. */
+interface LineQuestion {
+  readonly typed: string;
+  readonly asked: string;
+}
+
+/** What a dialog says of each answer, where its buttons stand for the options. */
+function bothLines(name: string, main: string): string {
+  return `Your own line keeps your sessions in docs/sessions/${lineNameOf(name) || "<your name>"}/, numbered from 1. ${main}`;
+}
+
+/** Each answer to a question about the line, as the same start with it given. */
+const LINE_WAYS_ON: readonly StartWayOn[] = [
+  { way: "own", flag: "--line=own" },
+  { way: "main", flag: "--line=main" },
+];
+
 /** Why a start does not carry on somebody else's session unasked, with both answers. */
-function anothersSessionRefusal(theirs: { readonly number: number; readonly by: string }, name: string): string {
-  return (
+function anothersSessionRefusal(theirs: { readonly number: number; readonly by: string }, name: string): LineQuestion {
+  const typed =
     `session ${theirs.number} is in flight on the main line, and ${theirs.by} started it. ` +
     `Start again with \`--line own\` to keep your sessions in docs/sessions/${lineNameOf(name) || "<your name>"}/, numbered from 1, ` +
     `or with \`--line main\` to carry on ${theirs.by}'s session yourself. ` +
-    "To start the session after it on the main line, pull once it has closed."
-  );
+    "To start the session after it on the main line, pull once it has closed.";
+  const asked =
+    `Session ${theirs.number} is in flight on the main line, and ${theirs.by} started it. Which line do you want to work on?\n\n` +
+    bothLines(name, `The main line carries on ${theirs.by}'s session, which is then yours. To start the session after it instead, close this and pull once it has closed.`);
+  return { typed, asked };
 }
 
 /**
@@ -927,6 +947,10 @@ export function lineToStartOn(sessionsDir: string, asked: string | null, answer?
     refuseStart(why, answer);
     return null;
   };
+  const ask = (question: LineQuestion): null => {
+    refuseStart(question.typed, answer, LINE_WAYS_ON, question.asked);
+    return null;
+  };
   // Spelled as the caller spelled it, which the commands a start prints repeat.
   const named = lineOfSessionsDir(sessionsDir) === null ? sessionsDir : dirname(sessionsDir);
   const on = (line: string | null): string => (line === null ? named : join(named, line));
@@ -939,17 +963,21 @@ export function lineToStartOn(sessionsDir: string, asked: string | null, answer?
   const running = (readSessionState(sessionsDir)?.["currentSession"] ?? null) as number | null;
   if (asked === null) {
     // Asked even of a person who answered before, or has a folder: that was about the line, and not about this session.
-    if (theirs !== null && name !== null) return refuse(anothersSessionRefusal(theirs, name));
+    if (theirs !== null && name !== null) return ask(anothersSessionRefusal(theirs, name));
     // What is in flight is otherwise carried on where it is.
     if (running !== null || name === null || kept?.gitName === name) return sessionsDir;
     const author = mainLineAuthor(repoRoot);
     const isTheirs = author === null || isSamePerson(author, name);
     if (!isTheirs && (own === "" || !isDirectory(join(main, own)))) {
-      return refuse(
-        `the main line of sessions in this repository is ${author}'s, and ${name} has not said which line to use. ` +
+      return ask({
+        typed:
+          `the main line of sessions in this repository is ${author}'s, and ${name} has not said which line to use. ` +
           `Start again with \`--line own\` to keep your sessions in docs/sessions/${own || "<your name>"}/, numbered from 1, ` +
           "or with `--line main` to run them on the main line. The answer is kept in this checkout, and is asked for once.",
-      );
+        asked:
+          `The main line of sessions in this repository is ${author}'s. Which line do you want your sessions on, ${name}?\n\n` +
+          `${bothLines(name, `The main line runs them among ${author}'s, and takes the next number there.`)} This is asked once, and the answer is kept in this checkout.`,
+      });
     }
     const line = isTheirs ? null : own;
     // The main line's author needs nothing kept, unless the checkout was somebody else's.
@@ -974,11 +1002,11 @@ export function lineToStartOn(sessionsDir: string, asked: string | null, answer?
 const NO_LINE_NAME =
   "a line is named from your git name, and git has no user.name here. Set it once: git config --global user.name \"Your Name\"";
 
-/** A start's refusal: said on stderr as it always was, and kept for an answer as data. */
-function refuseStart(words: string, answer: StartAnswer | undefined, waysOn: readonly StartWayOn[] = []): void {
+/** A start's refusal: said on stderr as it always was, and kept for an answer as data, as `asked` where a dialog's buttons stand for the options. */
+function refuseStart(words: string, answer: StartAnswer | undefined, waysOn: readonly StartWayOn[] = [], asked: string = words): void {
   writeErr(`start: refused -- ${words}\n`);
   if (answer === undefined || answer.refusal !== null) return;
-  answer.refusal = words;
+  answer.refusal = asked;
   answer.waysOn = waysOn;
 }
 
@@ -1127,7 +1155,8 @@ function pulledInAnothersSession(sessionsDir: string, options: StartOptions): bo
   const name = reviewerName(repoRootFromSessionsDir(sessionsDir));
   const theirs = anothersSession(sessionsDir, name);
   if (theirs === null || name === null) return false;
-  refuseStart(anothersSessionRefusal(theirs, name), options.answer);
+  const question = anothersSessionRefusal(theirs, name);
+  refuseStart(question.typed, options.answer, LINE_WAYS_ON, question.asked);
   return true;
 }
 

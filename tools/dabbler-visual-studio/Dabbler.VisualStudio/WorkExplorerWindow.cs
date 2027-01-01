@@ -88,7 +88,7 @@ namespace Dabbler.VisualStudio
                 .FileAndForget("dabbler/work-explorer/different-models");
         }
 
-        private void OnCompareChosen(object sender, int session)
+        private void OnCompareChosen(object sender, string session)
         {
             var root = repositoryRoot;
             if (root == null) return;

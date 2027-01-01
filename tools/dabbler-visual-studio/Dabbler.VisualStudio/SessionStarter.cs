@@ -204,7 +204,7 @@ namespace Dabbler.VisualStudio
                     await SayAsync(refusal, OLEMSGICON.OLEMSGICON_WARNING);
                     return;
                 }
-                var chosen = StartRefusalDialog.Ask(refusal, buttons);
+                var chosen = StartRefusalDialog.Ask(answer!.Title, refusal, buttons);
                 if (chosen == null) return;
                 args = chosen.Args;
                 await TaskScheduler.Default;

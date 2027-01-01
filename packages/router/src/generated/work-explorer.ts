@@ -10,7 +10,7 @@ export type WorkExplorerRow = {
    * Stable across refreshes and unique across the whole tree, so an interface keeps what was open and selected.
    */
   id: string;
-  kind: "repository" | "bucket" | "session" | "task" | "verification" | "finding" | "attention" | "refusal";
+  kind: "repository" | "line" | "bucket" | "session" | "task" | "verification" | "finding" | "attention" | "refusal";
   label: string;
   description: string | null;
   /**

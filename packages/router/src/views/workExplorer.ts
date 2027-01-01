@@ -9,11 +9,12 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { STEP_STATE_BLOCKED } from "../progress.ts";
+import { STEP_STATE_BLOCKED, buildProjection } from "../progress.ts";
 import {
   ACTIVITY_LOG_FILENAME,
   SESSION_PLAN_FILENAME,
   STATE_FILENAME,
+  lineOfSessionsDir,
   planSection,
   mainSessionsDirFor,
   sessionsDirFor,
@@ -38,7 +39,7 @@ import type {
   WorkExplorerRow,
 } from "../generated/work-explorer.ts";
 import type { RollbackFacts } from "../contracts/router.ts";
-import { sessionTranscriptName, transcriptsRel } from "../journal.ts";
+import { lineNameOf, lineOf, sessionTranscriptName, transcriptsRel } from "../journal.ts";
 import { EXCEPTIONS_ANCHOR, humanizeStepKey } from "../transcript.ts";
 import { type Activity, currentActivity, uncollectedWords } from "./terminalLines.ts";
 
@@ -429,7 +430,8 @@ export const REPOSITORY_ACTIONS: RepositoryAction[] = [
     does: (r) => opens(r.planPath) },
   { id: "dabblerSessionSets.openActivityLog", label: "Activity Log", group: 102, when: () => true,
     does: (r) => opens(r.activityPath) },
-  { id: "dabblerSessionSets.openChangeLog", label: "Change Log", group: 103, when: () => true,
+  // The main line's alone: no other line writes one.
+  { id: "dabblerSessionSets.openChangeLog", label: "Change Log", group: 103, when: (r) => (r.line ?? null) === null,
     does: (r) => opens(r.changeLogPath) },
   { id: "dabblerSessionSets.openSessionState", label: "Sessions Ledger", group: 104, when: () => true,
     does: (r) => opens(r.ledgerPath) },
@@ -664,22 +666,27 @@ export function applicableSessionActions(
   );
 }
 
-/** The actions a repository row offers, in menu order, each as an interface runs it. */
+/** Another line is opened to read: of its actions, only the ones that open a file are offered. */
+function offeredOn(repository: SessionsRepository, actions: OfferedAction[]): OfferedAction[] {
+  return repository.isOtherLine === true ? actions.filter((action) => action.opens !== null) : actions;
+}
+
+/** The actions a repository row, or another line's, offers, in menu order, each as an interface runs it. */
 export function offeredRepositoryActions(repository: SessionsRepository): OfferedAction[] {
-  return applicableRepositoryActions(repository).map((action) => ({
+  return offeredOn(repository, applicableRepositoryActions(repository).map((action) => ({
     id: action.id,
     title: action.label,
     ...action.does(repository),
-  }));
+  })));
 }
 
 /** The actions a session row offers, in menu order, each as an interface runs it. */
 export function offeredSessionActions(repository: SessionsRepository, session: SessionRecord): OfferedAction[] {
-  return applicableSessionActions(repository, session).map((action) => ({
+  return offeredOn(repository, applicableSessionActions(repository, session).map((action) => ({
     id: action.id,
     title: action.label,
     ...action.does(repository, session),
-  }));
+  })));
 }
 
 // ===========================================================================
@@ -720,6 +727,7 @@ export function offeredSessionActions(repository: SessionsRepository, session: S
  */
 export type WorkExplorerNode =
   | RepositoryNode
+  | LineNode
   | BucketNode
   | SessionNode
   | VerificationNode
@@ -730,6 +738,12 @@ export type WorkExplorerNode =
 
 export interface RepositoryNode {
   readonly kind: "repository";
+  readonly repository: SessionsRepository;
+}
+
+/** Another line of a repository's sessions, below this checkout's own; `repository` is that line's. */
+export interface LineNode {
+  readonly kind: "line";
   readonly repository: SessionsRepository;
 }
 
@@ -818,6 +832,22 @@ export function repositoryNodes(
   return repositories.map((repository) => ({ kind: "repository", repository }));
 }
 
+/** The repository's other lines, each read from its own state and plan. */
+export function lineNodes(node: RepositoryNode): LineNode[] {
+  const { root, otherLines } = node.repository;
+  return (otherLines ?? []).map((line) => {
+    const sessionsDir = path.join(mainSessionsDirFor(root), line ?? "");
+    try {
+      const reading = buildProjection(sessionsDir) as unknown as ProgressProjection;
+      return { kind: "line", repository: workExplorerRepository(root, reading, sessionsDir) };
+    } catch (error) {
+      // One line that cannot be read says so on its own row, and hides no other.
+      const said = error instanceof Error ? error.message : String(error);
+      return { kind: "line", repository: { ...workExplorerRepository(root, null, sessionsDir), invariantViolation: said } };
+    }
+  });
+}
+
 /**
  * The bucket order, top to bottom, and each one's sort. The live work
  * reads first and runs ascending — the order it runs; the finished work
@@ -847,7 +877,7 @@ function bucketFor(session: SessionRecord): SessionStatus {
  * repository whose projection was unavailable yields no buckets, which is
  * why RepositoryNode reports itself collapsible only when it has sessions.
  */
-export function bucketNodes(node: RepositoryNode): BucketNode[] {
+export function bucketNodes(node: RepositoryNode | LineNode): BucketNode[] {
   const ordered = sessionsInOrder(node.repository.sessions);
   const notes = informationNodes(node);
   const buckets: BucketNode[] = [];
@@ -990,7 +1020,10 @@ export function childrenOf(node: WorkExplorerNode): WorkExplorerNode[] {
     case "repository":
       // Attention above the work: what is waiting on the operator is the
       // reason they opened the view, and it reads first.
-      return [...attentionNodes(node), ...bucketNodes(node)];
+      // The other lines last, below this checkout's own.
+      return [...attentionNodes(node), ...bucketNodes(node), ...lineNodes(node)];
+    case "line":
+      return bucketNodes(node);
     case "bucket":
       return node.bucket === "information" ? [...node.notes] : sessionNodes(node);
     case "session":
@@ -1073,6 +1106,7 @@ export function hasToken(contextValue: string, token: string): boolean {
 /** Node-kind discriminators. Every menu contribution matches one. */
 export const NODE_TOKEN = {
   repository: "dabblerRepository",
+  line: "dabblerLine",
   bucket: "dabblerBucket",
   session: "dabblerSession",
   verification: "dabblerVerification",
@@ -1167,11 +1201,45 @@ export function repositoryTooltip(repository: SessionsRepository): string {
   }
   if (repository.sessions.length === 0) {
     markers.push(
-      "No sessions were projected — the router could not be run here.",
+      (repository.line ?? null) === null
+        ? "No sessions were projected — the router could not be run here."
+        : "This line has no sessions yet. Its plan is written first: Consult with AI opens an AI that writes it in the line's own folder.",
     );
   }
   if (markers.length > 0) lines.push("", ...markers.map((m) => `- ${m}`));
   return lines.join("\n");
+}
+
+/** A line as a person reads it: the name of its folder, or the main line. */
+function lineWords(line: string | null): string {
+  return line ?? "main line";
+}
+
+/** What a row's id says after its kind: the repository, and the line too where it is another than this checkout's. */
+function rowRoot(repository: SessionsRepository): string {
+  if (repository.isOtherLine !== true) return repository.root;
+  const line = repository.line ?? null;
+  return line === null ? `${repository.root}/main-line` : `${repository.root}/lines/${line}`;
+}
+
+export function lineDescriptor(node: LineNode): RowDescriptor {
+  const { repository } = node;
+  const actions = offeredRepositoryActions(repository);
+  const label = repository.line ?? "Main line";
+  return {
+    id: `line:${rowRoot(repository)}`,
+    label,
+    description: progressText(repository) || undefined,
+    tooltip: [
+      `**${label}**`,
+      "",
+      "Another line of sessions in this repository, as this checkout holds it. It opens to read, and nothing is started or changed from here.",
+      ...(repository.invariantViolation ? ["", `Record fault: ${repository.invariantViolation}`] : []),
+    ].join("\n"),
+    contextValue: tokenString([NODE_TOKEN.line, ...actions.map(actionToken)]),
+    collapsible: repository.sessions.length > 0 ? "collapsed" : "none",
+    actions,
+  };
 }
 
 export function repositoryDescriptor(node: RepositoryNode): RowDescriptor {
@@ -1179,19 +1247,23 @@ export function repositoryDescriptor(node: RepositoryNode): RowDescriptor {
   const tokens: string[] = [NODE_TOKEN.repository];
   const actions = offeredRepositoryActions(repository);
   for (const action of actions) tokens.push(actionToken(action));
+  // A repository with one line has none to name.
+  const others = repository.otherLines?.length ?? 0;
+  const line = repository.line ?? null;
+  const named = line !== null || others > 0 ? lineWords(line) : null;
   return {
     // The root path is the identity: two worktrees of one repository are
     // two rows, and only the path tells them apart.
     id: `repository:${repository.root}`,
     label: repository.label,
-    description: progressText(repository),
+    description: [named, progressText(repository)].filter(Boolean).join(" · "),
     tooltip: repositoryTooltip(repository),
     // The repository row is structural. Lifecycle glyphs belong to the
     // session rows rather than competing with the repository's name, and
     // a repository holds no lifecycle state of its own to glyph.
     icon: undefined,
     contextValue: tokenString(tokens),
-    collapsible: repository.sessions.length > 0 ? "collapsed" : "none",
+    collapsible: repository.sessions.length > 0 || others > 0 ? "collapsed" : "none",
     actions,
   };
 }
@@ -1289,13 +1361,16 @@ function sessionHasChildren(session: SessionRecord): boolean {
 export function sessionDescriptor(node: SessionNode): RowDescriptor {
   const { repository, session } = node;
   const tokens: string[] = [NODE_TOKEN.session, `session-${session.status}`];
+  // What an interface that names a session itself needs: the line it is of, and whether that is this checkout's.
+  if (repository.isOtherLine === true) tokens.push("other-line");
+  if ((repository.line ?? null) !== null) tokens.push(`line-${repository.line}`);
   const severity = severityOf(session);
   if (severity) tokens.push(`severity-${severity}`);
   const actions = offeredSessionActions(repository, session);
   for (const action of actions) tokens.push(actionToken(action));
   return {
     actions,
-    id: `session:${repository.root}/${session.number}`,
+    id: `session:${rowRoot(repository)}/${session.number}`,
     label: sessionRowLabel(session),
     // Short labels, so a description survives truncation here. Three states
     // say anything at all — quiet is the default. "planned" is a session the
@@ -1489,7 +1564,7 @@ export function verificationDescriptor(node: VerificationNode): RowDescriptor {
     ...(view.agency.transformedReads > 0 ? ["transformed-reads"] : []),
   ];
   return {
-    id: `verification:${node.repository.root}/${node.session.number}`,
+    id: `verification:${rowRoot(node.repository)}/${node.session.number}`,
     label: sentenceCase(view.headline),
     description: `${round}${verifier ? ` · ${verifier}` : ""}`,
     tooltip: lines.filter((l, i, all) => !(l === "" && all[i - 1] === "")).join("\n"),
@@ -1535,7 +1610,7 @@ export function findingDescriptor(node: FindingNode): RowDescriptor {
       : "No path cited — a finding with no site can never be shown remediated.",
   );
   return {
-    id: `finding:${node.repository.root}/${node.session.number}/${node.index}`,
+    id: `finding:${rowRoot(node.repository)}/${node.session.number}/${node.index}`,
     label,
     description: finding.disposition || undefined,
     tooltip: lines.join("\n"),
@@ -1651,7 +1726,7 @@ export function taskDescriptor(node: TaskNode): RowDescriptor {
     // and VS Code dropped the tree's expansion and selection state under the
     // operator mid-session. The position remains the fallback for a row that
     // carries no step id, which is the only case where it is the identity.
-    id: `task:${node.repository.root}/${node.session.number}/${row.stepId ?? `#${row.position}`}`,
+    id: `task:${rowRoot(node.repository)}/${node.session.number}/${row.stepId ?? `#${row.position}`}`,
     label: taskRowLabel(row),
     ...(description ? { description } : {}),
     tooltip: tooltipLines.join("\n"),
@@ -1678,7 +1753,7 @@ export function refusalDescriptor(node: RefusalNode): RowDescriptor {
   const tasks = node.subject === "execution record";
   const title = `${sentenceCase(node.subject)} unreadable`;
   return {
-    id: `refusal:${node.repository.root}/${node.session.number}/${
+    id: `refusal:${rowRoot(node.repository)}/${node.session.number}/${
       tasks ? "tasks" : "verification"
     }`,
     label: title,
@@ -1705,6 +1780,8 @@ export function descriptorFor(node: WorkExplorerNode): RowDescriptor {
   switch (node.kind) {
     case "repository":
       return repositoryDescriptor(node);
+    case "line":
+      return lineDescriptor(node);
     case "bucket":
       return bucketDescriptor(node);
     case "attention":
@@ -1829,7 +1906,7 @@ export function attentionNodes(node: RepositoryNode): AttentionNode[] {
  * short of clean. Planning input, read between sessions — never a flag, and
  * never rendered when there are none.
  */
-export function informationNodes(node: RepositoryNode): AttentionNode[] {
+export function informationNodes(node: RepositoryNode | LineNode): AttentionNode[] {
   const repository = node.repository;
   const rows: AttentionNode[] = [];
   for (const session of sessionsInOrder(repository.sessions).reverse()) {
@@ -1878,7 +1955,7 @@ export function bucketDescriptor(node: BucketNode): RowDescriptor {
     node.bucket === "information" ? node.notes.length : node.sessions.length;
   const noun = node.bucket === "information" ? "note" : "session";
   return {
-    id: `bucket:${node.repository.root}/${node.bucket}`,
+    id: `bucket:${rowRoot(node.repository)}/${node.bucket}`,
     label,
     description: String(count),
     tooltip: `**${label}**\n\n${count} ${noun}${count === 1 ? "" : "s"}`,
@@ -1895,7 +1972,7 @@ export function bucketDescriptor(node: BucketNode): RowDescriptor {
 /** An attention row, which is a leaf and carries no menu of its own. */
 export function attentionDescriptor(node: AttentionNode): RowDescriptor {
   return {
-    id: `attention:${node.repository.root}/${node.subject}/${node.label}`,
+    id: `attention:${rowRoot(node.repository)}/${node.subject}/${node.label}`,
     label: node.label,
     description: node.detail,
     tooltip: `**${node.label}**\n\n${node.detail}`,
@@ -1962,8 +2039,14 @@ export type SessionsSource = ProgressProjectionRepository["sessionsSource"];
 export interface SessionsRepository {
   /** Repository root — the spawn cwd. */
   root: string;
-  /** The sessions root of the line the checkout is on. */
+  /** The sessions root of the line these sessions are of. */
   sessionsDir: string;
+  /** That line: the name of its folder, or null for the main one. Absent reads as the main one. */
+  line?: string | null;
+  /** Another line than the one this checkout is on: it is opened to read, and nothing acts on it. */
+  isOtherLine?: boolean;
+  /** The repository's other lines, the main one first; absent and empty are both none. */
+  otherLines?: readonly (string | null)[];
   /** Display name; `path.basename(root)`. */
   label: string;
   planPath: string;
@@ -2038,6 +2121,21 @@ export function hasSessionsRoot(root: string): boolean {
   return fs.existsSync(path.join(dir, STATE_FILENAME)) || fs.existsSync(path.join(dir, SESSION_PLAN_FILENAME));
 }
 
+/** The lines of sessions in the repository at *root* other than the one this checkout is on, the main one first. */
+export function otherLinesOf(root: string): (string | null)[] {
+  const main = mainSessionsDirFor(root);
+  const isLine = (dir: string): boolean =>
+    [STATE_FILENAME, SESSION_PLAN_FILENAME].some((file) => fs.existsSync(path.join(dir, file)));
+  let folders: string[] = [];
+  try {
+    folders = fs.readdirSync(main).filter((name) => lineNameOf(name) === name && isLine(path.join(main, name))).sort();
+  } catch {
+    // No sessions root, and so no line.
+  }
+  const here = lineOf(root);
+  return [...(isLine(main) ? [null] : []), ...folders].filter((line) => line !== here);
+}
+
 /**
  * The repository at *root*, from its progress reading -- or from none, where
  * the reading failed: a failed reading is not a fresh repository, so every
@@ -2047,12 +2145,17 @@ export function hasSessionsRoot(root: string): boolean {
 export function workExplorerRepository(
   root: string,
   reading: ProgressProjection | null,
+  sessionsDir: string = sessionsDirOf(root),
 ): SessionsRepository {
-  const sessionsDir = sessionsDirOf(root);
   const p = reading;
+  const line = lineOfSessionsDir(sessionsDir);
+  const isOtherLine = line !== lineOf(root);
   return {
     root,
     sessionsDir,
+    line,
+    isOtherLine,
+    otherLines: isOtherLine ? [] : otherLinesOf(root),
     label: path.basename(root),
     planPath: path.join(sessionsDir, SESSION_PLAN_FILENAME),
     activityPath: path.join(sessionsDir, ACTIVITY_LOG_FILENAME),
@@ -2064,8 +2167,8 @@ export function workExplorerRepository(
     nextSession: p ? p.repository.nextSession : null,
     lastActivityAt: p ? p.repository.lastActivityAt : null,
     possiblyStalled: p ? p.repository.possiblyStalled : false,
-    activity: currentActivity(root),
-    uncollected: uncollectedWords(root),
+    // What is running is running on this checkout's own line.
+    ...(isOtherLine ? {} : { activity: currentActivity(root), uncollected: uncollectedWords(root) }),
     forceClosed: p ? p.repository.forceClosed : false,
     schemaVersionOnDisk: p ? p.repository.schemaVersionOnDisk : null,
     // "ledger" is what a row with no reading claims, so the never-run copy
@@ -2109,18 +2212,19 @@ function sessionPlanLines(repository: SessionsRepository): Map<number, number> {
   return lines;
 }
 
-/** Activating a repository row opens its plan; a session row opens it at the session's own section. */
+/** Activating a repository row, or a line's, opens its plan; a session row opens it at the session's own section. */
 function clickOf(node: WorkExplorerNode, planLines: Map<number, number>): WorkExplorerAction | null {
-  if (node.kind !== "repository" && node.kind !== "session") return null;
+  if (node.kind !== "repository" && node.kind !== "line" && node.kind !== "session") return null;
   const line = node.kind === "session" ? (planLines.get(node.session.number) ?? null) : null;
   return {
-    id: node.kind === "repository" ? "dabblerWorkExplorer.activateRepository" : "dabblerWorkExplorer.activateSession",
+    id: node.kind === "session" ? "dabblerWorkExplorer.activateSession" : "dabblerWorkExplorer.activateRepository",
     title: "Open Session Plan",
     ...opens(node.repository.planPath, line),
   };
 }
 
-function rowOf(node: WorkExplorerNode, planLines: Map<number, number>): WorkExplorerRow {
+function rowOf(node: WorkExplorerNode, above: Map<number, number>): WorkExplorerRow {
+  const planLines = node.kind === "line" ? sessionPlanLines(node.repository) : above;
   const descriptor = descriptorFor(node);
   return {
     id: descriptor.id,

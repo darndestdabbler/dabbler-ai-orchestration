@@ -11,7 +11,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
-import { SESSIONS_REL } from "../utils/fileSystem";
+import { LEDGER_FILENAME, sessionsDirOf } from "../utils/fileSystem";
 
 interface Remembered {
   readonly terminal: vscode.Terminal;
@@ -83,7 +83,7 @@ export function closeFinishedTerminals(): void {
 /** Whether the ledger shows `session` of `repoRoot` complete or cancelled. */
 export function isOver(repoRoot: string, session: number): boolean {
   try {
-    const raw = JSON.parse(fs.readFileSync(path.join(repoRoot, SESSIONS_REL, "sessions.json"), "utf8")) as {
+    const raw = JSON.parse(fs.readFileSync(path.join(sessionsDirOf(repoRoot), LEDGER_FILENAME), "utf8")) as {
       sessions?: ReadonlyArray<{ number?: unknown; status?: unknown }>;
     };
     const row = raw.sessions?.find((entry) => entry.number === session);

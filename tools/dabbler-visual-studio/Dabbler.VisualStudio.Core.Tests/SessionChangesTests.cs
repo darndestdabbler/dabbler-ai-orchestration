@@ -17,17 +17,25 @@ namespace Dabbler.VisualStudio.Core.Tests
         [Fact]
         public void Range_is_the_parent_of_the_earliest_own_commit_to_the_latest()
         {
-            var range = SessionChanges.Range(Log, 358);
+            var range = SessionChanges.Range(Log, "358");
             Assert.NotNull(range);
             Assert.Equal("e2", range!.Start);
             Assert.Equal("e5", range.End);
-            Assert.Equal("e0", SessionChanges.Range(Log, 35)!.Start);
+            Assert.Equal("e0", SessionChanges.Range(Log, "35")!.Start);
+        }
+
+        [Fact]
+        public void Range_keeps_a_lines_sessions_apart_from_the_main_lines()
+        {
+            const string log = "e3\tSession kim-mills-3: Theirs\ne2\tSession 3: The main line's\ne1\tPlan\n";
+            Assert.Equal("e3", SessionChanges.Range(log, "kim-mills-3")!.End);
+            Assert.Equal("e2", SessionChanges.Range(log, "3")!.End);
         }
 
         [Fact]
         public void Range_is_null_for_a_session_with_no_commit_of_its_own()
         {
-            Assert.Null(SessionChanges.Range(Log, 359));
+            Assert.Null(SessionChanges.Range(Log, "359"));
         }
 
         [Fact]

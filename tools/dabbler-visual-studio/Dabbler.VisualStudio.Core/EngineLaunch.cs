@@ -53,8 +53,10 @@ namespace Dabbler.VisualStudio.Core
 
         /// <summary>
         /// The `dabbler session launch` arguments for a row's Start Session
-        /// or Consult with AI: its purpose, the engine and
-        /// model, and the sessions root and session the row's own command names.
+        /// or Consult with AI: its purpose, the engine and model, and the
+        /// session the row's own command names. No sessions root: the row
+        /// was drawn before the start, which may have moved this checkout to
+        /// another line, and the router reads the line it is on now.
         /// </summary>
         public static IReadOnlyList<string> Arguments(WorkExplorerAction action, string engine, string? model)
         {
@@ -69,8 +71,6 @@ namespace Dabbler.VisualStudio.Core
             }
             var args = new List<string> { "session", "launch", "--for", purpose, "--engine", engine };
             if (!string.IsNullOrWhiteSpace(model)) args.AddRange(new[] { "--model", model!.Trim() });
-            var sessionsDir = ValueOf(action.Argv, "--sessions-dir");
-            if (sessionsDir != null) args.AddRange(new[] { "--sessions-dir", sessionsDir });
             var session = ValueOf(action.Argv, "--session");
             if (purpose == "consult" && session != null) args.AddRange(new[] { "--session", session });
             return args;

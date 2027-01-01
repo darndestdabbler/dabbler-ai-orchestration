@@ -39,7 +39,7 @@ namespace Dabbler.VisualStudio
         public event EventHandler<(WorkExplorerNode Node, WorkExplorerAction Action)>? DifferentModelsChosen;
 
         /// <summary>Compare With Its Start was clicked on a complete session's row: that session's number.</summary>
-        public event EventHandler<int>? CompareChosen;
+        public event EventHandler<string>? CompareChosen;
 
         /// <summary>Set Up Dabbler in This Solution was clicked, under the sentence saying the repository has no session plan.</summary>
         public event EventHandler? SetUpChosen;
@@ -127,7 +127,7 @@ namespace Dabbler.VisualStudio
                 row.ContextMenu.Items.Add(different);
             }
             // What the session committed, offered where its work is finished.
-            if (node.CompleteSession is int session)
+            if (node.CompleteSession is string session)
             {
                 var compare = new MenuItem { Header = "Compare With Its Start" };
                 compare.Click += (_, _) => CompareChosen?.Invoke(this, session);

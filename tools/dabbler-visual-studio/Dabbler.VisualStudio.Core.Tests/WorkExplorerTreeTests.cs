@@ -223,9 +223,40 @@ namespace Dabbler.VisualStudio.Core.Tests
                 complete, Row("session:D:/repo/359", "session", "359: Running", null, null, "none"))));
 
             var sessions = tree.Roots[0].Children;
-            Assert.Equal(358, sessions[0].CompleteSession);
+            Assert.Equal("358", sessions[0].CompleteSession);
             Assert.Null(sessions[1].CompleteSession);
             Assert.Null(tree.Roots[0].CompleteSession);
+        }
+
+        [Fact]
+        public void Show_puts_the_persons_line_first_and_another_line_closed_below_it()
+        {
+            object Session(string id, string label, string tokens) => new
+            {
+                id, kind = "session", label, collapsible = "none", contextValue = $";session;session-complete;{tokens}",
+                actions = Array.Empty<object>(), children = Array.Empty<object>(),
+            };
+            var tree = new WorkExplorerTree();
+            tree.Show(Document(Row("repository:R", "repository", "repo", "kim-mills · 1/1", null, "collapsed",
+                Row("bucket:R/complete", "bucket", "Complete", "1", null, "collapsed", Session("session:R/3", "kim-mills-3 · Mine", "line-kim-mills;")),
+                Row("line:R/main-line", "line", "Main line", "1/1", null, "collapsed",
+                    Row("bucket:R/main-line/complete", "bucket", "Complete", "1", null, "collapsed", Session("session:R/main-line/3", "003 · Theirs", "other-line;"))))));
+
+            var repository = tree.Roots[0];
+            Assert.Equal("kim-mills · 1/1", repository.Description);
+            Assert.Equal(new[] { "Complete", "Main line" }, repository.Children.Select(row => row.Label));
+            Assert.False(repository.Children[1].IsExpanded);
+
+            var mine = repository.Children[0].Children[0];
+            var theirs = repository.Children[1].Children[0].Children[0];
+            Assert.Equal((3, "kim-mills-3"), (mine.Session, mine.CompleteSession));
+            Assert.Null(theirs.Session);
+            Assert.Null(theirs.CompleteSession);
+
+            // A notice names the session with its line, and it is this checkout's row that is shown.
+            Assert.True(tree.Reveal("R", "kim-mills-3"));
+            Assert.True(mine.IsSelected);
+            Assert.False(theirs.IsSelected);
         }
 
         [Fact]

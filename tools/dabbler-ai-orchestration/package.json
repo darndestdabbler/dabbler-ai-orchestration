@@ -422,7 +422,7 @@
       "view/item/context": [
         {
           "submenu": "dabblerWorkExplorer.openFile",
-          "when": "view == dabblerWorkExplorerTree && viewItem =~ /;dabblerRepository;/",
+          "when": "view == dabblerWorkExplorerTree && viewItem =~ /;dabbler(Repository|Line);/",
           "group": "1_open@1"
         },
         {

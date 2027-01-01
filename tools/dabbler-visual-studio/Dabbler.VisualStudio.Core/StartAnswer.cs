@@ -15,7 +15,7 @@ namespace Dabbler.VisualStudio.Core
         [JsonProperty("session")]
         public int? Session { get; private set; }
 
-        /// <summary>The router's words for why it did not start; null where it started, or refused before it could say.</summary>
+        /// <summary>The router's words for why it did not start, or for what it asks; null where it started, or refused before it could say.</summary>
         [JsonProperty("refusal")]
         public string? Refusal { get; private set; }
 
@@ -25,6 +25,9 @@ namespace Dabbler.VisualStudio.Core
 
         [JsonProperty("ways_on")]
         public IReadOnlyList<StartWayOn> WaysOn { get; private set; } = Array.Empty<StartWayOn>();
+
+        /// <summary>The dialog's title over the refusal: what the start asks, or that it did not start.</summary>
+        public string Title => WaysOn.Any(on => on.Way == "own") ? "Dabbler: which line of sessions?" : "Dabbler: the session did not start";
 
         /// <summary>One button per way on, in the router's order, titled as VS Code titles it.</summary>
         public IReadOnlyList<StartButton> Buttons =>
@@ -54,12 +57,14 @@ namespace Dabbler.VisualStudio.Core
                 case "commit": return StartingPoint ? "Commit them as the starting point" : "Commit and Push";
                 case "undo": return "Undo the Changes";
                 case "merge": return "Merge and Start";
+                case "own": return "Use My Own Line";
+                case "main": return "Use the Main Line";
                 default: return way;
             }
         }
     }
 
-    /// <summary>One way past a refused start: `commit`, `undo` or `merge`, and the `dabbler` arguments that take it.</summary>
+    /// <summary>One way past a refused start: `commit`, `undo`, `merge`, `own` or `main`, and the `dabbler` arguments that take it.</summary>
     public sealed class StartWayOn
     {
         [JsonProperty("way")]

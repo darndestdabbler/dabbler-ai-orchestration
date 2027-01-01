@@ -21,6 +21,7 @@ import type {
 } from "../src/generated/progress-projection.ts";
 import type { WorkExplorer } from "../src/generated/work-explorer.ts";
 import { parseViewArgs, viewVerb } from "../src/cli/view.ts";
+import { keepLine } from "../src/journal.ts";
 import { loadSchemaFile, schemaFailure } from "../src/schema/validate.ts";
 import {
   ICON_FILES,
@@ -57,6 +58,7 @@ import {
   verdictIsUnclean,
   verificationDescriptor,
   workExplorerRepository,
+  workExplorerTree,
   type SessionsRepository,
 } from "../src/views/workExplorer.ts";
 
@@ -209,6 +211,20 @@ export function makeProjection(
 
 function makeTempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+async function printed(argv: string[]): Promise<{ code: number; out: string }> {
+  const out: string[] = [];
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = ((chunk: unknown) => {
+    out.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
+  try {
+    return { code: await viewVerb(argv), out: out.join("") };
+  } finally {
+    process.stdout.write = write;
+  }
 }
 
 function rmrf(dir: string): void {
@@ -1708,20 +1724,6 @@ suite("workExplorer: dabbler view work-explorer", () => {
     assert.strictEqual(typeof parseViewArgs(["configuration", "--engine"]), "string");
   });
 
-  async function printed(argv: string[]): Promise<{ code: number; out: string }> {
-    const out: string[] = [];
-    const write = process.stdout.write.bind(process.stdout);
-    process.stdout.write = ((chunk: unknown) => {
-      out.push(String(chunk));
-      return true;
-    }) as typeof process.stdout.write;
-    try {
-      return { code: await viewVerb(argv), out: out.join("") };
-    } finally {
-      process.stdout.write = write;
-    }
-  }
-
   test("the JSON it prints for a fixture repository validates and offers the model's actions", async () => {
     // A repository set up and never run: its two sessions are its plan's,
     // and the first is the one `session start` would register.
@@ -1766,6 +1768,58 @@ suite("workExplorer: dabbler view work-explorer", () => {
 });
 
 suite("workExplorer: the repository a tree is built from", () => {
+  test("the view names its line and lists the others below it, closed, read from their own records and only opened", async () => {
+    const root = makeTempDir("dabbler-lines-");
+    try {
+      const main = path.join(root, "docs", "sessions");
+      const own = path.join(main, "kim-mills");
+      const write = (file: string, text: string): void => {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, text, "utf8");
+      };
+      const ledger = (number: number, status: string): string =>
+        JSON.stringify({ schemaVersion: 5, sessions: [{ number, title: "Work", status, startedAt: "2027-01-01T08:00:00-05:00" }] });
+      write(path.join(main, "sessions.json"), ledger(1, "in-progress"));
+      write(path.join(main, "session-plan.md"), "# Plan\n\n### Session 1 of 1: Work\n\nDo it.\n");
+      // A repository with one line names none.
+      const alone = workExplorerTree([{ repository: workExplorerRepository(root, makeProjection()), error: null }]);
+      assert.strictEqual(alone.repositories[0].description, "2/2");
+
+      write(path.join(own, "session-plan.md"), "# Plan\n\n### Session 1 of 1: Mine\n\nDo it.\n");
+      keepLine(root, { gitName: "Kim Mills", line: "kim-mills" });
+      // This line's session 1, whose number the main line's session 1 shares.
+      write(path.join(root, ".dabbler", "runs", "kim-mills", "s1", "approved-plan.json"), "not json");
+
+      const { code, out } = await printed(["work-explorer", "--repo-root", root]);
+      assert.strictEqual(code, 0);
+      const tree = JSON.parse(out) as WorkExplorer;
+      assert.strictEqual(schemaFailure(tree, loadSchemaFile("work-explorer.schema.json"), "the tree"), null);
+      const [repository] = tree.repositories;
+      assert.match(String(repository.description), /^kim-mills · /);
+      const rows = repository.children;
+      assert.deepStrictEqual(rows.map((row) => row.kind), ["bucket", "line"]);
+      assert.strictEqual(rows[0].children[0].click?.opens?.file, path.join(own, "session-plan.md"));
+      assert.ok(hasToken(rows[0].children[0].contextValue, "line-kim-mills"));
+
+      const other = rows[1];
+      assert.deepStrictEqual([other.label, other.collapsible], ["Main line", "collapsed"]);
+      const theirs = other.children[0].children[0];
+      assert.strictEqual(theirs.description, "in flight");
+      assert.ok(hasToken(theirs.contextValue, "other-line"));
+      assert.deepStrictEqual(theirs.children, []);
+      assert.deepStrictEqual(theirs.click?.opens, { file: path.join(main, "session-plan.md"), line: 3, fragment: null });
+      assert.ok([...other.actions, ...theirs.actions].every((action) => action.argv === null));
+      assert.ok(other.actions.length > 0);
+
+      const ids: string[] = [];
+      const walk = (all: WorkExplorer["repositories"]): void => all.forEach((row) => (ids.push(row.id), walk(row.children)));
+      walk(tree.repositories);
+      assert.strictEqual(new Set(ids).size, ids.length);
+    } finally {
+      rmrf(root);
+    }
+  });
+
   test("a repository carries the reading's sessions and its own paths", () => {
     const root = makeTempDir("dabbler-assembly-");
     try {

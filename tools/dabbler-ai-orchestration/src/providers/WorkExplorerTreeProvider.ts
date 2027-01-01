@@ -199,8 +199,8 @@ export class WorkExplorerTreeProvider
     // which is how an attention row can be answered without the provider
     // knowing anything about decisions.
     if (descriptor.command) item.command = descriptor.command;
-    if (node.kind === "repository") {
-      // Activating a repository row opens the session plan.
+    if (node.kind === "repository" || node.kind === "line") {
+      // Activating a repository row, or a line's, opens the session plan.
       item.command = {
         command: "dabblerWorkExplorer.activateRepository",
         title: "Open Session Plan",

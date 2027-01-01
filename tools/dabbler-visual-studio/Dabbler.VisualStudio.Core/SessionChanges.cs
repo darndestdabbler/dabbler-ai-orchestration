@@ -26,9 +26,10 @@ namespace Dabbler.VisualStudio.Core
         /// its earliest commit and its latest; null where no commit is its own
         /// or its earliest has no parent.
         /// </summary>
-        public static SessionRange? Range(string log, int session)
+        public static SessionRange? Range(string log, string session)
         {
-            var own = new Regex($@"^(Session {session}: |Close session {session} of |Transcript for session {session}$)");
+            var name = Regex.Escape(session);
+            var own = new Regex($@"^(Session {name}: |Close session {name} of |Transcript for session {name}$)");
             var lines = log.Replace("\r", "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
             string? latest = null;
             var earliest = -1;

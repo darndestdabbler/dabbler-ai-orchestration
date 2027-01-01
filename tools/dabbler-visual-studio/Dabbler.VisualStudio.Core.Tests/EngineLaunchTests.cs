@@ -18,13 +18,14 @@ namespace Dabbler.VisualStudio.Core.Tests
         {
             var consult = Action(ActionIds.ConsultWithAi, "dabbler", "consult", "--sessions-dir", @"D:\R\docs\sessions", "--session", "7");
             Assert.Equal(
-                new[] { "session", "launch", "--for", "consult", "--engine", "claude-code", "--model", "claude-opus-5-5", "--sessions-dir", @"D:\R\docs\sessions", "--session", "7" },
+                new[] { "session", "launch", "--for", "consult", "--engine", "claude-code", "--model", "claude-opus-5-5", "--session", "7" },
                 EngineLaunch.Arguments(consult, "claude-code", "claude-opus-5-5"));
 
-            // Continue Session runs the start Start Session runs, so its engine is a session's.
-            var resume = Action(ActionIds.ContinueSession, "dabbler", "session", "start", "--sessions-dir", @"D:\R\docs\sessions");
+            // Continue Session runs the start Start Session runs, so its engine is a session's. The
+            // row's line is not named: the start may have moved the checkout off it.
+            var resume = Action(ActionIds.ContinueSession, "dabbler", "session", "start", "--sessions-dir", @"D:\R\docs\sessions\kim-mills");
             Assert.Equal(
-                new[] { "session", "launch", "--for", "session", "--engine", "codex", "--sessions-dir", @"D:\R\docs\sessions" },
+                new[] { "session", "launch", "--for", "session", "--engine", "codex" },
                 EngineLaunch.Arguments(resume, "codex", null));
 
             Assert.Throws<ArgumentException>(() => EngineLaunch.Arguments(Action("dabblerSessionSets.cancel", "dabbler"), "codex", null));

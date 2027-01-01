@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as cp from "child_process";
 import { ROUTER_VERSION, spawnProgram } from "dabbler-ai-router";
-import { SESSIONS_REL, hasSessionsRoot } from "../utils/fileSystem";
+import { SESSIONS_REL, hasSessionsRoot, sessionsDirOf } from "../utils/fileSystem";
 import { RouterCommands, productionCommands, productionRouter } from "../router/host";
 
 /**
@@ -82,7 +82,7 @@ async function checkStateStuck(_commands: RouterCommands): Promise<void> {
   if (root) {
     const result = await productionRouter().progress({
       repoRoot: root,
-      sessionsDir: path.join(root, SESSIONS_REL),
+      sessionsDir: sessionsDirOf(root),
     });
     ch.appendLine(
       result.ok

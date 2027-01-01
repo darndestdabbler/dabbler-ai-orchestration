@@ -15,9 +15,9 @@ namespace Dabbler.VisualStudio
     {
         private StartButton? chosen;
 
-        private StartRefusalDialog(string refusal, IReadOnlyList<StartButton> buttons)
+        private StartRefusalDialog(string title, string refusal, IReadOnlyList<StartButton> buttons)
         {
-            Title = "Dabbler: the session did not start";
+            Title = title;
             SizeToContent = SizeToContent.WidthAndHeight;
             MaxWidth = 640;
             ResizeMode = ResizeMode.NoResize;
@@ -47,10 +47,10 @@ namespace Dabbler.VisualStudio
         }
 
         /// <summary>The way on a developer chose, or null where they closed the dialog.</summary>
-        public static StartButton? Ask(string refusal, IReadOnlyList<StartButton> buttons)
+        public static StartButton? Ask(string title, string refusal, IReadOnlyList<StartButton> buttons)
         {
             ThreadHelper.ThrowIfNotOnUIThread();
-            var dialog = new StartRefusalDialog(refusal, buttons);
+            var dialog = new StartRefusalDialog(title, refusal, buttons);
             return dialog.ShowModal() == true ? dialog.chosen : null;
         }
 

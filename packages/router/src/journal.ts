@@ -561,10 +561,15 @@ export function sessionId(number: number, line: string | null): string {
   return line === null ? String(number) : `${line}-${number}`;
 }
 
+/** Where this checkout's answer is kept: the file that moves when it changes line. */
+export function keptLinePath(repoRoot: string): string {
+  return join(repoRoot, MACHINE_DIRNAME, LINE_FILENAME);
+}
+
 /** The answer this checkout keeps, or null where it was never given or cannot be read. */
 export function keptLine(repoRoot: string): KeptLine | null {
   try {
-    const kept = JSON.parse(readFileSync(join(repoRoot, MACHINE_DIRNAME, LINE_FILENAME), "utf8")) as Partial<KeptLine>;
+    const kept = JSON.parse(readFileSync(keptLinePath(repoRoot), "utf8")) as Partial<KeptLine>;
     if (typeof kept.gitName !== "string") return null;
     if (kept.line === null) return { gitName: kept.gitName, line: null };
     return typeof kept.line === "string" && kept.line !== "" && lineNameOf(kept.line) === kept.line
@@ -577,7 +582,7 @@ export function keptLine(repoRoot: string): KeptLine | null {
 
 export function keepLine(repoRoot: string, kept: KeptLine): void {
   mkdirSync(join(repoRoot, MACHINE_DIRNAME), { recursive: true });
-  atomicWriteJson(join(repoRoot, MACHINE_DIRNAME, LINE_FILENAME), kept);
+  atomicWriteJson(keptLinePath(repoRoot), kept);
 }
 
 /** The line this checkout is on, or null for the main one. */

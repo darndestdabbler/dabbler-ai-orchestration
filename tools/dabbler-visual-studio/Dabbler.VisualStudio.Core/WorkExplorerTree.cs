@@ -89,17 +89,30 @@ namespace Dabbler.VisualStudio.Core
         public IReadOnlyList<WorkExplorerAction> Actions { get; }
 
         /// <summary>
-        /// The session's number where the row is a complete session, which
-        /// offers Compare With Its Start; null on every other row.
+        /// The session as its commits name it, 358 or kim-mills-12, where the
+        /// row is a complete session, which offers Compare With Its Start; null
+        /// on every other row.
         /// </summary>
-        public int? CompleteSession => Row.ContextValue.Contains(";session-complete;") ? Session : null;
+        public string? CompleteSession
+        {
+            get
+            {
+                if (!Row.ContextValue.Contains(";session-complete;") || Session == null) return null;
+                var line = Regex.Match(Row.ContextValue, ";line-([^;]+);");
+                return line.Success ? $"{line.Groups[1].Value}-{Session}" : $"{Session}";
+            }
+        }
 
-        /// <summary>The session's number where the row is a session, whatever its state; null on every other row.</summary>
+        /// <summary>
+        /// The session's number where the row is a session of the line this
+        /// checkout is on, whatever its state; null on every other row, and on
+        /// another line's sessions, which are numbered from 1 as well.
+        /// </summary>
         public int? Session
         {
             get
             {
-                if (Row.Kind != "session") return null;
+                if (Row.Kind != "session" || Row.ContextValue.Contains(";other-line;")) return null;
                 var slash = Row.Id.LastIndexOf('/');
                 return slash >= 0 && int.TryParse(Row.Id.Substring(slash + 1), out var number) ? number : (int?)null;
             }
@@ -228,12 +241,12 @@ namespace Dabbler.VisualStudio.Core
 
         /// <summary>
         /// Selects the row of session <paramref name="session"/> (a label such
-        /// as 358 or 007) of the repository at <paramref name="repositoryRoot"/>,
+        /// as 358, 007 or kim-mills-12) of the repository at <paramref name="repositoryRoot"/>,
         /// opening every row above it; false where the tree shows no such row.
         /// </summary>
         public bool Reveal(string repositoryRoot, string session)
         {
-            if (!int.TryParse(session, out var number)) return false;
+            if (!(TerminalNotice.NumberIn(session) is int number)) return false;
             var root = SamePath(repositoryRoot);
             foreach (var path in Paths(Roots, new List<WorkExplorerNode>()))
             {

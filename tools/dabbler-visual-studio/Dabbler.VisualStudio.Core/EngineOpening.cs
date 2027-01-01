@@ -58,7 +58,7 @@ namespace Dabbler.VisualStudio.Core
         /// </summary>
         public static bool Closes(string? tabFolder, int? tabSession, string root, string? closedSession)
         {
-            if (tabFolder == null || tabSession == null || !int.TryParse(closedSession, out var closed) || closed != tabSession) return false;
+            if (tabFolder == null || tabSession == null || TerminalNotice.NumberIn(closedSession) != tabSession) return false;
             return string.Equals(Normal(tabFolder), Normal(root), StringComparison.OrdinalIgnoreCase);
         }
 

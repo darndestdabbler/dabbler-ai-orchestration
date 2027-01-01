@@ -27,7 +27,7 @@ import * as vscode from "vscode";
 import {
   ENUMERATION_CLI_ALIASES,
   EXCEPTIONS_ANCHOR,
-  TRANSCRIPTS_DIRNAME,
+  transcriptsRel,
   checkStopConfirmation,
   handoverReason,
   dialsInUse,
@@ -43,7 +43,7 @@ import {
   waiveReason,
   type Router,
 } from "dabbler-ai-router";
-import { SESSIONS_REL, type SessionsRepository } from "../utils/fileSystem";
+import { SESSIONS_REL, sessionsDirOf, type SessionsRepository } from "../utils/fileSystem";
 import { productionRouter, solutionConfiguration } from "../router/host";
 import { launchDriver } from "../router/driveProcess";
 import { resolveRouterCli } from "../router/terminalShim";
@@ -154,11 +154,16 @@ export interface EngineTerminal {
 /** What `session start --json` answers: whether it registered, its refusal, and each way on as the arguments that take it. */
 export interface StartAnswer {
   readonly registered: boolean;
+  /** The session registered, on whichever line the start ran; null where none was. */
+  readonly session?: number | null;
+  /** Why it did not start, or what it asks: the ways on are its answers. */
   readonly refusal: string | null;
   /** At session 1 the uncommitted files are most likely what the project began from. */
   readonly starting_point: boolean;
-  readonly ways_on: ReadonlyArray<{ readonly way: "commit" | "undo" | "merge"; readonly args: readonly string[] }>;
+  readonly ways_on: ReadonlyArray<{ readonly way: StartWay; readonly args: readonly string[] }>;
 }
+
+type StartWay = "commit" | "undo" | "merge" | "own" | "main";
 
 /**
  * Registers a session through the bundled router and waits for it: its exit
@@ -170,8 +175,22 @@ export type SessionRegistrar = (
 ) => Promise<{ readonly code: number | null; readonly output: string; readonly answer?: StartAnswer | null }>;
 
 /** The arguments that take one way on a refused start offers, or null where it offers none. */
-function wayOn(answer: StartAnswer | null | undefined, way: "commit" | "undo" | "merge"): readonly string[] | null {
+function wayOn(answer: StartAnswer | null | undefined, way: StartWay): readonly string[] | null {
   return answer?.ways_on.find((on) => on.way === way)?.args ?? null;
+}
+
+export const OWN_LINE = "Use My Own Line";
+export const MAIN_LINE = "Use the Main Line";
+
+/**
+ * The line of sessions a start asked about, as the person answered it: null
+ * where it asked nothing, undefined where they dismissed the question. Which
+ * line is whose, and when to ask, are the router's.
+ */
+async function askLine(answer: StartAnswer | null | undefined, ui: SessionRunUi): Promise<"own" | "main" | null | undefined> {
+  if (wayOn(answer, "own") === null || wayOn(answer, "main") === null) return null;
+  const chosen = await ui.choose(answer?.refusal ?? "", [OWN_LINE, MAIN_LINE]);
+  return chosen === OWN_LINE ? "own" : chosen === MAIN_LINE ? "main" : undefined;
 }
 
 /** `dabbler session start --json` on the editor's own Node, waited for. */
@@ -513,7 +532,8 @@ function terminalFor(
   purpose: LaunchPurpose,
   session?: number,
 ): EngineTerminal | string {
-  const sessionsDir = path.join(repository.root, SESSIONS_REL);
+  // Read now and not off the row: a start may have moved this checkout to another line.
+  const sessionsDir = sessionsDirOf(repository.root);
   const line = launchLine({
     purpose,
     engine: choice.engine,
@@ -978,15 +998,22 @@ export async function runStartSession(
   // A release session is the framework's alone: no engine, model or reviewer
   // is asked for and no CLI opens. Its start runs it to the close, in the
   // Dabbler terminal.
+  let ownLine = false;
   if (releaseSessionToStart(repository.sessionsDir) !== null) {
     ui.showFrameworkTerminal(repository.root, undefined);
-    const released = await register(repository.root, ["session", "start", "--sessions-dir", SESSIONS_REL.replace(/\\/g, "/")]);
-    if (released.code !== 0) {
+    let released = await register(repository.root, ["session", "start", "--sessions-dir", SESSIONS_REL.replace(/\\/g, "/")]);
+    const line = await askLine(released.answer, ui);
+    if (line === undefined) return false;
+    if (line === "main") released = await register(repository.root, wayOn(released.answer, "main") ?? []);
+    ownLine = line === "own";
+    if (!ownLine && released.code !== 0) {
       const said = released.output.trim();
       ui.showErrorMessage(`The release session stopped before its close.${said === "" ? "" : ` ${said}`}`);
       return false;
     }
-    return true;
+    // The release is the main line's. On a line of the person's own, asked for
+    // now or found by the start, an ordinary session is what starts.
+    if (!ownLine && sessionsDirOf(repository.root) === repository.sessionsDir) return true;
   }
   const configured = ask ? null : (ui.configured ?? configuredStart)(repository.root);
   if (configured !== null && "message" in configured) {
@@ -1030,8 +1057,11 @@ export async function runStartSession(
   }
   // Registering is the framework's, not the AI's: the identity is on the
   // record before anything opens, and a refusal opens nothing.
-  const args = startArguments(picked, model, reviewers);
+  const args = [...startArguments(picked, model, reviewers), ...(ownLine ? ["--line=own"] : [])];
   let registered = await register(repository.root, args);
+  const line = await askLine(registered.answer, ui);
+  if (line === undefined) return false;
+  if (line !== null) registered = await register(repository.root, wayOn(registered.answer, line) ?? args);
   // Uncommitted changes: committing them or undoing them is the framework's
   // to do, once the person has said which. The ways on are the start's own
   // answer, each as the arguments that take it.
@@ -1070,7 +1100,7 @@ export async function runStartSession(
   // No framework process is started here: the AI's one request, and then each
   // of its answers, is what moves the session on.
   const opened = ui.openTerminal(asRegistered(repository, picked, model, terminal));
-  rememberEngineTerminal(opened, repository.root, repository.nextSession);
+  rememberEngineTerminal(opened, repository.root, registered.answer?.session ?? repository.nextSession);
   // The framework's own terminal, beside the CLI. Both, or the person is
   // watching their engine work with no sight of what the framework is
   // doing -- which is the arrangement this session exists to build.
@@ -1312,7 +1342,7 @@ export async function runOpenTranscript(
   open: (page: string, fragment: string) => Thenable<boolean> = (page, fragment) =>
     vscode.env.openExternal(vscode.Uri.file(page).with({ fragment })),
 ): Promise<boolean> {
-  const page = path.join(repository.root, TRANSCRIPTS_DIRNAME, sessionTranscriptName(sessionNumber));
+  const page = path.join(repository.root, transcriptsRel(repository.root), sessionTranscriptName(sessionNumber));
   if (!fs.existsSync(page)) {
     ui.showInformationMessage(
       `Session ${String(sessionNumber).padStart(3, "0")} has no committed transcript yet: the page is written after the close.`,

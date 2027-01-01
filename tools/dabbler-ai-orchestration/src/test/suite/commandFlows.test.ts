@@ -25,6 +25,8 @@ import {
 } from "../../commands/bootstrapProject";
 import {
   ENGINES,
+  MAIN_LINE,
+  OWN_LINE,
   START_WITHOUT_AUXILIARY,
   type EngineTerminal,
   type SessionRegistrar,
@@ -763,10 +765,10 @@ function registrarOf(code: number | null = 0, output = ""): SessionRegistrar & {
 function refusedWith(
   args: readonly string[],
   refusal: string,
-  ways: ReadonlyArray<"commit" | "undo" | "merge">,
+  ways: ReadonlyArray<"commit" | "undo" | "merge" | "own" | "main">,
   startingPoint = false,
 ): Awaited<ReturnType<SessionRegistrar>> {
-  const flags = { commit: "--commit-changes", undo: "--undo-changes", merge: "--merge-origin" } as const;
+  const flags = { commit: "--commit-changes", undo: "--undo-changes", merge: "--merge-origin", own: "--line=own", main: "--line=main" } as const;
   return {
     code: 2,
     output: `start: refused -- ${refusal}`,
@@ -1607,6 +1609,64 @@ suite("The way on a Start refusal carries", () => {
     } finally {
       editor.restore();
     }
+  });
+});
+
+suite("Start Session where a git name is new to the repository", () => {
+  /** A router that asks until it is answered, as it does for one checkout, and then asks nothing. */
+  function asking(): SessionRegistrar & { calls: string[][] } {
+    const calls: string[][] = [];
+    let answered = false;
+    const register = (async (_root: string, args: readonly string[]) => {
+      calls.push([...args]);
+      if (args.some((arg) => arg.startsWith("--line="))) answered = true;
+      return answered
+        ? { code: 0, output: "", answer: { registered: true, session: 1, refusal: null, starting_point: false, ways_on: [] } }
+        : refusedWith(args, "The main line is Dennis's. Which line, Kim Mills?", ["own", "main"]);
+    }) as SessionRegistrar & { calls: string[][] };
+    register.calls = calls;
+    return register;
+  }
+  const configured = () => ({ picked: ENGINES[0], model: "haiku" });
+
+  test("asks once which line, and starts with the person's own", async () => {
+    const asked: Array<[string, readonly string[]]> = [];
+    const drove = driveUi({
+      configured,
+      choose: async (message, actions) => {
+        asked.push([message, actions]);
+        return OWN_LINE;
+      },
+    });
+    const register = asking();
+    assert.strictEqual(await runStartSession(makeRepository(), drove.ui, register), true);
+    assert.deepStrictEqual(asked, [["The main line is Dennis's. Which line, Kim Mills?", [OWN_LINE, MAIN_LINE]]]);
+    assert.deepStrictEqual(register.calls[1], [...register.calls[0], "--line=own"]);
+    assert.strictEqual(drove.terminals.length, 1);
+
+    assert.strictEqual(await runStartSession(makeRepository(), drove.ui, register), true);
+    assert.strictEqual(asked.length, 1);
+    assert.ok(!register.calls[2].includes("--line=own"));
+  });
+
+  test("starts nothing when the question is dismissed", async () => {
+    const drove = driveUi({ configured });
+    const register = asking();
+    assert.strictEqual(await runStartSession(makeRepository(), drove.ui, register), false);
+    assert.strictEqual(register.calls.length, 1);
+    assert.deepStrictEqual([drove.terminals, drove.errors], [[], []]);
+  });
+
+  test("starts an ordinary session on their own line where the main line's next is a release", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "release-line-"));
+    fs.mkdirSync(path.join(root, "docs", "sessions"), { recursive: true });
+    fs.writeFileSync(path.join(root, "docs", "sessions", "session-plan.md"), "### Session 1 of 1: Release 1.0.0 (release: 1.0.0)\n", "utf8");
+    const drove = driveUi({ configured, choose: async () => OWN_LINE });
+    const register = asking();
+    assert.strictEqual(await runStartSession(makeRepository({ root }), drove.ui, register), true);
+    assert.strictEqual(register.calls.length, 2);
+    assert.ok(register.calls[1].includes("--engine") && register.calls[1].includes("--line=own"));
+    assert.strictEqual(drove.terminals.length, 1);
   });
 });
 

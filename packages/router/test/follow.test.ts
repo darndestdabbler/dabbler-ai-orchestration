@@ -40,6 +40,15 @@ suite("follow: followedPaths", () => {
     assert.ok(followedPaths("configuration", [root]).map(slash).includes(`${slash(user)}/preferences.json`));
   });
 
+  test("the Work Explorer follows the checkout's answer about its line, and every other line", () => {
+    const other = path.join(root, "docs", "sessions", "kim-mills");
+    fs.mkdirSync(other, { recursive: true });
+    fs.writeFileSync(path.join(other, "session-plan.md"), "# Plan\n");
+    const paths = followedPaths("work-explorer", [root]).map(slash);
+    assert.ok(paths.includes(`${slash(root)}/.dabbler/line.json`));
+    assert.ok(paths.includes(`${slash(other)}/sessions.json`));
+  });
+
   test("the configuration follows the credentials index, so a stored key repaints the API Keys rows", () => {
     setCredentialsPath(path.join(user, "credentials.json"));
     try {

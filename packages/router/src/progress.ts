@@ -1829,6 +1829,10 @@ export function buildProjection(
   // `.dabbler/runs/s<N>/`. The inverse of the one rule that places the
   // sessions root is `evidence.repoRootFromSessionsDir`.
   const repoRoot = repoRootFromSessionsDir(sessionsDir);
+  // The run records are of the line this checkout is on, and are numbered as
+  // every line is: another line's session 3 has none here, and reading them
+  // by its number would show this line's session 3 under its name.
+  const hasRuns = lineOfSessionsDir(sessionsDir) === lineOf(repoRoot);
   let raw = readRawSessionState(sessionsDir);
 
   // A repository that has been set up and never run has no ledger, and its
@@ -1894,7 +1898,7 @@ export function buildProjection(
     options.stalledAfterSeconds > 0
       ? Math.trunc(options.stalledAfterSeconds)
       : stalledAfterSeconds(repoRoot);
-  const movedAt = lastActivityAt(sessionsDir, repoRoot, view["currentSession"]);
+  const movedAt = lastActivityAt(sessionsDir, hasRuns ? repoRoot : null, view["currentSession"]);
   const held = heldBy(viewSessions.filter(isRecord), null, lineOfSessionsDir(sessionsDir));
   const sessionsOut: Record<string, unknown>[] = [];
   for (const entry of viewSessions) {
@@ -1953,7 +1957,7 @@ export function buildProjection(
       verification: null as unknown,
       verificationRefused: null as string | null,
     };
-    if (inFlight && Number.isInteger(number)) {
+    if (hasRuns && inFlight && Number.isInteger(number)) {
       try {
         sessionOut["tasks"] = buildTaskRows(sessionsDir, number as number);
       } catch (error) {
@@ -1975,7 +1979,7 @@ export function buildProjection(
       const waiting = waitingView(repoRoot, number as number);
       if (waiting !== null) sessionOut["waiting"] = waiting;
     }
-    if (Number.isInteger(number)) {
+    if (hasRuns && Number.isInteger(number)) {
       try {
         sessionOut["verification"] = buildVerificationView(
           repoRoot,
@@ -2082,7 +2086,8 @@ export function buildProjection(
       sessionsCompleted: (view["completedSessions"] as unknown[] | null)?.length ?? 0,
       currentSession: view["currentSession"] ?? null,
       lastActivityAt: movedAt,
-      possiblyStalled: possiblyStalled(movedAt, view["currentSession"] ?? null, threshold),
+      // Another line's session moves on its own person's machine, which this record cannot see.
+      possiblyStalled: hasRuns && possiblyStalled(movedAt, view["currentSession"] ?? null, threshold),
       stalledAfterSeconds: view["currentSession"] ? threshold : null,
       // Counted off the rows rather than off `planned`, so the two ways a row
       // can be planned -- merged over a ledger, or sourced from the plan

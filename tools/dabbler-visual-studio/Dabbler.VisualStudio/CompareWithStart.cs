@@ -32,7 +32,7 @@ namespace Dabbler.VisualStudio
         }
 
         /// <summary>Lists what session <paramref name="session"/> of <paramref name="repositoryRoot"/> changed, and compares the file chosen.</summary>
-        public async Task CompareAsync(string repositoryRoot, int session)
+        public async Task CompareAsync(string repositoryRoot, string session)
         {
             await TaskScheduler.Default;
             SessionRange? range;

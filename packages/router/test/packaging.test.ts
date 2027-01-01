@@ -981,9 +981,13 @@ describe("a release stamping its own version", () => {
     const sandbox = makeAnsweredSandbox({
       "version.json": JSON.stringify({ "//": "the one version", version: "1.2.0", stamp, changelog: "docs/CHANGELOG.md" }),
       "docs/CHANGELOG.md": "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- A thing.\n\n## [1.2.0] — 2026-11-01\n",
+      "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions: [{ number: 1, title: "One", status: "not-started" }], outsideCommits: { lookedAt: "old", commits: [] } }),
     });
     try {
       assert.equal(stampRelease(sandbox.repo, "1.3.0", "2026-11-29"), null);
+      // Accounted for before the push: a release refused after this starts again without its stamp being listed.
+      const wrote = sandbox.calls.filter((args) => args[0] === "commit" || args[0] === "push").map((args) => (args[0] === "push" ? "push" : args.at(-1)));
+      assert.deepEqual(wrote.slice(-2), ["docs/sessions/sessions.json", "push"]);
       const version = JSON.parse(readFileSync(join(sandbox.repo, "version.json"), "utf8")) as Record<string, unknown>;
       assert.deepEqual(version, { "//": "the one version", version: "1.3.0", stamp, changelog: "docs/CHANGELOG.md" });
       assert.equal(readFileSync(join(sandbox.repo, "stamped.txt"), "utf8"), "1.3.0");

@@ -34,7 +34,7 @@ import { PROJECT_CONFIG_FILENAME } from "../config.ts";
 import { STATUS_IN_PROGRESS } from "../progress.ts";
 import { readRawSessionState } from "../sessionState.ts";
 import { writeProjection } from "../projection.ts";
-import { commitBeforeDeclaring, undeclaredSessionInFlight } from "../writers.ts";
+import { accountForOwnCommit, commitBeforeDeclaring, undeclaredSessionInFlight } from "../writers.ts";
 import {
   DECOMPOSITION_PROMPT,
   MAINTENANCE_DECOMPOSITION_PROMPT,
@@ -697,6 +697,7 @@ function commitStartingPoint(projectDir: string): string {
   if (added.code !== 0) return `could not commit the starting point (${added.stderr.trim() || "git add failed"})`;
   if (runGit(root, ["diff", "--cached", "--quiet", "--", scope]).code === 0) return "";
   const committed = commitAsFramework(root, "Starting point", [scope]);
+  if (committed.code === 0) accountForOwnCommit(root, sessionsDirFor(projectDir));
   return committed.code === 0
     ? "committed the files already in the folder as the project's starting point."
     : `could not commit the starting point (${committed.stderr.trim() || "git commit failed"})`;
@@ -967,5 +968,6 @@ function commitOwnScaffold(
       reason: committed.stderr.trim() || "git commit failed",
     };
   }
+  accountForOwnCommit(root, sessionsDirFor(projectDir));
   return { committed: true, reason: "" };
 }

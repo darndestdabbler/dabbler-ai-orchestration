@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { FRAMEWORK_TRAILER, isSessionRecordPath, repoRelativePath, runGit } from "./journal.ts";
+import { RELEASE_ENGINE } from "./projection.ts";
 import { readRawSessionState } from "./sessionState.ts";
 import { verdictIsAPass } from "./verdict.ts";
 
@@ -254,15 +255,32 @@ export function outsideCommitsBase(repoRoot: string, sessionsDir: string, sessio
 }
 
 /**
- * The record with every commit from the one last looked at to `lookedAt` that carries no
- * framework trailer and changes a file outside the sessions root and the
- * session records. With no record yet it only sets the mark: what was
- * committed before that is not asked about.
+ * The commits the sessions' rows name as the framework's: what each session
+ * landed, and the stamp a release started from. Another session's start is
+ * only where the branch was, whoever put it there.
+ */
+function commitsRowsName(rows: readonly Row[]): ReadonlySet<unknown> {
+  return new Set(
+    rows.flatMap((row) => [
+      (row["outcome"] as Row | undefined)?.["committed"],
+      (row["orchestrator"] as Row | null | undefined)?.["engine"] === RELEASE_ENGINE ? row["startCommit"] : undefined,
+    ]),
+  );
+}
+
+/**
+ * The record with every commit from the one last looked at to `lookedAt` that
+ * changes a file outside the sessions root and the session records, and that is
+ * not the framework's. It is the framework's where it carries the trailer and a
+ * session's row names it: the trailer alone is also on what another copy of the
+ * repository's own sessions committed. With no record yet it only sets the
+ * mark: what was committed before that is not asked about.
  *
  * What git cannot read is said in `unread`, and the mark stays where it was, so
  * the next start reads the same commits. A mark that rewritten history no
  * longer holds is replaced by the oldest framework commit there is: that lists
- * some commits twice over rather than any not at all.
+ * some commits twice over rather than any not at all. The trailer is enough
+ * there, because no row knows a commit by the id the rewrite gave it.
  */
 export function lookForOutsideCommits(
   repoRoot: string,
@@ -279,19 +297,25 @@ export function lookForOutsideCommits(
     "--format=%x1e%H%x1f%an%x1f%aI%x1f%s%x1f%B%x1f", `${mark}..${lookedAt}`,
   ]);
   let log = since(before.lookedAt);
+  let rewritten = false;
   if (log.code !== 0 && runGit(repoRoot, ["cat-file", "-e", `${before.lookedAt}^{commit}`]).code !== 0) {
     if (runGit(repoRoot, ["rev-parse", "--is-shallow-repository"]).stdout.trim() === "true") {
       return { record: before, unread: "this is a shallow clone; run `git fetch --unshallow`" };
     }
     const ours = runGit(repoRoot, ["rev-list", "--reverse", "--topo-order", "--fixed-strings", `--grep=${FRAMEWORK_TRAILER}`, lookedAt]);
     const oldest = ours.code === 0 ? ours.stdout.split("\n")[0]!.trim() : "";
-    if (oldest !== "") log = since(oldest);
+    if (oldest !== "") {
+      log = since(oldest);
+      rewritten = true;
+    }
   }
   if (log.code !== 0) return { record: before, unread: log.stderr.trim() || "git gave no reason" };
   const root = `${repoRelativePath(repoRoot, sessionsDir)}/`;
+  const named = commitsRowsName(rowsAt(sessionsDir));
   const found = log.stdout.split("\x1e").slice(1).flatMap((entry): OutsideCommit[] => {
     const [commit = "", by = "", at = "", subject = "", message = "", names = ""] = entry.split("\x1f");
-    if (message.split("\n").some((line) => line.trim() === FRAMEWORK_TRAILER)) return [];
+    const hasTrailer = message.split("\n").some((line) => line.trim() === FRAMEWORK_TRAILER);
+    if (hasTrailer && (rewritten || named.has(commit))) return [];
     const files = names.split("\n").filter((name) => name !== "");
     if (files.every((file) => file.startsWith(root) || isSessionRecordPath(file))) return [];
     return [{ commit, by, at, subject: subject || "(no subject)", files }];

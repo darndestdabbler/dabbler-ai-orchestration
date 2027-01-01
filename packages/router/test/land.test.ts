@@ -2,6 +2,7 @@
 // bytes, from facts alone.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
@@ -17,6 +18,7 @@ import {
   outsideCommitsAfterRollback,
 } from "../src/land.ts";
 import { stepChangedPaths } from "../src/drive.ts";
+import { accountForOwnCommit } from "../src/writers.ts";
 import { gitAnswers, seed, tempDir } from "./support/answers.ts";
 
 const GREEN = { outcome: "passed", treeDigest: "tree-a", surfaceDigest: "surface-a", recordedAt: "2026-09-07T00:00:00Z" };
@@ -109,19 +111,20 @@ describe("commits made outside a session", () => {
   });
   const logged = (commit: string, files: string[], trailer = ""): string =>
     `\x1e${commit}\x1fPat\x1f2026-12-24T09:00:00-05:00\x1fCommit ${commit}\x1fCommit ${commit}\n${trailer}\x1f\n\n${files.join("\n")}\n`;
-  const look = (log: { code?: number; stdout?: string; stderr?: string }, before: Parameters<typeof lookForOutsideCommits>[2]) => {
+  const LINE = "\nDabbler-Commit: framework\n";
+  const look = (log: { code?: number; stdout?: string; stderr?: string }, before: Parameters<typeof lookForOutsideCommits>[2], repo = "/repo") => {
     const restore = gitAnswers([[(args) => args.includes("log") && args.includes("old..head"), log], [["cat-file", "-e"], {}]]);
     try {
-      return lookForOutsideCommits("/repo", "/repo/docs/sessions", before, "head");
+      return lookForOutsideCommits(repo, join(repo, "docs", "sessions"), before, "head");
     } finally {
       restore();
     }
   };
 
-  it("are those with no trailer that change a file outside the sessions root and the records, added to the ones known", () => {
+  it("are those after the mark that change a file outside the sessions root and the records, added to the ones known", () => {
     const stdout = [
       logged("theirs", ["src/a.ts", "docs/sessions/session-plan.md"]),
-      logged("ours", ["src/b.ts"], "\nDabbler-Commit: framework\n"),
+      logged("close", ["docs/sessions/sessions.json"], LINE),
       logged("plan", ["docs/sessions/session-plan.md"]),
       logged("page", ["docs/transcripts/session-001.html"]),
       logged("merge", []),
@@ -131,6 +134,58 @@ describe("commits made outside a session", () => {
     assert.equal(looked.record.lookedAt, "head");
     assert.deepEqual(looked.record.commits.map((item) => item.commit), ["known", "theirs", "prose"]);
     assert.deepEqual(looked.record.commits[1], { ...found("theirs"), files: ["src/a.ts", "docs/sessions/session-plan.md"] });
+  });
+
+  it("are cleared by a row that names them, and not by the framework's line alone", () => {
+    const repo = tempDir("outside-named-");
+    const sessions = [
+      { number: 1, orchestrator: { engine: "claude-code" }, startCommit: "begun", outcome: { committed: "landed" } },
+      { number: 2, orchestrator: { engine: "framework" }, startCommit: "stamp", outcome: { committed: null } },
+      { number: 3, orchestrator: null },
+    ];
+    seed(repo, { "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions }) });
+    const stdout = [
+      logged("landed", ["src/a.ts"], LINE),
+      logged("stamp", ["version.json"], LINE),
+      logged("fork", ["src/b.ts"], LINE),
+      // Where an ordinary session began says nothing of who made the commit.
+      logged("begun", ["src/c.ts"], LINE),
+    ].join("");
+    assert.deepEqual(look({ stdout }, { lookedAt: "old", commits: [] }, repo).record.commits.map((item) => item.commit), ["fork", "begun"]);
+  });
+
+  it("are not the changes a person had committed at a start, which the record accounts for with what came before them", () => {
+    const at = (state: Record<string, unknown>) => {
+      const repo = tempDir("outside-own-");
+      const sessionsDir = join(repo, "docs", "sessions");
+      seed(repo, { "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions: [{ number: 1, title: "One", status: "not-started" }], ...state }) });
+      const commits: string[] = [];
+      const restore = gitAnswers([
+        [["rev-parse", "--verify", "-q", "HEAD^"], { stdout: "before-own" }],
+        [["rev-parse", "--verify", "-q", "HEAD"], { stdout: "own" }],
+        [(args) => args.includes("log") && args.includes("old..before-own"), { stdout: logged("theirs", ["src/a.ts"]) }],
+        [(args) => args.includes("log") && args.includes("own..head"), { stdout: logged("record", ["docs/sessions/sessions.json"], LINE) }],
+        [["add"], {}],
+        [(args) => args[0] === "commit" && commits.push(args.slice(args.indexOf("--") + 1).join(" ")) > 0, {}],
+        [() => true, { code: 1 }],
+      ]);
+      try {
+        accountForOwnCommit(repo, sessionsDir);
+        const record = JSON.parse(readFileSync(join(sessionsDir, "sessions.json"), "utf8")).outsideCommits;
+        return { record, commits, next: record && lookForOutsideCommits(repo, sessionsDir, record, "head").record };
+      } finally {
+        restore();
+      }
+    };
+    const mark = { lookedAt: "old", commits: [] };
+    const accounted = at({ outsideCommits: mark });
+    assert.deepEqual(accounted.record, { lookedAt: "own", commits: [found("theirs")] });
+    assert.deepEqual(accounted.commits, ["docs/sessions/sessions.json"]);
+    assert.deepEqual(accounted.next, { lookedAt: "head", commits: [found("theirs")] });
+
+    assert.deepEqual(at({}).commits, [], "no start has looked yet");
+    const running = at({ outsideCommits: mark, sessions: [{ number: 1, title: "One", status: "in-progress" }] });
+    assert.deepEqual([running.record, running.commits], [mark, []]);
   });
 
   it("are none at the first look, which only sets the mark, and are read again at the next where git could not read them", () => {
@@ -147,7 +202,7 @@ describe("commits made outside a session", () => {
         [["cat-file", "-e"], { code: 1 }],
         [["rev-parse", "--is-shallow-repository"], { stdout: shallow }],
         [["rev-list"], { stdout: "ours\nlater\n" }],
-        [(args) => args.includes("ours..head"), { stdout: logged("theirs", ["src/a.ts"]) }],
+        [(args) => args.includes("ours..head"), { stdout: logged("rewritten", ["src/b.ts"], LINE) + logged("theirs", ["src/a.ts"]) }],
       ]);
       try {
         return lookForOutsideCommits("/repo", "/repo/docs/sessions", before, "head");

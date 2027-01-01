@@ -14837,6 +14837,13 @@
       "dateTime": "2027-01-01T03:36:02.388000-05:00",
       "task": "Release 4.3.0: the framework packs and publishes what is on the trunk.",
       "releasable": true
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 469,
+      "dateTime": "2027-01-01T04:57:01.354000-05:00",
+      "task": "Make the check for commits made outside a session believe this repository's record and not the line in a commit message. A commit that carries `Dabbler-Commit: framework` is passed over only where it changes nothing but the record's files, or where sessions.json accounts for it: a session's row names it, or the record's own mark already covers it. The framework makes four kinds of commit outside a session that the record says nothing of today (changes a person had committed at a start, a version stamp, a configuration choice, and a refresh of the managed files by bootstrap); each is accounted for in sessions.json when it is made, with no change to the record's schema, so that none of them is listed to a person. The check starts where it starts today, and the guide and the extension's changelog say what clears a commit.",
+      "releasable": false
     }
   ]
 }

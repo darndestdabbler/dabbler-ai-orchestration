@@ -1792,11 +1792,27 @@ still shown as "ended at the cap, unreviewed", and one a person signed as
 
 A review reads what a session changed. Code you or an AI commit between
 sessions has been through none, so the framework says so instead of letting it
-pass unseen. Each commit the framework makes ends with the line
-`Dabbler-Commit: framework`. At `session start` it reads the commits since the
-last start, and lists each one that has no such line and changes a file outside
-`docs/sessions/` and the session records. A commit that changes only documents
-elsewhere is listed like any other.
+pass unseen. At `session start` it reads the commits since the last start, and
+lists each one it cannot clear. A commit that changes only documents is listed
+like any other.
+
+**What clears a commit is this repository's own record.** One is not listed
+where:
+
+- it changes only files in `docs/sessions/` and the session records, as a
+  session's close and its transcript page do; or
+- it ends with the line `Dabbler-Commit: framework`, and `sessions.json` names
+  it: as the work a session landed, or as the version stamp a release started
+  from; or
+- the framework made it outside a session, and moved the record's mark past it
+  as it did so. Those are the changes you had it commit with
+  `--commit-changes`, which were your decision already, a version stamp, a
+  choice made with `dabbler configure`, and what `dabbler bootstrap` commits.
+  A small commit of `sessions.json` follows each one.
+
+The line alone clears nothing. Every copy of Dabbler writes it, so work done
+with Dabbler in a fork carries it too. Merged here, that work is listed,
+because no session of this repository reviewed it.
 
 **No start is refused, and nobody is stopped.** The start prints how many it
 found and goes on. All of them together are one item under *Decisions* in the
@@ -1823,10 +1839,11 @@ clone, the start says so and goes on, the next start reads them again, and a
 release refuses until they have been read.
 
 What it does not look at: commits made before the first start on version 4.1.0
-or later, and changes you had the framework commit with `--commit-changes`,
-which were your decision already. A commit made while a session runs is in that
-session's review. This notices drift; it does not stop somebody who writes the
-line by hand.
+or later, and any that an earlier start has read. A commit made while a session
+runs is in that session's review. Where history was rewritten and the last
+commit read is gone, no record knows the commits by their new names, so that
+one time the line is believed. This notices drift; it does not stop somebody
+who edits `sessions.json` by hand as well.
 
 ## The end
 

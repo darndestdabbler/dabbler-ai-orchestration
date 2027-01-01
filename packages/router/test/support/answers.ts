@@ -508,6 +508,10 @@ export function makeAnsweredRepo(
         throw new Error(`no recorded git answer for a diff between two trees: git ${args.join(" ")}`);
       },
     ],
+    // The commit just made, the one before it, and nothing between an earlier mark and that.
+    [["rev-parse", "--verify", "-q", "HEAD^"], { stdout: EARLIER_COMMIT }],
+    [["rev-parse", "--verify", "-q", "HEAD"], { stdout: HEAD_COMMIT }],
+    [(args) => args.includes("log") && args.includes("--reverse"), { stdout: "" }],
     GIT_INIT,
   ]);
   return {

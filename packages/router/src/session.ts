@@ -264,6 +264,7 @@ import {
   recordRollback,
   releaseHold,
   WorkBegunError,
+  accountForOwnCommit,
   workBegunRefusal,
 } from "./writers.ts";
 import { writeErr, writeOut } from "./output.ts";
@@ -924,6 +925,7 @@ function commitChangesBeforeStart(repoRoot: string, number: number, paths: reado
   const message = number === 1 ? "Starting point" : `Commit changes made before session ${number} started`;
   const committed = commitAsFramework(repoRoot, message);
   if (committed.code !== 0) return `git commit failed: ${firstLine(committed.stderr || committed.stdout)}`;
+  accountForOwnCommit(repoRoot, sessionsDirFor(repoRoot));
   const upstream = runGit(repoRoot, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]);
   if (upstream.code !== 0 || heldPush(sessionsDirFor(repoRoot)) !== null) return null;
   const pushed = runGit(repoRoot, ["push"]);
@@ -1927,7 +1929,8 @@ function startRelease(
       totalSessions: options.totalSessions,
       refs: planRefs(sessionsDir, requested),
       startCommit: headCommit(repoRootFromSessionsDir(sessionsDir)),
-      outsideCommits,
+      // Looked for again: a stamp made since has moved the mark.
+      outsideCommits: outsideCommitsAtStart(sessionsDir).record,
     });
   }
   if (options.answer) options.answer.session = requested;
@@ -2186,6 +2189,8 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
       if (begun.paths.length > 0) {
         const repoRoot = repoRootFromSessionsDir(sessionsDir);
         if (options.commitChanges === true) {
+          // Said before the commit, which moves the mark past what is found here.
+          outsideCommitsAtStart(sessionsDir);
           const refused = commitChangesBeforeStart(repoRoot, requested, begun.paths);
           if (refused !== null) {
             refuseStart(refused, options.answer);

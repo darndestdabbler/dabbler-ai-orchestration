@@ -12,6 +12,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Work done with Dabbler in a fork is listed when it is merged.** Dabbler
+  lists code committed outside a session, and passed over any commit whose
+  message carries `Dabbler-Commit: framework`. A contributor's own Dabbler
+  writes that line too, so their merged work was never listed, and a release
+  could publish code no session here had reviewed. A commit is now passed over
+  only where this repository's `sessions.json` accounts for it, or where it
+  changes only the session records.
+
+  The framework accounts for its own commits outside a session as it makes
+  them, so a version stamp, a `dabbler configure` choice or a
+  `dabbler bootstrap` refresh is followed by a small commit of
+  `sessions.json`. Commits an earlier start has read are not read again. A
+  choice configured with an older version since your last session may be listed
+  once: approve it.
+
 ## [4.3.0] — 2027-01-01
 
 ### Changed

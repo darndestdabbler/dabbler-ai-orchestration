@@ -82,6 +82,7 @@ import {
   SETTINGS_RELPATH,
 } from "../settings.ts";
 import { workingDirectory } from "../workdir.ts";
+import { accountForOwnCommit } from "../writers.ts";
 import {
   authoringNode,
   orchestratorOf,
@@ -919,6 +920,7 @@ function commitChoice(repoRoot: string, keys: readonly string[]): string | null 
   if (committed.code !== 0) {
     return `${path} was not committed (${firstLine(committed.stderr || committed.stdout)}); the next Start offers to commit and push it`;
   }
+  accountForOwnCommit(repoRoot, sessionsDirFor(repoRoot));
   if (runGit(repoRoot, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]).code !== 0) {
     return `${path} is committed`;
   }

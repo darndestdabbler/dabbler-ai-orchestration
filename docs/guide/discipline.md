@@ -109,6 +109,22 @@ the repository, never the engine's account of them:
 The framework commits, pushes and closes. The engine runs none of those
 steps and is not asked to.
 
+## A commit no session made is listed
+
+Code committed between sessions has been through no review. At each start the
+framework reads the commits since the last one and lists those it cannot clear,
+as one item in the **Waiting on You** list. No start is refused for it, but a
+release is, until a person approves them or sends them to a session.
+
+What clears a commit is this repository's own record, and not what its message
+says. `Dabbler-Commit: framework` is on every commit any copy of Dabbler makes,
+a contributor's in a fork among them, so a commit that carries it is still
+listed unless `sessions.json` accounts for it or it changes only the session
+records.
+
+*See it:* `outsideCommits` in `docs/sessions/sessions.json`, and
+[Commits made outside a session](../driving-a-session.md#commits-made-outside-a-session).
+
 ## The verbs that are a person's
 
 Some decisions are not the engine's to make, and the framework refuses them

@@ -28,9 +28,9 @@ import {
 } from "./evidence.ts";
 import { readRecords, releaseTestsHold } from "./testEvidence.ts";
 import { materialWorktreeChanges, previewPaths } from "./gates.ts";
-import { nowIso, platformNewlines } from "./journal.ts";
+import { commitAsFramework, nowIso, platformNewlines, repoRelativePath, runGit } from "./journal.ts";
 import { proposedPlanChange } from "./approvedPlan.ts";
-import { type Card, type OutsideCommits, cardsForRow, cardsOf, heldBy, outsideCommitsOf } from "./land.ts";
+import { type Card, type OutsideCommits, cardsForRow, cardsOf, heldBy, lookForOutsideCommits, outsideCommitsOf } from "./land.ts";
 import { readRounds } from "./ledger.ts";
 import {
   KIND_TASK_DECLARATION,
@@ -792,6 +792,33 @@ export function onDiskState(raw: Record<string, unknown>): Record<string, unknow
     if (key in raw) state[key] = raw[key];
   }
   return state;
+}
+
+/**
+ * Account in `sessions.json` for the commit HEAD is, which the framework just
+ * made outside a session and no row will name: what came before it is looked at
+ * as a start would, and the mark moves to it. The record is committed too, so
+ * that it reaches every other checkout with the commit it clears. Called before
+ * the push.
+ *
+ * Nothing is done where no start has looked yet, which asks about nothing
+ * earlier, or while a session runs, whose own close moves the mark. Where git
+ * cannot read what came before, the mark stays, and the commit is listed rather
+ * than one before it missed.
+ */
+export function accountForOwnCommit(repoRoot: string, sessionsDir: string): void {
+  const state = readRawSessionState(sessionsDir);
+  const before = outsideCommitsOf(state);
+  const sessions = Array.isArray(state?.["sessions"]) ? state["sessions"].filter(isRecord) : [];
+  if (state === null || before === null || sessions.some((row) => row["status"] === STATUS_IN_PROGRESS)) return;
+  const [own, parent] = ["HEAD", "HEAD^"].map((name) => runGit(repoRoot, ["rev-parse", "--verify", "-q", name]).stdout.trim());
+  if (!own || !parent) return;
+  const looked = lookForOutsideCommits(repoRoot, sessionsDir, before, parent);
+  if (looked.unread !== null) return;
+  validateAndWriteState(sessionsDir, { ...onDiskState(state), outsideCommits: { ...looked.record, lookedAt: own } });
+  const path = repoRelativePath(repoRoot, join(sessionsDir, STATE_FILENAME));
+  runGit(repoRoot, ["add", "--", path]);
+  commitAsFramework(repoRoot, `Record ${own.slice(0, 7)} as the framework's own commit`, [path]);
 }
 
 // --- activity-log.json -------------------------------------------------------

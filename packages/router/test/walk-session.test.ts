@@ -3062,6 +3062,28 @@ describe("a person's decisions on held work", () => {
     });
   }
 
+  it("does not list the changes a start commits for a person, and still says what was committed by hand before them", async () => {
+    setProviderKeys();
+    resetRouter();
+    resetRuntimeMode();
+    const repo = makeRepo(SEED, { origin: true });
+    const sessionsDir = join(repo, "docs", "sessions");
+    configure([]);
+    const sessions = [{ number: 1, title: "One", status: "not-started" }, { number: 2, title: "Two", status: "not-started" }];
+    seed(repo, { "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions, outsideCommits: { lookedAt: head(repo), commits: [] } }) });
+    git(repo, "add", "."); git(repo, "commit", "-q", "-m", "In use");
+    seed(repo, { "src/helper.py": "def helper():\n    return 1\n" });
+    git(repo, "add", "."); git(repo, "commit", "-q", "-m", "A helper, by hand");
+    const byHand = head(repo);
+    seed(repo, { "src/other.py": "OTHER = 1\n" });
+    const started = await capture(() => Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic", commitChanges: true })));
+    assert.equal(started.value, EXIT_OK, started.stdout + started.stderr);
+    assert.equal(started.stdout.match(/1 commit was made outside a session/g)?.length, 1, started.stdout);
+    const record = readRawSessionState(sessionsDir)?.["outsideCommits"] as { lookedAt: string; commits: { commit: string }[] };
+    assert.deepEqual([record.lookedAt, record.commits.map((item) => item.commit)], [head(repo), [byHand]]);
+    assert.equal(gitOut(repo, "rev-parse", "@{u}"), head(repo));
+  });
+
   it("lists a merge made by hand for what its resolution changed, and not one that only joins two sides", () => {
     const repo = makeRepo(SEED);
     const sessionsDir = join(repo, "docs", "sessions");

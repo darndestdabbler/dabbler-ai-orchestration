@@ -506,6 +506,12 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 466 | Release 4.2.1 (release: 4.2.1) | yes | 2026-12-28 |
 | 467 | A suite runs only when the session changed what it covers | no | 2027-01-01 |
 | 468 | Release 4.3.0 (release: 4.3.0) | yes | 2027-01-01 |
+| 469 | The framework's line does not clear a commit by itself | no | 2027-01-01 |
+| 470 | A person who is not the main line's author has a line of their own | — | not declared |
+| 471 | A line's sessions are accepted when they merge, by the record | — | not declared |
+| 472 | Both extensions start and show a person's own line | — | not declared |
+| 473 | Two lines are walked, and the guide says how a team works | — | not declared |
+| 474 | Release 4.4.0 (release: 4.4.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4919,3 +4925,9 @@ After the review passes, run a suite only where the session changed a file it co
 **Releasable: yes.**
 
 Release 4.3.0: the framework packs and publishes what is on the trunk.
+
+### Session 469 — The framework's line does not clear a commit by itself
+
+**Releasable: no.**
+
+Make the check for commits made outside a session believe this repository's record and not the line in a commit message. A commit that carries `Dabbler-Commit: framework` is passed over only where it changes nothing but the record's files, or where sessions.json accounts for it: a session's row names it, or the record's own mark already covers it. The framework makes four kinds of commit outside a session that the record says nothing of today (changes a person had committed at a start, a version stamp, a configuration choice, and a refresh of the managed files by bootstrap); each is accounted for in sessions.json when it is made, with no change to the record's schema, so that none of them is listed to a person. The check starts where it starts today, and the guide and the extension's changelog say what clears a commit.

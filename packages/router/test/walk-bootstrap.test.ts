@@ -24,6 +24,7 @@ import {
 } from "../src/bootstrap/index.ts";
 import { bootstrapVerb } from "../src/cli/bootstrap.ts";
 import { reconcileWithOrigin } from "../src/journal.ts";
+import { lookForOutsideCommits } from "../src/land.ts";
 import { canonicalVersion, packageVersion, releaseVersion, tagsFor } from "../src/packaging.ts";
 import { capture } from "../src/output.ts";
 import { CATALOG_FILENAME } from "../src/catalog.ts";
@@ -356,6 +357,28 @@ describe("a branch brought level with an origin the host created", () => {
     assert.equal(setup.value, 0, setup.stderr);
     assert.match(gitOut(folder, "log", "--format=%s"), /Starting point$/);
     assert.equal(gitOut(folder, "status", "--porcelain"), "");
+  });
+
+  it("accounts for what it commits in a repository already in use, so the next start lists none of it", async () => {
+    const repo = makeRepo({ "README.md": "# acme-csv\n" });
+    const again = () => capture(() => bootstrapVerb(["--project-dir", repo, "--commit-existing"]));
+    assert.equal((await again()).value, 0);
+    const sessionsDir = join(repo, "docs", "sessions");
+    // In use: the guidance has moved on since the mark a start left.
+    git(repo, "rm", "-q", "CLAUDE.md");
+    git(repo, "commit", "-q", "-m", "No guidance");
+    const mark = gitOut(repo, "rev-parse", "HEAD");
+    writeFiles(repo, {
+      "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions: [{ number: 1, title: "One", status: "not-started" }], outsideCommits: { lookedAt: mark, commits: [] } }),
+      "notes.txt": "Mine.\n",
+    });
+    assert.equal((await again()).value, 0);
+    const subjects = gitOut(repo, "log", "--format=%s", `${mark}..HEAD`);
+    assert.match(subjects, /Set up Dabbler/);
+    assert.match(subjects, /Starting point/);
+    const record = JSON.parse(readFileSync(join(sessionsDir, "sessions.json"), "utf8")).outsideCommits;
+    assert.deepEqual(lookForOutsideCommits(repo, sessionsDir, record, gitOut(repo, "rev-parse", "HEAD")).record.commits, []);
+    assert.equal(gitOut(repo, "status", "--porcelain"), "");
   });
 
   it("holds an unrelated origin carrying more than starter files and names its files, until told to merge", () => {

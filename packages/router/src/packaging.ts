@@ -20,6 +20,7 @@ import { join, relative, resolve, sep } from "node:path";
 
 import { childEnv, isSetBookkeeping, replaceAll, spawnSyncProgram, substitute } from "./checks.ts";
 import { type RouterConfig, loadConfig } from "./config.ts";
+import { sessionsDirFor } from "./evidence.ts";
 import { GATE_PUBLISHED_WHEN_RELEASABLE, type GateResult, runGates, sessionChangedNothing } from "./gates.ts";
 import { refuseIfResolvingFromSource } from "./resolution.ts";
 import { commitAsFramework, repoRelativePath, repoRootFor, runGit, snapshotWorktreeTree } from "./journal.ts";
@@ -34,7 +35,7 @@ import {
 import { readSessionState, sessionDisplayNumber } from "./progress.ts";
 import { resolveSecret } from "./secretResolver.ts";
 import { readText } from "./textfile.ts";
-import { sessionIsReleasable } from "./writers.ts";
+import { accountForOwnCommit, sessionIsReleasable } from "./writers.ts";
 import { underRule } from "./rules.ts";
 
 /**
@@ -1304,6 +1305,7 @@ export function stampRelease(root: string, version: string, date: string): strin
   if (added.code !== 0) return failed(`git add failed: ${added.stderr.trim()}`);
   const committed = commitAsFramework(root, `Stamp ${version}`, paths);
   if (committed.code !== 0) return failed(`git commit failed: ${(committed.stderr || committed.stdout).trim()}`, true);
+  accountForOwnCommit(root, sessionsDirFor(root));
   if (runGit(root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]).code !== 0) return null;
   const pushed = runGit(root, ["push"]);
   return pushed.code === 0

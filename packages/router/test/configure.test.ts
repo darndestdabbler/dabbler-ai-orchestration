@@ -7,6 +7,8 @@
 // than at an operator's click.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import {
@@ -35,7 +37,7 @@ import {
   writeSettings,
 } from "../src/settings.ts";
 import { setSeatIdentity } from "../src/transports/copilot.ts";
-import { gitAnswers, seed, tempDir } from "./support/answers.ts";
+import { type AnswerRow, gitAnswers, seed, tempDir } from "./support/answers.ts";
 
 const SEAT = { host: "https://github.com", login: "someone" };
 
@@ -132,10 +134,11 @@ function clearSelections(root?: string): void {
  * `root` as a checkout on a branch with an upstream, holding the settings
  * file uncommitted and nothing else asked about; every git call is recorded.
  */
-function checkout(root: string): { calls: string[][]; restore: () => void } {
+function checkout(root: string, first: readonly AnswerRow[] = []): { calls: string[][]; restore: () => void } {
   const calls: string[][] = [];
   const restore = gitAnswers([
     [(args) => { calls.push([...args]); return false; }, {}],
+    ...first,
     [["rev-parse", "--show-toplevel"], { stdout: root.split("\\").join("/") }],
     [["status", "--porcelain", "--", ".vscode/settings.json"], { stdout: "?? .vscode/settings.json" }],
     [["add"], {}],
@@ -374,6 +377,24 @@ describe("where a choice made with configure is kept", () => {
         [".vscode/settings.json"],
       ]);
       assert.ok(calls.some((args) => args[0] === "push"));
+    } finally {
+      restore();
+      writePreferences({ engine: "" });
+    }
+  });
+
+  it("is accounted for in the record before it is pushed, so no start lists it", () => {
+    const root = tempDir("configure-accounted-");
+    seed(root, { "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions: [{ number: 1, title: "One", status: "not-started" }], outsideCommits: { lookedAt: "choice^", commits: [] } }) });
+    const { calls, restore } = checkout(root, [
+      [["rev-parse", "--verify", "-q", "HEAD^"], { stdout: "choice^" }],
+      [["rev-parse", "--verify", "-q", "HEAD"], { stdout: "choice" }],
+    ]);
+    try {
+      assert.equal(configure({ repoRoot: root, engine: "claude-code" }).refusal, null);
+      assert.equal(JSON.parse(readFileSync(join(root, "docs", "sessions", "sessions.json"), "utf8")).outsideCommits.lookedAt, "choice");
+      const wrote = calls.filter((args) => args[0] === "commit" || args[0] === "push").map((args) => args.at(-1));
+      assert.deepEqual(wrote, [".vscode/settings.json", "docs/sessions/sessions.json", "push"]);
     } finally {
       restore();
       writePreferences({ engine: "" });

@@ -207,7 +207,7 @@ function stripNewlines(text: string): string {
 
 // --- The framework's own commits ----------------------------------------------
 
-/** The line every commit the framework makes on a branch carries: one without it was made outside a session. */
+/** The line every commit the framework makes on a branch carries. It says which tool made the commit, and not that a session of this repository reviewed it. */
 export const FRAMEWORK_TRAILER = "Dabbler-Commit: framework";
 
 /** `message` with the framework's trailer, beside a trailer that ends it already or in a paragraph of its own. */

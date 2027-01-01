@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 471 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 471 transcript</h1>
+<p class="stamp">Rendered 2027-01-01T11:45:38.824Z by dabbler-ai-router 4.3.0 at 56c211428a6780eb3e3214d6b6b19ee58efce031.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2027-01-01T06:32:52.912-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 471 of 475: Settle what session 470 left to a person</h3>
+<p>Scope: <code>packages/router/src/session.ts</code>, <code>packages/router/src/cli/session.ts</code>, <code>packages/router/test/session.test.ts</code></p>
+<p><strong>Why.</strong> Session 470 finished with work no review accepted. On 2027-01-01, darndestdabbler sent the question to this session. This session starts on top of that work, and nothing is pushed until it passes; then the framework pushes both.</p>
+<p><strong>Card 1 -- Should the work stay as it is, though the reviewer found this wrong with it? A new developer can silently join another developer’s in-flight session</strong>**</p>
+<ul><li>The reviewer's concern: The main line has session 1 in progress under Alice. Bob opens another checkout, has no <code>.dabbler/line.json</code>, and runs <code>session start</code> with the same ordinary engine settings. <code>lineToStartOn()</code> returns the main sessions directory merely because <code>running !== null</code>; Bob is never asked for <code>--line own</code> or <code>--line main</code>. The start then targets Alice’s session 1 and can re-register or continue it. This is a typical multi-developer case for the feature’s central use.</li><li>The author's reason: The finding is right, and the case is narrow. A start carries on whatever session the checkout's record says is in flight, without asking whose it is. Another developer's checkout normally never shows one, because a running session's record is not committed until its work lands. The commit that lands the work does record the session as in progress, and the close follows it: seven seconds later in session 469, longer where the session stops or waits in between. A developer who pulls in that gap, has never chosen a line, and starts with the same engine would carry on the other person's session in their own copy instead of being asked which line to use. The fix is small: ask for the line whenever the git name is not the one that started the session in flight, which needs that name to be known from the session's record. If the work stays as it is, nothing changes for a repository with one developer, and nothing with two developers is released before session 474, so the fix can go in a session before then.</li><li>Where: <code>packages/router/src/session.ts</code>, <code>packages/router/src/cli/session.ts</code>, <code>packages/router/test/session.test.ts</code></li></ul>
+<p><strong>What this session does.</strong> It settles the card: it takes the work out, or changes it so that the concern no longer holds. Keeping work on a card is asked for by this section where the concern is met. A session that changes nothing settles nothing, and its cards go back to the person.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Anything the card does not name.</li></ul>
+<h2>Work Plan</h2>
+<p>Settle the card session 470 left: a start no longer silently carries on a session another person started. A session's row records the git name that started it (startedBy), and where the session in flight on the main line was started by somebody else, a start is refused with the two answers it already has, --line own and --line main, saying that the second carries on that person's session. The same holds where the start's own pull is what brings that session in. A session the same person started, and a row written before the name was recorded, are carried on as before.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/2554edfa985259a3c2f27ae0734162c981c6e546"><code>2554edfa985259a3c2f27ae0734162c981c6e546</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Record who started</td><td><p>Write the git name that started a session on its row as startedBy, in the schema, its generated type, the writer and both registrations, and keep an earlier row's. Test it in writers.test.ts, and describe the field in docs/schema-reference.md.</p></td><td><span class="mono">docs/schema-reference.md</span><br><span class="mono">packages/router/schemas/sessions.schema.json</span><br><span class="mono">packages/router/src/generated/sessions.ts</span><br><span class="mono">packages/router/src/session.ts</span><br><span class="mono">packages/router/src/writers.ts</span><br><span class="mono">packages/router/test/writers.test.ts</span></td><td>done</td></tr>
+<tr><td>Ask before joining</td><td><p>In lineToStartOn, ask for the line where the session in flight on the main line was started by another person, whatever this checkout kept; let --line own leave it and --line main carry it on. In start, refuse where the pull brought such a session in. Test both in session.test.ts, and list a new or reworded refusal where the lint asks for it.</p></td><td><span class="mono">docs/driving-a-session.md</span><br><span class="mono">packages/router/scripts/operating-problems.json</span><br><span class="mono">packages/router/src/session.ts</span><br><span class="mono">packages/router/test/session.test.ts</span><br><span class="mono">packages/router/test/support/answers.ts</span></td><td>done</td></tr>
+<tr><td>Say it in the guide</td><td><p>Say in 'A line of your own' in docs/driving-a-session.md what a start does when another person's session is in flight on the main line, then run the build, the lint and the router's tests for the files changed.</p></td><td><span class="mono">packages/router/test/support/answers.ts</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[11:32:52]</span> <span class="muted">run-started</span> session=471 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[11:32:53]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[11:34:08]</span> <span class="muted">run-resumed</span> session=471 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[11:34:08]</span> <span class="muted">answer-taken</span> seq=1 steps=3</div>
+<div class="line"><span class="at">[11:34:08]</span> <span class="muted">plan-accepted</span> steps=[&quot;record-who-started&quot;,&quot;ask-before-joining&quot;,&quot;say-it-in-the-guide&quot;]</div>
+<div class="line"><span class="at">[11:34:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[11:34:09]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=record-who-started</div>
+<div class="line"><span class="at">[11:34:38]</span> <span class="muted">run-resumed</span> session=471 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:34:38]</span> <span class="muted">answer-taken</span> seq=2 step=record-who-started status=done notes=startedBy is on the row: schema, generated type, writer, both registrations, reference</div>
+<div class="line"><span class="at">[11:34:39]</span> <span class="muted">report-accepted</span> seq=2 step=record-who-started files=[&quot;docs/schema-reference.md&quot;,&quot;packages/router/schemas/sessions.schema.json&quot;,&quot;packages/router/src/generated/sessions.ts&quot;,&quot;packages/router/src/session.ts&quot;,&quot;packages/router/src/writers.ts&quot;,&quot;packages/router/test/writers.test.ts&quot;] notes=startedBy is on the row: schema, generated type, writer, both registrations, reference</div>
+<div class="line"><span class="at">[11:34:39]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=ask-before-joining</div>
+<div class="line"><span class="at">[11:37:02]</span> <span class="muted">run-resumed</span> session=471 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:37:02]</span> <span class="muted">answer-taken</span> seq=3 step=ask-before-joining status=done notes=A start asks before carrying on a session another person started, also where its own pull brought it in; --line own leaves it, --line main carries it on. The guide text is written too.</div>
+<div class="line"><span class="at">[11:37:02]</span> <span class="muted">report-accepted</span> seq=3 step=ask-before-joining files=[&quot;docs/driving-a-session.md&quot;,&quot;packages/router/scripts/operating-problems.json&quot;,&quot;packages/router/src/session.ts&quot;,&quot;packages/router/test/session.test.ts&quot;,&quot;packages/router/test/support/answers.ts&quot;] notes=A start asks before carrying on a session another person started, also where its own pull brought it in; --line own leaves it, --line main carries it on. The guide text is written too.</div>
+<div class="line"><span class="at">[11:37:02]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=say-it-in-the-guide</div>
+<div class="line"><span class="at">[11:38:24]</span> <span class="muted">run-resumed</span> session=471 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:38:24]</span> <span class="muted">answer-taken</span> seq=4 step=say-it-in-the-guide status=done notes=The guide says what a start does over another person's session; the build, the lint and the router's tests pass. The container walks were not run here.</div>
+<div class="line"><span class="at">[11:38:24]</span> <span class="muted">report-accepted</span> seq=4 step=say-it-in-the-guide files=[&quot;packages/router/test/support/answers.ts&quot;] notes=The guide says what a start does over another person's session; the build, the lint and the router's tests pass. The container walks were not run here.</div>
+<div class="line"><span class="at">[11:38:24]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[11:38:24]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:38:24]</span> <span class="muted">job-started</span> name=verification pid=32160 log=.dabbler/runs/s471/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:39:58]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s471/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:39:58]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[11:39:58]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[11:39:58]</span> <span class="muted">instruction-issued</span> seq=5 kind=rejection reasons=1</div>
+<div class="line"><span class="at">[11:40:11]</span> <span class="muted">run-resumed</span> session=471 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[11:40:11]</span> <span class="muted">answer-taken</span> seq=5 round=1 dispositions=1</div>
+<div class="line"><span class="at">[11:40:11]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[0] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[11:40:11]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[11:40:11]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=fix-round-1</div>
+<div class="line"><span class="at">[11:40:43]</span> <span class="muted">run-resumed</span> session=471 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[11:40:43]</span> <span class="muted">answer-taken</span> seq=6 step=fix-round-1 status=done notes=A start that names no line is refused over another person's session in flight whatever this checkout kept and whether or not the person has a folder; nothing is kept for them. Tested with Bob's folder present.</div>
+<div class="line"><span class="at">[11:40:43]</span> <span class="muted">report-accepted</span> seq=6 step=fix-round-1 files=[&quot;docs/driving-a-session.md&quot;,&quot;packages/router/src/session.ts&quot;,&quot;packages/router/test/session.test.ts&quot;] notes=A start that names no line is refused over another person's session in flight whatever this checkout kept and whether or not the person has a folder; nothing is kept for them. Tested with Bob's folder present.</div>
+<div class="line"><span class="at">[11:40:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[11:40:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:40:43]</span> <span class="muted">job-started</span> name=verification pid=18500 log=.dabbler/runs/s471/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:41:51]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s471/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:41:51]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[11:41:51]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[11:41:51]</span> <span class="muted">instruction-issued</span> seq=7 kind=rejection reasons=1</div>
+<div class="line"><span class="at">[11:42:08]</span> <span class="muted">run-resumed</span> session=471 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[11:42:09]</span> <span class="muted">answer-taken</span> seq=7 round=2 dispositions=1</div>
+<div class="line"><span class="at">[11:42:09]</span> <span class="muted">dispute-recorded</span> round=2 finding=0</div>
+<div class="line"><span class="at">[11:42:09]</span> <span class="muted">dispositions-accepted</span> round=2 fix=[] reject=[0] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;reject&quot;,&quot;reason&quot;:&quot;The refusal is the behaviour the card asks for. When Bob typed `--line main`, no session of Alice's was in his checkout: his answer was to which line he works on, and nothing had told him that she had a session in flight. The start's own pull then brings it in. Carrying it on at that point would take over Alice's session without Bob ever having been told it exists, which is the silent join the card was raised over. The refusal is the first time he is told: it names the session, names Alice, and says that `--line main` carries on her session. It is not a dead end and does not contradict itself: nothing was registered, the pulled record is now in the checkout, and the same command run again is accepted by lineToStartOn, which treats an explicit `--line main` as consent once the session is there to be seen; start then finds the session in flight and continues it, without the fresh-start branch that pulls. The cost is one repeated command in a gap that is normally seconds long. The session's declared task says the same refusal holds where the start's own pull is what brings the session in.&quot;}]</div>
+<div class="line"><span class="at">[11:42:09]</span> <span class="muted">judgment-asked</span> round=2 findings=[0]</div>
+<div class="line"><span class="at">[11:42:24]</span> <span class="muted">judgment-given</span> round=2 by=gpt-6-sol/openai outcomes=[{&quot;finding&quot;:0,&quot;outcome&quot;:&quot;OVERRULED&quot;,&quot;reasons&quot;:&quot;`--line main` was chosen before Alice’s session appeared, so it did not establish informed consent to carry on her work. The post-pull refusal names Alice and offers both choices; repeating `--line main` after that disclosure can carry on her session.&quot;}]</div>
+<div class="line"><span class="at">[11:42:24]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:42:25]</span> <span class="muted">verification-settled</span> reason=every finding overruled</div>
+<div class="line"><span class="at">[11:42:25]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[11:42:26]</span> <span class="muted">run-of-record</span> suite=control:compile stage=final-full why=control:compile declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</div>
+<div class="line"><span class="at">[11:42:26]</span> <span class="muted">job-started</span> name=run of record: control:compile pid=51608 log=.dabbler/runs/s471/driver/jobs/run-of-record-control-compile.log usual=0:04</div>
+<div class="line"><span class="at">[11:42:27]</span> <span class="muted">job-finished</span> name=run of record: control:compile exit=<span class="good">0</span> log=.dabbler/runs/s471/driver/jobs/run-of-record-control-compile.log</div>
+<div class="line"><span class="at">[11:42:27]</span> <span class="muted">run-of-record</span> suite=control:typecheck stage=final-full why=control:typecheck declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</div>
+<div class="line"><span class="at">[11:42:27]</span> <span class="muted">job-started</span> name=run of record: control:typecheck pid=46444 log=.dabbler/runs/s471/driver/jobs/run-of-record-control-typecheck.log usual=0:12</div>
+<div class="line"><span class="at">[11:42:38]</span> <span class="muted">job-finished</span> name=run of record: control:typecheck exit=<span class="good">0</span> log=.dabbler/runs/s471/driver/jobs/run-of-record-control-typecheck.log</div>
+<div class="line"><span class="at">[11:42:38]</span> <span class="muted">run-of-record</span> suite=control:lint stage=final-full why=control:lint declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</div>
+<div class="line"><span class="at">[11:42:38]</span> <span class="muted">job-started</span> name=run of record: control:lint pid=56740 log=.dabbler/runs/s471/driver/jobs/run-of-record-control-lint.log usual=0:25</div>
+<div class="line"><span class="at">[11:42:50]</span> <span class="muted">job-finished</span> name=run of record: control:lint exit=<span class="good">0</span> log=.dabbler/runs/s471/driver/jobs/run-of-record-control-lint.log</div>
+<div class="line"><span class="at">[11:42:50]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[11:42:50]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=9776 log=.dabbler/runs/s471/driver/jobs/run-of-record-typescript-windows.log usual=0:11</div>
+<div class="line"><span class="at">[11:42:52]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s471/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[11:42:52]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[11:42:52]</span> <span class="muted">job-started</span> name=run of record: typescript pid=77208 log=.dabbler/runs/s471/driver/jobs/run-of-record-typescript.log usual=3:12</div>
+<div class="line"><span class="at">[11:45:03]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s471/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[11:45:03]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[11:45:04]</span> <span class="muted">job-started</span> name=run of record: extension pid=50824 log=.dabbler/runs/s471/driver/jobs/run-of-record-extension.log usual=0:29</div>
+<div class="line"><span class="at">[11:45:24]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s471/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[11:45:24]</span> <span class="muted">suite-not-run</span> suite=visual-studio reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[11:45:24]</span> <span class="muted">suite-not-run</span> suite=notifier reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[11:45:24]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[11:45:26]</span> <span class="muted">committing</span> subject=Session 471: Settle what session 470 left to a person</div>
+<div class="line"><span class="at">[11:45:26]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[11:45:29]</span> <span class="muted">landed</span> commit=2554edfa985259a3c2f27ae0734162c981c6e546</div>
+<div class="line"><span class="at">[11:45:29]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[11:45:30]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[11:45:30]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[11:45:30]</span> <span class="muted">job-started</span> name=close pid=77304 log=.dabbler/runs/s471/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:45:38]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s471/driver/jobs/close.log</div>
+<div class="line"><span class="at">[11:45:38]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[11:45:38]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details open><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>The fresh-checkout path still silently chooses a line when the person already has a line folder**</td><td>fixed — A start that names no line is refused over another person's session in flight whatever this checkout kept and whether or not the person has a folder; nothing is kept for them. Tested with Bob's folder present. — (docs/driving-a-session.md, packages/router/src/session.ts, packages/router/test/session.test.ts)</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details open><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>An explicit `--line main` is refused after the pull introduces another person’s session**</td><td>disputed — The refusal is the behaviour the card asks for. When Bob typed `--line main`, no session of Alice's was in his checkout: his answer was to which line he works on, and nothing had told him that she had a session in flight. The start's own pull then brings it in. Carrying it on at that point would take over Alice's session without Bob ever having been told it exists, which is the silent join the card was raised over. The refusal is the first time he is told: it names the session, names Alice, and says that `--line main` carries on her session. It is not a dead end and does not contradict itself: nothing was registered, the pulled record is now in the checkout, and the same command run again is accepted by lineToStartOn, which treats an explicit `--line main` as consent once the session is there to be seen; start then finds the session in flight and continues it, without the fresh-start branch that pulls. The cost is one repeated command in a gap that is normally seconds long. The session's declared task says the same refusal holds where the start's own pull is what brings the session in. — OVERRULED: `--line main` was chosen before Alice’s session appeared, so it did not establish informed consent to carry on her work. The post-pull refusal names Alice and offers both choices; repeating `--line main` after that disclosure can carry on her session.</td></tr>
+</table></td></tr>
+<tr><td>3</td><td></td><td><span class="good">VERIFIED</span></td><td>gpt-6-sol</td><td>openai</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>control:compile</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</span></td></tr>
+<tr><td>control:typecheck</td><td>final-full</td><td><span class="good">passed</span></td><td>10s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</span></td></tr>
+<tr><td>control:lint</td><td>final-full</td><td><span class="good">passed</span></td><td>10s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</span></td></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>2s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>130s</td><td>1909</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>19s</td><td>212</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-compile</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-lint</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-typecheck</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<details><summary><strong>verification</strong> exit <span class="bad">4</span></summary>
+<pre>(node:37420) [DEP0180] DeprecationWarning: fs.Stats constructor is deprecated.
+(Use `Code --trace-deprecation ...` to show where the warning was created)
+verify: round 2 — ISSUES_FOUND with 1 blocking finding(s) (verifier mai-code-2/microsoft). Raw output: D:\Projects\dabbler-ai-orchestration\.dabbler\runs\s471\round-2-verifier-output.md
+agency: 7 read(s), 0 search(es), 0 listing(s); 1 read(s) of the transport's own handoff file, not counted
+Fix what the findings cite, then re-run `dabbler verify --sessions-dir docs/sessions`: the next round reviews the whole change again, and the complete suite remains the run of record after the final verified tree.
+</pre></details>
+</main>
+</body>
+</html>

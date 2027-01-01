@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 395 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 395 transcript</h1>
+<p class="stamp">Rendered 2026-12-09T18:29:44.642Z by dabbler-ai-router 3.42.2 at e0083a86eb761d7fb36f44ddbdff3982e22e7e87.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-09T13:17:21.734-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 395 of 410: The Work Explorer in Visual Studio shows the status icons</h3>
+<p>Scope: <code>tools/dabbler-visual-studio/Dabbler.VisualStudio/StatusPictures.cs</code>, <code>tools/dabbler-visual-studio/Dabbler.VisualStudio.Core/</code> only where the icon's file name is decided, their tests, <code>docs/uat/uat-visual-studio.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code></p>
+<p><strong>Why.</strong> The operator asked for it on 2026-12-09, and session 390's walk saw it: the Work Explorer in Visual Studio draws none of the status icons -- Not Started, In Progress, Cancelled, Complete -- on the bucket rows, on the sessions, or on the steps under the session in flight, where VS Code draws every one. The pictures ship in the .vsix, under <code>media/light</code> and <code>media/dark</code>, and <code>StatusPictures</code> is written to draw them. The router names each picture with its extension (<code>dabbler view work-explorer</code> prints <code>{&quot;kind&quot;: &quot;file&quot;, &quot;slug&quot;: &quot;in-progress.svg&quot;}</code>), and <code>StatusPictures.Picture</code> adds <code>.svg</code> again, so it opens <code>in-progress.svg.svg</code>, finds nothing, and shows no icon, as it is written to do for a file it cannot read. Session 368 noted the doubled name and it was never fixed.</p>
+<p><strong>Step 1 -- the file the router names is the file opened.</strong> The picture is read from the name the router prints, with nothing added. A test gives the converter's name-to-file rule the router's slug and gets the file that ships.</p>
+<p><strong>Step 2 -- the walk.</strong> On Visual Studio 2026, in a dark and a light theme, the Work Explorer shows the four pictures on the buckets, on each session, and on the steps of the session in flight, as VS Code does. Section 10 of <code>docs/uat/uat-visual-studio.md</code>, or a new short section, says what was seen; the changelog says it.</p>
+<p><strong>Non-goals.</strong> New pictures, or any change to the VS Code extension's. Changing what the router prints. Theme icons (<code>info</code>, <code>error</code>, <code>eye</code>), which already draw.</p>
+<p><strong>Tests.</strong> The name the router prints is the file that is read. The rest is the walk.</p>
+<p><strong>Releasable.</strong> Yes, as part of 3.43.0 in session 398.</p>
+<h2>Work Plan</h2>
+<p>Make the Work Explorer in Visual Studio draw the four status pictures (Not Started, In Progress, Cancelled, Complete). The router names each picture by its file name with the extension (<code>in-progress.svg</code>) and StatusPictures added <code>.svg</code> again, so it opened <code>in-progress.svg.svg</code>, found nothing, and drew no icon. The rule that turns a <code>file</code> icon's slug into the file to open moves to WorkExplorerIcon in Dabbler.VisualStudio.Core as one small method that adds nothing to the router's name, StatusPictures reads through it, and a test gives it the router's slug and finds the file that ships under tools/dabbler-ai-orchestration/media. Then the walk on Visual Studio 2026, dark and light, is written up as a short new section of docs/uat/uat-visual-studio.md, and the changelog says the pictures now draw.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/2d62576941f00f301bc632d7c81cb637c606f5be"><code>2d62576941f00f301bc632d7c81cb637c606f5be</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Picture file name</td><td><p>Add a public method to WorkExplorerIcon (Dabbler.VisualStudio.Core/WorkExplorerDocument.cs) that returns the relative path of a <code>file</code> icon's picture for a theme folder (<code>light</code> or <code>dark</code>): the theme joined with the slug exactly as the router printed it, nothing appended, and null for an icon with no slug. StatusPictures.Picture uses it instead of <code>slug + &quot;.svg&quot;</code>. In WorkExplorerDocumentTests.cs, the fixture's file slugs become what the router prints (<code>in-progress.svg</code>, <code>done.svg</code>), the slug assertions follow, and one new test gives the method the router's slug and asserts the file it names exists under tools/dabbler-ai-orchestration/media for both themes (found by walking up from the test's base directory to the repository root).</p></td><td></td><td><code>powershell -NoProfile -Command $m = &amp; &quot;${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe&quot; -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1; &amp; $m dabbler-visual-studio.slnx /restore /t:Build /p:Configuration=Release /nologo /v:minimal /nodeReuse:false; exit $LASTEXITCODE</code><br><code>dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</code><br><code>node -e const s=require('fs').readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/StatusPictures.cs','utf8');process.exit(/\+ *&quot;\.svg&quot;/.test(s)?1:0)</code></td><td>yes</td></tr>
+<tr><td>Walk</td><td><p>Walk it on Visual Studio 2026 with the built .vsix installed: in a dark and a light theme, the Work Explorer shows the four status pictures on the bucket rows, on each session, and on the steps of the session in flight, as VS Code does. Write what was seen as a short new section 12 of docs/uat/uat-visual-studio.md, headed <code>## 12. The status pictures in the Work Explorer</code> and placed before <code>## What was not walked</code>, and add a line under <code>## [Unreleased]</code> in tools/dabbler-ai-orchestration/CHANGELOG.md saying the Visual Studio Work Explorer now draws the status pictures, which it looked for under a doubled <code>.svg.svg</code> name.</p></td><td></td><td><code>powershell -NoProfile -Command $m = &amp; &quot;${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe&quot; -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1; &amp; $m dabbler-visual-studio.slnx /restore /t:Build /p:Configuration=Release /nologo /v:minimal /nodeReuse:false; exit $LASTEXITCODE</code><br><code>node -e const s=require('fs').readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerControl.xaml.cs','utf8');process.exit(/ThemeChanged/.test(s)&amp;&amp;/Rows\.Items\.Refresh\(\)/.test(s)?0:1)</code><br><code>git grep -q -F ## 12. The status pictures in the Work Explorer -- docs/uat/uat-visual-studio.md</code><br><code>node -e const c=require('fs').readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const s=c.indexOf('## [Unreleased]');const u=c.slice(s,c.indexOf('\n## [',s+5));process.exit(s&gt;=0&amp;&amp;/status picture/i.test(u)&amp;&amp;/\.svg\.svg/.test(u)?0:1)</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[18:17:21]</span> <span class="muted">run-started</span> session=395 mode=pull</div>
+<div class="line"><span class="at">[18:17:21]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[18:18:09]</span> <span class="muted">run-resumed</span> session=395 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[18:18:09]</span> <span class="muted">answer-taken</span> steps=2</div>
+<div class="line"><span class="at">[18:18:09]</span> <span class="muted">plan-accepted</span> steps=[&quot;picture-file-name&quot;,&quot;walk&quot;]</div>
+<div class="line"><span class="at">[18:18:09]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[18:18:09]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=picture-file-name</div>
+<div class="line"><span class="at">[18:18:45]</span> <span class="muted">run-resumed</span> session=395 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:18:45]</span> <span class="muted">answer-taken</span> seq=2 step=picture-file-name status=done notes=WorkExplorerIcon.PictureFile joins the theme with the router's slug, nothing appended; StatusPictures reads through it; test finds the shipped file in both themes</div>
+<div class="line"><span class="at">[18:18:45]</span> <span class="muted">check-started</span> step=picture-file-name argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$m = &amp; \&quot;${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\vswhere.exe\&quot; -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\\**\\Bin\\MSBuild.exe' | Select-Object -First 1; &amp; $m dabbler-visual-studio.slnx /restore /t:Build /p:Configuration=Release /nologo /v:minimal /nodeReuse:false; exit $LASTEXITCODE&quot;]</div>
+<div class="line"><span class="at">[18:18:53]</span> <span class="muted">check-ended</span> step=picture-file-name argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$m = &amp; \&quot;${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\vswhere.exe\&quot; -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\\**\\Bin\\MSBuild.exe' | Select-Object -First 1; &amp; $m dabbler-visual-studio.slnx /restore /t:Build /p:Configuration=Release /nologo /v:minimal /nodeReuse:false; exit $LASTEXITCODE&quot;] outcome=<span class="good">passed</span> seconds=8</div>
+<div class="line"><span class="at">[18:18:53]</span> <span class="muted">check-started</span> step=picture-file-name argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj&quot;,&quot;--nologo&quot;]</div>
+<div class="line"><span class="at">[18:18:55]</span> <span class="muted">check-ended</span> step=picture-file-name argv=[&quot;dotnet&quot;,&quot;test&quot;,&quot;tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj&quot;,&quot;--nologo&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[18:18:55]</span> <span class="muted">check-started</span> step=picture-file-name argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const s=require('fs').readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/StatusPictures.cs','utf8');process.exit(/\\+ *\&quot;\\.svg\&quot;/.test(s)?1:0)&quot;]</div>
+<div class="line"><span class="at">[18:18:56]</span> <span class="muted">check-ended</span> step=picture-file-name argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const s=require('fs').readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/StatusPictures.cs','utf8');process.exit(/\\+ *\&quot;\\.svg\&quot;/.test(s)?1:0)&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[18:18:56]</span> <span class="muted">check-started</span> step=picture-file-name suite=typescript command=node scripts/suite.mjs container packages/router/test/schema.test.ts</div>
+<div class="line"><span class="at">[18:19:00]</span> <span class="muted">check-ended</span> step=picture-file-name suite=typescript command=node scripts/suite.mjs container packages/router/test/schema.test.ts outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[18:19:00]</span> <span class="muted">check-started</span> step=picture-file-name suite=visual-studio command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo --filter WorkExplorerDocumentTests</div>
+<div class="line"><span class="at">[18:19:02]</span> <span class="muted">check-ended</span> step=picture-file-name suite=visual-studio command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo --filter WorkExplorerDocumentTests outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[18:19:02]</span> <span class="muted">report-accepted</span> seq=2 step=picture-file-name files=[] notes=WorkExplorerIcon.PictureFile joins the theme with the router's slug, nothing appended; StatusPictures reads through it; test finds the shipped file in both themes</div>
+<div class="line"><span class="at">[18:19:02]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=walk</div>
+<div class="line"><span class="at">[18:26:36]</span> <span class="muted">run-resumed</span> session=395 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:26:36]</span> <span class="muted">answer-taken</span> seq=3 step=walk status=done notes=Walked in the DabblerProbe VS 2026 instance: all four pictures on buckets, sessions and steps in Dark and Light; found and fixed stale pictures after a theme change (rows redraw on ThemeChanged); section 12 and changelog written</div>
+<div class="line"><span class="at">[18:26:37]</span> <span class="muted">check-started</span> step=walk argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$m = &amp; \&quot;${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\vswhere.exe\&quot; -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\\**\\Bin\\MSBuild.exe' | Select-Object -First 1; &amp; $m dabbler-visual-studio.slnx /restore /t:Build /p:Configuration=Release /nologo /v:minimal /nodeReuse:false; exit $LASTEXITCODE&quot;]</div>
+<div class="line"><span class="at">[18:26:39]</span> <span class="muted">check-ended</span> step=walk argv=[&quot;powershell&quot;,&quot;-NoProfile&quot;,&quot;-Command&quot;,&quot;$m = &amp; \&quot;${env:ProgramFiles(x86)}\\Microsoft Visual Studio\\Installer\\vswhere.exe\&quot; -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\\**\\Bin\\MSBuild.exe' | Select-Object -First 1; &amp; $m dabbler-visual-studio.slnx /restore /t:Build /p:Configuration=Release /nologo /v:minimal /nodeReuse:false; exit $LASTEXITCODE&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[18:26:39]</span> <span class="muted">check-started</span> step=walk argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const s=require('fs').readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerControl.xaml.cs','utf8');process.exit(/ThemeChanged/.test(s)&amp;&amp;/Rows\\.Items\\.Refresh\\(\\)/.test(s)?0:1)&quot;]</div>
+<div class="line"><span class="at">[18:26:40]</span> <span class="muted">check-ended</span> step=walk argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const s=require('fs').readFileSync('tools/dabbler-visual-studio/Dabbler.VisualStudio/WorkExplorerControl.xaml.cs','utf8');process.exit(/ThemeChanged/.test(s)&amp;&amp;/Rows\\.Items\\.Refresh\\(\\)/.test(s)?0:1)&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[18:26:40]</span> <span class="muted">check-started</span> step=walk argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;## 12. The status pictures in the Work Explorer&quot;,&quot;--&quot;,&quot;docs/uat/uat-visual-studio.md&quot;]</div>
+<div class="line"><span class="at">[18:26:40]</span> <span class="muted">check-ended</span> step=walk argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-F&quot;,&quot;## 12. The status pictures in the Work Explorer&quot;,&quot;--&quot;,&quot;docs/uat/uat-visual-studio.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[18:26:40]</span> <span class="muted">check-started</span> step=walk argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const c=require('fs').readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const s=c.indexOf('## [Unreleased]');const u=c.slice(s,c.indexOf('\\n## [',s+5));process.exit(s&gt;=0&amp;&amp;/status picture/i.test(u)&amp;&amp;/\\.svg\\.svg/.test(u)?0:1)&quot;]</div>
+<div class="line"><span class="at">[18:26:40]</span> <span class="muted">check-ended</span> step=walk argv=[&quot;node&quot;,&quot;-e&quot;,&quot;const c=require('fs').readFileSync('tools/dabbler-ai-orchestration/CHANGELOG.md','utf8');const s=c.indexOf('## [Unreleased]');const u=c.slice(s,c.indexOf('\\n## [',s+5));process.exit(s&gt;=0&amp;&amp;/status picture/i.test(u)&amp;&amp;/\\.svg\\.svg/.test(u)?0:1)&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[18:26:40]</span> <span class="muted">check-started</span> step=walk suite=typescript command=node scripts/suite.mjs container packages/router/test/schema.test.ts</div>
+<div class="line"><span class="at">[18:26:44]</span> <span class="muted">check-ended</span> step=walk suite=typescript command=node scripts/suite.mjs container packages/router/test/schema.test.ts outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[18:26:44]</span> <span class="muted">report-accepted</span> seq=3 step=walk files=[] notes=Walked in the DabblerProbe VS 2026 instance: all four pictures on buckets, sessions and steps in Dark and Light; found and fixed stale pictures after a theme change (rows redraw on ThemeChanged); section 12 and changelog written</div>
+<div class="line"><span class="at">[18:26:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[18:26:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[18:26:44]</span> <span class="muted">job-started</span> name=verification pid=4300 log=.dabbler/runs/s395/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:27:44]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s395/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:27:44]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[18:27:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[18:27:44]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[18:27:44]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=51760 log=.dabbler/runs/s395/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[18:27:46]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s395/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[18:27:46]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[18:27:46]</span> <span class="muted">job-started</span> name=run of record: typescript pid=19588 log=.dabbler/runs/s395/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[18:29:14]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s395/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[18:29:14]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[18:29:14]</span> <span class="muted">job-started</span> name=run of record: extension pid=44884 log=.dabbler/runs/s395/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[18:29:31]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s395/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[18:29:31]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[18:29:31]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=46944 log=.dabbler/runs/s395/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[18:29:34]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s395/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[18:29:34]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[18:29:35]</span> <span class="muted">committing</span> subject=Session 395: The Work Explorer in Visual Studio shows the status icons</div>
+<div class="line"><span class="at">[18:29:35]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[18:29:38]</span> <span class="muted">landed</span> commit=2d62576941f00f301bc632d7c81cb637c606f5be</div>
+<div class="line"><span class="at">[18:29:38]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[18:29:38]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[18:29:38]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[18:29:38]</span> <span class="muted">job-started</span> name=close pid=3744 log=.dabbler/runs/s395/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:29:44]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s395/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:29:44]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[18:29:44]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>gpt-6.1-terra</td><td>openai</td><td>api</td><td><details><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Converter integration test:** In `StatusPictures.cs`, with the shipped media installed and a file icon whose slug is `in-progress.svg`, call `Convert` and assert it returns an image with a non-null source. The current helper test would still pass if the converter appended `.svg` again.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Theme-change test:** In `WorkExplorerControl.xaml.cs`, start with expanded rows in a dark theme, switch to light, and assert their images change while the rows remain expanded. The visible tests would still pass if the theme-change handler were removed; the UAT records a manual walk.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>87s</td><td>1775</td><td>0</td><td>16</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>16s</td><td>193</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>2s</td><td>105</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

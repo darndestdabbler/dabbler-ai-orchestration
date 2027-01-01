@@ -27072,3 +27072,136 @@ The framework publishes sessions 464 and 465 as 4.2.1: both extensions, and the
 Notifier's zip on the GitHub Release for the tag. A patch version,
 because it fixes a notice that was lost and adds nothing a person has
 to learn.
+
+## Why sessions 467–468 exist: tests run for changes they cannot be affected by
+
+The operator reported on 2027-01-01 that sessions in the projects that
+use Dabbler often take a long time because tests run needlessly, and
+named the chromatic-notation-trainer. Its records, read the same day:
+
+| Session | What it changed | Whole session | Tests |
+|---|---|---|---|
+| 132 | plan documents only | 9 minutes | 5 minutes |
+| 138 | version numbers, documents, site files | 15 minutes | 8 minutes |
+| 140 | `README.md` and one picture | work and review took 2 minutes | over 35 minutes |
+
+In session 140 one suite, `core-oracle`, ran for 29 minutes. The session
+changed nothing that suite covers. Across sessions 120 to 140 the tests
+took between 4 and 35 minutes of every session.
+
+What the source says:
+
+- After the review passes, the framework runs every declared suite. A
+  whole run is tied to the whole tree, so a change to any file makes
+  every suite owe a new run. `evaluateFreshness` can narrow the suites
+  to the ones whose `covers` the change touches, and all three places
+  that call it pass no change list, so it never does.
+- A suite runs a selection of its tests only where it declares `select`
+  and its whole run is long. The trainer declares no `select`.
+- A release session already runs every suite whole before it publishes,
+  unless a whole run stands over exactly the files released.
+
+The operator ruled: the only time a whole suite must run is a release,
+and a session that changes only documents has no reason to run a test.
+Session 467 does both and session 468 publishes it as 4.3.0.
+
+**Held, and not in these sessions: the Author proposes what to run.**
+The operator's design, given 2027-01-01, for a later session: the Author
+may propose that only part of a suite is run for a session. The proposal
+is reviewed with the change, so it is a verified decision. The reviewer
+is told to respect it, and most of all when the next release is within
+five sessions and the last whole run of the suite took over 15 minutes.
+It waits until 4.3.0 has been used, so that what is still slow can be
+measured.
+
+**Also not in these sessions: several developers in one repository.** A
+project reported that a contributor who runs Dabbler in a fork takes
+session numbers that collide with the maintainer's. The operator asked
+for a consult, which is `docs/design/consults/round39-brief.md`. Nothing
+is planned from it yet.
+
+### Session 467 of 468: A suite runs only when the session changed what it covers
+
+Scope: `packages/router/src/testEvidence.ts`, `packages/router/src/drive.ts`,
+`packages/router/src/gates.ts`, `packages/router/src/land.ts`,
+`packages/router/src/views/terminalLines.ts` and their test files,
+`docs/rules.md`, `docs/driving-a-session.md`, `docs/guide/discipline.md`,
+`docs/quick-start.md`, `docs/schema-reference.md`, and the extension's
+changelog
+
+**Why.** A session that changes a README waits for every suite in the
+repository. See the introduction above.
+
+**Step 1 -- a suite is owed only for what it covers.** After the review
+passes, a suite is run only where the session changed a file under its
+`covers`. The session's change is the one the reviewer was sent: every
+file that differs from the commit the session started at, new and
+deleted files among them. The run of record, the land and the close all
+ask the one function, so they cannot disagree. A change to
+`dabbler.yaml` counts for every suite, because it can change what any
+suite is. The declared build and lint are not suites and run as before.
+
+**Step 2 -- a document is not a reason to run a suite.** A changed
+document counts for a suite only where the suite covers it by its own
+name, or covers a folder that holds documents and pictures and nothing
+else. A document is a file of prose: `.md`, `.markdown`, `.rst` and
+`.adoc`. So a session that changes only documents runs no suite in a
+repository whose suite covers everything, and a suite that covers a
+folder of guide pages in order to check their links still runs when a
+page changes. A picture is not a document: a picture can be what a test
+compares against, and step 1 already leaves out one that no suite
+covers.
+
+**Step 3 -- a suite that is not run is said.** The Dabbler terminal
+names each suite that was not run and why, in one line each, and says
+so in one line where no suite ran at all. The session's record carries
+the same, so a reader can tell a suite that was not owed from one that
+passed.
+
+**Step 4 -- a release is unchanged, and checked.** A release session
+still runs every suite whole, and steps over only a suite whose whole
+run stands over exactly the files released. A suite that sessions left
+out since its last whole run is run at the release. This step changes
+no code unless the check finds otherwise.
+
+**Step 5 -- the documents.** Rule 6 in `docs/rules.md` says which tests
+run: the suites that cover what the session changed. The guide and the
+schema reference say the same, and say what a project owner does about
+a file every suite depends on and none covers, such as a lock file:
+name it in `covers`. The extension's changelog has the entry.
+
+**Step 6 -- the trainer's three sessions, replayed.** In a scratch copy
+of the chromatic-notation-trainer, with no suite run, the framework is
+asked what sessions 132, 138 and 140 would owe. The session's notes
+record the answer for each: 132 and 140 should owe nothing, and 138
+should owe `core-unit`, `packs-build` and `tools-unit` only.
+
+**Non-goals.**
+
+- The Author proposing what to run. It is held; see the introduction.
+- A new key in `dabbler.yaml`, or a new verb.
+- A change to `select`, to `whole_at_close`, or to the rule that
+  decides between a whole run and a selection. They apply, as before, to
+  a suite that is owed.
+- A change to what a release runs, or to CI.
+- A change to the declared build and lint.
+- Tests run before the review.
+
+**Tests.** In `testEvidence.test.ts`: a suite whose `covers` the change
+does not touch is not owed; one it touches is; a change to
+`dabbler.yaml` owes every suite; a changed document under a folder that
+also holds code owes nothing; a changed document the suite covers by
+name, or in a folder of documents only, owes the suite; a picture counts
+as any other file. In the drive walk tests: a session that changes only
+a document closes with no suite run and the record says so; a release
+after it runs that suite whole. In `terminalLines.test.ts`: the line for
+a suite not run, and the line for none run.
+
+**Releasable.** Yes, as 4.3.0 in session 468.
+
+### Session 468 of 468: Release 4.3.0 (release: 4.3.0)
+
+The framework publishes session 467 as 4.3.0. A minor version, because
+a project owner has something to learn: a suite now runs only for what
+its `covers` names, so a file every suite depends on has to be named
+there.

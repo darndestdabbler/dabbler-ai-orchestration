@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 455 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 455 transcript</h1>
+<p class="stamp">Rendered 2026-12-25T16:37:55.338Z by dabbler-ai-router 3.48.0 at a7fd98943969b323a6199e9282d289e608320851.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-25T10:47:18.526-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 455 of 457: The ten rules are one file, and every refusal names its rule</h3>
+<p>Scope: <code>docs/rules.md</code> (new), <code>packages/router/src/</code> wherever a session is stopped or an answer refused, <code>packages/router/scripts/</code> (one check), <code>packages/router/src/bootstrap/templates.ts</code>, <code>docs/driving-a-session.md</code>, <code>docs/quick-start.md</code>, <code>AGENTS.md</code> (its ground rules), <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code>, and the tests named after the source files changed</p>
+<p><strong>Why.</strong> The operator asked for a hard cap on the number of rules, with exceptions a person writes down. Without one, ten becomes 195 again. See the introduction.</p>
+<p><strong>Step 1 -- what refuses today is listed first.</strong> Every place the router stops a session for a person or refuses an author's answer for a reason of policy is listed, with the rule of the ten it serves. A place that serves none is named in the report. The session does not invent a rule for it: it is removed, or it is brought to the operator.</p>
+<p><strong>Step 2 -- the file.</strong> <code>docs/rules.md</code> holds the ten rules, numbered, each in one sentence, and the five warnings. Below them, a list of exceptions, each with a date, a reason and who approved it. It starts empty unless step 1 brought one to the operator.</p>
+<p><strong>Step 3 -- a refusal names its rule.</strong> Each place from step 1 carries the number of its rule, and the message a person or an author reads says &quot;rule N&quot; with the rule's sentence. Retrying a call that failed, keeping two sessions out of one folder, and a tool that is not installed are operating problems and carry no number.</p>
+<p><strong>Step 4 -- a check holds the count.</strong> One check, run with the lint, fails where a stop or a refusal carries no rule number and is not on a short list of operating problems kept beside the check, and where a number is used that the file does not have.</p>
+<p><strong>Step 5 -- how a rule is added.</strong> <code>docs/rules.md</code> and the ground rules in <code>AGENTS.md</code> say what a new rule needs: something that happened, a reason no existing rule or reviewer covers it, and either a rule to remove or a dated exception in the file.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>An eleventh rule or a sixth warning.</li><li>Numbering exit codes, or changing one.</li><li>A check on the wording of a rule.</li><li>Rewriting <code>docs/design/rules-in-plain-language.md</code>. It is the record of how the ten were chosen.</li></ul>
+<p><strong>Tests.</strong> In the files named after the source: a refusal's message carries its rule's number and sentence; the check fails on a refusal with no number and on a number the file lacks, and passes on the tree.</p>
+<p><strong>Releasable.</strong> Yes, as 4.1.0 in session 457.</p>
+<h2>Work Plan</h2>
+<p>Write the ten rules and the five warnings to docs/rules.md, make every policy stop and refusal in the router say which rule it serves with that rule's sentence, add one lint check that fails on a stop or refusal with no rule number (unless it is a listed operating problem) and on a number the file does not have, and say in docs/rules.md and AGENTS.md what adding a rule needs. A refusal that serves none of the ten is removed or brought to the operator.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/51527132010e97384fdac53e8f2a230404c1538b"><code>51527132010e97384fdac53e8f2a230404c1538b</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>List refusals</td><td><p>List every place the router stops a session for a person or refuses an author's answer, with the rule of the ten it serves or the operating problem it is. Name in the report any place that serves none, and say whether it is removed or brought to the operator.</p></td><td></td><td>done</td></tr>
+<tr><td>Rules file</td><td><p>Write docs/rules.md: the ten rules numbered, one sentence each, as amended after rounds 37 and 38; the five warnings; an exceptions list with date, reason and approver, empty unless the first step brought one; and what a new rule needs. Add the one place in the router that holds the sentences by number.</p></td><td><span class="mono">docs/rules.md</span><br><span class="mono">packages/router/src/rules.ts</span></td><td>done</td></tr>
+<tr><td>Name the rule</td><td><p>Make each policy stop and refusal from the first step carry its rule's number and say 'rule N' with the sentence, and remove any the list says to remove. Update the tests named after the changed files.</p></td><td><span class="mono">packages/router/boundaries.json</span><br><span class="mono">packages/router/scripts/check-rules.ts</span><br><span class="mono">packages/router/scripts/operating-problems.json</span><br><span class="mono">packages/router/src/cli/release.ts</span><br><span class="mono">packages/router/src/cli/testEvidence.ts</span><br><span class="mono">packages/router/src/discovery.ts</span><br><span class="mono">packages/router/src/drive.ts</span><br><span class="mono">packages/router/src/driver.ts</span><br><span class="mono">packages/router/src/facts.ts</span><br><span class="mono">packages/router/src/gates.ts</span><br><span class="mono">packages/router/src/packaging.ts</span><br><span class="mono">packages/router/src/resolution.ts</span><br><span class="mono">packages/router/src/session.ts</span><br><span class="mono">packages/router/src/verify/disputes.ts</span><br><span class="mono">packages/router/src/verify/rounds.ts</span><br><span class="mono">packages/router/src/verify/steps.ts</span><br><span class="mono">packages/router/src/writers.ts</span><br><span class="mono">packages/router/test/facts.test.ts</span><br><span class="mono">packages/router/test/gates.test.ts</span><br><span class="mono">packages/router/test/rules.test.ts</span><br><span class="mono">packages/router/test/session.test.ts</span></td><td>done</td></tr>
+<tr><td>Count check</td><td><p>Add one check run with the lint: it fails on a stop or refusal with no rule number that is not on the short list of operating problems beside it, and on a number docs/rules.md does not have. Test that it fails on each and passes on the tree.</p></td><td><span class="mono">packages/router/scripts/check-rules.ts</span><br><span class="mono">packages/router/scripts/operating-problems.json</span><br><span class="mono">packages/router/scripts/workspace-check.ts</span><br><span class="mono">packages/router/test/check-rules.test.ts</span></td><td>done</td></tr>
+<tr><td>Docs</td><td><p>Say how a rule is added in the ground rules of AGENTS.md, and bring the managed body's template, docs/driving-a-session.md, docs/quick-start.md and the changelog up to date with refusals naming their rule.</p></td><td><span class="mono">AGENTS.md</span><br><span class="mono">docs/driving-a-session.md</span><br><span class="mono">docs/guide/verification.md</span><br><span class="mono">docs/quick-start.md</span><br><span class="mono">packages/router/src/bootstrap/templates.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span></td><td>done</td></tr>
+<tr><td>Prove</td><td><p>Run the workspace typecheck, lint and generated-types check and the affected test suites, read one real refusal and one real stop as a person sees them, and fix what is found.</p></td><td><span class="mono">packages/router/test/facts.test.ts</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[15:47:18]</span> <span class="muted">run-started</span> session=455 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[15:47:19]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[15:49:02]</span> <span class="muted">run-resumed</span> session=455 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[15:49:02]</span> <span class="muted">answer-taken</span> seq=1 steps=6</div>
+<div class="line"><span class="at">[15:49:02]</span> <span class="muted">plan-accepted</span> steps=[&quot;list-refusals&quot;,&quot;rules-file&quot;,&quot;name-the-rule&quot;,&quot;count-check&quot;,&quot;docs&quot;,&quot;prove&quot;]</div>
+<div class="line"><span class="at">[15:49:04]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[15:49:04]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=list-refusals</div>
+<div class="line"><span class="at">[15:52:29]</span> <span class="muted">run-resumed</span> session=455 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:52:29]</span> <span class="muted">answer-taken</span> seq=2 step=list-refusals status=done notes=Listed in .dabbler/scratch/refusals-s455.md. Serve none of the ten: facts.ts redFactsRefusal, called by nothing, is removed; the invocation budget stop of the older drive loop is a limit a person set, kept as an operating problem and brought to the operator. Doubtful and brought to the operator: the pasted-key refusal, kept as a setting that does not work, and the refusal of final evidence made against a sibling checkout, kept under rule 6.</div>
+<div class="line"><span class="at">[15:52:33]</span> <span class="muted">report-accepted</span> seq=2 step=list-refusals files=[] notes=Listed in .dabbler/scratch/refusals-s455.md. Serve none of the ten: facts.ts redFactsRefusal, called by nothing, is removed; the invocation budget stop of the older drive loop is a limit a person set, kept as an operating problem and brought to the operator. Doubtful and brought to the operator: the pasted-key refusal, kept as a setting that does not work, and the refusal of final evidence made against a sibling checkout, kept under rule 6.</div>
+<div class="line"><span class="at">[15:52:33]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=rules-file</div>
+<div class="line"><span class="at">[15:53:38]</span> <span class="muted">run-resumed</span> session=455 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[15:53:38]</span> <span class="muted">answer-taken</span> seq=3 step=rules-file status=done notes=docs/rules.md holds the ten rules, five warnings, what a new rule needs and an empty exceptions list; packages/router/src/rules.ts holds the sentences by number and adds one to a refusal.</div>
+<div class="line"><span class="at">[15:53:40]</span> <span class="muted">report-accepted</span> seq=3 step=rules-file files=[&quot;docs/rules.md&quot;,&quot;packages/router/src/rules.ts&quot;] notes=docs/rules.md holds the ten rules, five warnings, what a new rule needs and an empty exceptions list; packages/router/src/rules.ts holds the sentences by number and adds one to a refusal.</div>
+<div class="line"><span class="at">[15:53:40]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=name-the-rule</div>
+<div class="line"><span class="at">[16:01:32]</span> <span class="muted">run-resumed</span> session=455 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:01:32]</span> <span class="muted">answer-taken</span> seq=4 step=name-the-rule status=done notes=Each policy stop and refusal goes through underRule, and the six gates carry their rule in their own table. Removed: redFactsRefusal and the two helpers only it used.</div>
+<div class="line"><span class="at">[16:01:34]</span> <span class="muted">report-accepted</span> seq=4 step=name-the-rule files=[&quot;packages/router/boundaries.json&quot;,&quot;packages/router/scripts/check-rules.ts&quot;,&quot;packages/router/scripts/operating-problems.json&quot;,&quot;packages/router/src/cli/release.ts&quot;,&quot;packages/router/src/cli/testEvidence.ts&quot;,&quot;packages/router/src/discovery.ts&quot;,&quot;packages/router/src/drive.ts&quot;,&quot;packages/router/src/driver.ts&quot;,&quot;packages/router/src/facts.ts&quot;,&quot;packages/router/src/gates.ts&quot;,&quot;packages/router/src/packaging.ts&quot;,&quot;packages/router/src/resolution.ts&quot;,&quot;packages/router/src/session.ts&quot;,&quot;packages/router/src/verify/disputes.ts&quot;,&quot;packages/router/src/verify/rounds.ts&quot;,&quot;packages/router/src/verify/steps.ts&quot;,&quot;packages/router/src/writers.ts&quot;,&quot;packages/router/test/facts.test.ts&quot;,&quot;packages/router/test/gates.test.ts&quot;,&quot;packages/router/test/rules.test.ts&quot;,&quot;packages/router/test/session.test.ts&quot;] notes=Each policy stop and refusal goes through underRule, and the six gates carry their rule in their own table. Removed: redFactsRefusal and the two helpers only it used.</div>
+<div class="line"><span class="at">[16:01:34]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=count-check</div>
+<div class="line"><span class="at">[16:04:32]</span> <span class="muted">run-resumed</span> session=455 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:04:32]</span> <span class="muted">answer-taken</span> seq=5 step=count-check status=done notes=scripts/check-rules.ts, run by the workspace lint, with operating-problems.json beside it: 11 kinds of operating problem. It also fails where src/rules.ts and docs/rules.md say a different sentence. Passes on the tree.</div>
+<div class="line"><span class="at">[16:04:39]</span> <span class="muted">report-accepted</span> seq=5 step=count-check files=[&quot;packages/router/scripts/check-rules.ts&quot;,&quot;packages/router/scripts/operating-problems.json&quot;,&quot;packages/router/scripts/workspace-check.ts&quot;,&quot;packages/router/test/check-rules.test.ts&quot;] notes=scripts/check-rules.ts, run by the workspace lint, with operating-problems.json beside it: 11 kinds of operating problem. It also fails where src/rules.ts and docs/rules.md say a different sentence. Passes on the tree.</div>
+<div class="line"><span class="at">[16:04:39]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=docs</div>
+<div class="line"><span class="at">[16:07:43]</span> <span class="muted">run-resumed</span> session=455 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:07:43]</span> <span class="muted">answer-taken</span> seq=6 step=docs status=done notes=Ground rule 9 in AGENTS.md says how a rule is added and that it is in force; the managed body, driving-a-session, quick-start and changelog say a refusal names its rule. guide/verification.md no longer says a red control refuses a round.</div>
+<div class="line"><span class="at">[16:07:45]</span> <span class="muted">report-accepted</span> seq=6 step=docs files=[&quot;AGENTS.md&quot;,&quot;docs/driving-a-session.md&quot;,&quot;docs/guide/verification.md&quot;,&quot;docs/quick-start.md&quot;,&quot;packages/router/src/bootstrap/templates.ts&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] notes=Ground rule 9 in AGENTS.md says how a rule is added and that it is in force; the managed body, driving-a-session, quick-start and changelog say a refusal names its rule. guide/verification.md no longer says a red control refuses a round.</div>
+<div class="line"><span class="at">[16:07:45]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=prove</div>
+<div class="line"><span class="at">[16:15:27]</span> <span class="muted">run-resumed</span> session=455 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[16:15:27]</span> <span class="muted">answer-taken</span> seq=7 step=prove status=done notes=All suites, typecheck, lint and generated types pass. In a scratch repository a refused start, an engine's cancel, a typed test result, a failed close gate and a paused declaration each named their rule. One unused test import removed after the suites; that test file and the typecheck were run again.</div>
+<div class="line"><span class="at">[16:15:32]</span> <span class="muted">report-accepted</span> seq=7 step=prove files=[&quot;packages/router/test/facts.test.ts&quot;] notes=All suites, typecheck, lint and generated types pass. In a scratch repository a refused start, an engine's cancel, a typed test result, a failed close gate and a paused declaration each named their rule. One unused test import removed after the suites; that test file and the typecheck were run again.</div>
+<div class="line"><span class="at">[16:15:32]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[16:15:34]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[16:15:43]</span> <span class="muted">job-started</span> name=verification pid=70064 log=.dabbler/runs/s455/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:19:46]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s455/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:19:46]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[16:19:46]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[16:19:46]</span> <span class="muted">instruction-issued</span> seq=8 kind=rejection reasons=2</div>
+<div class="line"><span class="at">[16:22:10]</span> <span class="muted">run-resumed</span> session=455 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[16:22:10]</span> <span class="muted">answer-taken</span> seq=8 round=1 dispositions=2</div>
+<div class="line"><span class="at">[16:22:10]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[0,1] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;},{&quot;finding&quot;:1,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[16:22:10]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[16:22:10]</span> <span class="muted">instruction-issued</span> seq=9 kind=step step=fix-round-1</div>
+<div class="line"><span class="at">[16:29:03]</span> <span class="muted">run-resumed</span> session=455 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[16:29:03]</span> <span class="muted">answer-taken</span> seq=9 step=fix-round-1 status=done notes=Only a vendor conflict carries rule 2 now; an unread list, a missing key and an unlisted model carry none, nor does a repository with no remote. The check judges each side of a condition by itself, each operating problem is listed at one file, function and message, and a listed one that is gone fails.</div>
+<div class="line"><span class="at">[16:29:20]</span> <span class="muted">report-accepted</span> seq=9 step=fix-round-1 files=[&quot;docs/rules.md&quot;,&quot;packages/router/scripts/check-rules.ts&quot;,&quot;packages/router/scripts/operating-problems.json&quot;,&quot;packages/router/src/drive.ts&quot;,&quot;packages/router/src/session.ts&quot;,&quot;packages/router/test/check-rules.test.ts&quot;,&quot;packages/router/test/session.test.ts&quot;] notes=Only a vendor conflict carries rule 2 now; an unread list, a missing key and an unlisted model carry none, nor does a repository with no remote. The check judges each side of a condition by itself, each operating problem is listed at one file, function and message, and a listed one that is gone fails.</div>
+<div class="line"><span class="at">[16:29:20]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[16:29:24]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[16:29:30]</span> <span class="muted">job-started</span> name=verification pid=37368 log=.dabbler/runs/s455/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:32:52]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s455/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[16:32:52]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[16:32:52]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[16:32:58]</span> <span class="muted">run-of-record</span> suite=control:compile stage=final-full why=control:compile declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</div>
+<div class="line"><span class="at">[16:33:00]</span> <span class="muted">job-started</span> name=run of record: control:compile pid=18172 log=.dabbler/runs/s455/driver/jobs/run-of-record-control-compile.log usual=0:03</div>
+<div class="line"><span class="at">[16:33:39]</span> <span class="muted">job-finished</span> name=run of record: control:compile exit=<span class="good">0</span> log=.dabbler/runs/s455/driver/jobs/run-of-record-control-compile.log</div>
+<div class="line"><span class="at">[16:33:41]</span> <span class="muted">run-of-record</span> suite=control:typecheck stage=final-full why=control:typecheck declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</div>
+<div class="line"><span class="at">[16:33:41]</span> <span class="muted">job-started</span> name=run of record: control:typecheck pid=26992 log=.dabbler/runs/s455/driver/jobs/run-of-record-control-typecheck.log usual=0:14</div>
+<div class="line"><span class="at">[16:33:57]</span> <span class="muted">job-finished</span> name=run of record: control:typecheck exit=<span class="good">0</span> log=.dabbler/runs/s455/driver/jobs/run-of-record-control-typecheck.log</div>
+<div class="line"><span class="at">[16:33:58]</span> <span class="muted">run-of-record</span> suite=control:lint stage=final-full why=control:lint declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</div>
+<div class="line"><span class="at">[16:33:59]</span> <span class="muted">job-started</span> name=run of record: control:lint pid=68324 log=.dabbler/runs/s455/driver/jobs/run-of-record-control-lint.log usual=0:18</div>
+<div class="line"><span class="at">[16:34:24]</span> <span class="muted">job-finished</span> name=run of record: control:lint exit=<span class="good">0</span> log=.dabbler/runs/s455/driver/jobs/run-of-record-control-lint.log</div>
+<div class="line"><span class="at">[16:34:25]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[16:34:26]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=60784 log=.dabbler/runs/s455/driver/jobs/run-of-record-typescript-windows.log usual=0:09</div>
+<div class="line"><span class="at">[16:34:39]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s455/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[16:34:39]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[16:34:41]</span> <span class="muted">job-started</span> name=run of record: typescript pid=3100 log=.dabbler/runs/s455/driver/jobs/run-of-record-typescript.log usual=3:04</div>
+<div class="line"><span class="at">[16:36:47]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s455/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[16:36:47]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[16:36:48]</span> <span class="muted">job-started</span> name=run of record: extension pid=54152 log=.dabbler/runs/s455/driver/jobs/run-of-record-extension.log usual=0:25</div>
+<div class="line"><span class="at">[16:37:13]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s455/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[16:37:14]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[16:37:15]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=40780 log=.dabbler/runs/s455/driver/jobs/run-of-record-visual-studio.log usual=0:12</div>
+<div class="line"><span class="at">[16:37:26]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s455/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[16:37:26]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[16:37:30]</span> <span class="muted">committing</span> subject=Session 455: The ten rules are one file, and every refusal names its ru…</div>
+<div class="line"><span class="at">[16:37:31]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[16:37:35]</span> <span class="muted">landed</span> commit=51527132010e97384fdac53e8f2a230404c1538b</div>
+<div class="line"><span class="at">[16:37:35]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[16:37:36]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[16:37:36]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[16:37:37]</span> <span class="muted">job-started</span> name=close pid=42188 log=.dabbler/runs/s455/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:37:55]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s455/driver/jobs/close.log</div>
+<div class="line"><span class="at">[16:37:55]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[16:37:55]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details open><summary>2 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>Operating failures are incorrectly labelled as Rule 2 policy refusals**</td><td>fixed — Only a vendor conflict carries rule 2 now; an unread list, a missing key and an unlisted model carry none, nor does a repository with no remote. The check judges each side of a condition by itself, each operating problem is listed at one file, function and message, and a listed one that is gone fails. — (docs/rules.md, packages/router/scripts/check-rules.ts, packages/router/scripts/operating-problems.json, packages/router/src/drive.ts, packages/router/src/session.ts, packages/router/test/check-rules.test.ts, packages/router/test/session.test.ts)</td></tr>
+<tr><td>1</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>The lint check accepts unruled refusal branches when another branch names a rule**</td><td>fixed — Only a vendor conflict carries rule 2 now; an unread list, a missing key and an unlisted model carry none, nor does a repository with no remote. The check judges each side of a condition by itself, each operating problem is listed at one file, function and message, and a listed one that is gone fails. — (docs/rules.md, packages/router/scripts/check-rules.ts, packages/router/scripts/operating-problems.json, packages/router/src/drive.ts, packages/router/src/session.ts, packages/router/test/check-rules.test.ts, packages/router/test/session.test.ts)</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td>0</td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>control:compile</td><td>final-full</td><td><span class="good">passed</span></td><td>24s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</span></td></tr>
+<tr><td>control:typecheck</td><td>final-full</td><td><span class="good">passed</span></td><td>12s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</span></td></tr>
+<tr><td>control:lint</td><td>final-full</td><td><span class="good">passed</span></td><td>20s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</span></td></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>8s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>123s</td><td>1837</td><td>0</td><td>18</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>22s</td><td>209</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>9s</td><td>127</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-compile</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-lint</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-typecheck</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

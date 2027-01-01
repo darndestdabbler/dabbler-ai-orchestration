@@ -9481,15 +9481,15 @@
         "passed": false,
         "approved": false,
         "committed": "0d641dab85b98097607559850089f94f67e2fd20",
-        "pushed": false
+        "pushed": true
       }
     },
     {
       "number": 471,
       "title": "Settle what session 470 left to a person",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2027-01-01T06:32:47.512000-05:00",
-      "completedAt": null,
+      "completedAt": "2027-01-01T06:45:33.870000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -9506,6 +9506,13 @@
         "verifierModel": "gpt-6-sol",
         "verifierProvider": "openai",
         "transport": "copilot-cli"
+      },
+      "outcome": {
+        "finished": true,
+        "passed": true,
+        "approved": false,
+        "committed": "2554edfa985259a3c2f27ae0734162c981c6e546",
+        "pushed": true
       }
     },
     {
@@ -9546,7 +9553,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "996478e623838a6d4ed1e9e8a47522a78b231284",
+    "lookedAt": "2554edfa985259a3c2f27ae0734162c981c6e546",
     "commits": [
       {
         "commit": "1914d36342315f9f44d8cd6ec02311638aab084c",

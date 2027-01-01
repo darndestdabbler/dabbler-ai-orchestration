@@ -169,6 +169,34 @@ describe("commits made outside a session", () => {
     assert.deepEqual(listed(""), ["kim"]);
   });
 
+  it("are, on a person's own line, not those the main line's record has looked at, where git still has its mark", () => {
+    const repo = tempDir("outside-settled-");
+    seed(repo, {
+      "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions: [], outsideCommits: { lookedAt: "settled", commits: [] } }),
+      "docs/sessions/kim-mills/sessions.json": JSON.stringify({ schemaVersion: 5, sessions: [] }),
+    });
+    const listed = (line: string, held = true, before: OutsideCommit[] = []) => {
+      const restore = gitAnswers([
+        [(args) => args.includes("log"), (args) => ({
+          stdout: (args.includes("^settled") ? "" : logged("stamp", ["version.json"], LINE)) + logged("by-hand", ["src/a.ts"]),
+        })],
+        [["cat-file", "-e"], { code: held ? 0 : 128 }],
+        [["merge-base", "--is-ancestor"], (args) => ({ code: args[2] === "unmerged" ? 1 : 0 })],
+      ]);
+      try {
+        return lookForOutsideCommits(repo, join(repo, "docs", "sessions", line), { lookedAt: "old", commits: before }, "head").record.commits.map((item) => item.commit);
+      } finally {
+        restore();
+      }
+    };
+    assert.deepEqual(listed("kim-mills"), ["by-hand"]);
+    assert.deepEqual(listed("kim-mills", false), ["stamp", "by-hand"]);
+    assert.deepEqual(listed(""), ["stamp", "by-hand"]);
+    // One listed here before it was merged is the main line's too, once a start there has looked at it.
+    const approved = found("decided", { choice: "approve", by: "Kim", at: "2026-12-24T10:00:00-05:00" } as OutsideCommit["decision"]);
+    assert.deepEqual(listed("kim-mills", true, [found("merged"), found("unmerged"), approved]), ["unmerged", "decided", "by-hand"]);
+  });
+
   describe("that another line brought", () => {
     const passed = (number: number, committed: string | null, more: Record<string, unknown> = {}) =>
       ({ number, status: "complete", verificationVerdict: "VERIFIED", outcome: { committed }, ...more });

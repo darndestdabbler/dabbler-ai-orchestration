@@ -27512,7 +27512,11 @@ listed; and what a release then said.
 
 **Step 2 -- what the walk found is fixed or planned.** A fault that
 stops the walk is fixed here where it is small, and otherwise a session
-is inserted before the release.
+is inserted before the release. The walk found one that stops nothing
+and is small, and it is fixed here too, with its test: a person's own
+line that takes in the main line lists commits the main line's record
+has already accounted for, so each developer is asked again after every
+release.
 
 **Step 3 -- the page for a team.** `docs/guide/teams.md` says how a
 second developer begins, where their sessions are kept, that a person

@@ -3071,3 +3071,8 @@
 - Orchestrator provider (excluded): anthropic
 - Verifier's read surface: agency: 22 read(s), 0 search(es), 1 listing(s); 2 not confined to scope; 1 read(s) of the transport's own handoff file, not counted
 - Raw round output: `.dabbler/runs/s473/`
+
+## Session 474 judgment — VERIFIED (every disputed finding OVERRULED)
+
+- Judged by: gpt-6-sol (openai) over copilot-cli
+- Round 2 finding 0: OVERRULED — The decided entry is needed to set the inserted session’s review base. Dropping it during the next scan could make that session review only changes since its own start, omitting X. An approved entry does not prompt the contributor again, so retaining it does not duplicate the question the fix addresses.

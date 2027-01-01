@@ -44,6 +44,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   sessions arrived with the code. See *When a line is merged* in
   `docs/driving-a-session.md`.
 
+- **A page for teams.** `docs/guide/teams.md` says how a second developer begins,
+  how a line is merged and what the maintainer sees afterwards, with commands to
+  copy and a sentence for a project's `CONTRIBUTING.md`.
+
 ### Fixed
 
 - **Work done with Dabbler in a fork is listed when it is merged.** Dabbler

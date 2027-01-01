@@ -511,7 +511,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 471 | Settle what session 470 left to a person | no | 2027-01-01 |
 | 472 | A line's sessions are accepted when they merge, by the record | no | 2027-01-01 |
 | 473 | Both extensions start and show a person's own line | no | 2027-01-01 |
-| 474 | Two lines are walked, and the guide says how a team works | — | not declared |
+| 474 | Two lines are walked, and the guide says how a team works | no | 2027-01-01 |
 | 475 | Release 4.4.0 (release: 4.4.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
@@ -4956,3 +4956,14 @@ When a person's own line of sessions is merged into the main line, a start on th
 **Releasable: no.**
 
 Both extensions show a person's own line of sessions and start on it. The router's Work Explorer data names the line each repository row is of and lists the repository's other lines below it, closed and read-only: an other line's rows come from its committed state and plan alone, never from this checkout's run records, and offer only what opens a file. The question `session start` already asks a git name new to the repository becomes two ways on in the start's JSON answer (own line, main line), which both extensions ask as a dialog with two buttons, so neither works a line out for itself. The places in each extension that read the main line's folder or expect a bare session number are corrected to use the line the checkout is on. Besides the files in the session's scope this touches the router's start answer (session.ts, cli/session.ts), the progress reading (progress.ts), the watched files (views/follow.ts) and the Work Explorer schema, because the data and the question come from there. A repository with one line looks as it does today. No session is started on another person's line, there is no merged list of lines, and the Solution Explorer is unchanged.
+
+### Session 474 — Two lines are walked, and the guide says how a team works
+
+**Releasable: no.**
+
+Walk two people's lines of sessions in a scratch repository: two git names run two sessions each on a branch of their own, one of the four ends at the round cap, and both branches are merged into the main line with merge commits. Record on docs/uat/uat-two-lines.md, for each merge, the conflicts on record files apart from code, what the next start on the main line listed, and what a release then said. Fix a small fault that stops the walk, or insert a session for a larger one. Write docs/guide/teams.md, the page that tells a team how to work, with the sentence for a contributor's CONTRIBUTING file; replace the guide's old one-branch-only sentence with a link to it; and correct the page after the operator has read it.
+
+**Amended after acceptance:**
+
+- 2027-01-01 — the remaining steps, replaced: settle-what-the-walk-found, write-the-team-page, replace-the-old-sentence, operator-reads-the-page -> write-the-team-page, replace-the-old-sentence, settle-what-the-walk-found, operator-reads-the-page: Settling the fault the walk found waits for a person's decision, so the pages are written first (claude-code (anthropic, claude-opus-5-6))
+- 2027-01-01 — the session's section of the session plan: a person approved the edited text from its card (darndestdabbler)

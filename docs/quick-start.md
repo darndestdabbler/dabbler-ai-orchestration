@@ -166,6 +166,10 @@ idempotent — safe to re-run after a context reset. It refuses to start
 a session that is already in flight, re-open a completed one, or skip
 ahead.
 
+**More than one developer.** Each developer can have a line of sessions of their
+own. [Working as a team](guide/teams.md) says how the second one begins and how
+their work is merged.
+
 **What a Copilot author is asked.** Dabbler starts Copilot allowed to
 edit files and to run the `dabbler` command without asking you. Any other
 command — a build, a test run, `git` — Copilot asks about the first time,

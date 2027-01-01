@@ -385,6 +385,10 @@ function broughtBySquash(
  * there, and listed with the sessions that fall short where not. With no record yet it only sets the
  * mark: what was committed before that is not asked about.
  *
+ * On a person's own line, a commit the main line's record has looked at is left
+ * out, one listed here before and not decided included: a release's stamp and
+ * what its maintainer decided are settled there.
+ *
  * What git cannot read is said in `unread`, and the mark stays where it was, so
  * the next start reads the same commits. A mark that rewritten history no
  * longer holds is replaced by the oldest framework commit there is: that lists
@@ -399,11 +403,17 @@ export function lookForOutsideCommits(
 ): { readonly record: OutsideCommits; readonly unread: string | null } {
   if (before === null) return { record: { lookedAt, commits: [] }, unread: null };
   if (before.lookedAt === lookedAt) return { record: before, unread: null };
+  const main = lineOfSessionsDir(sessionsDir) === null ? sessionsDir : dirname(sessionsDir);
+  // What the main line has looked at is accounted for there, or is its maintainer's to decide.
+  const settled = main === sessionsDir ? undefined : outsideCommitsOf(readRawSessionState(main))?.lookedAt;
+  const leftOut = settled !== undefined && runGit(repoRoot, ["cat-file", "-e", `${settled}^{commit}`]).code === 0 ? [`^${settled}`] : [];
+  const kept = leftOut.length === 0 ? before.commits : before.commits.filter((item) =>
+    item.decision !== undefined || runGit(repoRoot, ["merge-base", "--is-ancestor", item.commit, settled!]).code !== 0);
   const since = (mark: string) => runGit(repoRoot, [
     // A rename is both its paths, so code moved into the sessions root is still seen.
     // A merge is the files it left unlike every parent, which is where its own edits are.
     "-c", "core.quotepath=false", "log", "--reverse", "--topo-order", "--name-only", "--no-renames", "-c",
-    "--format=%x1e%H%x1f%P%x1f%an%x1f%aI%x1f%s%x1f%B%x1f", `${mark}..${lookedAt}`,
+    "--format=%x1e%H%x1f%P%x1f%an%x1f%aI%x1f%s%x1f%B%x1f", `${mark}..${lookedAt}`, ...leftOut,
   ]);
   let log = since(before.lookedAt);
   let rewritten = false;
@@ -422,7 +432,6 @@ export function lookForOutsideCommits(
   // A person's own line is brought up to date from the main one, so what the
   // main line's rows name is accounted for there too, as they stand. Another
   // line's rows are only evidence, which is judged.
-  const main = lineOfSessionsDir(sessionsDir) === null ? sessionsDir : dirname(sessionsDir);
   const root = `${repoRelativePath(repoRoot, main)}/`;
   const named = commitsRowsName([...rowsAt(sessionsDir), ...(main === sessionsDir ? [] : rowsAt(main))]);
   const lines = otherLines(main);
@@ -452,7 +461,7 @@ export function lookForOutsideCommits(
     return [{ commit, by, at, subject: subject || "(no subject)", files, ...(from === null ? {} : { bypassed: from.bypassed }) }];
   });
   const all = [...(before.accepted ?? []), ...accepted];
-  return { record: { lookedAt, commits: [...before.commits, ...found], ...(all.length === 0 ? {} : { accepted: all }) }, unread: null };
+  return { record: { lookedAt, commits: [...kept, ...found], ...(all.length === 0 ? {} : { accepted: all }) }, unread: null };
 }
 
 /**

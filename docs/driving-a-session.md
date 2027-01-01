@@ -341,6 +341,9 @@ Dabbler terminal name it. Its transcripts go to `docs/transcripts/kim-mills/`.
 Run a line's sessions on one branch at a time. Two branches of one person write
 the same folder, and the second to merge would conflict.
 
+[Working as a team](guide/teams.md) goes through it from a second developer's
+first day to the merge, with the commands to copy.
+
 ## An existing repository
 
 The framework is used to maintain repositories that already hold code: an
@@ -355,8 +358,8 @@ Project asks which branch Dabbler should work on. A new name is created
 from the current branch and pushed, and the framework's files are committed
 to it and to no other branch. Outside VS Code, `dabbler bootstrap --branch
 <name>` does the same. Merging that branch back is a pull request that a
-person opens. Until it merges, run sessions on one branch only: the two
-branches would take the same session numbers.
+person opens. How several people run sessions, each on a branch of their own,
+is in [Working as a team](guide/teams.md).
 
 **What detection reads.** `dabbler bootstrap` reads the repository root
 and two levels below it, skipping `bin`, `obj`, `target`, `node_modules`
@@ -1864,7 +1867,10 @@ where:
   choice made with `dabbler configure`, and what `dabbler bootstrap` commits.
   A small commit of `sessions.json` follows each one; or
 - it came from another line, whose record shows that a reviewer passed it. See
-  [When a line is merged](#when-a-line-is-merged).
+  [When a line is merged](#when-a-line-is-merged); or
+- you are on a line of your own, and a start on the main line has looked at it
+  already. What that start listed is the maintainer's to decide, and is not
+  asked of you again, even where your own line had listed it before the merge.
 
 The line alone clears nothing. Every copy of Dabbler writes it, so work done
 with Dabbler in a fork carries it too. Merged here, that work is listed,

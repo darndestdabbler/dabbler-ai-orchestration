@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 472 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 472 transcript</h1>
+<p class="stamp">Rendered 2027-01-01T12:00:54.076Z by dabbler-ai-router 4.3.0 at 9367f89cb636f5d9f2a5bfa58f327fce6bf9b77f.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2027-01-01T06:46:12.904-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 472 of 475: A line's sessions are accepted when they merge, by the record</h3>
+<p>Scope: <code>packages/router/src/land.ts</code>, <code>packages/router/src/session.ts</code>, <code>packages/router/src/views/workExplorer.ts</code> and their test files, <code>docs/driving-a-session.md</code>, <code>docs/rules.md</code>, and the extension's changelog</p>
+<p><strong>Why.</strong> The operator ruled that work arriving by pull request is not reviewed twice, and that the framework checks the record shows it was reviewed. Without this every merged line is listed as code outside a session.</p>
+<p><strong>Step 1 -- a merge commit and a squash are both measured.</strong> In a scratch repository a line of two sessions is merged into the main line once as a merge commit and once as a squash. The session's notes say what the main line can see in each: with a merge commit the commit a row names is still there, and with a squash it is not. The steps below are amended first if either cannot be judged.</p>
+<p><strong>Step 2 -- a session that arrives is accepted by its row and its page.</strong> At a start on the main line, a commit that brings a line's sessions is passed over where each session's row says a reviewer passed it and its transcript page is there. With a merge commit the code is matched to the commit each row names. With a squash the framework can say only that passed rows arrived with the code, and the record says which of the two it was.</p>
+<p><strong>Step 3 -- a session whose review was bypassed is listed.</strong> One that closed at the round cap, was force-closed, was passed by a person in place of a reviewer, or has no page joins the item in Waiting on You for commits made outside a session, named by its line and number with the reason. The item's own two choices stand: a person approves it, or inserts a session on the main line that reviews the work from the commit before it.</p>
+<p><strong>Step 4 -- a release reads every line.</strong> A release refuses while a session of any merged line is in that item, as it does today for a commit made by hand.</p>
+<p><strong>Step 5 -- the documents.</strong> The guide says what is accepted at a merge and what is listed, and that a team should merge a line with a merge commit, so the check is exact. Rule 10's sentence in <code>docs/rules.md</code> is read against this and changed only if it no longer says what happens.</p>
+<p><strong>Non-goals.</strong></p>
+<ul><li>Reading a transcript's text. The page must be there; the row is what is read.</li><li>Running a review or a test on the main line for work that passed on its line.</li><li>Trusting a fork. A line's folder that arrives from a person the maintainer did not admit is judged by the same check, and the guide's sentence for contributors stands.</li><li>A new item, a new verb or a new choice in Waiting on You.</li></ul>
+<p><strong>Tests.</strong> In <code>land.test.ts</code>: a merged session with a passed row and a page is not listed; one closed at the cap is; one force-closed is; one with no page is; a squash of passed sessions is not listed and is recorded as a squash. In the owed list's tests: a listed session is named by line and number with its reason. In a drive walk test: a release refuses while one is listed.</p>
+<p><strong>Releasable.</strong> Yes, as 4.4.0 in session 475.</p>
+<h2>Work Plan</h2>
+<p>When a person's own line of sessions is merged into the main line, a start on the main line accepts the sessions their rows say a reviewer passed and whose transcript pages are there, and lists the others in the existing Waiting on You item for commits made outside a session, named by line and number with the reason. A merge commit is matched exactly to the commit each row names; a squash is accepted on the passed rows that arrived with the code, and the record says which of the two it was. A release already refuses while that item is open, and a test shows it does for a merged line's session. The guide and the changelog say so, and rule 10's sentence is read against it. No new verb, item or choice is added, and no transcript's text is read.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/8c7c710c92fc53c5ca3345a32c7cfc0a4247c2d1"><code>8c7c710c92fc53c5ca3345a32c7cfc0a4247c2d1</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Reported</th></tr>
+<tr><td>Measure merge and squash</td><td><p>In a scratch repository outside this one, merge a line of two sessions into the main line once with a merge commit and once as a squash. Write down in the session's notes what the main line can see in each: whether the commit a row names is in the history, what the squash commit changes, and what today's start lists. Include what a force-closed session's row and commit look like. Amend the later steps if either way of merging cannot be judged.</p></td><td></td><td>done</td></tr>
+<tr><td>Accept by row and page</td><td><p>In land.ts, have the look for outside commits judge what a line brought. A commit a line's row names is passed over where that row says a reviewer passed the session and its transcript page is there. A commit that is not named, but that brings newly closed rows of a line along with code, is a squash, and is passed over where every session it brought passes the same check. Keep each accepted commit in the outsideCommits record of sessions.json with its line, its session numbers and whether it was matched by commit or came as a squash, in the schema and its generated types, and carry it through a rollback. Add the tests to land.test.ts.</p></td><td><span class="mono">packages/router/schemas/sessions.schema.json</span><br><span class="mono">packages/router/src/cli/transcript.ts</span><br><span class="mono">packages/router/src/generated/sessions.ts</span><br><span class="mono">packages/router/src/index.ts</span><br><span class="mono">packages/router/src/journal.ts</span><br><span class="mono">packages/router/src/land.ts</span><br><span class="mono">packages/router/src/transcript.ts</span><br><span class="mono">packages/router/src/views/workExplorer.ts</span><br><span class="mono">packages/router/test/land.test.ts</span></td><td>done</td></tr>
+<tr><td>List bypassed sessions</td><td><p>A line's session that closed at the round cap, was force-closed, was passed by a person in place of a reviewer, or has no page is listed in the outside commits, with its line, number and reason on the commit that brought it. The start's message, the Waiting on You item and the section an inserted session gets name it by line and number with the reason; the item's two choices and the inserted session's review base stay as they are. Add the tests to land.test.ts, owed.test.ts and session.test.ts.</p></td><td><span class="mono">packages/router/src/land.ts</span><br><span class="mono">packages/router/src/session.ts</span><br><span class="mono">packages/router/src/views/owed.ts</span><br><span class="mono">packages/router/test/owed.test.ts</span><br><span class="mono">packages/router/test/session.test.ts</span></td><td>done</td></tr>
+<tr><td>Release reads every line</td><td><p>Show with a walk test on real git that a release on the main line refuses under rule 10 while a merged line's session is listed, and is not refused for it where the line's sessions all passed. Change the refusal's words only if they no longer say what is listed.</p></td><td><span class="mono">packages/router/test/walk-session.test.ts</span></td><td>done</td></tr>
+<tr><td>Guide rules changelog</td><td><p>In docs/driving-a-session.md say what is accepted when a line is merged and what is listed, and that a team should merge a line with a merge commit so the check is exact. Read rule 10 and rule 1 in docs/rules.md against the new behaviour and change a sentence only if it no longer says what happens. Add the entry to the extension's changelog under Unreleased.</p></td><td><span class="mono">docs/driving-a-session.md</span><br><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span></td><td>done</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[11:46:12]</span> <span class="muted">run-started</span> session=472 mode=pull model=claude-opus-5-6 effort=engine default context_size=engine default</div>
+<div class="line"><span class="at">[11:46:13]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[11:47:15]</span> <span class="muted">run-resumed</span> session=472 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[11:47:15]</span> <span class="muted">answer-taken</span> seq=1 steps=5</div>
+<div class="line"><span class="at">[11:47:15]</span> <span class="muted">plan-accepted</span> steps=[&quot;measure-merge-and-squash&quot;,&quot;accept-by-row-and-page&quot;,&quot;list-bypassed-sessions&quot;,&quot;release-reads-every-line&quot;,&quot;guide-rules-changelog&quot;]</div>
+<div class="line"><span class="at">[11:47:16]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[11:47:16]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=measure-merge-and-squash</div>
+<div class="line"><span class="at">[11:47:45]</span> <span class="muted">run-resumed</span> session=472 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:47:45]</span> <span class="muted">answer-taken</span> seq=2 step=measure-merge-and-squash status=done notes=Measured on real git in a scratch repository with a line of two sessions, the second as a force-close leaves it. Merge commit: the commit each session landed is still in the main line's history, and a row's outcome.committed names it; the merge itself changes no file unlike both sides and is not listed; today's start lists both landing commits. Squash: one commit with one parent and no framework line of ours to trust; neither landed commit is in the history; the squash changes the code, the line's sessions.json and its transcript pages together, so the rows that became closed between its parent and it are the sessions it brought; today's start lists that one commit. A force-closed session keeps its verdict but its row has outcome.committed null, so with a merge commit no row names its commit, and only the commit's subject (Session kim-2: ...) says which session it was; that is enough to name it in the list and never to clear it. Both ways can be judged, so no later step is amended. A rebase merge gives every commit a new id and closes the row in a commit without code, so neither check matches and its commits are listed.</div>
+<div class="line"><span class="at">[11:47:46]</span> <span class="muted">report-accepted</span> seq=2 step=measure-merge-and-squash files=[] notes=Measured on real git in a scratch repository with a line of two sessions, the second as a force-close leaves it. Merge commit: the commit each session landed is still in the main line's history, and a row's outcome.committed names it; the merge itself changes no file unlike both sides and is not listed; today's start lists both landing commits. Squash: one commit with one parent and no framework line of ours to trust; neither landed commit is in the history; the squash changes the code, the line's sessions.json and its transcript pages together, so the rows that became closed between its parent and it are the sessions it brought; today's start lists that one commit. A force-closed session keeps its verdict but its row has outcome.committed null, so with a merge commit no row names its commit, and only the commit's subject (Session kim-2: ...) says which session it was; that is enough to name it in the list and never to clear it. Both ways can be judged, so no later step is amended. A rebase merge gives every commit a new id and closes the row in a commit without code, so neither check matches and its commits are listed.</div>
+<div class="line"><span class="at">[11:47:46]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=accept-by-row-and-page</div>
+<div class="line"><span class="at">[11:51:13]</span> <span class="muted">run-resumed</span> session=472 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:51:13]</span> <span class="muted">answer-taken</span> seq=3 step=accept-by-row-and-page status=done notes=land.ts judges what a line brought by its row and page, by commit or as a squash; accepted commits are kept in outsideCommits.accepted with sessions named line-number (kim-1). A bypassed commit is listed with its sessions and reasons, which the next step shows. A force-closed row names no commit, so the commit's subject names the session and never clears it. A squash whose line records a commit no session made is listed too. sessionTranscriptName moved to journal.ts so land.ts can use it.</div>
+<div class="line"><span class="at">[11:51:13]</span> <span class="muted">report-accepted</span> seq=3 step=accept-by-row-and-page files=[&quot;packages/router/schemas/sessions.schema.json&quot;,&quot;packages/router/src/cli/transcript.ts&quot;,&quot;packages/router/src/generated/sessions.ts&quot;,&quot;packages/router/src/index.ts&quot;,&quot;packages/router/src/journal.ts&quot;,&quot;packages/router/src/land.ts&quot;,&quot;packages/router/src/transcript.ts&quot;,&quot;packages/router/src/views/workExplorer.ts&quot;,&quot;packages/router/test/land.test.ts&quot;] notes=land.ts judges what a line brought by its row and page, by commit or as a squash; accepted commits are kept in outsideCommits.accepted with sessions named line-number (kim-1). A bypassed commit is listed with its sessions and reasons, which the next step shows. A force-closed row names no commit, so the commit's subject names the session and never clears it. A squash whose line records a commit no session made is listed too. sessionTranscriptName moved to journal.ts so land.ts can use it.</div>
+<div class="line"><span class="at">[11:51:13]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=list-bypassed-sessions</div>
+<div class="line"><span class="at">[11:52:03]</span> <span class="muted">run-resumed</span> session=472 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:52:03]</span> <span class="muted">answer-taken</span> seq=4 step=list-bypassed-sessions status=done notes=The start's message, the Waiting on You item, the inserted section and the release refusal name each session of another line that is not accepted, by line and number with the reason; the start also says what was accepted and whether by commit or as a squash. The two choices and the review base are unchanged.</div>
+<div class="line"><span class="at">[11:52:04]</span> <span class="muted">report-accepted</span> seq=4 step=list-bypassed-sessions files=[&quot;packages/router/src/land.ts&quot;,&quot;packages/router/src/session.ts&quot;,&quot;packages/router/src/views/owed.ts&quot;,&quot;packages/router/test/owed.test.ts&quot;,&quot;packages/router/test/session.test.ts&quot;] notes=The start's message, the Waiting on You item, the inserted section and the release refusal name each session of another line that is not accepted, by line and number with the reason; the start also says what was accepted and whether by commit or as a squash. The two choices and the review base are unchanged.</div>
+<div class="line"><span class="at">[11:52:04]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=release-reads-every-line</div>
+<div class="line"><span class="at">[11:54:06]</span> <span class="muted">run-resumed</span> session=472 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:54:06]</span> <span class="muted">answer-taken</span> seq=5 step=release-reads-every-line status=done notes=A walk on real git, once with a merge commit and once with a squash: a release refuses under rule 10 naming kim-2 and why, and is not refused for the line where both sessions passed. The refusal now says not reviewed and passed, with the sessions, where a line brought them.</div>
+<div class="line"><span class="at">[11:54:06]</span> <span class="muted">report-accepted</span> seq=5 step=release-reads-every-line files=[&quot;packages/router/test/walk-session.test.ts&quot;] notes=A walk on real git, once with a merge commit and once with a squash: a release refuses under rule 10 naming kim-2 and why, and is not refused for the line where both sessions passed. The refusal now says not reviewed and passed, with the sessions, where a line brought them.</div>
+<div class="line"><span class="at">[11:54:06]</span> <span class="muted">instruction-issued</span> seq=6 kind=step step=guide-rules-changelog</div>
+<div class="line"><span class="at">[11:55:02]</span> <span class="muted">run-resumed</span> session=472 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[11:55:02]</span> <span class="muted">answer-taken</span> seq=6 step=guide-rules-changelog status=done notes=The guide has a section, When a line is merged, with what is accepted, what is listed and why a merge commit is the one to use; the changelog has its entry. Rules 1 and 10 in docs/rules.md still say what happens, so that file is unchanged.</div>
+<div class="line"><span class="at">[11:55:03]</span> <span class="muted">report-accepted</span> seq=6 step=guide-rules-changelog files=[&quot;docs/driving-a-session.md&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] notes=The guide has a section, When a line is merged, with what is accepted, what is listed and why a merge commit is the one to use; the changelog has its entry. Rules 1 and 10 in docs/rules.md still say what happens, so that file is unchanged.</div>
+<div class="line"><span class="at">[11:55:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[11:55:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[11:55:03]</span> <span class="muted">job-started</span> name=verification pid=28748 log=.dabbler/runs/s472/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:56:41]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s472/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[11:56:41]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[11:56:41]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[11:56:42]</span> <span class="muted">run-of-record</span> suite=control:compile stage=final-full why=control:compile declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</div>
+<div class="line"><span class="at">[11:56:42]</span> <span class="muted">job-started</span> name=run of record: control:compile pid=19492 log=.dabbler/runs/s472/driver/jobs/run-of-record-control-compile.log usual=0:01</div>
+<div class="line"><span class="at">[11:56:43]</span> <span class="muted">job-finished</span> name=run of record: control:compile exit=<span class="good">0</span> log=.dabbler/runs/s472/driver/jobs/run-of-record-control-compile.log</div>
+<div class="line"><span class="at">[11:56:43]</span> <span class="muted">run-of-record</span> suite=control:typecheck stage=final-full why=control:typecheck declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</div>
+<div class="line"><span class="at">[11:56:43]</span> <span class="muted">job-started</span> name=run of record: control:typecheck pid=15568 log=.dabbler/runs/s472/driver/jobs/run-of-record-control-typecheck.log usual=0:10</div>
+<div class="line"><span class="at">[11:56:55]</span> <span class="muted">job-finished</span> name=run of record: control:typecheck exit=<span class="good">0</span> log=.dabbler/runs/s472/driver/jobs/run-of-record-control-typecheck.log</div>
+<div class="line"><span class="at">[11:56:55]</span> <span class="muted">run-of-record</span> suite=control:lint stage=final-full why=control:lint declares whole_at_close command=node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</div>
+<div class="line"><span class="at">[11:56:55]</span> <span class="muted">job-started</span> name=run of record: control:lint pid=67556 log=.dabbler/runs/s472/driver/jobs/run-of-record-control-lint.log usual=0:25</div>
+<div class="line"><span class="at">[11:57:08]</span> <span class="muted">job-finished</span> name=run of record: control:lint exit=<span class="good">0</span> log=.dabbler/runs/s472/driver/jobs/run-of-record-control-lint.log</div>
+<div class="line"><span class="at">[11:57:09]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[11:57:09]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=73884 log=.dabbler/runs/s472/driver/jobs/run-of-record-typescript-windows.log usual=0:03</div>
+<div class="line"><span class="at">[11:57:11]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s472/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[11:57:11]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[11:57:11]</span> <span class="muted">job-started</span> name=run of record: typescript pid=77164 log=.dabbler/runs/s472/driver/jobs/run-of-record-typescript.log usual=3:12</div>
+<div class="line"><span class="at">[12:00:13]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s472/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[12:00:13]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[12:00:13]</span> <span class="muted">job-started</span> name=run of record: extension pid=44844 log=.dabbler/runs/s472/driver/jobs/run-of-record-extension.log usual=0:26</div>
+<div class="line"><span class="at">[12:00:37]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s472/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[12:00:37]</span> <span class="muted">suite-not-run</span> suite=visual-studio reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[12:00:37]</span> <span class="muted">suite-not-run</span> suite=notifier reason=the session changed no file it covers</div>
+<div class="line"><span class="at">[12:00:37]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[12:00:39]</span> <span class="muted">committing</span> subject=Session 472: A line's sessions are accepted when they merge, by the rec…</div>
+<div class="line"><span class="at">[12:00:40]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[12:00:43]</span> <span class="muted">landed</span> commit=8c7c710c92fc53c5ca3345a32c7cfc0a4247c2d1</div>
+<div class="line"><span class="at">[12:00:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[12:00:43]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[12:00:43]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[12:00:43]</span> <span class="muted">job-started</span> name=close pid=11204 log=.dabbler/runs/s472/driver/jobs/close.log</div>
+<div class="line"><span class="at">[12:00:54]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s472/driver/jobs/close.log</div>
+<div class="line"><span class="at">[12:00:54]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[12:00:54]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="good">VERIFIED</span></td><td>mai-code-2</td><td>microsoft</td><td>copilot-cli</td><td><details><summary>1 finding</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Nit:** `land.ts` validates transcript presence and line rows from the mutable working tree (`existsSync` and `rowsAt`) rather than the examined commit. A stale/untracked transcript or local `sessions.json` edit can therefore satisfy a merge check that HEAD does not; a realistic case is an uncommitted `docs/transcripts/kim/session-002.html` masking the absence of that page in the merged tree.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>control:compile</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/check-types-fresh.ts</span></td></tr>
+<tr><td>control:typecheck</td><td>final-full</td><td><span class="good">passed</span></td><td>11s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts typecheck</span></td></tr>
+<tr><td>control:lint</td><td>final-full</td><td><span class="good">passed</span></td><td>13s</td><td></td><td></td><td></td><td><span class="mono">node packages/router/scripts/run-ts.mjs packages/router/scripts/workspace-check.ts lint</span></td></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>2s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>181s</td><td>1916</td><td>0</td><td>19</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>23s</td><td>212</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-compile</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-lint</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-control-typecheck</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

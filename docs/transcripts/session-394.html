@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Session 394 transcript</title>
+<style>
+:root {
+  --page: #ffffff;
+  --ink: #1f1f1f;
+  --faint: #e4e4e4;
+  --panel: #f6f6f6;
+  --tone-milestone: #2a5db0;
+  --tone-good: #256029;
+  --tone-warn: #8a6100;
+  --tone-bad: #a31515;
+  --tone-muted: #6b6b6b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1e1e1e;
+    --ink: #d4d4d4;
+    --faint: #3a3a3a;
+    --panel: #252526;
+  --tone-milestone: #3874db;
+  --tone-good: #54a33b;
+  --tone-warn: #b79427;
+  --tone-bad: #f14c4c;
+  --tone-muted: #8c8c8c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 24px 16px 64px;
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; border-bottom: 1px solid var(--faint); padding-bottom: .3rem; }
+.stamp { color: var(--tone-muted); font-size: .85rem; margin: 0 0 .25rem; }
+.mono, pre, code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.lines { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+.line { white-space: pre-wrap; word-break: break-word; padding-left: 10.5ch; text-indent: -10.5ch; }
+.at { color: var(--tone-muted); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: .35rem .6rem; border-bottom: 1px solid var(--faint); vertical-align: top; }
+th { color: var(--tone-muted); font-weight: 600; }
+details { margin: .5rem 0; }
+summary { cursor: pointer; }
+td details { margin: 0; }
+tr:has(details:not([open])) + tr.findings { display: none; }
+tr.findings > td { padding: 0 0 .5rem 1.5rem; }
+pre { background: var(--panel); padding: .75rem; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+.stop, .cancelled { border-left: 3px solid var(--tone-bad); background: var(--panel); padding: .6rem .9rem; }
+.milestone { color: var(--tone-milestone); }
+.good { color: var(--tone-good); }
+.warn { color: var(--tone-warn); }
+.bad { color: var(--tone-bad); }
+.muted { color: var(--tone-muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>Session 394 transcript</h1>
+<p class="stamp">Rendered 2026-12-09T18:16:03.105Z by dabbler-ai-router 3.42.2 at 119e1d5068d41a31f4b3162cd9e0a475dca7991f.</p>
+<p class="stamp">Engine cli, last phase <span class="milestone">log</span>, started 2026-12-09T13:00:16.881-05:00.</p>
+<h2>Session Plan</h2>
+<h3>Session 394 of 410: A person replaces the steps a stopped session has not yet done</h3>
+<p>Scope: <code>packages/router/src/session.ts</code> and <code>packages/router/src/cli/session.ts</code> (<code>session plan amend</code>), <code>packages/router/src/drive.ts</code> (what the next instruction is cut from), <code>packages/router/src/verify/prompts.ts</code> (what the reviewer is shown of an amended plan), the amendment record's schema, their tests, <code>docs/driving-a-session.md</code>, <code>tools/dabbler-ai-orchestration/CHANGELOG.md</code></p>
+<p><strong>Why.</strong> The same report, 2026-12-09: the authoring AI writes its work plan at the start and is then handed its own steps one at a time, and when the developer could see partway through that the remaining steps were wrong, there was no way to change them. <code>dabbler session plan amend</code> changes one step's files or its checks. It cannot change what a step asks, and it cannot add, remove or reorder steps. So the choices were to let a plan known to be wrong run to its end, or to roll the whole session back. Sol was asked and said yes to this one: the remainder only, a person's approval, and both versions kept.</p>
+<p><strong>Step 1 -- the remainder is replaced.</strong> While a session is stopped, <code>dabbler session plan amend --remaining-file &lt;path&gt; --reason &quot;&lt;why&gt;&quot;</code> replaces every step not yet accepted with the steps in the file, in the shape a work plan's steps have: an ask, files and checks each. An AI drafts the file -- the author, or a consult -- and a person runs the verb: it is refused to an engine, because this is the person changing what the session will do. Accepted steps are not in the file and cannot be touched by it.</p>
+<p><strong>Step 2 -- the record keeps both.</strong> The amendment row carries the steps that were replaced, the steps that replaced them, the reason and who. The next instruction is cut from the new steps.</p>
+<p><strong>Step 3 -- the reviewer sees it.</strong> Each verification round is shown the work plan as amended and the reason. The session's section of the session plan is not changed by this verb and is still what the session is held to: new steps serve the same session, and work the section does not ask for is a finding as it is today.</p>
+<p><strong>Step 4 -- the pages.</strong> <code>docs/driving-a-session.md</code> says how to stop, have the steps redrafted, and carry on, and the consult brief names the verb among a stopped session's ways on.</p>
+<p><strong>Non-goals.</strong> Changing an accepted step. Changing the session's section of the session plan mid-session: that is a different session, reached by finishing or rolling back this one. An author that replaces its own steps without a person. A limit on how often a person may do it.</p>
+<p><strong>Tests.</strong> A replacement at a stop makes the next instruction the first new step and leaves accepted steps as they were. The amendment row carries both versions. One run by an engine is refused. One that names an accepted step is refused. A round after it is shown the amended plan.</p>
+<p><strong>Releasable.</strong> Yes, as part of 3.43.0 in session 398.</p>
+<h2>Work Plan</h2>
+<p>Let a person replace the steps a stopped session has not yet done. <code>dabbler session plan amend --remaining-file &lt;path&gt; --reason &quot;&lt;why&gt;&quot;</code> reads a list of steps in the work plan's step shape (id, ask, files, checks), refuses an engine (it is a person's verb), refuses a run that has not stopped or is past its steps phase, refuses a file that names an accepted step, and judges the new checks as the plan phase does; it then rewrites the driven work plan as the accepted steps followed by the new ones, appends one row to amendments.jsonl carrying the replaced steps, the new steps, the reason and who, and records the amendment in the activity log. On resume the outstanding answer of a replaced step is left behind, so the next instruction is the first new step and accepted steps stay as they were. Each verification round's work-plan block shows the steps as amended with each replacement's reason, while the session's section of the session plan stays what the session is held to. driving-a-session.md, the consult brief and the changelog name the verb.</p>
+<p>Landed <a href="https://github.com/darndestdabbler/dabbler-ai-orchestration/commit/59d5de7dfb9f36060b4e4fc8b2d5d89c00636059"><code>59d5de7dfb9f36060b4e4fc8b2d5d89c00636059</code></a>.</p>
+<table>
+<tr><th>Step</th><th>Ask</th><th>Files</th><th>Checks</th><th>Accepted</th></tr>
+<tr><td>Remainder verb</td><td><p>Add <code>replaceRemainingSteps</code> to packages/router/src/driver.ts beside <code>amendPlanStep</code>: given the new steps, reason, who, whether a person is present, and the run's accepted steps, it refuses an engine with <code>personsVerb</code>, refuses when the run has no stop or its phase is not <code>steps</code>, refuses an empty list, a step id that is accepted or repeated, and any check <code>judgeCheckPrograms</code> refuses; it writes the plan through <code>writeWorkPlan</code> as the accepted steps in their order followed by the new ones, and appends one amendments.jsonl row with <code>remaining: true</code>, <code>before</code> (the replaced steps whole) and <code>after</code> (the new steps whole), the reason, by and amended_at. In packages/router/src/session.ts <code>planAmend</code> takes <code>remainingFile</code>, reads it as JSON (a list of steps), calls it with <code>personIsPresent()</code>, and records the amendment in the activity log ('the remaining steps, replaced: a, b -&gt; c, d'). In packages/router/src/cli/session.ts parse <code>--remaining-file</code>, exclusive with <code>--step</code> and <code>--max-rounds</code>, and add it to the <code>plan</code> help. Tests: in driver.test.ts, the row carries both versions and the plan keeps accepted steps; one naming an accepted step is refused; one run by an engine is refused.</p></td><td><span class="mono">packages/router/src/driver.ts</span><br><span class="mono">packages/router/src/session.ts</span><br><span class="mono">packages/router/src/cli/session.ts</span><br><span class="mono">packages/router/test/driver.test.ts</span></td><td><code>node --test packages/router/test/driver.test.ts</code><br><code>node node_modules/typescript/bin/tsc -p packages/router --noEmit</code></td><td>yes</td></tr>
+<tr><td>Next from new steps</td><td><p>In packages/router/src/drive.ts, when a run is resumed from a stop and a remainder replacement (an amendments.jsonl row with <code>remaining: true</code>) was recorded after that stop, treat the outstanding answer as left behind exactly as a blocked or rejected-thrice stop is (<code>this.answered = true</code>, <code>pending_step</code> untouched), so the loop's <code>phaseSteps</code> reads the plan from disk and issues the first new step afresh even when it reuses a replaced step's id. Test in drive.test.ts: a session stopped partway, its remainder replaced, resumed with <code>session next</code>, is asked the first new step, and its accepted steps stay accepted.</p></td><td><span class="mono">packages/router/src/drive.ts</span><br><span class="mono">packages/router/test/drive.test.ts</span></td><td><code>node --test packages/router/test/drive.test.ts</code><br><code>node node_modules/typescript/bin/tsc -p packages/router --noEmit</code></td><td>yes</td></tr>
+<tr><td>Reviewer sees amended plan</td><td><p>In packages/router/src/verify/prompts.ts <code>workPlanBlock</code>, when the session's amendments.jsonl holds a remainder replacement, follow the task with the steps as amended (id and ask each) and one line per replacement with its reason and who, and a sentence that the session's section of the session plan is still what the work is held to. With no replacement the block is unchanged. Test in prompts.test.ts: a round after a replacement is shown the amended steps and the reason.</p></td><td><span class="mono">packages/router/src/verify/prompts.ts</span><br><span class="mono">packages/router/test/prompts.test.ts</span></td><td><code>node --test packages/router/test/prompts.test.ts</code><br><code>node node_modules/typescript/bin/tsc -p packages/router --noEmit</code></td><td>yes</td></tr>
+<tr><td>Pages</td><td><p>In docs/driving-a-session.md add a short section on replacing the remaining steps of a stopped session: stop, have the author or a consult draft the steps file, run <code>dabbler session plan amend --remaining-file &lt;path&gt; --reason &quot;&lt;why&gt;&quot;</code> as the person, and carry on with Start Session or <code>dabbler session next</code>; say accepted steps cannot be touched and the session plan's section still holds. In packages/router/src/cli/consult.ts name <code>--remaining-file</code> among a stopped session's forward exits and in the memo's drafted amendment. Add a CHANGELOG entry under the unreleased heading in tools/dabbler-ai-orchestration/CHANGELOG.md.</p></td><td><span class="mono">docs/driving-a-session.md</span><br><span class="mono">packages/router/src/cli/consult.ts</span><br><span class="mono">tools/dabbler-ai-orchestration/CHANGELOG.md</span></td><td><code>git grep -q -e --remaining-file -- docs/driving-a-session.md</code><br><code>git grep -q -e --remaining-file -- packages/router/src/cli/consult.ts</code><br><code>git grep -q remaining-file -- tools/dabbler-ai-orchestration/CHANGELOG.md</code><br><code>node --test packages/router/test/consult.test.ts</code></td><td>yes</td></tr>
+</table>
+<h2>What the framework said</h2>
+<div class="lines"><div class="line"><span class="at">[18:00:16]</span> <span class="muted">run-started</span> session=394 mode=pull</div>
+<div class="line"><span class="at">[18:00:16]</span> <span class="muted">instruction-issued</span> seq=1 kind=step step=plan</div>
+<div class="line"><span class="at">[18:01:56]</span> <span class="muted">run-resumed</span> session=394 phase=<span class="milestone">plan</span> mode=pull</div>
+<div class="line"><span class="at">[18:01:57]</span> <span class="muted">answer-taken</span> steps=4</div>
+<div class="line"><span class="at">[18:01:57]</span> <span class="muted">plan-accepted</span> steps=[&quot;remainder-verb&quot;,&quot;next-from-new-steps&quot;,&quot;reviewer-sees-amended-plan&quot;,&quot;pages&quot;]</div>
+<div class="line"><span class="at">[18:01:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">work</span></div>
+<div class="line"><span class="at">[18:01:57]</span> <span class="muted">instruction-issued</span> seq=2 kind=step step=remainder-verb</div>
+<div class="line"><span class="at">[18:03:52]</span> <span class="muted">run-resumed</span> session=394 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:03:52]</span> <span class="muted">answer-taken</span> seq=2 step=remainder-verb status=done notes=plan amend --remaining-file replaces the unaccepted steps at a stop, person only, both versions on the amendment row</div>
+<div class="line"><span class="at">[18:03:52]</span> <span class="muted">check-started</span> step=remainder-verb argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/driver.test.ts&quot;]</div>
+<div class="line"><span class="at">[18:03:53]</span> <span class="muted">check-ended</span> step=remainder-verb argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/driver.test.ts&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[18:03:53]</span> <span class="muted">check-started</span> step=remainder-verb argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;]</div>
+<div class="line"><span class="at">[18:03:56]</span> <span class="muted">check-ended</span> step=remainder-verb argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[18:03:56]</span> <span class="muted">check-started</span> step=remainder-verb suite=typescript command=node scripts/suite.mjs container packages/router/test/driver.test.ts packages/router/test/session.test.ts</div>
+<div class="line"><span class="at">[18:04:49]</span> <span class="muted">check-ended</span> step=remainder-verb suite=typescript command=node scripts/suite.mjs container packages/router/test/driver.test.ts packages/router/test/session.test.ts outcome=<span class="good">passed</span> seconds=53</div>
+<div class="line"><span class="at">[18:04:50]</span> <span class="muted">report-accepted</span> seq=2 step=remainder-verb files=[&quot;packages/router/src/driver.ts&quot;,&quot;packages/router/src/session.ts&quot;,&quot;packages/router/src/cli/session.ts&quot;,&quot;packages/router/test/driver.test.ts&quot;] notes=plan amend --remaining-file replaces the unaccepted steps at a stop, person only, both versions on the amendment row</div>
+<div class="line"><span class="at">[18:04:50]</span> <span class="muted">instruction-issued</span> seq=3 kind=step step=next-from-new-steps</div>
+<div class="line"><span class="at">[18:05:49]</span> <span class="muted">run-resumed</span> session=394 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:05:49]</span> <span class="muted">answer-taken</span> seq=3 step=next-from-new-steps status=done notes=a resume past a stop whose remainder was replaced leaves the owed answer behind and asks the first new step afresh</div>
+<div class="line"><span class="at">[18:05:50]</span> <span class="muted">check-started</span> step=next-from-new-steps argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;]</div>
+<div class="line"><span class="at">[18:05:52]</span> <span class="muted">check-ended</span> step=next-from-new-steps argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[18:05:52]</span> <span class="muted">check-started</span> step=next-from-new-steps argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;]</div>
+<div class="line"><span class="at">[18:05:55]</span> <span class="muted">check-ended</span> step=next-from-new-steps argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[18:05:55]</span> <span class="muted">check-started</span> step=next-from-new-steps suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts</div>
+<div class="line"><span class="at">[18:06:48]</span> <span class="muted">check-ended</span> step=next-from-new-steps suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts outcome=<span class="good">passed</span> seconds=52</div>
+<div class="line"><span class="at">[18:06:48]</span> <span class="muted">report-accepted</span> seq=3 step=next-from-new-steps files=[&quot;packages/router/src/drive.ts&quot;,&quot;packages/router/test/drive.test.ts&quot;] notes=a resume past a stop whose remainder was replaced leaves the owed answer behind and asks the first new step afresh</div>
+<div class="line"><span class="at">[18:06:48]</span> <span class="muted">instruction-issued</span> seq=4 kind=step step=reviewer-sees-amended-plan</div>
+<div class="line"><span class="at">[18:07:21]</span> <span class="muted">run-resumed</span> session=394 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:07:21]</span> <span class="muted">answer-taken</span> seq=4 step=reviewer-sees-amended-plan status=done notes=each round's work-plan block shows the steps as amended and each replacement's reason, the session plan section still the bar</div>
+<div class="line"><span class="at">[18:07:21]</span> <span class="muted">check-started</span> step=reviewer-sees-amended-plan argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;]</div>
+<div class="line"><span class="at">[18:07:22]</span> <span class="muted">check-ended</span> step=reviewer-sees-amended-plan argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[18:07:22]</span> <span class="muted">check-started</span> step=reviewer-sees-amended-plan argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;]</div>
+<div class="line"><span class="at">[18:07:25]</span> <span class="muted">check-ended</span> step=reviewer-sees-amended-plan argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;] outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[18:07:25]</span> <span class="muted">check-started</span> step=reviewer-sees-amended-plan suite=typescript command=node scripts/suite.mjs container packages/router/test/prompts.test.ts</div>
+<div class="line"><span class="at">[18:07:29]</span> <span class="muted">check-ended</span> step=reviewer-sees-amended-plan suite=typescript command=node scripts/suite.mjs container packages/router/test/prompts.test.ts outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[18:07:29]</span> <span class="muted">report-accepted</span> seq=4 step=reviewer-sees-amended-plan files=[&quot;packages/router/src/verify/prompts.ts&quot;,&quot;packages/router/test/prompts.test.ts&quot;] notes=each round's work-plan block shows the steps as amended and each replacement's reason, the session plan section still the bar</div>
+<div class="line"><span class="at">[18:07:29]</span> <span class="muted">instruction-issued</span> seq=5 kind=step step=pages</div>
+<div class="line"><span class="at">[18:07:59]</span> <span class="muted">run-resumed</span> session=394 phase=<span class="milestone">work</span> mode=pull</div>
+<div class="line"><span class="at">[18:07:59]</span> <span class="muted">answer-taken</span> seq=5 step=pages status=done notes=driving-a-session says how to stop, redraft and carry on; consult brief and memo name --remaining-file; changelog entry</div>
+<div class="line"><span class="at">[18:07:59]</span> <span class="muted">check-started</span> step=pages argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-e&quot;,&quot;--remaining-file&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;]</div>
+<div class="line"><span class="at">[18:07:59]</span> <span class="muted">check-ended</span> step=pages argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-e&quot;,&quot;--remaining-file&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[18:07:59]</span> <span class="muted">check-started</span> step=pages argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-e&quot;,&quot;--remaining-file&quot;,&quot;--&quot;,&quot;packages/router/src/cli/consult.ts&quot;]</div>
+<div class="line"><span class="at">[18:08:00]</span> <span class="muted">check-ended</span> step=pages argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-e&quot;,&quot;--remaining-file&quot;,&quot;--&quot;,&quot;packages/router/src/cli/consult.ts&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[18:08:00]</span> <span class="muted">check-started</span> step=pages argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;remaining-file&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;]</div>
+<div class="line"><span class="at">[18:08:00]</span> <span class="muted">check-ended</span> step=pages argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;remaining-file&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[18:08:00]</span> <span class="muted">check-started</span> step=pages argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/consult.test.ts&quot;]</div>
+<div class="line"><span class="at">[18:08:01]</span> <span class="muted">check-ended</span> step=pages argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/consult.test.ts&quot;] outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[18:08:01]</span> <span class="muted">check-started</span> step=pages suite=typescript command=node scripts/suite.mjs container packages/router/test/consult.test.ts</div>
+<div class="line"><span class="at">[18:08:04]</span> <span class="muted">check-ended</span> step=pages suite=typescript command=node scripts/suite.mjs container packages/router/test/consult.test.ts outcome=<span class="good">passed</span> seconds=4</div>
+<div class="line"><span class="at">[18:08:05]</span> <span class="muted">report-accepted</span> seq=5 step=pages files=[&quot;docs/driving-a-session.md&quot;,&quot;packages/router/src/cli/consult.ts&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] notes=driving-a-session says how to stop, redraft and carry on; consult brief and memo name --remaining-file; changelog entry</div>
+<div class="line"><span class="at">[18:08:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[18:08:05]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[18:08:05]</span> <span class="muted">job-started</span> name=verification pid=17012 log=.dabbler/runs/s394/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:09:49]</span> <span class="muted">job-finished</span> name=verification exit=<span class="bad">4</span> log=.dabbler/runs/s394/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:09:49]</span> <span class="muted">verification-blocking</span></div>
+<div class="line"><span class="at">[18:09:49]</span> <span class="milestone">phase</span> phase=<span class="milestone">dispositions</span></div>
+<div class="line"><span class="at">[18:09:49]</span> <span class="muted">instruction-issued</span> seq=6 kind=rejection reasons=4</div>
+<div class="line"><span class="at">[18:10:06]</span> <span class="muted">run-resumed</span> session=394 phase=<span class="milestone">dispositions</span> mode=pull</div>
+<div class="line"><span class="at">[18:10:06]</span> <span class="muted">answer-taken</span> seq=6 round=1 dispositions=3</div>
+<div class="line"><span class="at">[18:10:06]</span> <span class="muted">dispositions-accepted</span> round=1 fix=[0,1,3] reject=[] answers=[{&quot;finding&quot;:0,&quot;action&quot;:&quot;fix&quot;},{&quot;finding&quot;:1,&quot;action&quot;:&quot;fix&quot;},{&quot;finding&quot;:3,&quot;action&quot;:&quot;fix&quot;}]</div>
+<div class="line"><span class="at">[18:10:06]</span> <span class="milestone">phase</span> phase=<span class="milestone">fix</span></div>
+<div class="line"><span class="at">[18:10:06]</span> <span class="muted">instruction-issued</span> seq=7 kind=step step=fix-round-1</div>
+<div class="line"><span class="at">[18:11:04]</span> <span class="muted">run-resumed</span> session=394 phase=<span class="milestone">fix</span> mode=pull</div>
+<div class="line"><span class="at">[18:11:04]</span> <span class="muted">answer-taken</span> seq=7 step=fix-round-1 status=done notes=reviewer block shows each amended step's files and checks; the replacement row and log entry name the operator; resume test carries an outstanding report never judged</div>
+<div class="line"><span class="at">[18:11:05]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/driver.test.ts&quot;] owner=remainder-verb</div>
+<div class="line"><span class="at">[18:11:06]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/driver.test.ts&quot;] owner=remainder-verb outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[18:11:06]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;] owner=remainder-verb</div>
+<div class="line"><span class="at">[18:11:09]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;] owner=remainder-verb outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[18:11:09]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] owner=next-from-new-steps</div>
+<div class="line"><span class="at">[18:11:11]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/drive.test.ts&quot;] owner=next-from-new-steps outcome=<span class="good">passed</span> seconds=2</div>
+<div class="line"><span class="at">[18:11:11]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;] owner=next-from-new-steps</div>
+<div class="line"><span class="at">[18:11:14]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;] owner=next-from-new-steps outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[18:11:14]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;] owner=reviewer-sees-amended-plan</div>
+<div class="line"><span class="at">[18:11:15]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/prompts.test.ts&quot;] owner=reviewer-sees-amended-plan outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[18:11:15]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;] owner=reviewer-sees-amended-plan</div>
+<div class="line"><span class="at">[18:11:18]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;node_modules/typescript/bin/tsc&quot;,&quot;-p&quot;,&quot;packages/router&quot;,&quot;--noEmit&quot;] owner=reviewer-sees-amended-plan outcome=<span class="good">passed</span> seconds=3</div>
+<div class="line"><span class="at">[18:11:18]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-e&quot;,&quot;--remaining-file&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;] owner=pages</div>
+<div class="line"><span class="at">[18:11:18]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-e&quot;,&quot;--remaining-file&quot;,&quot;--&quot;,&quot;docs/driving-a-session.md&quot;] owner=pages outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[18:11:18]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-e&quot;,&quot;--remaining-file&quot;,&quot;--&quot;,&quot;packages/router/src/cli/consult.ts&quot;] owner=pages</div>
+<div class="line"><span class="at">[18:11:18]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;-e&quot;,&quot;--remaining-file&quot;,&quot;--&quot;,&quot;packages/router/src/cli/consult.ts&quot;] owner=pages outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[18:11:18]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;remaining-file&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] owner=pages</div>
+<div class="line"><span class="at">[18:11:19]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;git&quot;,&quot;grep&quot;,&quot;-q&quot;,&quot;remaining-file&quot;,&quot;--&quot;,&quot;tools/dabbler-ai-orchestration/CHANGELOG.md&quot;] owner=pages outcome=<span class="good">passed</span> seconds=0</div>
+<div class="line"><span class="at">[18:11:19]</span> <span class="muted">check-started</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/consult.test.ts&quot;] owner=pages</div>
+<div class="line"><span class="at">[18:11:19]</span> <span class="muted">check-ended</span> step=fix-round-1 argv=[&quot;node&quot;,&quot;--test&quot;,&quot;packages/router/test/consult.test.ts&quot;] owner=pages outcome=<span class="good">passed</span> seconds=1</div>
+<div class="line"><span class="at">[18:11:19]</span> <span class="muted">check-started</span> step=fix-round-1 suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/driver.test.ts packages/router/test/prompts.test.ts packages/router/test/session.test.ts</div>
+<div class="line"><span class="at">[18:12:14]</span> <span class="muted">check-ended</span> step=fix-round-1 suite=typescript command=node scripts/suite.mjs container packages/router/test/drive.test.ts packages/router/test/driver.test.ts packages/router/test/prompts.test.ts packages/router/test/session.test.ts outcome=<span class="good">passed</span> seconds=55</div>
+<div class="line"><span class="at">[18:12:14]</span> <span class="muted">report-accepted</span> seq=7 step=fix-round-1 files=[&quot;packages/router/src/verify/prompts.ts&quot;,&quot;packages/router/src/driver.ts&quot;,&quot;packages/router/src/session.ts&quot;,&quot;packages/router/test/prompts.test.ts&quot;,&quot;packages/router/test/driver.test.ts&quot;,&quot;packages/router/test/drive.test.ts&quot;] notes=reviewer block shows each amended step's files and checks; the replacement row and log entry name the operator; resume test carries an outstanding report never judged</div>
+<div class="line"><span class="at">[18:12:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">preverify</span></div>
+<div class="line"><span class="at">[18:12:14]</span> <span class="milestone">phase</span> phase=<span class="milestone">verify</span></div>
+<div class="line"><span class="at">[18:12:14]</span> <span class="muted">job-started</span> name=verification pid=25008 log=.dabbler/runs/s394/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:13:59]</span> <span class="muted">job-finished</span> name=verification exit=<span class="good">0</span> log=.dabbler/runs/s394/driver/jobs/verification.log</div>
+<div class="line"><span class="at">[18:13:59]</span> <span class="muted">verification-passed</span></div>
+<div class="line"><span class="at">[18:13:59]</span> <span class="milestone">phase</span> phase=<span class="milestone">run-of-record</span></div>
+<div class="line"><span class="at">[18:13:59]</span> <span class="muted">run-of-record</span> suite=typescript-windows stage=final-full why=typescript-windows declares whole_at_close command=node scripts/suite.mjs host</div>
+<div class="line"><span class="at">[18:13:59]</span> <span class="muted">job-started</span> name=run of record: typescript-windows pid=25348 log=.dabbler/runs/s394/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[18:14:01]</span> <span class="muted">job-finished</span> name=run of record: typescript-windows exit=<span class="good">0</span> log=.dabbler/runs/s394/driver/jobs/run-of-record-typescript-windows.log</div>
+<div class="line"><span class="at">[18:14:01]</span> <span class="muted">run-of-record</span> suite=typescript stage=final-full why=typescript declares whole_at_close command=node scripts/suite.mjs container</div>
+<div class="line"><span class="at">[18:14:01]</span> <span class="muted">job-started</span> name=run of record: typescript pid=18664 log=.dabbler/runs/s394/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[18:15:30]</span> <span class="muted">job-finished</span> name=run of record: typescript exit=<span class="good">0</span> log=.dabbler/runs/s394/driver/jobs/run-of-record-typescript.log</div>
+<div class="line"><span class="at">[18:15:30]</span> <span class="muted">run-of-record</span> suite=extension stage=final-full why=extension declares whole_at_close command=node scripts/suite.mjs extension</div>
+<div class="line"><span class="at">[18:15:30]</span> <span class="muted">job-started</span> name=run of record: extension pid=39612 log=.dabbler/runs/s394/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[18:15:46]</span> <span class="muted">job-finished</span> name=run of record: extension exit=<span class="good">0</span> log=.dabbler/runs/s394/driver/jobs/run-of-record-extension.log</div>
+<div class="line"><span class="at">[18:15:47]</span> <span class="muted">run-of-record</span> suite=visual-studio stage=final-full why=visual-studio declares whole_at_close command=dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</div>
+<div class="line"><span class="at">[18:15:47]</span> <span class="muted">job-started</span> name=run of record: visual-studio pid=45592 log=.dabbler/runs/s394/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[18:15:52]</span> <span class="muted">job-finished</span> name=run of record: visual-studio exit=<span class="good">0</span> log=.dabbler/runs/s394/driver/jobs/run-of-record-visual-studio.log</div>
+<div class="line"><span class="at">[18:15:52]</span> <span class="milestone">phase</span> phase=<span class="milestone">land</span></div>
+<div class="line"><span class="at">[18:15:53]</span> <span class="muted">committing</span> subject=Session 394: A person replaces the steps a stopped session has not yet…</div>
+<div class="line"><span class="at">[18:15:53]</span> <span class="muted">pushing</span></div>
+<div class="line"><span class="at">[18:15:56]</span> <span class="muted">landed</span> commit=59d5de7dfb9f36060b4e4fc8b2d5d89c00636059</div>
+<div class="line"><span class="at">[18:15:56]</span> <span class="milestone">phase</span> phase=<span class="milestone">publish</span></div>
+<div class="line"><span class="at">[18:15:57]</span> <span class="muted">publish-skipped</span> reason=an ordinary session never publishes</div>
+<div class="line"><span class="at">[18:15:57]</span> <span class="milestone">phase</span> phase=<span class="milestone">close</span></div>
+<div class="line"><span class="at">[18:15:57]</span> <span class="muted">job-started</span> name=close pid=45436 log=.dabbler/runs/s394/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:16:03]</span> <span class="muted">job-finished</span> name=close exit=<span class="good">0</span> log=.dabbler/runs/s394/driver/jobs/close.log</div>
+<div class="line"><span class="at">[18:16:03]</span> <span class="milestone">phase</span> phase=<span class="milestone">log</span></div>
+<div class="line"><span class="at">[18:16:03]</span> <span class="muted">transcript-rendering</span> carry=outline</div></div>
+<h2>Verification</h2>
+<table>
+<tr><th>Round</th><th>Phase</th><th>Verdict</th><th>Reviewer</th><th>Provider</th><th>Transport</th><th>Findings</th></tr>
+<tr><td>1</td><td>full</td><td><span class="bad">ISSUES_FOUND</span></td><td>gpt-6.1-terra</td><td>openai</td><td>api</td><td><details open><summary>4 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>Verification prompts omit amended steps’ files and checks**</td><td>fixed — reviewer block shows each amended step's files and checks; the replacement row and log entry name the operator; resume test carries an outstanding report never judged — (packages/router/src/verify/prompts.ts, packages/router/src/driver.ts, packages/router/src/session.ts, packages/router/test/prompts.test.ts, packages/router/test/driver.test.ts, packages/router/test/drive.test.ts)</td></tr>
+<tr><td>1</td><td><strong>major</strong> <span class="bad">blocking</span></td><td>The replacement record attributes the person’s action to the authoring engine**</td><td>fixed — reviewer block shows each amended step's files and checks; the replacement row and log entry name the operator; resume test carries an outstanding report never judged — (packages/router/src/verify/prompts.ts, packages/router/src/driver.ts, packages/router/src/session.ts, packages/router/test/prompts.test.ts, packages/router/test/driver.test.ts, packages/router/test/drive.test.ts)</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Test case:** With an engine transport active and a valid replacement file, run `session plan amend --remaining-file &lt;path&gt; --reason &quot;wrong remainder&quot;` and assert refusal with no plan or amendment change. The visible test instead calls `replaceRemainingSteps` directly with `byPerson: false`, so it does not establish that the CLI passes the correct authority state. Coverage elsewhere cannot be determined from the diff.</td><td>not answered</td></tr>
+<tr><td>3</td><td><strong>minor</strong></td><td>**Test case:** Start stopped with an outstanding report for a replaced step, reuse its ID in the replacement file, then resume; assert that the old report is not accepted and a fresh instruction contains the new ask. The visible resume test writes an instruction but no outstanding report.</td><td>fixed — reviewer block shows each amended step's files and checks; the replacement row and log entry name the operator; resume test carries an outstanding report never judged — (packages/router/src/verify/prompts.ts, packages/router/src/driver.ts, packages/router/src/session.ts, packages/router/test/prompts.test.ts, packages/router/test/driver.test.ts, packages/router/test/drive.test.ts)</td></tr>
+</table></td></tr>
+<tr><td>2</td><td>fix-delta</td><td><span class="good">VERIFIED</span></td><td>gpt-6.1-terra</td><td>openai</td><td>api</td><td><details><summary>3 findings</summary></details></td></tr><tr class="findings"><td colspan="7"><table>
+<tr><th>#</th><th>Severity</th><th>Finding</th><th>Response</th></tr>
+<tr><td>0</td><td><strong>minor</strong></td><td>**Issue →** Check arguments lose their boundaries in the reviewer prompt. For example, `[&quot;node&quot;, &quot;-e&quot;, &quot;process.exit (1)&quot;]` and `[&quot;node&quot;, &quot;-e&quot;, &quot;process.exit&quot;, &quot;(1)&quot;]` render identically, although the first exits 1 and the second exits 0. **Location →** `packages/router/src/verify/prompts.ts`, `workPlanBlock`. **Fix →** Render each check’s `argv` as a JSON array.</td><td>not answered</td></tr>
+<tr><td>1</td><td><strong>minor</strong></td><td>**Issue →** The stale-report test writes the report *after* replacement, despite its comment saying it existed before. **Location →** `packages/router/test/drive.test.ts`. **Fix →** Write the report before replacement, then assert it is not accepted on resume and that the new ask is issued. Coverage elsewhere is not visible.</td><td>not answered</td></tr>
+<tr><td>2</td><td><strong>minor</strong></td><td>**Issue →** The visible engine-refusal test calls the helper with `byPerson: false`; it does not exercise CLI authority detection. **Location →** `packages/router/test/driver.test.ts`. **Fix →** With an engine transport active, invoke `session plan amend --remaining-file &lt;path&gt; --reason &quot;wrong remainder&quot;` and assert refusal without plan or amendment changes. Coverage elsewhere is not visible.</td><td>not answered</td></tr>
+</table></td></tr>
+</table>
+<h2>Test runs</h2>
+<table>
+<tr><th>Suite</th><th>Stage</th><th>Outcome</th><th>Duration</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Command</th></tr>
+<tr><td>typescript-windows</td><td>final-full</td><td><span class="good">passed</span></td><td>1s</td><td>54</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs host</span></td></tr>
+<tr><td>typescript</td><td>final-full</td><td><span class="good">passed</span></td><td>88s</td><td>1775</td><td>0</td><td>16</td><td><span class="mono">node scripts/suite.mjs container</span></td></tr>
+<tr><td>extension</td><td>final-full</td><td><span class="good">passed</span></td><td>16s</td><td>193</td><td>0</td><td>0</td><td><span class="mono">node scripts/suite.mjs extension</span></td></tr>
+<tr><td>visual-studio</td><td>final-full</td><td><span class="good">passed</span></td><td>5s</td><td>104</td><td>0</td><td>0</td><td><span class="mono">dotnet test tools/dabbler-visual-studio/Dabbler.VisualStudio.Core.Tests/Dabbler.VisualStudio.Core.Tests.csproj --nologo</span></td></tr>
+</table>
+<h2>Jobs</h2>
+<div><strong>close</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-extension</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript-windows</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-typescript</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>run-of-record-visual-studio</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+<div><strong>verification</strong> exit <span class="good">0</span> <span class="muted">(passed -- output not carried; dabbler transcript --full carries it)</span></div>
+</main>
+</body>
+</html>

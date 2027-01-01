@@ -9518,9 +9518,9 @@
     {
       "number": 472,
       "title": "A line's sessions are accepted when they merge, by the record",
-      "status": "in-progress",
+      "status": "complete",
       "startedAt": "2027-01-01T06:46:08.044000-05:00",
-      "completedAt": null,
+      "completedAt": "2027-01-01T07:00:48.522000-05:00",
       "orchestrator": {
         "engine": "claude-code",
         "provider": "anthropic",
@@ -9537,6 +9537,13 @@
         "verifierModel": "mai-code-2",
         "verifierProvider": "microsoft",
         "transport": "copilot-cli"
+      },
+      "outcome": {
+        "finished": true,
+        "passed": true,
+        "approved": false,
+        "committed": "8c7c710c92fc53c5ca3345a32c7cfc0a4247c2d1",
+        "pushed": true
       }
     },
     {
@@ -9568,7 +9575,7 @@
     }
   ],
   "outsideCommits": {
-    "lookedAt": "a8657398500c8140612d583438e4eafff42b56d4",
+    "lookedAt": "8c7c710c92fc53c5ca3345a32c7cfc0a4247c2d1",
     "commits": [
       {
         "commit": "1914d36342315f9f44d8cd6ec02311638aab084c",

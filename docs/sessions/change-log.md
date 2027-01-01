@@ -3052,3 +3052,8 @@
 ## Session 470 verification — LEFT_TO_A_PERSON after 3 round(s)
 
 - For a person: Should the work stay as it is, though the reviewer found this wrong with it? A new developer can silently join another developer’s in-flight session**
+
+## Session 471 judgment — VERIFIED (every disputed finding OVERRULED)
+
+- Judged by: gpt-6-sol (openai) over copilot-cli
+- Round 2 finding 0: OVERRULED — `--line main` was chosen before Alice’s session appeared, so it did not establish informed consent to carry on her work. The post-pull refusal names Alice and offers both choices; repeating `--line main` after that disclosure can carry on her session.

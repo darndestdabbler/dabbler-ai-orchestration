@@ -110,6 +110,10 @@ Machine-written, append-only. Shape:
   on the row the land commits. Rows written before it existed carry none; a
   rollback reads those through the run record or the framework's own
   commit subjects.
+- A session row carries `startedBy`, the git name of the person who started
+  it, or who last chose to carry it on. A start by anybody else asks which
+  line to use before it carries the session on. Absent where git has no
+  name, and on rows written before it existed.
 - Decision numbering is derived from this file (`ordinal = decision
   entries + 1`) and `decisions-log.md` is rendered from it, which is why
   it is never rewound: restore `sessions.json` alone when a ledger has to

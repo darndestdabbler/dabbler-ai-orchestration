@@ -274,6 +274,51 @@ describe("whose line a start is on", () => {
     assert.equal((await asked("Kim Mills", null, { gitName: "Kim Mills", line: "kim-mills" })).code, 1);
   });
 
+  /** A main line whose session 1 Alice has in flight, with no session finished, started on by Bob. */
+  function withAlicesSession(line: string | null, kept?: Parameters<typeof keepLine>[1], startedBy = "Alice", hasFolder = false) {
+    const repo = tempDir("line-theirs-");
+    const main = join(repo, "docs", "sessions");
+    seed(repo, {
+      "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions: [{ number: 1, title: "Work", status: "in-progress", startedBy }] }),
+    });
+    if (hasFolder) mkdirSync(join(main, "bob"));
+    if (kept !== undefined) keepLine(repo, kept);
+    const restore = gitAnswers([[["config", "user.name"], { stdout: "Bob" }]]);
+    return run(() => {
+      const on = lineToStartOn(main, line);
+      restore();
+      return on === null ? 2 : on === main ? 0 : on === join(main, "bob") ? 1 : 9;
+    }).then((said) => ({ ...said, kept: keptLine(repo) }));
+  }
+
+  it("is asked where somebody else's session is in flight, even of a person who answered before", async () => {
+    for (const kept of [undefined, { gitName: "Bob", line: null }]) {
+      const said = await withAlicesSession(null, kept);
+      assert.equal(said.code, 2);
+      assert.match(said.err, /session 1 is in flight on the main line, and Alice started it/);
+      assert.match(said.err, /--line own.*docs\/sessions\/bob\/.*--line main/);
+      assert.equal((await withAlicesSession("own", kept)).code, 1);
+      assert.equal((await withAlicesSession("main", kept)).code, 0);
+    }
+    // A folder of their own from earlier work is no answer either, and none is kept for them.
+    const established = await withAlicesSession(null, undefined, "Alice", true);
+    assert.equal(established.code, 2);
+    assert.equal(established.kept, null);
+  });
+
+  it("is not asked where the session in flight is the person's own, or names nobody", async () => {
+    assert.equal((await withAlicesSession(null, undefined, "bob")).code, 0);
+    const repo = tempDir("line-unnamed-");
+    seed(repo, { "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions: [{ number: 1, title: "Work", status: "in-progress" }] }) });
+    const restore = gitAnswers([[["config", "user.name"], { stdout: "Bob" }]]);
+    try {
+      const main = join(repo, "docs", "sessions");
+      assert.equal(lineToStartOn(main, null), main);
+    } finally {
+      restore();
+    }
+  });
+
   it("starts a new line at number 1, once its plan has that session", async () => {
     const state = stateDir();
     try {
@@ -457,6 +502,7 @@ describe("what a start refuses before a session exists", () => {
     const state = stateDir();
     const dirty = gitAnswers([
       [["rev-parse", "--show-toplevel"], { stdout: state.repo.split("\\").join("/") }],
+      [["config", "user.name"], { stdout: "Dennis" }],
       [["status", "--porcelain"], { stdout: "?? .vscode/launch.json\n" }],
     ]);
     try {
@@ -617,6 +663,33 @@ describe("what a start refuses before a session exists", () => {
       assert.equal(existsSync(join(state.repo, "notes.txt")), false);
       assert.ok(calls.some((args) => args.join(" ") === "checkout HEAD -- src/widget.py"), JSON.stringify(calls));
       assert.equal(sessionOf(state.sessionsDir)["status"], "in-progress");
+    } finally {
+      answers();
+      state.restore();
+    }
+  });
+
+  it("is refused where its own pull brings in a session somebody else has in flight, and leaves that row as it came", async () => {
+    const state = stateDir();
+    const alices = { schemaVersion: 5, sessions: [{ number: 1, title: "Work", status: "in-progress", startedBy: "Alice" }] };
+    const answers = cleanRepoAnswers(state.repo, [
+      [["remote", "get-url", "origin"], { stdout: "https://example.invalid/team/work.git" }],
+      [["ls-remote"], { code: 0 }],
+      [["symbolic-ref", "--short", "HEAD"], { stdout: "main" }],
+      [["fetch"], { code: 0 }],
+      [["merge-base", "--is-ancestor"], { code: 1 }],
+      [["merge-base"], { stdout: "a".repeat(40) }],
+      [["merge", "--ff-only"], () => {
+        seed(state.repo, { "docs/sessions/sessions.json": JSON.stringify(alices) });
+        return { code: 0 };
+      }],
+      [["branch"], { code: 0 }],
+    ]);
+    try {
+      const refused = await run(() => start(state.sessionsDir, { engine: "claude-code", provider: "anthropic" }));
+      assert.notEqual(refused.code, EXIT_OK);
+      assert.match(refused.err, /session 1 is in flight on the main line, and Alice started it/);
+      assert.deepEqual(readRawSessionState(state.sessionsDir), alices);
     } finally {
       answers();
       state.restore();

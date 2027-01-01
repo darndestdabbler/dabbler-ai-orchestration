@@ -269,6 +269,19 @@ describe("registering a session start", () => {
     assert.equal(next[0]["startCommit"], "c0b2b0dd4cecf78d248ae6a73573caee843bede3");
   });
 
+  it("records who started the session, keeps it through a later session's start, and names whoever carries one on", () => {
+    const { sessionsDir } = makeSessionsDir();
+    const rows = (number: number, startedBy: string) =>
+      registerSessionStart(sessionsDir, number, { engine: "claude-code", startedBy })["sessions"] as Record<string, unknown>[];
+    assert.equal(rows(1, "Alice")[0]!["startedBy"], "Alice");
+    assert.equal(rows(1, "Bob")[0]!["startedBy"], "Bob");
+    const path = join(sessionsDir, "sessions.json");
+    const state = JSON.parse(readFileSync(path, "utf8"));
+    state.sessions[0].status = "complete";
+    writeFileSync(path, JSON.stringify(state), "utf8");
+    assert.deepEqual(rows(2, "Alice").map((row) => row["startedBy"]), ["Bob", "Alice"]);
+  });
+
   it("keeps a session's refs through a later session's start, and drops them where it starts again with none", () => {
     const { sessionsDir } = makeSessionsDir();
     const path = join(sessionsDir, "sessions.json");

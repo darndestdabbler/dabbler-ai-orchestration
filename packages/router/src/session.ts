@@ -885,6 +885,33 @@ function mainLineAuthor(repoRoot: string): string | null {
   );
 }
 
+/** One person spelled two ways is one person: their folder would be the same. */
+function isSamePerson(one: string, other: string): boolean {
+  return one === other || (lineNameOf(one) !== "" && lineNameOf(one) === lineNameOf(other));
+}
+
+/**
+ * The session in flight on the main line, where its record says somebody
+ * other than `name` started it. Null where it is their own, where there is
+ * none, and where nobody is named; a line of one's own has one person on it.
+ */
+function anothersSession(sessionsDir: string, name: string | null): { readonly number: number; readonly by: string } | null {
+  if (name === null || lineOfSessionsDir(sessionsDir) !== null) return null;
+  const row = sessionRows(readRawSessionState(sessionsDir)).find((each) => canonicalizeStatus(each["status"]) === STATUS_IN_PROGRESS);
+  const by = row?.["startedBy"];
+  return typeof by === "string" && !isSamePerson(by, name) ? { number: Number(row?.["number"]), by } : null;
+}
+
+/** Why a start does not carry on somebody else's session unasked, with both answers. */
+function anothersSessionRefusal(theirs: { readonly number: number; readonly by: string }, name: string): string {
+  return (
+    `session ${theirs.number} is in flight on the main line, and ${theirs.by} started it. ` +
+    `Start again with \`--line own\` to keep your sessions in docs/sessions/${lineNameOf(name) || "<your name>"}/, numbered from 1, ` +
+    `or with \`--line main\` to carry on ${theirs.by}'s session yourself. ` +
+    "To start the session after it on the main line, pull once it has closed."
+  );
+}
+
 /**
  * The sessions root a start runs in: the main line's for its author, and a
  * folder of their own for a person who took one. A git name the repository
@@ -902,17 +929,19 @@ export function lineToStartOn(sessionsDir: string, asked: string | null, answer?
   const named = lineOfSessionsDir(sessionsDir) === null ? sessionsDir : dirname(sessionsDir);
   const on = (line: string | null): string => (line === null ? named : join(named, line));
   const kept = keptLine(repoRoot);
-  // Nobody's yet: whoever starts the first session is its author.
-  if (asked === null && kept === null && finishedSessions(main).length === 0) return sessionsDir;
   const name = reviewerName(repoRoot);
+  const theirs = anothersSession(sessionsDir, name);
+  // Nobody's yet: whoever starts the first session is its author.
+  if (asked === null && kept === null && theirs === null && finishedSessions(main).length === 0) return sessionsDir;
   const own = lineNameOf(name ?? "");
   const running = (readSessionState(sessionsDir)?.["currentSession"] ?? null) as number | null;
   if (asked === null) {
-    // What is in flight is carried on where it is, whoever asks.
+    // Asked even of a person who answered before, or has a folder: that was about the line, and not about this session.
+    if (theirs !== null && name !== null) return refuse(anothersSessionRefusal(theirs, name));
+    // What is in flight is otherwise carried on where it is.
     if (running !== null || name === null || kept?.gitName === name) return sessionsDir;
     const author = mainLineAuthor(repoRoot);
-    // One person spelled two ways is one person: the folder would be the same.
-    const isTheirs = author === null || author === name || (own !== "" && lineNameOf(author) === own);
+    const isTheirs = author === null || isSamePerson(author, name);
     if (!isTheirs && (own === "" || !isDirectory(join(main, own)))) {
       return refuse(
         `the main line of sessions in this repository is ${author}'s, and ${name} has not said which line to use. ` +
@@ -930,7 +959,8 @@ export function lineToStartOn(sessionsDir: string, asked: string | null, answer?
   if (line === "") {
     return refuse(`a line's folder is named from the letters and digits of your git name, and ${name} has none. Set user.name to one that has, or start with \`--line main\`.`);
   }
-  if (running !== null && line !== (kept?.line ?? null)) {
+  // Somebody else's session is not this person's to finish before they leave it.
+  if (running !== null && theirs === null && line !== (kept?.line ?? null)) {
     return refuse(`session ${sessionId(running, kept?.line ?? null)} is in flight on the line this checkout is on. Finish or cancel it, then start on the other line.`);
   }
   keepLine(repoRoot, { gitName: name, line });
@@ -1088,6 +1118,15 @@ function pullBeforeStart(repoRoot: string, sessionsDir: string, allowUnrelated: 
   const setRel = relative(repoRoot, resolve(sessionsDir)).split("\\").join("/");
   if (materialPaths(status.text, setRel, { beforeWork: true }).length > 0) return { line: null, held: null };
   return reconcileWithOrigin(repoRoot, { allowUnrelated });
+}
+
+/** Whether a start's pull brought in a session somebody else has in flight, which was not there to ask about before it: refused here. */
+function pulledInAnothersSession(sessionsDir: string, options: StartOptions): boolean {
+  const name = reviewerName(repoRootFromSessionsDir(sessionsDir));
+  const theirs = anothersSession(sessionsDir, name);
+  if (theirs === null || name === null) return false;
+  refuseStart(anothersSessionRefusal(theirs, name), options.answer);
+  return true;
 }
 
 /** The refusal for an origin branch that shares no history with this one and holds real files. */
@@ -1981,6 +2020,7 @@ function startRelease(
       }
       if (pulled.line !== null) writeOut(`start: ${pulled.line}\n`);
     }
+    if (pulledInAnothersSession(sessionsDir, options)) return EXIT_BOUNDARY;
   }
   // After the pull, on the trunk the release would publish: the plan, the
   // record and the version file are read as origin left them.
@@ -2034,6 +2074,7 @@ function startRelease(
       totalSessions: options.totalSessions,
       refs: planRefs(sessionsDir, requested),
       startCommit: headCommit(repoRootFromSessionsDir(sessionsDir)),
+      startedBy: reviewerName(repoRoot),
       // Looked for again: a stamp made since has moved the mark.
       outsideCommits: outsideCommitsAtStart(sessionsDir).record,
     });
@@ -2333,6 +2374,7 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
         }
         if (pulled.line !== null) writeOut(`start: ${pulled.line}\n`);
       }
+      if (pulledInAnothersSession(sessionsDir, options)) return EXIT_BOUNDARY;
       // After the pull, so a section the origin holds counts.
       const unplanned = missingSectionRefusal(sessionsDir, requested);
       if (unplanned !== null) {
@@ -2376,6 +2418,7 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
       // and a continuation that moved it onto a commit made mid-session hid
       // the session's own earlier work from its reviewer.
       startCommit: inFlightAnchor(normalized, current, requested) ?? headCommit(repoRootFromSessionsDir(sessionsDir)),
+      startedBy: reviewerName(repoRootFromSessionsDir(sessionsDir)),
       // A continuation looks for none: what is committed while a session runs is in its own review.
       outsideCommits: current === null || requested !== current ? outsideCommitsAtStart(sessionsDir).record : null,
     });

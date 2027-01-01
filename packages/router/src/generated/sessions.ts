@@ -26,6 +26,10 @@ export type SessionsSessionRecord = {
    */
   startCommit?: string | null;
   /**
+   * The person whose start the session is under, as their git user.name: who started it, or who last chose to carry it on. A start by anybody else asks before it carries the session on. Absent where git had no name, and on rows written before it existed, which are carried on as they always were.
+   */
+  startedBy?: string;
+  /**
    * The session's section of the session plan as a person last approved it while the session ran: what the session is held to in place of the text it started on. Absent where no change was approved.
    */
   approvedPlan?: {

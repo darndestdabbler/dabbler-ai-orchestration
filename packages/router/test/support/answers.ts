@@ -201,6 +201,7 @@ export function cleanRepoAnswers(repo: string, first: ReadonlyArray<AnswerRow> =
   return gitAnswers([
     // Rows a test puts in front of the clean checkout's own answers.
     ...first,
+    [["config", "user.name"], { stdout: "Dennis" }],
     [["rev-parse", "--show-toplevel"], { stdout: repo.split("\\").join("/") }],
     // The worktree snapshot is answered -- it reads HEAD into a throwaway
     // index, stages the disk over it and writes the tree -- so a verb that
@@ -349,6 +350,7 @@ export function makeAnsweredRepo(
   const restore = gitAnswers([
     // Records every question and answers none of them.
     [(args) => { calls.push([...args]); return false; }, {}],
+    [["config", "user.name"], { stdout: "Dennis" }],
     [["rev-parse", "--show-toplevel"], { stdout: posixRepo }],
     [["rev-parse", "--verify", "HEAD"], { stdout: HEAD_COMMIT }],
     [["rev-parse", "--short", "HEAD"], { stdout: HEAD_COMMIT.slice(0, 7) }],

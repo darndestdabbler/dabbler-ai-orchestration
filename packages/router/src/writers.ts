@@ -344,6 +344,8 @@ function buildSessionsArray(
       // The commit a session started on is that session's anchor: a later
       // registration must not erase where an earlier session began.
       "startCommit",
+      // Who started it, which a later session's start says nothing about.
+      "startedBy",
       // What its plan section's `Refs:` line said when it started.
       "refs",
       // The plan text a person approved while the session ran is what it was held to.
@@ -418,6 +420,8 @@ export interface RegisterOptions {
   readonly reviewerTransport?: string | null;
   /** The commit the session starts on: the anchor a rollback returns to. Null outside git. */
   readonly startCommit?: string | null;
+  /** The git name of the person starting or carrying on the session. Null where git has none. */
+  readonly startedBy?: string | null;
   /** The text of the plan section's `Refs:` line, where it has one. */
   readonly refs?: string | null;
   /** The commits made outside a session, where this start looked for them. */
@@ -556,6 +560,8 @@ export function stateAfterStart(
     // This start's, never a restarted row's: a session started again starts
     // on the commit it is started on now.
     record["startCommit"] = options.startCommit ?? null;
+    if (options.startedBy) record["startedBy"] = options.startedBy;
+    else delete record["startedBy"];
     if (options.refs) record["refs"] = options.refs;
     else delete record["refs"];
     record["completedAt"] = null;

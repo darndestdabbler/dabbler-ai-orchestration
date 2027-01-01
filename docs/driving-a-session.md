@@ -318,8 +318,14 @@ Dabbler terminal name it. Its transcripts go to `docs/transcripts/kim-mills/`.
   until `session-plan.md` in it has a section for session 1. `dabbler consult`
   names the line and its folder, so an AI you open to plan with writes in the
   right one. `dabbler status` names the line too.
+- **Another person's session is never carried on unasked.** Where the session
+  in flight on the main line was started by somebody else, a start is refused
+  and names them, even where this checkout has answered before or your folder
+  is in the repository. `--line own` keeps your sessions apart, and
+  `--line main` carries on theirs, which is then yours. To take the session
+  after it, pull once theirs has closed.
 - **To change line**, start with the other `--line`. It is refused while a
-  session is in flight.
+  session of your own is in flight.
 - **A line does not release.** A release session is started on the main line,
   and is refused on any other. `project-work-plan.md` and `change-log.md` are
   the main line's as well, and no other line writes them.

@@ -508,10 +508,11 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 468 | Release 4.3.0 (release: 4.3.0) | yes | 2027-01-01 |
 | 469 | The framework's line does not clear a commit by itself | no | 2027-01-01 |
 | 470 | A person who is not the main line's author has a line of their own | no | 2027-01-01 |
-| 471 | A line's sessions are accepted when they merge, by the record | — | not declared |
-| 472 | Both extensions start and show a person's own line | — | not declared |
-| 473 | Two lines are walked, and the guide says how a team works | — | not declared |
-| 474 | Release 4.4.0 (release: 4.4.0) | — | not declared |
+| 471 | Settle what session 470 left to a person | no | 2027-01-01 |
+| 472 | A line's sessions are accepted when they merge, by the record | — | not declared |
+| 473 | Both extensions start and show a person's own line | — | not declared |
+| 474 | Two lines are walked, and the guide says how a team works | — | not declared |
+| 475 | Release 4.4.0 (release: 4.4.0) | — | not declared |
 
 ### Session 5 — The two files, framework-written (plan A4)
 
@@ -4937,3 +4938,9 @@ Make the check for commits made outside a session believe this repository's reco
 **Releasable: no.**
 
 Give a person whose git name is not the main line's author a line of their own: a folder under the sessions root named from the git name, with its own plan, state, logs and numbers from 1. The first start by a new git name says which line to choose, the choice is an option on `dabbler session start`, and it is kept in that checkout under .dabbler/. Because a checkout is on one line at a time, the sessions root, the working record, the round refs and the transcripts are all found from that one kept answer, and the main line's stay where they are. A line's sessions are written with its name, a line writes neither the project work plan nor the change log, a release is refused on it under rule 10, and the consult brief and `dabbler status` name the line they read.
+
+### Session 471 — Settle what session 470 left to a person
+
+**Releasable: no.**
+
+Settle the card session 470 left: a start no longer silently carries on a session another person started. A session's row records the git name that started it (startedBy), and where the session in flight on the main line was started by somebody else, a start is refused with the two answers it already has, --line own and --line main, saying that the second carries on that person's session. The same holds where the start's own pull is what brings that session in. A session the same person started, and a row written before the name was recorded, are carried on as before.

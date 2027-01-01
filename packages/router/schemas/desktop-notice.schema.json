@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "desktop notice (one message on the notifier's pipe)",
+  "description": "What the router writes to the local named pipe `dabbler-notify-v1` for the desktop notifier: one connection, one UTF-8 JSON object ending in a newline, at most 4096 bytes, and nothing comes back. A reader ignores members it does not know, so a later router may add one. Never carries a secret, a token or file contents.",
+  "type": "object",
+  "required": ["v", "event", "session", "repo", "workspace", "host", "message", "at"],
+  "properties": {
+    "v": { "const": 1, "description": "The contract's version. A reader drops one it does not know." },
+    "event": {
+      "type": "string",
+      "minLength": 1,
+      "description": "`paused`, `ended` or `instruction-overdue`. Open, because a reader still shows an event it does not know."
+    },
+    "session": { "type": "string", "minLength": 1, "description": "The session as the terminal prints it, such as `458`." },
+    "repo": { "type": "string", "minLength": 1, "description": "The repository's label, as the Work Explorer shows it." },
+    "workspace": { "type": "string", "minLength": 1, "description": "Base name of the folder open in the editor, which finds its window." },
+    "host": { "enum": ["vscode", "visualstudio", "cli"], "description": "The interface that raised the notice." },
+    "message": { "type": "string", "description": "The sentence the terminal wrote for the notice." },
+    "stop": { "type": "string", "description": "For `paused`: the stop's kind, which tells one pause from the next." },
+    "outcome": { "type": "string", "description": "For `ended`: the session's status in the ledger, `complete` or `cancelled`." },
+    "at": { "type": "string", "minLength": 1, "description": "When the notice was raised, as an ISO 8601 instant." }
+  },
+  "examples": [
+    {
+      "v": 1,
+      "event": "paused",
+      "session": "458",
+      "repo": "shop",
+      "workspace": "shop",
+      "host": "vscode",
+      "message": "Dabbler: session 458 is paused (blocked) — The step is blocked. You act next.",
+      "stop": "blocked",
+      "at": "2026-12-26T14:30:05.000Z"
+    },
+    {
+      "v": 1,
+      "event": "ended",
+      "session": "458",
+      "repo": "shop",
+      "workspace": "shop",
+      "host": "visualstudio",
+      "message": "Dabbler: session 458 is closed.",
+      "outcome": "complete",
+      "at": "2026-12-26T15:10:00.000Z"
+    },
+    {
+      "v": 1,
+      "event": "instruction-overdue",
+      "session": "458",
+      "repo": "shop",
+      "workspace": "web",
+      "host": "cli",
+      "message": "Dabbler: step window (instruction 2) has been owed an answer for 30 min.",
+      "at": "2026-12-26T14:58:00.000Z"
+    }
+  ]
+}

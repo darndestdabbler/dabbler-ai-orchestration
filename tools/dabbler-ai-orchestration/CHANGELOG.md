@@ -27,6 +27,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   repository with one developer stays exactly as it is. Releases are run on
   the main line. See *A line of your own* in `docs/driving-a-session.md`.
 
+- **Work reviewed on a person's own line is accepted when it is merged.** The
+  next start on the main line reads the line's record. A session is accepted
+  where its row says a reviewer passed it and its transcript page is there, and
+  it is not reviewed twice. One that used up its rounds, was closed by force,
+  was passed by a person in place of a reviewer, or has no page joins the
+  commits made outside a session in **Waiting on You**, named by line and
+  number with the reason, and a release refuses until it is decided. Merge a
+  line with a merge commit: after a squash the record can show only that passed
+  sessions arrived with the code. See *When a line is merged* in
+  `docs/driving-a-session.md`.
+
 ### Fixed
 
 - **Work done with Dabbler in a fork is listed when it is merged.** Dabbler

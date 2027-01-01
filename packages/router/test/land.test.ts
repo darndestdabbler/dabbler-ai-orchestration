@@ -110,7 +110,7 @@ describe("commits made outside a session", () => {
     commit, by: "Pat", at: "2026-12-24T09:00:00-05:00", subject: `Commit ${commit}`, files: ["src/a.ts"], ...(decision ? { decision } : {}),
   });
   const logged = (commit: string, files: string[], trailer = ""): string =>
-    `\x1e${commit}\x1fPat\x1f2026-12-24T09:00:00-05:00\x1fCommit ${commit}\x1fCommit ${commit}\n${trailer}\x1f\n\n${files.join("\n")}\n`;
+    `\x1e${commit}\x1fparent\x1fPat\x1f2026-12-24T09:00:00-05:00\x1fCommit ${commit}\x1fCommit ${commit}\n${trailer}\x1f\n\n${files.join("\n")}\n`;
   const LINE = "\nDabbler-Commit: framework\n";
   const look = (log: { code?: number; stdout?: string; stderr?: string }, before: Parameters<typeof lookForOutsideCommits>[2], repo = "/repo", line = "") => {
     const restore = gitAnswers([[(args) => args.includes("log") && args.includes("old..head"), log], [["cat-file", "-e"], {}]]);
@@ -165,7 +165,74 @@ describe("commits made outside a session", () => {
     ].join("");
     const listed = (line: string) => look({ stdout }, { lookedAt: "old", commits: [] }, repo, line).record.commits.map((item) => item.commit);
     assert.deepEqual(listed("kim-mills"), []);
+    // Another line's row is evidence and is judged: this one records no review.
     assert.deepEqual(listed(""), ["kim"]);
+  });
+
+  describe("that another line brought", () => {
+    const passed = (number: number, committed: string | null, more: Record<string, unknown> = {}) =>
+      ({ number, status: "complete", verificationVerdict: "VERIFIED", outcome: { committed }, ...more });
+    const state = (sessions: unknown[], commits: unknown[] = []) => JSON.stringify({ schemaVersion: 5, sessions, outsideCommits: { lookedAt: "x", commits } });
+    /** A checkout of the main line with a line of Kim's merged in: its rows, the sessions that have a page, and what git says. */
+    const merged = (rows: unknown[], pages: number[], stdout: string, shown: Record<string, string> = {}) => {
+      const repo = tempDir("outside-brought-");
+      seed(repo, {
+        "docs/sessions/sessions.json": state([]),
+        "docs/sessions/kim/sessions.json": state(rows),
+        ...Object.fromEntries(pages.map((number) => [`docs/transcripts/kim/session-00${number}.html`, "page"])),
+      });
+      const restore = gitAnswers([
+        [(args) => args.includes("log"), { stdout }],
+        [["show"], (args) => (shown[args[1]!] === undefined ? { code: 128 } : { stdout: shown[args[1]!] })],
+      ]);
+      try {
+        return lookForOutsideCommits(repo, join(repo, "docs", "sessions"), { lookedAt: "old", commits: [] }, "head").record;
+      } finally {
+        restore();
+      }
+    };
+    const landed = logged("k1", ["src/a.ts", "docs/sessions/kim/sessions.json"], LINE);
+
+    it("is accepted where the row that names it passed and its page is there, and the record keeps whose it is", () => {
+      const record = merged([passed(1, "k1")], [1], landed);
+      assert.deepEqual(record, { lookedAt: "head", commits: [], accepted: [{ commit: "k1", sessions: ["kim-1"], as: "commit" }] });
+      const rolled = (undone: string[]) => outsideCommitsAfterRollback(record, null, new Set(undone), "new").accepted;
+      assert.deepEqual([rolled([]), rolled(["k1"])], [record.accepted, undefined]);
+    });
+
+    it("is listed with its session and the reason where no reviewer's pass can be shown", () => {
+      const why = (row: unknown, pages = [1], stdout = landed) => {
+        const record = merged([row], pages, stdout);
+        assert.equal(record.accepted, undefined);
+        assert.deepEqual(record.commits.map((item) => [item.commit, item.bypassed?.map((each) => each.session)]), [["k1", ["kim-1"]]]);
+        return record.commits[0]!.bypassed![0]!.reason;
+      };
+      assert.match(why(passed(1, "k1", { verificationVerdict: "LEFT_TO_A_PERSON" })), /did not pass all of it/);
+      assert.match(why(passed(1, "k1", { verificationVerdict: "REVIEWED_BY_PERSON" })), /a person passed it/);
+      assert.match(why(passed(1, "k1", { verificationVerdict: "ISSUES_FOUND" })), /no reviewer passed it/);
+      assert.match(why(passed(1, "k1"), []), /no transcript page/);
+      // Closed by force, a row names no commit: only the subject says whose it is.
+      assert.match(why(passed(1, null), [1], landed.replaceAll("Commit k1", "Session kim-1: Build")), /closed by force/);
+    });
+
+    it("is accepted as a squash where every session that arrived with the code passed, and not where one did not", () => {
+      const path = "docs/sessions/kim/sessions.json";
+      const squash = (after: string, before: string, stdout = logged("sq", ["src/a.ts", path])) =>
+        merged([], [1, 2, 3], stdout, { [`sq:${path}`]: after, [`sq^:${path}`]: before });
+      const both = [passed(1, "k1"), passed(2, "k2"), passed(3, null, { noChange: true })];
+      assert.deepEqual(squash(state(both), state([])), { lookedAt: "head", commits: [], accepted: [{ commit: "sq", sessions: ["kim-1", "kim-2"], as: "squash" }] });
+      // Only what it brought is judged: a session already there is not its doing.
+      assert.deepEqual(squash(state(both), state([passed(1, "k1")])).accepted?.[0]?.sessions, ["kim-2"]);
+      const short = squash(state([passed(1, "k1"), passed(2, null)]), state([]));
+      assert.deepEqual([short.accepted, short.commits[0]?.bypassed?.map((each) => each.session)], [undefined, ["kim-2"]]);
+
+      // Code that arrived with no session, or that the line itself says no session made, is nobody's pass.
+      const plain = (record: ReturnType<typeof squash>) => assert.deepEqual([record.accepted, record.commits.map((item) => [item.commit, item.bypassed])], [undefined, [["sq", undefined]]]);
+      plain(squash(state(both), state(both)));
+      plain(squash(state(both, [found("by-hand")]), state([])));
+      // A merge that changed files of its own is a resolution somebody made by hand.
+      plain(squash(state(both), state([]), logged("sq", ["src/a.ts", path]).replace("parent", "one two")));
+    });
   });
 
   it("are not the changes a person had committed at a start, which the record accounts for with what came before them", () => {

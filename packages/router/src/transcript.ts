@@ -34,7 +34,7 @@ import { dirname, join } from "node:path";
 import { driverDir, readDriverEvents, readRun, readWorkPlan } from "./driver.ts";
 import { SESSION_PLAN_FILENAME, planSection } from "./evidence.ts";
 import { jobLogPath, jobStatusPath, jobsDir } from "./jobs.ts";
-import { commitAsFramework, lineOf, runGit, transcriptsRel } from "./journal.ts";
+import { commitAsFramework, lineOf, runGit, sessionTranscriptName, transcriptsRel } from "./journal.ts";
 import { ROW_PERSON_REVIEW, ROW_REMEDIATED_AT_CAP, readExceptions, readRounds } from "./ledger.ts";
 import { redact } from "./packaging.ts";
 import { STATUS_CANCELLED, sessionAuthors, sessionDisplayNumber } from "./progress.ts";
@@ -188,20 +188,6 @@ export function humanizeStepKey(key: string): string {
   const words = key.replace(/[-_]+/g, " ").trim();
   if (!words) return key;
   return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
-// --- Where a transcript lives -------------------------------------------------
-
-/**
- * One session's page, named so that the directory sorts the way it reads.
- *
- * Where they land is `TRANSCRIPTS_DIRNAME` in `journal.ts`, beside the
- * predicate that keeps them out of the digests: the writer and the
- * exclusion must name one directory, and a constant kept here would leave
- * the exclusion free to name a path nothing writes to.
- */
-export function sessionTranscriptName(sessionNumber: number): string {
-  return `session-${String(sessionNumber).padStart(3, "0")}.html`;
 }
 
 /** The id of the page's section of stops gone past on a person's authority. */

@@ -3057,3 +3057,10 @@
 
 - Judged by: gpt-6-sol (openai) over copilot-cli
 - Round 2 finding 0: OVERRULED — `--line main` was chosen before Alice’s session appeared, so it did not establish informed consent to carry on her work. The post-pull refusal names Alice and offers both choices; repeating `--line main` after that disclosure can carry on her session.
+
+## Session 472 verification — VERIFIED after 1 round(s)
+
+- Verifier: mai-code-2 (microsoft) over copilot-cli
+- Orchestrator provider (excluded): anthropic
+- Verifier's read surface: agency: 22 read(s), 0 search(es), 0 listing(s); 3 not confined to scope; 1 read(s) of the transport's own handoff file, not counted
+- Raw round output: `.dabbler/runs/s472/`

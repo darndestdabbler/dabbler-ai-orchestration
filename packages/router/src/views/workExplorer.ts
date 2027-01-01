@@ -38,8 +38,8 @@ import type {
   WorkExplorerRow,
 } from "../generated/work-explorer.ts";
 import type { RollbackFacts } from "../contracts/router.ts";
-import { transcriptsRel } from "../journal.ts";
-import { EXCEPTIONS_ANCHOR, humanizeStepKey, sessionTranscriptName } from "../transcript.ts";
+import { sessionTranscriptName, transcriptsRel } from "../journal.ts";
+import { EXCEPTIONS_ANCHOR, humanizeStepKey } from "../transcript.ts";
 import { type Activity, currentActivity, uncollectedWords } from "./terminalLines.ts";
 
 // ===========================================================================

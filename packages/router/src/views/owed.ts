@@ -14,7 +14,7 @@ import { shlexSplit } from "../checks.ts";
 import { finalRunHasStarted, readRun, renderStop, type StopChoice } from "../driver.ts";
 import type { Owed, OwedBlank, OwedCard, OwedItem, OwedWay } from "../generated/owed.ts";
 import { proposedPlanChange, shownMark } from "../approvedPlan.ts";
-import { DECIDE_WHERE, OUTSIDE_COMMITS_ITEM, undecidedCards, undecidedOutsideCommits } from "../land.ts";
+import { DECIDE_WHERE, OUTSIDE_COMMITS_ITEM, bypassedSessions, countedOutside, undecidedCards, undecidedOutsideCommits } from "../land.ts";
 import { LedgerError } from "../ledger.ts";
 import { sessionDisplayNumber } from "../progress.ts";
 import { readRawSessionState } from "../sessionState.ts";
@@ -249,7 +249,8 @@ function outsideCommits(repository: SessionsRepository): OwedItem | null {
   if (commits.length === 0) return null;
   const one = commits.length === 1;
   const running = rowsOf(state).find((row) => row["status"] === "in-progress");
-  const sentence = `Keep ${one ? "1 commit" : `${commits.length} commits`} made outside a session, which no review has read?`;
+  const bypassed = bypassedSessions(commits).length > 0;
+  const sentence = `Keep ${countedOutside(commits)}${bypassed ? "" : ", which no review has read"}?`;
   const choices: OwedCard["choices"] = [
     {
       id: "approve",
@@ -265,7 +266,9 @@ function outsideCommits(repository: SessionsRepository): OwedItem | null {
     }]),
   ];
   const facts = [
-    `${one ? "This commit was" : "These commits were"} made by hand or by an AI outside a session, so no review read ${one ? "it" : "them"} and no session's tests ran on ${one ? "it" : "them"}. Sessions go on meanwhile; a release does not start until this is decided.`,
+    (bypassed
+      ? "A commit that brought a session of another line names it here, with why its review does not count. Any other was made by hand or by an AI outside a session, so no review read it. "
+      : `${one ? "This commit was" : "These commits were"} made by hand or by an AI outside a session, so no review read ${one ? "it" : "them"} and no session's tests ran on ${one ? "it" : "them"}. `) + `Sessions go on meanwhile; a release does not start until this is decided.`,
     ...(running === undefined ? [] : [`Session ${sessionDisplayNumber(Number(running["number"]), lineOf(repository.root))} is running, so approving is all that can be decided until it has closed.`]),
   ];
   const listed = commits.map((item) => {
@@ -273,6 +276,7 @@ function outsideCommits(repository: SessionsRepository): OwedItem | null {
     return [
       `- **${item.subject}** (\`${item.commit.slice(0, 7)}\`), by ${item.by}, ${item.at.slice(0, 16).replace("T", " ")}` +
         (sent === undefined ? "" : `. Sent before to session ${sessionDisplayNumber(sent, lineOf(repository.root))}, which ended without passing`),
+      ...bypassedSessions([item]).map((said) => `  - ${said}`),
       ...item.files.map((file) => `  - \`${file}\``),
     ].join("\n");
   }).join("\n");

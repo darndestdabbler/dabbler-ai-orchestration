@@ -242,6 +242,14 @@ describe("commits made outside a session", () => {
     assert.deepEqual(item.card!.choices.map((choice) => [choice.id, choice.reason !== undefined]), [["approve", true], ["insert", false]]);
   });
 
+  it("name each session of another line that is not accepted, with the reason, and keep the two choices", async () => {
+    const brought = { ...commit("k"), bypassed: [{ session: "kim-2", reason: "it was closed by force" }] };
+    const item = (await owedIn(repository("not-started", brought))).groups[0]!.items[0]!;
+    for (const text of [item.page, item.detail]) assert.match(text, /session kim-2: it was closed by force/);
+    assert.match(item.sentence, /1 commit no review has passed/);
+    assert.deepEqual(item.card!.choices.map((choice) => choice.id), ["approve", "insert"]);
+  });
+
   it("can only be approved while a session runs", async () => {
     const owed = await owedIn(repository("in-progress", commit("a")));
     const item = owed.groups[0]!.items.find((each) => each.sessionNumber === null)!;

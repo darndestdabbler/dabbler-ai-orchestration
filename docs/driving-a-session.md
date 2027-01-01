@@ -330,6 +330,9 @@ Dabbler terminal name it. Its transcripts go to `docs/transcripts/kim-mills/`.
   and is refused on any other. `project-work-plan.md` and `change-log.md` are
   the main line's as well, and no other line writes them.
 - A rollback undoes sessions of the line it is asked of.
+- **Merge a line with a merge commit**, not a squash or a rebase. What its
+  sessions' reviews passed is then accepted exactly, and not reviewed again.
+  See [When a line is merged](#when-a-line-is-merged).
 
 Run a line's sessions on one branch at a time. Two branches of one person write
 the same folder, and the second to merge would conflict.
@@ -1855,7 +1858,9 @@ where:
   as it did so. Those are the changes you had it commit with
   `--commit-changes`, which were your decision already, a version stamp, a
   choice made with `dabbler configure`, and what `dabbler bootstrap` commits.
-  A small commit of `sessions.json` follows each one.
+  A small commit of `sessions.json` follows each one; or
+- it came from another line, whose record shows that a reviewer passed it. See
+  [When a line is merged](#when-a-line-is-merged).
 
 The line alone clears nothing. Every copy of Dabbler writes it, so work done
 with Dabbler in a fork carries it too. Merged here, that work is listed,
@@ -1884,6 +1889,34 @@ A merge made by hand is listed for the files it left unlike both sides, such as
 a conflict somebody resolved. Where git cannot read the commits, as in a shallow
 clone, the start says so and goes on, the next start reads them again, and a
 release refuses until they have been read.
+
+#### When a line is merged
+
+Work that a reviewer passed on a [line of its own](#a-line-of-your-own) is not
+reviewed or tested again when the line is merged. The next start reads the
+line's record instead. A session is accepted where its row in the line's
+`sessions.json` says a reviewer passed it, and its transcript page is in
+`docs/transcripts/`. The page has to be there; its text is not read. The start
+says what it accepted, and `sessions.json` keeps it.
+
+| The line was merged with | What the framework can tell |
+|---|---|
+| A merge commit | Exactly which commit each session landed, because the row names it. A commit made by hand on the line is listed by itself. **Use this one.** |
+| A squash | Only that sessions a reviewer passed arrived together with this code. It is accepted where all of them passed, and recorded as a squash. A change made by hand on the line may be hidden in it. |
+| A rebase | Nothing: every commit has a new name. The commits are listed. |
+
+A commit is listed, with the session's line and number and the reason, where
+the session:
+
+- used up its rounds, or went past its review, so that what was open was left
+  to a person, even if that person then approved it;
+- was closed by force, or had not closed;
+- was passed by a person in place of a reviewer; or
+- has no transcript page, as where `dabbler.transcript` is `off`.
+
+It joins the same item as the commits made by hand, with the same two choices.
+**Insert session** has a session on the main line review the work from the
+commit before it.
 
 What it does not look at: commits made before the first start on version 4.1.0
 or later, and any that an earlier start has read. A commit made while a session

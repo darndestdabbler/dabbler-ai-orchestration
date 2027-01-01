@@ -509,7 +509,7 @@ The numbered sessions are declared from `session-plan.md`; each one's task is wh
 | 469 | The framework's line does not clear a commit by itself | no | 2027-01-01 |
 | 470 | A person who is not the main line's author has a line of their own | no | 2027-01-01 |
 | 471 | Settle what session 470 left to a person | no | 2027-01-01 |
-| 472 | A line's sessions are accepted when they merge, by the record | — | not declared |
+| 472 | A line's sessions are accepted when they merge, by the record | no | 2027-01-01 |
 | 473 | Both extensions start and show a person's own line | — | not declared |
 | 474 | Two lines are walked, and the guide says how a team works | — | not declared |
 | 475 | Release 4.4.0 (release: 4.4.0) | — | not declared |
@@ -4944,3 +4944,9 @@ Give a person whose git name is not the main line's author a line of their own: 
 **Releasable: no.**
 
 Settle the card session 470 left: a start no longer silently carries on a session another person started. A session's row records the git name that started it (startedBy), and where the session in flight on the main line was started by somebody else, a start is refused with the two answers it already has, --line own and --line main, saying that the second carries on that person's session. The same holds where the start's own pull is what brings that session in. A session the same person started, and a row written before the name was recorded, are carried on as before.
+
+### Session 472 — A line's sessions are accepted when they merge, by the record
+
+**Releasable: no.**
+
+When a person's own line of sessions is merged into the main line, a start on the main line accepts the sessions their rows say a reviewer passed and whose transcript pages are there, and lists the others in the existing Waiting on You item for commits made outside a session, named by line and number with the reason. A merge commit is matched exactly to the commit each row names; a squash is accepted on the passed rows that arrived with the code, and the record says which of the two it was. A release already refuses while that item is open, and a test shows it does for a merged line's session. The guide and the changelog say so, and rule 10's sentence is read against it. No new verb, item or choice is added, and no transcript's text is read.

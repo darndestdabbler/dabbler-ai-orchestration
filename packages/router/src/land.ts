@@ -7,14 +7,14 @@
 // that every suite it owes has a green run of record taken against exactly
 // this tree, and that nothing it owes went stale.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { lineOfSessionsDir, repoRootFromSessionsDir } from "./evidence.ts";
-import { FRAMEWORK_TRAILER, isSessionRecordPath, repoRelativePath, runGit, sessionId } from "./journal.ts";
+import { STATE_FILENAME, lineOfSessionsDir, repoRootFromSessionsDir } from "./evidence.ts";
+import { FRAMEWORK_TRAILER, TRANSCRIPTS_DIRNAME, isSessionRecordPath, repoRelativePath, runGit, sessionId, sessionTranscriptName } from "./journal.ts";
 import { RELEASE_ENGINE } from "./projection.ts";
 import { readRawSessionState } from "./sessionState.ts";
-import { verdictIsAPass } from "./verdict.ts";
+import { VERDICT_LEFT_TO_A_PERSON, VERDICT_REVIEWED_BY_PERSON, VERDICT_VERIFIED, verdictIsAPass } from "./verdict.ts";
 
 export class LandError extends Error {
   constructor(message: string) {
@@ -202,13 +202,23 @@ export interface OutsideCommit {
   readonly at: string;
   readonly subject: string;
   readonly files: readonly string[];
+  /** The sessions of another line it brought that no reviewer's pass can be shown for, each by its line and number, and why. */
+  readonly bypassed?: readonly { readonly session: string; readonly reason: string }[];
   readonly decision?: NonNullable<Card["decision"]> & { readonly reason?: string };
+}
+
+/** A commit another line's record accounts for: the sessions it brought, and whether their rows name it or only arrived with it in a squash. */
+export interface AcceptedCommit {
+  readonly commit: string;
+  readonly sessions: readonly string[];
+  readonly as: "commit" | "squash";
 }
 
 /** The repository's own record of them: the last commit a start has looked at, and each it found, oldest first. */
 export interface OutsideCommits {
   readonly lookedAt: string;
   readonly commits: readonly OutsideCommit[];
+  readonly accepted?: readonly AcceptedCommit[];
 }
 
 /** That record as the state holds it, or null before the first start that looked. */
@@ -244,6 +254,17 @@ export function undecidedOutsideCommits(state: Row | null): OutsideCommit[] {
   return openOutsideCommits(state).filter((open) => open.waits === "person").map((open) => open.item);
 }
 
+/** The sessions of another line they brought that are not accepted, each with why. */
+export function bypassedSessions(commits: readonly OutsideCommit[]): string[] {
+  return commits.flatMap((item) => (item.bypassed ?? []).map(({ session, reason }) => `session ${session}: ${reason}`));
+}
+
+/** How many there are and what they are, as every message counts them. */
+export function countedOutside(commits: readonly OutsideCommit[]): string {
+  const counted = commits.length === 1 ? "1 commit" : `${commits.length} commits`;
+  return `${counted} ${bypassedSessions(commits).length > 0 ? "no review has passed" : "made outside a session"}`;
+}
+
 /**
  * What the review of a session sent such commits starts from: the commit
  * before the oldest of them, so that they are part of the whole change. Null
@@ -270,12 +291,98 @@ function commitsRowsName(rows: readonly Row[]): ReadonlySet<unknown> {
   );
 }
 
+/** Every line but the main one that this checkout holds a record of, with its rows as they are now. */
+function otherLines(main: string): { readonly line: string; readonly rows: readonly Row[] }[] {
+  if (!existsSync(main)) return [];
+  return readdirSync(main, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(main, entry.name, STATE_FILENAME)))
+    .map((entry) => ({ line: entry.name, rows: rowsAt(join(main, entry.name)) }));
+}
+
+/** Why a session of another line is not accepted by its row and its page, or null where it is. */
+function whyBypassed(repoRoot: string, line: string, row: Row): string | null {
+  if (row["status"] !== "complete") return "it had not closed";
+  if (typeof (row["outcome"] as Row | undefined)?.["committed"] !== "string") return "it was closed by force";
+  const verdict = row["verificationVerdict"];
+  if (verdict === VERDICT_REVIEWED_BY_PERSON) return "a person passed it in place of a reviewer";
+  if (verdict === VERDICT_LEFT_TO_A_PERSON) return "its reviewer did not pass all of it, and what was open was left to a person";
+  if (verdict !== VERDICT_VERIFIED) return "no reviewer passed it";
+  const page = join(repoRoot, TRANSCRIPTS_DIRNAME, line, sessionTranscriptName(Number(row["number"])));
+  return existsSync(page) ? null : "it has no transcript page";
+}
+
+/** What a commit brought from another line: its sessions, and those of them that cannot be accepted. */
+interface Brought {
+  readonly as: AcceptedCommit["as"];
+  readonly sessions: readonly string[];
+  readonly bypassed: NonNullable<OutsideCommit["bypassed"]>;
+}
+
+function brought(repoRoot: string, as: Brought["as"], rows: readonly { readonly line: string; readonly row: Row }[]): Brought | null {
+  if (rows.length === 0) return null;
+  const judged = rows.map(({ line, row }) => ({ session: sessionId(Number(row["number"]), line), reason: whyBypassed(repoRoot, line, row) }));
+  return {
+    as,
+    sessions: judged.map((item) => item.session),
+    bypassed: judged.flatMap(({ session, reason }) => (reason === null ? [] : [{ session, reason }])),
+  };
+}
+
+/** A line's state file as a commit holds it, or null where it holds none that can be read. */
+function stateIn(repoRoot: string, commit: string, path: string): Row | null {
+  const shown = runGit(repoRoot, ["show", `${commit}:${path}`]);
+  if (shown.code !== 0) return null;
+  try {
+    return JSON.parse(shown.stdout) as Row;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The sessions a squash brought: those whose work is in a line's record with
+ * it and was not before it. Null for a commit that brought none, and for one
+ * whose line records a commit made outside a session that `seen` does not
+ * have: no session's review read that, and the squash hides it.
+ */
+function broughtBySquash(
+  repoRoot: string,
+  root: string,
+  lines: readonly { readonly line: string }[],
+  commit: string,
+  files: readonly string[],
+  seen: (commit: string) => boolean,
+): Brought | null {
+  const rows: { line: string; row: Row }[] = [];
+  for (const { line } of lines) {
+    const path = `${root}${line}/${STATE_FILENAME}`;
+    if (!files.includes(path)) continue;
+    const [now, was] = [stateIn(repoRoot, commit, path), stateIn(repoRoot, `${commit}^`, path)];
+    const sessionsOf = (state: Row | null): Row[] => (Array.isArray(state?.["sessions"]) ? (state["sessions"] as Row[]) : []);
+    const before = new Set(sessionsOf(was).filter((row) => row["status"] === "complete").map((row) => row["number"]));
+    rows.push(...sessionsOf(now)
+      .filter((row) => (row["status"] === "complete" || row["status"] === "in-progress") && row["noChange"] !== true && !before.has(row["number"]))
+      .map((row) => ({ line, row })));
+    const unsettled = new Set(openOutsideCommits(now).map((open) => open.item.commit));
+    const hidden = (outsideCommitsOf(now)?.commits ?? []).filter((item) => item.decision?.choice !== "insert" || unsettled.has(item.commit));
+    const earlier = new Set(outsideCommitsOf(was)?.commits.map((item) => item.commit));
+    if (hidden.some((item) => !earlier.has(item.commit) && !seen(item.commit))) return null;
+  }
+  return brought(repoRoot, "squash", rows);
+}
+
 /**
  * The record with every commit from the one last looked at to `lookedAt` that
  * changes a file outside the sessions root and the session records, and that is
  * not the framework's. It is the framework's where it carries the trailer and a
  * session's row names it: the trailer alone is also on what another copy of the
- * repository's own sessions committed. With no record yet it only sets the
+ * repository's own sessions committed.
+ *
+ * What another line brought is judged by that line's record. A commit one of
+ * its rows names is that session's, and a commit that is not named but brings
+ * newly closed rows along with code is a squash of their work. Either is
+ * accepted where a reviewer passed each session and its transcript page is
+ * there, and listed with the sessions that fall short where not. With no record yet it only sets the
  * mark: what was committed before that is not asked about.
  *
  * What git cannot read is said in `unread`, and the mark stays where it was, so
@@ -296,7 +403,7 @@ export function lookForOutsideCommits(
     // A rename is both its paths, so code moved into the sessions root is still seen.
     // A merge is the files it left unlike every parent, which is where its own edits are.
     "-c", "core.quotepath=false", "log", "--reverse", "--topo-order", "--name-only", "--no-renames", "-c",
-    "--format=%x1e%H%x1f%an%x1f%aI%x1f%s%x1f%B%x1f", `${mark}..${lookedAt}`,
+    "--format=%x1e%H%x1f%P%x1f%an%x1f%aI%x1f%s%x1f%B%x1f", `${mark}..${lookedAt}`,
   ]);
   let log = since(before.lookedAt);
   let rewritten = false;
@@ -313,21 +420,39 @@ export function lookForOutsideCommits(
   }
   if (log.code !== 0) return { record: before, unread: log.stderr.trim() || "git gave no reason" };
   // A person's own line is brought up to date from the main one, so what the
-  // main line's rows name is accounted for there too. Not the other way round:
-  // what a line brings to the main one is the main line's to ask about.
+  // main line's rows name is accounted for there too, as they stand. Another
+  // line's rows are only evidence, which is judged.
   const main = lineOfSessionsDir(sessionsDir) === null ? sessionsDir : dirname(sessionsDir);
   const root = `${repoRelativePath(repoRoot, main)}/`;
   const named = commitsRowsName([...rowsAt(sessionsDir), ...(main === sessionsDir ? [] : rowsAt(main))]);
-  const found = log.stdout.split("\x1e").slice(1).flatMap((entry): OutsideCommit[] => {
-    const [commit = "", by = "", at = "", subject = "", message = "", names = ""] = entry.split("\x1f");
+  const lines = otherLines(main);
+  const entries = log.stdout.split("\x1e").slice(1).map((entry) => entry.split("\x1f"));
+  const known = new Set([...before.commits, ...(before.accepted ?? [])].map((item) => item.commit));
+  const seen = new Set([...known, ...entries.map(([commit]) => commit)]);
+  const accepted: AcceptedCommit[] = [];
+  const found = entries.flatMap((entry): OutsideCommit[] => {
+    const [commit = "", parents = "", by = "", at = "", subject = "", message = "", names = ""] = entry;
     const hasTrailer = message.split("\n").some((line) => line.trim() === FRAMEWORK_TRAILER);
     if (hasTrailer && (rewritten || named.has(commit))) return [];
     const files = names.split("\n").filter((name) => name !== "");
     if (files.every((file) => file.startsWith(root) || isSessionRecordPath(file))) return [];
-    return [{ commit, by, at, subject: subject || "(no subject)", files }];
+    if (known.has(commit)) return [];
+    const rows = !hasTrailer ? [] : lines.flatMap(({ line, rows: all }) => all.filter((row) => {
+      const landed = (row["outcome"] as Row | undefined)?.["committed"];
+      // A row closed by force names no commit, so its subject says whose it is; such a row is never accepted.
+      return typeof landed === "string" ? landed === commit : subject.startsWith(`Session ${sessionId(Number(row["number"]), line)}: `);
+    }).map((row) => ({ line, row })));
+    // A merge that changed files of its own is somebody's resolution, whatever rows came with it.
+    const from = brought(repoRoot, "commit", rows) ??
+      (parents.includes(" ") ? null : broughtBySquash(repoRoot, root, lines, commit, files, (other) => seen.has(other)));
+    if (from !== null && from.bypassed.length === 0) {
+      accepted.push({ commit, sessions: from.sessions, as: from.as });
+      return [];
+    }
+    return [{ commit, by, at, subject: subject || "(no subject)", files, ...(from === null ? {} : { bypassed: from.bypassed }) }];
   });
-  const known = new Set(before.commits.map((item) => item.commit));
-  return { record: { lookedAt, commits: [...before.commits, ...found.filter((item) => !known.has(item.commit))] }, unread: null };
+  const all = [...(before.accepted ?? []), ...accepted];
+  return { record: { lookedAt, commits: [...before.commits, ...found], ...(all.length === 0 ? {} : { accepted: all }) }, unread: null };
 }
 
 /**
@@ -341,8 +466,10 @@ export function outsideCommitsAfterRollback(
   undone: ReadonlySet<string>,
   lookedAt: string,
 ): OutsideCommits {
+  const accepted = before.accepted?.filter((item) => !undone.has(item.commit)) ?? [];
   return {
     lookedAt,
+    ...(accepted.length === 0 ? {} : { accepted }),
     commits: before.commits.filter((item) => !undone.has(item.commit)).map((item) => {
       if (item.decision?.choice !== "insert") return item;
       const { decision: _decision, ...undecided } = item;

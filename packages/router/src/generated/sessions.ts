@@ -277,6 +277,16 @@ export type Sessions = {
       at: string;
       subject: string;
       files: string[];
+      /**
+       * The sessions of another line the commit brought that no reviewer's pass can be shown for. Absent on a commit no session is known to have made.
+       */
+      bypassed?: {
+        /**
+         * Its line and number, as in kim-mills-12.
+         */
+        session: string;
+        reason: string;
+      }[];
       decision?: {
         choice: "approve" | "insert";
         /**
@@ -293,6 +303,20 @@ export type Sessions = {
          */
         session?: number;
       };
+    }>;
+    /**
+     * The commits another line's record accounts for: a reviewer passed each session they brought, and its transcript page was there. Oldest first.
+     */
+    accepted?: Array<{
+      commit: string;
+      /**
+       * Each by its line and number, as in kim-mills-12.
+       */
+      sessions: string[];
+      /**
+       * commit: the session's row names this very commit. squash: the passed rows arrived with this code, and nothing ties one to the other.
+       */
+      as: "commit" | "squash";
     }>;
   };
 };

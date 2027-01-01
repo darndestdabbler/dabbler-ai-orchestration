@@ -14858,6 +14858,13 @@
       "dateTime": "2027-01-01T06:34:08.728000-05:00",
       "task": "Settle the card session 470 left: a start no longer silently carries on a session another person started. A session's row records the git name that started it (startedBy), and where the session in flight on the main line was started by somebody else, a start is refused with the two answers it already has, --line own and --line main, saying that the second carries on that person's session. The same holds where the start's own pull is what brings that session in. A session the same person started, and a row written before the name was recorded, are carried on as before.",
       "releasable": false
+    },
+    {
+      "kind": "task-declaration",
+      "sessionNumber": 472,
+      "dateTime": "2027-01-01T06:47:15.883000-05:00",
+      "task": "When a person's own line of sessions is merged into the main line, a start on the main line accepts the sessions their rows say a reviewer passed and whose transcript pages are there, and lists the others in the existing Waiting on You item for commits made outside a session, named by line and number with the reason. A merge commit is matched exactly to the commit each row names; a squash is accepted on the passed rows that arrived with the code, and the record says which of the two it was. A release already refuses while that item is open, and a test shows it does for a merged line's session. The guide and the changelog say so, and rule 10's sentence is read against it. No new verb, item or choice is added, and no transcript's text is read.",
+      "releasable": false
     }
   ]
 }

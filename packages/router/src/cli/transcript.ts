@@ -15,10 +15,9 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { repoRootFor, resolveSessionsDir, SessionsRootNotFoundError } from "../evidence.ts";
-import { TRANSCRIPTS_DIRNAME, commitAsFramework, lineOf, runGit, sessionId, transcriptsRel } from "../journal.ts";
+import { TRANSCRIPTS_DIRNAME, commitAsFramework, lineOf, runGit, sessionId, sessionTranscriptName, transcriptsRel } from "../journal.ts";
 import {
   renderSessionTranscript,
-  sessionTranscriptName,
   type JobCarry,
 } from "../transcript.ts";
 import { writeErr, writeOut } from "./output.ts";

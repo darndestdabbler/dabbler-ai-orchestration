@@ -3118,6 +3118,53 @@ describe("a person's decisions on held work", () => {
     });
   }
 
+  for (const how of ["merge", "squash"] as const) {
+    it(`refuses a release while a session of a line that arrived as a ${how} is not accepted, and not where each one passed`, async () => {
+      setProviderKeys();
+      resetRouter();
+      resetRuntimeMode();
+      const release = async (secondHasPage: boolean) => {
+        const plan = "# Plan\n\n### Session 1 of 2: The widget\n\n### Session 2 of 2: Release 1.0.0 (release: 1.0.0)\n";
+        const repo = makeRepo({ ...SEED, "docs/sessions/session-plan.md": plan }, { origin: true });
+        const sessionsDir = join(repo, "docs", "sessions");
+        const commit = (files: Record<string, string>, message: string): string => {
+          seed(repo, files);
+          git(repo, "add", ".");
+          git(repo, "commit", "-q", "-m", message);
+          return head(repo);
+        };
+        const sessions = [{ number: 1, title: "The widget", status: "complete", verificationVerdict: "VERIFIED" }, { number: 2, title: "Release 1.0.0", status: "not-started" }];
+        commit({ "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions, outsideCommits: { lookedAt: head(repo), commits: [] } }) }, "In use");
+        git(repo, "checkout", "-q", "-b", "kim");
+        const rows: Record<string, unknown>[] = [];
+        for (const number of [1, 2]) {
+          const landed = commit({ [`src/k${number}.py`]: `K = ${number}\n` }, `Session kim-${number}: Part ${number}\n\nDabbler-Commit: framework`);
+          rows.push({ number, title: `Part ${number}`, status: "complete", verificationVerdict: "VERIFIED", outcome: { finished: true, passed: true, approved: false, committed: landed, pushed: true } });
+          commit({
+            "docs/sessions/kim/sessions.json": JSON.stringify({ schemaVersion: 5, sessions: rows }),
+            ...(number === 1 || secondHasPage ? { [`docs/transcripts/kim/session-00${number}.html`]: "page" } : {}),
+          }, `Close session kim-${number} of sessions\n\nDabbler-Commit: framework`);
+        }
+        git(repo, "checkout", "-q", "main");
+        if (how === "merge") git(repo, "merge", "-q", "--no-ff", "--no-edit", "kim");
+        else {
+          git(repo, "merge", "-q", "--squash", "kim");
+          git(repo, "commit", "-q", "-m", "Kim's work (#1)");
+        }
+        git(repo, "push", "-q");
+        const started = await capture(() => Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })));
+        return { code: started.value, said: started.stdout + started.stderr };
+      };
+      const held = await release(false);
+      assert.notEqual(held.code, EXIT_OK);
+      assert.match(held.said, /1 commit has not been reviewed and passed \(session kim-2: it has no transcript page\)[\s\S]*rule 10/);
+      // What stops this one is that the repository publishes nothing.
+      const clear = await release(true);
+      assert.doesNotMatch(clear.said, /not been reviewed|no review has passed/);
+      assert.match(clear.said, how === "merge" ? /brought kim-2, which a reviewer passed: its record names this commit/ : /brought kim-1, kim-2, which a reviewer passed: a squash/);
+    });
+  }
+
   it("does not list the changes a start commits for a person, and still says what was committed by hand before them", async () => {
     setProviderKeys();
     resetRouter();

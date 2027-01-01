@@ -601,6 +601,11 @@ export function transcriptsRel(repoRoot: string): string {
   return onLine(repoRoot, TRANSCRIPTS_DIRNAME);
 }
 
+/** One session's page, named so that the directory sorts the way it reads. */
+export function sessionTranscriptName(sessionNumber: number): string {
+  return `session-${String(sessionNumber).padStart(3, "0")}.html`;
+}
+
 /** Where this checkout's line keeps its working record, repository-relative. */
 export function runsRel(repoRoot: string): string {
   return onLine(repoRoot, RUNS_DIRNAME);

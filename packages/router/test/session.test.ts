@@ -2868,7 +2868,7 @@ describe("a person's decision on the commits made outside a session", () => {
   const card = { id: "s1-r1-f0", question: "Keep it?", plan: "", concern: "Nobody asked.", reason: "Staff did.", where: ["src/a.ts"] };
   const planText = "# Plan\n\n### Session 1 of 3: First\n\n### Session 2 of 3: Second\n\n### Session 3 of 3: Release 1.0.0 (release: 1.0.0)\n";
 
-  function at(second: string, first: Record<string, unknown> = {}) {
+  function at(second: string, first: Record<string, unknown> = {}, listed: readonly unknown[] = commits) {
     const repo = tempDir("outside-");
     const sessionsDir = join(repo, "docs", "sessions");
     seed(repo, {
@@ -2880,7 +2880,7 @@ describe("a person's decision on the commits made outside a session", () => {
           { number: 2, title: "Second", status: second },
           { number: 3, title: "Release 1.0.0", status: "not-started" },
         ],
-        outsideCommits: { lookedAt: "x", commits },
+        outsideCommits: { lookedAt: "x", commits: listed },
       }),
     });
     const committed: string[] = [];
@@ -2934,6 +2934,17 @@ describe("a person's decision on the commits made outside a session", () => {
       assert.deepEqual(on.state().sessions.map((row) => [row["number"], row["title"]]), [
         [1, "First"], [2, "Review 2 commits made outside a session"], [3, "Second"], [4, "Release 1.0.0"],
       ]);
+    } finally {
+      on.restore();
+    }
+  });
+
+  it("sends a session of another line that was not accepted to one that names it and why", () => {
+    const on = at("not-started", {}, [{ ...commits[0], bypassed: [{ session: "kim-2", reason: "it has no transcript page" }] }]);
+    try {
+      assert.equal(on.decide("insert").exitCode, EXIT_OK);
+      assert.match(on.plan(), /^### Session 2 of 4: Review a commit no review has passed$/m);
+      assert.match(on.plan(), /`aaaaaaa`.*session kim-2: it has no transcript page/);
     } finally {
       on.restore();
     }

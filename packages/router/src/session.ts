@@ -238,6 +238,8 @@ import {
   gateIsCandidate,
   heldBy,
   heldPush,
+  bypassedSessions,
+  countedOutside,
   lookForOutsideCommits,
   openCards,
   openOutsideCommits,
@@ -1498,10 +1500,20 @@ function outsideCommitsAtStart(sessionsDir: string): { readonly record: OutsideC
   if (looked.unread !== null) {
     writeOut(`start: the commits since the last start could not be read (${firstLine(looked.unread)}), so any made outside a session is not listed yet. The next start reads them again.\n`);
   }
-  const found = looked.record.commits.length - (before?.commits.length ?? 0);
-  if (found > 0) {
+  for (const item of (looked.record.accepted ?? []).slice(before?.accepted?.length ?? 0)) {
     writeOut(
-      `start: ${found} commit${found === 1 ? " was" : "s were"} made outside a session since the last start, and no review has read ${found === 1 ? "it" : "them"}. ` +
+      `start: ${item.commit.slice(0, 7)} brought ${item.sessions.join(", ")}, which a reviewer passed: ` +
+        (item.as === "commit" ? "its record names this commit.\n" : "a squash, so the record shows only that the passed sessions arrived with the code.\n"),
+    );
+  }
+  const found = looked.record.commits.slice(before?.commits.length ?? 0);
+  if (found.length > 0) {
+    const one = found.length === 1;
+    const bypassed = bypassedSessions(found);
+    writeOut(
+      (bypassed.length === 0
+        ? `start: ${found.length} commit${one ? " was" : "s were"} made outside a session since the last start, and no review has read ${one ? "it" : "them"}. `
+        : `start: ${countedOutside(found)} ${one ? "has" : "have"} arrived since the last start (${bypassed.join("; ")}). `) +
         `A person decides ${DECIDE_WHERE}. This start goes on.\n`,
     );
   }
@@ -2047,10 +2059,11 @@ function startRelease(
     const looked = { ...onDiskState(before), outsideCommits };
     const open = openOutsideCommits(looked);
     if (open.length > 0) {
+      const bypassed = bypassedSessions(open.map((each) => each.item));
       // Written though nothing is registered, because the item is what the person decides.
       validateAndWriteState(sessionsDir, looked);
       refuseStart(
-        underRule(10, `${open.length} commit${open.length === 1 ? "" : "s"} made outside a session ${open.length === 1 ? "has" : "have"} not been reviewed, and session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))} ` +
+        underRule(10, `${open.length} commit${open.length === 1 ? "" : "s"}${bypassed.length === 0 ? " made outside a session" : ""} ${open.length === 1 ? "has" : "have"} not been reviewed${bypassed.length === 0 ? "" : ` and passed (${bypassed.join("; ")})`}, and session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))} ` +
           `releases ${version}. ` + (open.some((item) => item.waits === "person")
             ? `A person decides ${DECIDE_WHERE}. Then start session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))}.`
             : `The session that reviews ${open.length === 1 ? "it" : "them"} comes first.`)),
@@ -4155,15 +4168,18 @@ export function outsideCommitsSection(
 ): { readonly title: string; readonly body: string } {
   const one = commits.length === 1;
   const files = [...new Set(commits.flatMap((item) => item.files))];
+  const bypassed = bypassedSessions(commits);
   return {
-    title: `Review ${one ? "a commit" : `${commits.length} commits`} made outside a session`,
+    title: `Review ${countedOutside(commits).replace(/^1 /, "a ")}`,
     body: [
       `Scope: ${files.map((path) => `\`${path}\``).join(", ")}`,
       "",
-      `**Why.** No session made ${one ? "this commit, so no review has read it" : "these commits, so no review has read them"}. On ${on}, ${by} sent ${one ? "it" : "them"} to this session. ` +
+      (bypassed.length === 0
+        ? `**Why.** No session made ${one ? "this commit, so no review has read it" : "these commits, so no review has read them"}. `
+        : `**Why.** The record shows no reviewer's pass for ${one ? "this commit" : "these commits"}. `) + `On ${on}, ${by} sent ${one ? "it" : "them"} to this session. ` +
         `Its review starts from the commit before ${one ? "it" : "the oldest of them"}, so the reviewer reads ${one ? "it" : "them"} as part of the whole change, with everything committed since.`,
       "",
-      ...commits.map((item) => `- \`${item.commit.slice(0, 7)}\` ${oneLine(item.subject)}, by ${oneLine(item.by)}: ${item.files.map((path) => `\`${path}\``).join(", ")}`),
+      ...commits.map((item) => `- \`${item.commit.slice(0, 7)}\` ${oneLine(item.subject)}, by ${oneLine(item.by)}: ${item.files.map((path) => `\`${path}\``).join(", ")}${bypassedSessions([item]).map((said) => `; ${said}`).join("")}`),
       "",
       `**What this session does.** It reads ${one ? "the commit" : "each commit"}, corrects what is wrong in it, and brings the tests of the files it changed up to date. ` +
         "What is right stays as it is: this session is reviewed and tested even where it changes nothing.",
@@ -4302,7 +4318,7 @@ function decideOutsideCommits(
   const by = reviewerName(repoRoot);
   if (by === null) return refuse(NO_NAME);
   const one = commits.length === 1;
-  const counted = `${one ? "1 commit" : `${commits.length} commits`} made outside a session`;
+  const counted = countedOutside(commits);
   const at = nowIsoSeconds();
   const planPath = join(sessionsDir, SESSION_PLAN_FILENAME);
   let inserted: ReturnType<typeof insertSession> | null = null;

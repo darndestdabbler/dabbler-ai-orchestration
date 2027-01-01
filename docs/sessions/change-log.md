@@ -3048,3 +3048,7 @@
 - Orchestrator provider (excluded): anthropic
 - Verifier's read surface: agency: 22 read(s), 0 search(es), 0 listing(s); 1 read(s) of the transport's own handoff file, not counted
 - Raw round output: `.dabbler/runs/s469/`
+
+## Session 470 verification — LEFT_TO_A_PERSON after 3 round(s)
+
+- For a person: Should the work stay as it is, though the reviewer found this wrong with it? A new developer can silently join another developer’s in-flight session**

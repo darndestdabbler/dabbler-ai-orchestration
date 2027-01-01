@@ -18,7 +18,8 @@
 // honest and empty, which is exactly the state D198 left session 31 in.
 
 import "../approvedPlan.ts";
-import { SessionsRootNotFoundError, repoRootFromSessionsDir, resolveSessionsDir } from "../evidence.ts";
+import { repoRelativePath } from "../journal.ts";
+import { SessionsRootNotFoundError, lineOfSessionsDir, repoRootFromSessionsDir, resolveSessionsDir } from "../evidence.ts";
 import type { ProgressProjection } from "../generated/progress-projection.ts";
 import { buildProjection } from "../progress.ts";
 import { dumps } from "../pythonJson.ts";
@@ -122,11 +123,14 @@ export async function statusVerb(argv: string[]): Promise<number> {
     writeErr(`status: not a directory: ${sessionsDir}\n`);
     return EXIT_USAGE;
   }
+  const repoRoot = repoRootFromSessionsDir(sessionsDir);
   const projection = buildProjection(sessionsDir, { stalledAfterSeconds });
   const repository = workExplorerRepository(
-    repoRootFromSessionsDir(sessionsDir),
+    repoRoot,
     projection as unknown as ProgressProjection,
   );
-  writeOut(dumps({ ...projection, owed: owedView([repository]) }, { indent: 2 }) + "\n");
+  // Said on the main line too, so that a reader never has to infer which one it has.
+  const line = { name: lineOfSessionsDir(sessionsDir) ?? "main line", sessionsRoot: repoRelativePath(repoRoot, sessionsDir) };
+  writeOut(dumps({ line, ...projection, owed: owedView([repository]) }, { indent: 2 }) + "\n");
   return EXIT_OK;
 }

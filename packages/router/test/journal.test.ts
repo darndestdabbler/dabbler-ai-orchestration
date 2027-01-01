@@ -11,6 +11,10 @@ import {
   hiddenSpawn,
   TRANSCRIPTS_DIRNAME,
   isSessionRecordPath,
+  keepLine,
+  keptLine,
+  lineNameOf,
+  lineOf,
   nowIso,
   platformNewlines,
   repoRelativePath,
@@ -80,6 +84,28 @@ describe("telling the record from the work", () => {
     // file: the exclusion is this one directory, not the documents.
     assert.equal(isSessionRecordPath("docs/transcripts-archive/old.html"), false);
     assert.equal(isSessionRecordPath("docs/driving-a-session.md"), false);
+  });
+});
+
+describe("the line a checkout is on", () => {
+  it("is a folder named from the git name, in lower case with one hyphen for every run of other characters", () => {
+    assert.equal(lineNameOf("Kim Mills"), "kim-mills");
+    assert.equal(lineNameOf("  José O'Neill (work)"), "josé-o-neill-work");
+    assert.equal(lineNameOf("Jose\u0301"), "josé", "one name typed two ways is one folder");
+    assert.notEqual(lineNameOf("José"), lineNameOf("Jose"));
+    assert.equal(lineNameOf("李雷"), "李雷");
+    assert.equal(lineNameOf("--"), "");
+  });
+
+  it("is the answer the checkout keeps, and the main line where there is none or it is no folder's name", () => {
+    const root = tempDir();
+    assert.equal(keptLine(root), null);
+    assert.equal(lineOf(root), null);
+    keepLine(root, { gitName: "Kim Mills", line: "kim-mills" });
+    assert.deepEqual(keptLine(root), { gitName: "Kim Mills", line: "kim-mills" });
+    assert.equal(lineOf(root), "kim-mills");
+    keepLine(root, { gitName: "Kim Mills", line: "../elsewhere" });
+    assert.equal(keptLine(root), null);
   });
 });
 

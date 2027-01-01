@@ -92,7 +92,7 @@ import {
 import { commitSessionTranscript } from "./transcript.ts";
 import { SETTING_TRANSCRIPT } from "./settings.ts";
 import { readRawSessionState } from "./sessionState.ts";
-import { repoRootFromSessionsDir } from "./evidence.ts";
+import { lineOfSessionsDir, repoRootFromSessionsDir } from "./evidence.ts";
 import { planMovedSinceReview, planTexts, withoutOwnPlanEdit } from "./approvedPlan.ts";
 import { type CardedRun, type LandFacts, type LandSuiteFact, cardedRuns, gateIsCandidate, heldForAPerson, heldPush, judgeLandReadiness } from "./land.ts";
 import { detectEcosystems, existingBuildFiles } from "./bootstrap/detect.ts";
@@ -133,11 +133,14 @@ import {
   changedPathsBetween,
   commitAsFramework,
   headBranch,
+  lineOf,
   nowIso,
   repoRelativePath,
   repoRootFor,
   resolveTrunk,
   runGit,
+  runsDir,
+  sessionId,
   snapshotWorktreeTree,
   treeWithPaths,
 } from "./journal.ts";
@@ -146,7 +149,6 @@ import {
   OUTCOME_LEFT_TO_A_PERSON,
   OUTCOME_PUBLISHED,
   ROW_ADJUDICATION,
-  RUNS_DIRNAME,
   type Row,
   appendJudgment,
   latestRound,
@@ -318,11 +320,12 @@ export function landCommitMessage(
   title: string | null,
   task: string,
   refs: string | null = null,
+  line: string | null = null,
 ): { readonly subject: string; readonly body: string } {
   const paragraph = task.trim();
   const body = refs === null ? paragraph : `${paragraph}\n\nRefs: ${refs}`;
   const named = (title ?? "").trim() || paragraph.split("\n")[0]?.trim() || "driven session";
-  const full = `Session ${sessionNumber}: ${named}`;
+  const full = `Session ${sessionId(sessionNumber, line)}: ${named}`;
   const subject =
     full.length <= COMMIT_SUBJECT_WIDTH
       ? full
@@ -853,7 +856,7 @@ export function jobDeadlineSeconds(history: readonly number[], name: string): nu
 export function jobDurations(repoRoot: string, name: string): number[] {
   let entries: string[];
   try {
-    entries = readdirSync(join(repoRoot, ...RUNS_DIRNAME.split("/")));
+    entries = readdirSync(runsDir(repoRoot));
   } catch {
     return [];
   }
@@ -1666,10 +1669,10 @@ export function idleInstruction(now: string): DriverInstruction {
  * answer, and the one command that would follow -- the next `session start`
  * -- is the operator's to type and not a loop's to be handed.
  */
-export function closedAsk(sessionNumber: number, held: string | null = null): string {
+export function closedAsk(sessionNumber: number, held: string | null = null, line: string | null = null): string {
   if (held !== null) {
     return (
-      `Session ${sessionDisplayNumber(sessionNumber)} is closed: the work is tested, committed on this ` +
+      `Session ${sessionDisplayNumber(sessionNumber, line)} is closed: the work is tested, committed on this ` +
       `machine and recorded, and it is not pushed, because ${held}. A person decides in the Waiting ` +
       "on You panel, never you, and the framework pushes it then. This is the end of the loop -- there " +
       "is nothing to answer and no waiter to start again. Stop, and tell the operator the session is " +
@@ -1677,7 +1680,7 @@ export function closedAsk(sessionNumber: number, held: string | null = null): st
     );
   }
   return (
-    `Session ${sessionDisplayNumber(sessionNumber)} is closed: the work is ` +
+    `Session ${sessionDisplayNumber(sessionNumber, line)} is closed: the work is ` +
     "landed, verified and recorded. This is the end of the loop -- there is " +
     "nothing to answer and no waiter to start again. Stop, and tell the " +
     "operator the session is done."
@@ -1690,9 +1693,9 @@ export function closedAsk(sessionNumber: number, held: string | null = null): st
  * loop is over, stop -- and different words, because the work is NOT landed
  * and an AI told otherwise would tell the operator so.
  */
-export function endedAsk(sessionNumber: number, status: SessionEndedStatus, why: string | null): string {
+export function endedAsk(sessionNumber: number, status: SessionEndedStatus, why: string | null, line: string | null = null): string {
   return (
-    `Session ${sessionDisplayNumber(sessionNumber)} was ${status} by a person` +
+    `Session ${sessionDisplayNumber(sessionNumber, line)} was ${status} by a person` +
     (why ? `, who said: ${why}` : "") +
     ". The loop has ended and nothing more will be asked: change no file, answer " +
     "nothing, start no waiter. What the working tree carries is left exactly as " +
@@ -2166,7 +2169,7 @@ class Driver {
       // nothing that reads as a budget: `engine=cli max_invocations=24` was
       // read by engines as a limit on their own calls.
       this.log("run-started", {
-        session: sessionDisplayNumber(current),
+        session: sessionDisplayNumber(current, lineOf(this.repoRoot)),
         ...(this.options.mode === "pull"
           ? { mode: "pull" }
           : { engine: this.run.engine, max_invocations: cap }),
@@ -2177,7 +2180,7 @@ class Driver {
     const named = this.engineName();
     if (named !== null && existing.engine !== named) {
       writeErr(
-        `dabbler: refused -- session ${sessionDisplayNumber(current)} is being driven ` +
+        `dabbler: refused -- session ${sessionDisplayNumber(current, lineOf(this.repoRoot))} is being driven ` +
           `through '${existing.engine}', and this run names '${named}'. ` +
           "One engine's session store carries a run; finish it with the engine it started with.\n",
       );
@@ -2241,7 +2244,7 @@ class Driver {
       phase: this.run.phase,
     });
     this.log("run-resumed", {
-      session: sessionDisplayNumber(current),
+      session: sessionDisplayNumber(current, lineOf(this.repoRoot)),
       phase: this.run.phase,
       ...(this.options.mode === "pull"
         ? { mode: "pull" }
@@ -2419,7 +2422,7 @@ class Driver {
    * left the reader to guess what a bare `done` meant.
    */
   private issueDone(): DriverInstruction {
-    return this.issue({ kind: "done", ask: closedAsk(this.sessionNumber, heldPush(this.sessionsDir)) });
+    return this.issue({ kind: "done", ask: closedAsk(this.sessionNumber, heldPush(this.sessionsDir), lineOf(this.repoRoot)) });
   }
 
   /**
@@ -2475,9 +2478,9 @@ class Driver {
       this.log("job-ended", { name: abandoned.name, pid: abandoned.pid, reason: ended.message });
     }
     this.log("session-ended", { status: ended.status, phase: this.run.phase, ...(ended.why ? { why: ended.why } : {}) });
-    this.issue({ kind: "done", ask: endedAsk(this.sessionNumber, ended.status, ended.why) });
+    this.issue({ kind: "done", ask: endedAsk(this.sessionNumber, ended.status, ended.why, lineOf(this.repoRoot)) });
     writeOut(
-      `dabbler: session ${sessionDisplayNumber(this.sessionNumber)} was ${ended.status} while this loop was ` +
+      `dabbler: session ${sessionDisplayNumber(this.sessionNumber, lineOf(this.repoRoot))} was ${ended.status} while this loop was ` +
         `driving it${ended.why ? ` (${ended.why})` : ""}. The loop has ended; nothing was committed or pushed for it after that.\n`,
     );
     return EXIT_OK;
@@ -2973,7 +2976,7 @@ class Driver {
 
   private planAsk(): string {
     const excerpt = this.planExcerpt();
-    const number = sessionDisplayNumber(this.sessionNumber);
+    const number = sessionDisplayNumber(this.sessionNumber, lineOf(this.repoRoot));
     return (
       `Plan session ${number} of this repository. Its section of the session plan ` +
       `(${SESSION_PLAN_FILENAME}) follows between the markers. Read the repository as ` +
@@ -4326,6 +4329,7 @@ class Driver {
       typeof row?.["title"] === "string" ? (row["title"] as string) : null,
       this.requirePlan().task,
       typeof row?.["refs"] === "string" ? (row["refs"] as string) : null,
+      lineOf(this.repoRoot),
     );
     // Tested bytes are the landed bytes, and verified bytes too: judged
     // before anything is added or committed, and refused by name -- the
@@ -4417,7 +4421,7 @@ class Driver {
           landed_sha: tested,
         };
         const receiptPath = join(
-          this.repoRoot, ".dabbler", "runs", `s${this.sessionNumber}`, "driver", "gate-receipt.json",
+          driverDir(this.repoRoot, this.sessionNumber), "gate-receipt.json",
         );
         mkdirSync(dirname(receiptPath), { recursive: true });
         writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, "utf8");
@@ -4438,7 +4442,7 @@ class Driver {
       landed_sha: local.receipt["tested_sha"],
     };
     const localReceiptPath = join(
-      this.repoRoot, ".dabbler", "runs", `s${this.sessionNumber}`, "driver", "gate-receipt.json",
+      driverDir(this.repoRoot, this.sessionNumber), "gate-receipt.json",
     );
     mkdirSync(dirname(localReceiptPath), { recursive: true });
     writeFileSync(localReceiptPath, `${JSON.stringify(localReceipt, null, 2)}\n`, "utf8");
@@ -4457,7 +4461,7 @@ class Driver {
    */
   private async phaseGateWait(): Promise<void> {
     const receiptPath = join(
-      this.repoRoot, ".dabbler", "runs", `s${this.sessionNumber}`, "driver", "gate-receipt.json",
+      driverDir(this.repoRoot, this.sessionNumber), "gate-receipt.json",
     );
     const receipt = JSON.parse(readFileSync(receiptPath, "utf8")) as {
       tested_sha: string;
@@ -4546,7 +4550,7 @@ class Driver {
     if ((this.run.job ?? null) === null) {
       const last = readPackaging(this.repoRoot, this.sessionNumber).at(-1);
       if (last?.["outcome"] === OUTCOME_PUBLISHED) {
-        this.log("published", { session: sessionDisplayNumber(this.sessionNumber), collected: true });
+        this.log("published", { session: sessionDisplayNumber(this.sessionNumber, lineOf(this.repoRoot)), collected: true });
         this.setPhase("close");
         return;
       }
@@ -4598,7 +4602,7 @@ class Driver {
         }.${waysOn}`,
       );
     }
-    this.log("published", { session: sessionDisplayNumber(this.sessionNumber) });
+    this.log("published", { session: sessionDisplayNumber(this.sessionNumber, lineOf(this.repoRoot)) });
     this.setPhase("close");
   }
 
@@ -4665,7 +4669,7 @@ class Driver {
           typeof entry === "object" && entry !== null && (entry as Record<string, unknown>)["number"] === this.sessionNumber,
       );
       if (row?.["status"] === "complete") {
-        this.log("close-collected", { session: sessionDisplayNumber(this.sessionNumber) });
+        this.log("close-collected", { session: sessionDisplayNumber(this.sessionNumber, lineOf(this.repoRoot)) });
         this.setPhase("log");
         return;
       }
@@ -4704,7 +4708,7 @@ class Driver {
       );
     }
     // Every change this session took after the land, said where the session ends.
-    const closing = interventionsClosing(sessionDisplayNumber(this.sessionNumber), this.run.interventions);
+    const closing = interventionsClosing(sessionDisplayNumber(this.sessionNumber, lineOf(this.repoRoot)), this.run.interventions);
     if (closing !== "") writeOut(closing);
     // No `done` yet: an author told the session is over never calls again,
     // so a phase after the `done` would never run. It is issued at
@@ -4861,7 +4865,7 @@ class Driver {
               break;
             case "complete":
               this.log("session-complete", {
-                session: sessionDisplayNumber(this.sessionNumber),
+                session: sessionDisplayNumber(this.sessionNumber, lineOf(this.repoRoot)),
                 invocations: this.run.invocations,
               });
               // The invocation count is the framework's own spending, and
@@ -4869,7 +4873,7 @@ class Driver {
               // and its bill is theirs. Saying "0 engine invocations" there
               // would read as a session that did nothing.
               writeOut(
-                `dabbler: session ${sessionDisplayNumber(this.sessionNumber)} complete` +
+                `dabbler: session ${sessionDisplayNumber(this.sessionNumber, lineOf(this.repoRoot))} complete` +
                   (this.pull ? ".\n" : ` after ${this.run.invocations} engine invocation(s).\n`),
               );
               // Nothing more is expected, and it is said in the one shape
@@ -4939,7 +4943,7 @@ class Driver {
       this.save();
       // The words are the router's one rendering of a stop, shared with the
       // status row and the terminal; what is on disk is the record above.
-      const words = renderStop(this.run.stop as NonNullable<DriverRun["stop"]>, this.run);
+      const words = renderStop(this.run.stop as NonNullable<DriverRun["stop"]>, { ...this.run, line: lineOf(this.repoRoot) });
       // The whole rendering, ways on included. The command that met the
       // stop is the surface a person is already looking at, and printing
       // three of the four things it knows sent one operator to look for
@@ -5085,7 +5089,7 @@ export function holdAnswerCommand(repoRoot: string | null, current: unknown): ((
   const refuse = (who: string): number => {
     writeErr(
       `dabbler: refused -- an answer command is already running for session ` +
-        `${sessionDisplayNumber(current)} (${who}). ` +
+        `${sessionDisplayNumber(current, lineOf(repoRoot))} (${who}). ` +
         "Nothing was taken from it; wait for it to exit and act on what it prints.\n",
     );
     return EXIT_BOUNDARY;
@@ -5168,7 +5172,7 @@ async function advanceAndPrint(sessionsDir: string, options: NextOptions): Promi
   const driving = liveLoopSession(sessionsDir);
   if (driving !== null) {
     writeErr(
-      `dabbler: refused -- a loop is driving session ${sessionDisplayNumber(driving)} ` +
+      `dabbler: refused -- a loop is driving session ${sessionDisplayNumber(driving, lineOfSessionsDir(sessionsDir))} ` +
         "(`dabbler session run --mailbox`), and `session next` would take its lease and end it. " +
         `${WAITER_IS_WHAT_IS_RUN}\n`,
     );
@@ -5339,7 +5343,7 @@ export function noLoopMessage(
   run: Pick<DriverRun, "stop" | "phase" | "engine"> | null,
 ): string {
   const opening =
-    `wait: no loop is driving session ${sessionDisplayNumber(sessionNumber)}, so no instruction is coming. `;
+    `wait: no loop is driving session ${sessionDisplayNumber(sessionNumber, lineOfSessionsDir(sessionsDir))}, so no instruction is coming. `;
   const restart = `dabbler session run --mailbox --sessions-dir ${sessionsDir}`;
   const stop = run?.stop ?? null;
   if (stop === null) {
@@ -5347,6 +5351,7 @@ export function noLoopMessage(
   }
   const words = renderStop(stop, {
     session_number: sessionNumber,
+    line: lineOfSessionsDir(sessionsDir),
     phase: run!.phase,
     engine: run!.engine,
   });

@@ -26,6 +26,7 @@ import {
   mkdirSync,
   realpathSync,
   openSync,
+  readFileSync,
   renameSync,
   rmSync,
   statSync,
@@ -84,13 +85,14 @@ export function hiddenSpawn<T extends object>(base: T): T & { windowsHide: true 
   return { ...base, windowsHide: true };
 }
 
+/** Paths come back as they are written: git otherwise answers with an escape for every letter outside ASCII, and that is no file's name. */
 function spawnGit(
   repoRoot: string,
   args: readonly string[],
   options: RunGitOptions,
   encoding: "utf8" | "buffer",
 ): { code: number; stdout: string | Buffer; stderr: string } {
-  const result = spawnSync("git", ["-C", String(repoRoot), ...args], hiddenSpawn({
+  const result = spawnSync("git", ["-C", String(repoRoot), "-c", "core.quotepath=false", ...args], hiddenSpawn({
     encoding: encoding === "utf8" ? "utf8" : undefined,
     env: options.env ? { ...process.env, ...options.env } : process.env,
     maxBuffer: 256 * 1024 * 1024,
@@ -529,6 +531,60 @@ export function repoRelativePath(root: string, target: string): string {
 export const MACHINE_DIRNAME = ".dabbler";
 export const RUNS_DIRNAME = `${MACHINE_DIRNAME}/runs`;
 
+// --- Whose line of sessions a checkout is on ----------------------------------
+//
+// The main line is the sessions root itself. Anybody else's is a folder in it
+// named from their git name. A checkout is on one line at a time, and the one
+// answer kept here is what the sessions root, the working record, the round
+// refs and the transcripts are all found from: a caller holding the repository
+// has the line, and no two of them can disagree.
+
+const LINE_FILENAME = "line.json";
+
+/** What a checkout was told: the git name that answered, and its line, null being the main one. */
+export interface KeptLine {
+  readonly gitName: string;
+  readonly line: string | null;
+}
+
+/**
+ * The folder a git name's line is in: every letter and digit of any script is
+ * kept, so two people share one only where their names differ in case or in
+ * punctuation. Empty where the name has no letter or digit.
+ */
+export function lineNameOf(gitName: string): string {
+  return gitName.normalize("NFC").toLowerCase().normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+}
+
+/** A session as it is named outside its own line: by number on the main line, and with the line's name on any other. */
+export function sessionId(number: number, line: string | null): string {
+  return line === null ? String(number) : `${line}-${number}`;
+}
+
+/** The answer this checkout keeps, or null where it was never given or cannot be read. */
+export function keptLine(repoRoot: string): KeptLine | null {
+  try {
+    const kept = JSON.parse(readFileSync(join(repoRoot, MACHINE_DIRNAME, LINE_FILENAME), "utf8")) as Partial<KeptLine>;
+    if (typeof kept.gitName !== "string") return null;
+    if (kept.line === null) return { gitName: kept.gitName, line: null };
+    return typeof kept.line === "string" && kept.line !== "" && lineNameOf(kept.line) === kept.line
+      ? { gitName: kept.gitName, line: kept.line }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function keepLine(repoRoot: string, kept: KeptLine): void {
+  mkdirSync(join(repoRoot, MACHINE_DIRNAME), { recursive: true });
+  atomicWriteJson(join(repoRoot, MACHINE_DIRNAME, LINE_FILENAME), kept);
+}
+
+/** The line this checkout is on, or null for the main one. */
+export function lineOf(repoRoot: string): string | null {
+  return keptLine(repoRoot)?.line ?? null;
+}
+
 /**
  * Where a session's rendered transcript is committed.
  *
@@ -539,6 +595,26 @@ export const RUNS_DIRNAME = `${MACHINE_DIRNAME}/runs`;
  * wrote to.
  */
 export const TRANSCRIPTS_DIRNAME = "docs/transcripts";
+
+/** Where this checkout's line keeps its transcripts, repository-relative: in a folder of its name, and the main line's in none. */
+export function transcriptsRel(repoRoot: string): string {
+  return onLine(repoRoot, TRANSCRIPTS_DIRNAME);
+}
+
+/** Where this checkout's line keeps its working record, repository-relative. */
+export function runsRel(repoRoot: string): string {
+  return onLine(repoRoot, RUNS_DIRNAME);
+}
+
+/** `runsRel` as a path on this machine. */
+export function runsDir(repoRoot: string): string {
+  return join(repoRoot, ...runsRel(repoRoot).split("/"));
+}
+
+function onLine(repoRoot: string, path: string): string {
+  const line = lineOf(repoRoot);
+  return line === null ? path : `${path}/${line}`;
+}
 
 /**
  * The directories that hold the RECORD of a session rather than the WORK of
@@ -873,8 +949,13 @@ const ANCHOR_IDENTITY: Record<string, string> = {
   GIT_COMMITTER_EMAIL: "router@dabbler.invalid",
 };
 
-export function roundRef(sessionNumber: number, roundNumber: number): string {
-  return `${ROUND_REF_NAMESPACE}/s${Math.trunc(sessionNumber)}/r${Math.trunc(roundNumber)}`;
+/** What every round ref of one session begins with. A line's are under its name, because every line pushes to one remote. */
+export function roundRefsPrefix(repoRoot: string, sessionNumber: number): string {
+  return `${onLine(repoRoot, ROUND_REF_NAMESPACE)}/s${Math.trunc(sessionNumber)}/`;
+}
+
+export function roundRef(repoRoot: string, sessionNumber: number, roundNumber: number): string {
+  return `${roundRefsPrefix(repoRoot, sessionNumber)}r${Math.trunc(roundNumber)}`;
 }
 
 /** Whether `rev` names an object this store actually holds. */
@@ -909,7 +990,7 @@ export function anchorRoundTree(
   if (written.code !== 0 || !commit) return null;
   const updated = runGit(repoRoot, [
     "update-ref",
-    roundRef(sessionNumber, roundNumber),
+    roundRef(repoRoot, sessionNumber, roundNumber),
     commit,
   ]);
   return updated.code === 0 ? commit : null;

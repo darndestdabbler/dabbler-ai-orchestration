@@ -25,6 +25,7 @@ import {
   STATE_FILENAME,
   recordStateWrite,
   repoRootFromSessionsDir,
+  lineOfSessionsDir,
 } from "./evidence.ts";
 import { readRecords, releaseTestsHold } from "./testEvidence.ts";
 import { materialWorktreeChanges, previewPaths } from "./gates.ts";
@@ -876,7 +877,9 @@ function pushEntry(log: Log, entry: Entry): void {
 
 // --- change-log.md -----------------------------------------------------------
 
+/** One block on the end of the change log, which is the main line's: another line's sessions say it in their rows and pages. */
 export function appendChangeLogBlock(sessionsDir: string, text: string): void {
+  if (lineOfSessionsDir(sessionsDir) !== null) return;
   const path = join(sessionsDir, "change-log.md");
   let existing = "";
   try {
@@ -1285,9 +1288,9 @@ export function undeclaredSessionInFlight(sessionsDir: string): number | null {
  * clears it. The framework does not make that commit itself -- session 94
  * settled that -- so the sentence is the whole of the help it can give.
  */
-export function commitBeforeDeclaring(session: number, what: string): string {
+export function commitBeforeDeclaring(session: number, what: string, line: string | null = null): string {
   return (
-    `session ${sessionDisplayNumber(session)} is in flight and has not declared its task yet, ` +
+    `session ${sessionDisplayNumber(session, line)} is in flight and has not declared its task yet, ` +
     "and a declaration is refused while the tree carries changes. Commit " +
     `${what} first:\n  git add -A && git commit -m "Bootstrap: the framework's own files"`
   );
@@ -1346,7 +1349,7 @@ function verdictHold(sessionsDir: string, sessionNumber: number): string | null 
     (entry): entry is Record<string, unknown> =>
       typeof entry === "object" && entry !== null && (entry as Record<string, unknown>)["number"] === sessionNumber,
   );
-  const held = heldBy(sessions.filter(isRecord));
+  const held = heldBy(sessions.filter(isRecord), null, lineOfSessionsDir(sessionsDir));
   if (held !== null) return `held: ${held}, and nothing is released over held work`;
   const verdict = record?.["verificationVerdict"];
   if (verdict === null || verdict === undefined) return null;
@@ -1553,7 +1556,8 @@ export function renderProjectWorkPlan(sessionsDir: string): string {
     }
   }
   const text = trimTrailingNewlines(lines.join("\n")) + "\n";
-  writeTextLf(join(sessionsDir, WORK_PLAN_FILENAME), text);
+  // The project's work plan is the main line's, so a person's own line keeps none.
+  if (lineOfSessionsDir(sessionsDir) === null) writeTextLf(join(sessionsDir, WORK_PLAN_FILENAME), text);
   return text;
 }
 

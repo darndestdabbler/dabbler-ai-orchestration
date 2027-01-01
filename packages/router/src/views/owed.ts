@@ -7,6 +7,7 @@
 // an interface needs to run a way on -- its argv, the blanks a person fills
 // in, and which Work Explorer action it is where it is one.
 
+import { lineOf } from "../journal.ts";
 import { statSync } from "node:fs";
 
 import { shlexSplit } from "../checks.ts";
@@ -72,7 +73,7 @@ function blockedWork(repository: SessionsRepository): OwedItem | null {
   }
   const stop = run?.stop ?? null;
   if (run === null || stop === null) return null;
-  const words = renderStop(stop, run);
+  const words = renderStop(stop, { ...run, line: lineOf(repository.root) });
   const offered = new Set(offeredSessionActions(repository, session).map((action) => action.id));
   const ways = words.choices.map((choice) => wayOf(choice, offered));
   const kind = stop.code ?? stop.kind;
@@ -157,7 +158,7 @@ function proposedPlan(repository: SessionsRepository): OwedItem | null {
   const late = finalRunHasStarted(repository.root, session, phase);
   const asOf = shownMark(repository.root, { ...state });
   const since = statSync(repository.planPath, { throwIfNoEntry: false })?.mtime.toISOString() ?? "not recorded";
-  const sentence = `Approve the change to the plan of session ${sessionDisplayNumber(session)}?`;
+  const sentence = `Approve the change to the plan of session ${sessionDisplayNumber(session, lineOf(repository.root))}?`;
   const facts = [
     "The session's section of the session plan was edited while it runs. Until you approve the edit, the author and the reviewer work to the text you last approved.",
     late
@@ -174,7 +175,7 @@ function proposedPlan(repository: SessionsRepository): OwedItem | null {
     detail: `${facts.join("\n\n")}${late ? "" : `\n\nDecide it ${DECIDE_WHERE}. No command decides it.`}`,
     page: `${[
       `# ${sentence}`,
-      `${repository.label}, session ${sessionDisplayNumber(session)}`,
+      `${repository.label}, session ${sessionDisplayNumber(session, lineOf(repository.root))}`,
       ...facts,
       ...bothTexts(approved, proposed),
       ...(late ? [] : ["## Your choice", ...APPROVE_NOW.map((choice) => `- **${choice.title}.** ${choice.cost}`)]),
@@ -212,7 +213,7 @@ function decisions(repository: SessionsRepository): OwedItem[] {
         ? [card.concern]
         : [`**The reviewer's concern:** ${card.concern}`, `**The author's reason:** ${card.reason}`]),
       ...(card.where.length > 0 ? [`**Where:** ${card.where.map((path) => `\`${path}\``).join(", ")}`] : []),
-      ...(sentTo === undefined ? [] : [`**Sent before:** to session ${sessionDisplayNumber(sentTo)}, which closed without settling it.`]),
+      ...(sentTo === undefined ? [] : [`**Sent before:** to session ${sessionDisplayNumber(sentTo, lineOf(repository.root))}, which closed without settling it.`]),
     ];
     return {
       id: `${repository.root}/${session}/card/${card.id}`,
@@ -224,7 +225,7 @@ function decisions(repository: SessionsRepository): OwedItem[] {
       detail: `${facts.join("\n\n")}\n\nDecide it ${DECIDE_WHERE}. No command decides it.`,
       page: `${[
         `# ${card.question}`,
-        `${repository.label}, session ${sessionDisplayNumber(session)}, since ${since.slice(0, 16).replace("T", " ")}`,
+        `${repository.label}, session ${sessionDisplayNumber(session, lineOf(repository.root))}, since ${since.slice(0, 16).replace("T", " ")}`,
         ...facts,
         ...(card.change === undefined ? [] : bothTexts(card.change.approved, card.change.proposed)),
         "## The session",
@@ -265,13 +266,13 @@ function outsideCommits(repository: SessionsRepository): OwedItem | null {
   ];
   const facts = [
     `${one ? "This commit was" : "These commits were"} made by hand or by an AI outside a session, so no review read ${one ? "it" : "them"} and no session's tests ran on ${one ? "it" : "them"}. Sessions go on meanwhile; a release does not start until this is decided.`,
-    ...(running === undefined ? [] : [`Session ${sessionDisplayNumber(Number(running["number"]))} is running, so approving is all that can be decided until it has closed.`]),
+    ...(running === undefined ? [] : [`Session ${sessionDisplayNumber(Number(running["number"]), lineOf(repository.root))} is running, so approving is all that can be decided until it has closed.`]),
   ];
   const listed = commits.map((item) => {
     const sent = item.decision?.session;
     return [
       `- **${item.subject}** (\`${item.commit.slice(0, 7)}\`), by ${item.by}, ${item.at.slice(0, 16).replace("T", " ")}` +
-        (sent === undefined ? "" : `. Sent before to session ${sessionDisplayNumber(sent)}, which ended without passing`),
+        (sent === undefined ? "" : `. Sent before to session ${sessionDisplayNumber(sent, lineOf(repository.root))}, which ended without passing`),
       ...item.files.map((file) => `  - \`${file}\``),
     ].join("\n");
   }).join("\n");
@@ -311,7 +312,7 @@ export function owedView(repositories: readonly SessionsRepository[]): Owed {
   const session = sessions.size === 1 ? all[0]!.sessionNumber : null;
   return {
     schemaVersion: 1,
-    title: session === null ? "Waiting on You" : `Waiting on You: Session ${sessionDisplayNumber(session)}`,
+    title: session === null ? "Waiting on You" : `Waiting on You: Session ${sessionDisplayNumber(session, lineOf(all[0]!.repositoryRoot))}`,
     count: all.length,
     groups: [
       { id: "decisions", title: "Decisions", items: cards },

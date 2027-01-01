@@ -60,7 +60,8 @@
       "session.ts:handover: handover: refused -- ${refusal} Nothing was handed over.\\n",
       "verify/disputes.ts:recordDispute: ${refusal}\\n",
       "verify/disputes.ts:recordDispute: verify dispute: ${error.message}\\n",
-      "drive.ts:phaseVerify: unreachable"
+      "drive.ts:phaseVerify: unreachable",
+      "session.ts:refuse: why"
     ]
   },
   {
@@ -68,16 +69,17 @@
     "sites": [
       "drive.ts:save: the lifecycle lock is contended: another driver is writing this run, and a stale attempt d",
       "drive.ts:save: lease.refusal",
-      "drive.ts:register: dabbler: refused -- session ${sessionDisplayNumber(current)} is being driven through '${ex",
+      "drive.ts:register: dabbler: refused -- session ${sessionDisplayNumber(current, lineOf(this.repoRoot))} is bei",
       "drive.ts:refuse: dabbler: refused -- an answer command is already running for session ${sessionDisplayNumbe",
       "drive.ts:holdAnswerCommand: another took it as this one started",
       "drive.ts:holdAnswerCommand: process ${holder.pid}, since ${holder.at}",
-      "drive.ts:advanceAndPrint: dabbler: refused -- a loop is driving session ${sessionDisplayNumber(driving)} (`dabbler s",
-      "session.ts:judgeStartBoundary: refused -- session ${sessionDisplayNumber(facts.current)} is still in flight (${closed}).",
+      "drive.ts:advanceAndPrint: dabbler: refused -- a loop is driving session ${sessionDisplayNumber(driving, lineOfSessio",
+      "session.ts:judgeStartBoundary: refused -- session ${sessionDisplayNumber(facts.current, facts.line)} is still in flight (",
       "session.ts:start: lifecycle lock contention: ${error.message}",
       "session.ts:decision: decision: refused -- lifecycle lock contention: ${error.message}\\n",
       "session.ts:declare: lifecycle lock contention: ${error.message}",
-      "session.ts:plan: plan: refused -- lifecycle lock contention: ${error.message}\\n"
+      "session.ts:plan: plan: refused -- lifecycle lock contention: ${error.message}\\n",
+      "session.ts:lineToStartOn: session ${sessionId(running, kept?.line ?? null)} is in flight on the line this checkout i"
     ]
   },
   {
@@ -104,7 +106,9 @@
       "session.ts:start: GEMINI_RETIRED",
       "session.ts:start: ${toolchain} Nothing was started.",
       "session.ts:handover: handover: refused -- ${GEMINI_RETIRED}\\n",
-      "session.ts:declare: the packaging block in dabbler.yaml cannot be read: ${error.message}"
+      "session.ts:declare: the packaging block in dabbler.yaml cannot be read: ${error.message}",
+      "session.ts:lineToStartOn: NO_LINE_NAME",
+      "session.ts:lineToStartOn: a line's folder is named from the letters and digits of your git name, and ${name} has non"
     ]
   },
   {
@@ -124,12 +128,12 @@
       "packaging.ts:tagReleaseRun: could not diff ${tag} against HEAD: ${drift.stderr.trim()}",
       "session.ts:startRelease: cannot tell whether the tree is clean: ${begun.error}",
       "session.ts:startRelease: originHoldsWorkRefusal(pulled.held)",
-      "session.ts:start: cannot tell whether session ${sessionDisplayNumber(requested)}'s work has begun: ${begun.e",
+      "session.ts:start: cannot tell whether session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDi",
       "session.ts:start: originHoldsWorkRefusal(pulled.held)",
       "session.ts:decideCards: not inside a git repository, so there is no held work to decide on.",
       "session.ts:decideShownCards: The decision is recorded, but nothing went up: the push of ${candidate} was refused: ${fir",
       "session.ts:rollback: rollback: refused -- not inside a git repository, and a rollback is a git operation.",
-      "session.ts:rollback: rollback: refused -- the commit session ${sessionDisplayNumber(target)} started on is not",
+      "session.ts:rollback: rollback: refused -- the commit session ${sessionDisplayNumber(target, lineOfSessionsDir(s",
       "session.ts:rollback: rollback: refused -- the start commit ${anchor} is not in this branch's history: ${firstLi",
       "session.ts:rollback: rollback: refused -- the uncommitted work could not be kept on a safety branch: ${firstLin",
       "session.ts:rollback: rollback: refused -- the commits not yet pushed could not be kept on a branch: ${firstLine",
@@ -161,12 +165,14 @@
       "session.ts:interrupt: interrupt: refused -- --reason is what the engine reads next; give one.",
       "session.ts:planAmend: plan amend: refused -- ${file} could not be read as JSON: ${error instanceof Error ? error",
       "verify/disputes.ts:recordDispute: verify dispute: round ${options.roundNumber} is not recorded for session ${current} (recor",
-      "verify/disputes.ts:recordDispute: verify dispute: finding ${options.findingIndex} does not exist in round ${options.roundNum"
+      "verify/disputes.ts:recordDispute: verify dispute: finding ${options.findingIndex} does not exist in round ${options.roundNum",
+      "session.ts:lineToStartOn: the main line of sessions in this repository is ${author}'s, and ${name} has not said whic"
     ]
   },
   {
     "why": "There is nothing there to act on.",
     "sites": [
+      "session.ts:plan: plan: refused -- the project work plan is the main line's. This line's plan is ${join(sess",
       "drive.ts:REFUSE_START_REASON: dabbler: refused -- `session next` advances a session and does not start one. Nothing is i",
       "drive.ts:register: dabbler: refused -- no session is in flight after registration.",
       "session.ts:decision: decision: refused -- no session has been started under ${sessionsDir}. Run `session start`",
@@ -180,12 +186,12 @@
       "session.ts:planAmend: plan amend: refused -- no session has been started under ${sessionsDir}.\\n",
       "session.ts:close: close: refused -- no session is in flight under ${sessionsDir} (status=${pythonRepr(status",
       "session.ts:migrate: migrate: refused -- ${sessionsDir} already carries a session record. A repository is migra",
-      "session.ts:judgeRestoration: refused -- session ${sessionDisplayNumber(sessionNumber)} is not cancelled; there is nothi",
+      "session.ts:judgeRestoration: refused -- session ${sessionDisplayNumber(sessionNumber, line)} is not cancelled; there is",
       "session.ts:decideCards: there is no session record here.",
       "session.ts:judgeRollback: refused -- nothing is in flight; name the session to roll back to the start of: dabbler se",
-      "session.ts:judgeRollback: refused -- no session ${sessionDisplayNumber(target)} on record.",
-      "session.ts:judgeRollback: refused -- session ${sessionDisplayNumber(target)} is cancelled, and a rollback returns to",
-      "session.ts:judgeRollback: refused -- session ${sessionDisplayNumber(target)} has not started; there is nothing to ro",
+      "session.ts:judgeRollback: refused -- no session ${sessionDisplayNumber(target, line)} on record.",
+      "session.ts:judgeRollback: refused -- session ${sessionDisplayNumber(target, line)} is cancelled, and a rollback retu",
+      "session.ts:judgeRollback: refused -- session ${sessionDisplayNumber(target, line)} has not started; there is nothing",
       "session.ts:holdRelease: hold-release: refused -- no session is in flight under ${sessionsDir}.\\n",
       "session.ts:waiveCard: waive: refused -- no session is in flight under ${sessionsDir}.\\n",
       "session.ts:waiveCard: waive: refused -- session ${shown} stands at no stop, so there is nothing to go past.\\n",

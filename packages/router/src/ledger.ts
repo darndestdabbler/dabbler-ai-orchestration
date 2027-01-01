@@ -1,4 +1,5 @@
-// The machine-only run ledger: `.dabbler/runs/s<N>/rounds.jsonl` and,
+// The machine-only run ledger: `.dabbler/runs/s<N>/rounds.jsonl` --
+// `.dabbler/runs/<name>/s<N>/` for a line that is not the main one -- and,
 // beside it, `disputes.jsonl` (one row per disputed finding),
 // `packaging.jsonl` and the
 // `critique/<change-id>/` subtree of critique artifacts.
@@ -28,7 +29,7 @@ import {
 import { dirname, join } from "node:path";
 
 import { anchorRoundTree } from "./journal.ts";
-import { RUNS_DIRNAME, platformNewlines } from "./journal.ts";
+import { platformNewlines, runsDir } from "./journal.ts";
 import { dumps } from "./pythonJson.ts";
 import { loadSchemaFile, schemaFailure } from "./schema/validate.ts";
 import { VERSION } from "./version.ts";
@@ -99,7 +100,7 @@ export type Validator = (record: Row) => Row;
 // --- Paths -------------------------------------------------------------------
 
 export function sessionRunDir(repoRoot: string, sessionNumber: number): string {
-  return join(repoRoot, ...RUNS_DIRNAME.split("/"), `s${Math.trunc(sessionNumber)}`);
+  return join(runsDir(repoRoot), `s${Math.trunc(sessionNumber)}`);
 }
 
 export function roundsPath(repoRoot: string, sessionNumber: number): string {
@@ -231,7 +232,7 @@ export function readRounds(repoRoot: string, sessionNumber: number): Row[] {
  * empties the surface when one old ledger will not parse.
  */
 export function archivedRounds(repoRoot: string): Row[] {
-  const runs = join(repoRoot, ...RUNS_DIRNAME.split("/"));
+  const runs = runsDir(repoRoot);
   let entries: string[];
   try {
     entries = readdirSync(runs);

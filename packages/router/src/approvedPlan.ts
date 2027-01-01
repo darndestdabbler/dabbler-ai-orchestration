@@ -774,7 +774,7 @@ export function proposedPlanChange(repoRoot: string, rows: readonly Readonly<Rec
 export function shownMark(repoRoot: string, state: Readonly<Record<string, unknown>>): string {
   const rows = Array.isArray(state["sessions"]) ? (state["sessions"] as Record<string, unknown>[]) : [];
   const work = runGit(repoRoot, [
-    "log", "-1", "--format=%H", "--", ".", ":(exclude)docs/sessions", `:(exclude)${TRANSCRIPTS_DIRNAME}`,
+    "log", "-1", "--format=%H", "--", ".", `:(exclude)${repoRelativePath(repoRoot, sessionsDirFor(repoRoot))}`, `:(exclude)${TRANSCRIPTS_DIRNAME}`,
   ]).stdout.trim();
   return createHash("sha256").update(JSON.stringify([work, undecidedCards(rows), proposedPlanChange(repoRoot, rows), undecidedOutsideCommits(state)])).digest("hex").slice(0, 16);
 }

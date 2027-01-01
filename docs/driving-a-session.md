@@ -287,6 +287,47 @@ answer now asks, and that a `wait` never reaches the engine.
   of the session's commit message. The framework does not read or check
   it: the tracker does. A section without the line changes nothing.
 
+### A line of your own
+
+Several people can run sessions in one repository. The sessions in
+`docs/sessions/` are the **main line**. It belongs to the person whose git
+name is on the commit of its last session, and a repository with one developer
+has no other line and nothing to choose.
+
+Anybody else is asked once, by the first start they make:
+
+```
+dabbler session start --line own     your own line
+dabbler session start --line main    the main line
+```
+
+Your own line is a folder named from your git name, so Kim Mills has
+`docs/sessions/kim-mills/`: lower case, letters of any script kept, and a hyphen
+for anything else. It has its own plan, its own state and logs, and
+its own numbers from 1. Outside its folder a session is written with the
+line's name, as in `kim-mills-12`: that is how commits, messages and the
+Dabbler terminal name it. Its transcripts go to `docs/transcripts/kim-mills/`.
+
+- **The answer is kept in this checkout**, in `.dabbler/line.json`, and is not
+  committed. Later starts do not ask. A second clone asks nothing either, once
+  your folder is in the repository.
+- **`--sessions-dir docs/sessions` means the line this checkout is on.** The
+  commands on this page are typed the same way on every line. The folder of
+  another person's line is refused.
+- **Write the plan first.** The first start makes the folder, and is refused
+  until `session-plan.md` in it has a section for session 1. `dabbler consult`
+  names the line and its folder, so an AI you open to plan with writes in the
+  right one. `dabbler status` names the line too.
+- **To change line**, start with the other `--line`. It is refused while a
+  session is in flight.
+- **A line does not release.** A release session is started on the main line,
+  and is refused on any other. `project-work-plan.md` and `change-log.md` are
+  the main line's as well, and no other line writes them.
+- A rollback undoes sessions of the line it is asked of.
+
+Run a line's sessions on one branch at a time. Two branches of one person write
+the same folder, and the second to merge would conflict.
+
 ## An existing repository
 
 The framework is used to maintain repositories that already hold code: an
@@ -2219,6 +2260,8 @@ Resume-by-id for the seat is owed, once one is measured.
   jobs/*.status.json  the exit code it ended on
   engine-01.log ...   one log per engine invocation, under `session drive`
 ```
+
+On a line of your own it is `.dabbler/runs/<name>/s<N>/driver/`.
 
 Machine-owned, like everything under `.dabbler/runs/`: never hand-edited,
 and not the place a verdict can be typed. The lifecycle's own records —

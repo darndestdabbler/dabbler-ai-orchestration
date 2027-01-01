@@ -14,6 +14,8 @@ import "../approvedPlan.ts";
 import {
   SESSION_PLAN_FILENAME,
   SessionsRootNotFoundError,
+  lineOfSessionsDir,
+  mainSessionsDirFor,
   repoRootFromSessionsDir,
   resolveSessionsDir,
 } from "../evidence.ts";
@@ -23,6 +25,7 @@ import {
   readAdvice,
   readExceptions,
 } from "../ledger.ts";
+import { repoRelativePath, runsRel, sessionId } from "../journal.ts";
 import { buildProjection } from "../progress.ts";
 import { writeErr, writeOut } from "./output.ts";
 import { statSync } from "node:fs";
@@ -99,14 +102,14 @@ function exceptionLines(repoRoot: string, number: number): string[] {
   ].join(", ");
   return [
     `- An exception to this stop: ${state}. ` +
-      `The advice and any waiver are in \`.dabbler/runs/s${number}/exceptions.jsonl\`. \`dabbler session waive\` with no reason ` +
+      `The advice and any waiver are in \`${runsRel(repoRoot)}/s${number}/exceptions.jsonl\`. \`dabbler session waive\` with no reason ` +
       "prints the card the person reads, and changes nothing.",
   ];
 }
 
-function describeSession(session: Row, repoRoot?: string): string[] {
+function describeSession(session: Row, repoRoot: string, line: string | null): string[] {
   const lines = [
-    `- Session ${String(session["number"])}, "${String(session["title"])}": ${String(session["status"])}.`,
+    `- Session ${sessionId(session["number"] as number, line)}, "${String(session["title"])}": ${String(session["status"])}.`,
     "- A consult never runs `dabbler session next` and never carries this session on. Where the person wants " +
       "another AI to finish it, the person stops it and hands it over: `dabbler session handover --engine " +
       '<engine> --model <model> --reason "<why>"`.',
@@ -127,7 +130,7 @@ function describeSession(session: Row, repoRoot?: string): string[] {
       `${resume}.`,
     "- `dabbler session cancel --force` is the person's verb only. Never run it; name it to them if it is the way.",
     ROLLBACK_KEEPS,
-    ...(repoRoot === undefined ? [] : exceptionLines(repoRoot, session["number"] as number)),
+    ...exceptionLines(repoRoot, session["number"] as number),
   );
   return lines;
 }
@@ -139,6 +142,8 @@ export function consultBrief(sessionsDir: string, session?: number): string {
   const sessions = (projection["sessions"] as Row[]).filter((row) => Number.isInteger(row["number"]));
   const repoRoot = repoRootFromSessionsDir(sessionsDir);
   const root = (relative(repoRoot, sessionsDir) || ".").split("\\").join("/");
+  const line = lineOfSessionsDir(sessionsDir);
+  const mainRoot = repoRelativePath(repoRoot, mainSessionsDirFor(repoRoot));
   const current = repository["currentSession"] as number | null;
   const nextFree = sessions.reduce((max, row) => Math.max(max, row["number"] as number), 0) + 1;
 
@@ -147,19 +152,19 @@ export function consultBrief(sessionsDir: string, session?: number): string {
     now.push(`- No session is in progress. ${String(repository["sessionsCompleted"])} of ${sessions.length} are complete.`);
   } else {
     const row = sessions.find((entry) => entry["number"] === current);
-    if (row !== undefined) now.push(...describeSession(row, repoRoot));
+    if (row !== undefined) now.push(...describeSession(row, repoRoot, line));
   }
   if (session !== undefined && session !== current) {
     const row = sessions.find((entry) => entry["number"] === session);
-    now.push(row === undefined ? `- There is no session ${session}.` : `- Asked about: session ${session}, "${String(row["title"])}": ${String(row["status"])}.`);
+    now.push(row === undefined ? `- There is no session ${sessionId(session, line)}.` : `- Asked about: session ${sessionId(session, line)}, "${String(row["title"])}": ${String(row["status"])}.`);
   }
 
   const planEdits =
     current === null
       ? "- Edit and commit the plan files when asked. No session is in progress, so an edit disturbs nothing."
-      : `- Do NOT edit the plan files now. Session ${current} is in progress: an edit moves the tree its ` +
+      : `- Do NOT edit the plan files now. Session ${sessionId(current, line)} is in progress: an edit moves the tree its ` +
         "checks prove and lands in its diff. Draft the text in the chat, and write it once the session has closed. " +
-        `The one exception is session ${current}'s own section of ${SESSION_PLAN_FILENAME}, where the person asks for the change: ` +
+        `The one exception is session ${sessionId(current, line)}'s own section of ${SESSION_PLAN_FILENAME}, where the person asks for the change: ` +
         "edit it and commit nothing. The edit is a proposal, and the session is held to it only once the person " +
         "approves it in the Waiting on You list.";
 
@@ -169,11 +174,22 @@ export function consultBrief(sessionsDir: string, session?: number): string {
     "You were opened to consult, not to orchestrate: run no waiter, start no session, answer no instruction.",
     "",
     "## Where things are",
+    line === null
+      ? "- Line of sessions: the main line."
+      : `- Line of sessions: ${line}, a person's own line beside the main one. Plan its sessions in its own folder, and name ` +
+        `them outside it as ${line}-<N>.`,
     `- Sessions root: ${root}/`,
     `- ${root}/${SESSION_PLAN_FILENAME}: the session plan, prose.`,
-    `- ${root}/${PROJECT_PLAN_FILENAME}: the project's work plan, prose.`,
-    `- ${root}/sessions.json, activity-log.json, change-log.md, decisions-log.md: the router's alone.`,
-    "- .dabbler/runs/s<N>/ (driver/run.json carries a session's phase and stop): the router's alone.",
+    ...(line === null
+      ? [
+          `- ${root}/${PROJECT_PLAN_FILENAME}: the project's work plan, prose.`,
+          `- ${root}/sessions.json, activity-log.json, change-log.md, decisions-log.md: the router's alone.`,
+        ]
+      : [
+          `- ${root}/sessions.json, activity-log.json, decisions-log.md: the router's alone.`,
+          `- ${mainRoot}/: the main line's, with the project's work plan. Read it; plan nothing there. A release is a session of the main line.`,
+        ]),
+    `- ${runsRel(repoRoot)}/s<N>/ (driver/run.json carries a session's phase and stop): the router's alone.`,
     "- `dabbler status --sessions-dir " + root + "` prints the full reading this brief is taken from.",
     "",
     "## What is true now",

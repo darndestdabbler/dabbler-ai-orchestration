@@ -409,6 +409,7 @@ describe("dabbler status", () => {
     const { sessionsDir } = makeAnsweredSandbox();
     registerSessionStart(sessionsDir, 1, { engine: "claude-code" });
     const bare = await run(() => statusVerb(["--sessions-dir", sessionsDir]));
+    assert.equal(JSON.parse(bare.out).line.name, "main line");
     assert.equal(bare.code, 0);
     const projection = JSON.parse(bare.out) as Record<string, unknown>;
     assert.equal(projection["schemaVersion"], 1);

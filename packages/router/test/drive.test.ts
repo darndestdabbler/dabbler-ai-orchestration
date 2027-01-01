@@ -2230,6 +2230,7 @@ describe("the landed commit's message", () => {
     assert.ok(untitled.subject.length <= COMMIT_SUBJECT_WIDTH);
     assert.equal(untitled.body, task);
     // A section's `Refs:` text is the body's own last paragraph.
+    assert.equal(landCommitMessage(12, "Add a seed", task, null, "kim-mills").subject, "Session kim-mills-12: Add a seed");
     const referred = landCommitMessage(12, null, task, "REQ-12, #340");
     assert.equal(referred.body, `${task}\n\nRefs: REQ-12, #340`);
     assert.equal(referred.subject, untitled.subject);

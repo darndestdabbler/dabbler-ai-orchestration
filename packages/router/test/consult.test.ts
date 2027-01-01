@@ -42,6 +42,19 @@ describe("consultBrief", () => {
     assert.match(brief, /docs\/sessions\/project-work-plan\.md/);
     assert.match(brief, /next free number is 3\b/);
     assert.match(brief, /one line beginning `Refs:`/);
+    assert.match(brief, /Line of sessions: the main line\./);
+  });
+
+  it("names a person's own line, the folder its sessions are planned in, and whose the project's work plan is", () => {
+    const { repo, sessionsDir } = repository();
+    seed(repo, { "docs/sessions/kim-mills/session-plan.md": PLAN });
+    const brief = consultBrief(join(sessionsDir, "kim-mills"), 1);
+    assert.match(brief, /Line of sessions: kim-mills,/);
+    assert.match(brief, /docs\/sessions\/kim-mills\/session-plan\.md/);
+    assert.match(brief, /Asked about: session kim-mills-1,/);
+    assert.doesNotMatch(brief, /project-work-plan\.md/);
+    // Taken before there is a plan, which is when a consult is opened to write one.
+    assert.match(consultBrief(join(sessionsDir, "sam-lee")), /next free number is 1\b/);
   });
 
   it("names a stopped session's stop kind and its forward exits", () => {

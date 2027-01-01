@@ -8,6 +8,7 @@ import { statusVerb } from "../src/cli/status.ts";
 import { viewVerb } from "../src/cli/view.ts";
 import { appendDriverEvent, readRun, renderStop, writeRun } from "../src/driver.ts";
 import type { Owed, OwedWay } from "../src/generated/owed.ts";
+import { keepLine } from "../src/journal.ts";
 import { loadSchemaFile, schemaFailure } from "../src/schema/validate.ts";
 import { registerSessionStart } from "../src/writers.ts";
 import { gitAnswers, seed, tempDir } from "./support/answers.ts";
@@ -147,6 +148,18 @@ describe("a card in the list", () => {
       assert.ok(first!.page.includes(said), said);
     }
     assert.match(first!.detail, /No command decides it/);
+  });
+
+  it("is the line's own where a checkout is on one, and never the main line's", async () => {
+    const root = held({ question: "The main line's?" });
+    const state = readFileSync(join(root, "docs", "sessions", "sessions.json"), "utf8");
+    seed(root, { "docs/sessions/kim-mills/session-plan.md": PLAN, "docs/sessions/kim-mills/sessions.json": state.replace("The main line's?", "Kim's?") });
+    keepLine(root, { gitName: "Kim Mills", line: "kim-mills" });
+    const status = (await printed(() => statusVerb(["--sessions-dir", join(root, "docs", "sessions")]))) as { owed: Owed };
+    for (const owed of [status.owed, await owedIn(root)]) {
+      assert.deepEqual(owed.groups[0]!.items.map((item) => item.sentence), ["Kim's?"]);
+      assert.equal(owed.title, "Waiting on You: Session kim-mills-1");
+    }
   });
 
   it("leaves the list once decided, and changes the mark of the others", async () => {

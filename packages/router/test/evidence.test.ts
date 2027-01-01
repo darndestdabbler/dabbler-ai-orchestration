@@ -19,11 +19,15 @@ import {
   planSection,
   withPlanSection,
   recordStateWrite,
+  repoRootFromSessionsDir,
+  resolveSessionsDir,
+  sessionsDirFor,
   validateFindingEvidence,
   validateTranscript,
   verifyQuoteAgainst,
   verifyWorkerResult,
 } from "../src/evidence.ts";
+import { keepLine } from "../src/journal.ts";
 import { seed, tempDir } from "./support/answers.ts";
 
 function makeTranscript(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -229,5 +233,27 @@ describe("planSection", () => {
     assert.equal(withPlanSection(without, 2, planSection(plan, 2)!), `${plan}\n`);
     const crlf = plan.split("\n").join("\r\n");
     assert.ok(!/[^\r]\n/.test(withPlanSection(crlf, 1, "### Session 1 of 2: First\n\nDo less.")));
+  });
+});
+
+describe("the sessions root of a line", () => {
+  it("is found from the repository and leads back to it, for the main line and for a person's", () => {
+    const root = tempDir();
+    const main = join(root, "docs", "sessions");
+    assert.equal(sessionsDirFor(root), main);
+    assert.equal(repoRootFromSessionsDir(main), root);
+    keepLine(root, { gitName: "Kim Mills", line: "kim-mills" });
+    assert.equal(sessionsDirFor(root), join(main, "kim-mills"));
+    assert.equal(repoRootFromSessionsDir(sessionsDirFor(root)), root);
+  });
+
+  it("is what docs/sessions names in a checkout on that line, and another line's folder is refused", () => {
+    const root = tempDir();
+    const main = join(root, "docs", "sessions");
+    assert.equal(resolveSessionsDir(main), main);
+    keepLine(root, { gitName: "Kim Mills", line: "kim-mills" });
+    assert.equal(resolveSessionsDir(main), join(main, "kim-mills"));
+    assert.equal(resolveSessionsDir(join(main, "kim-mills")), join(main, "kim-mills"));
+    assert.throws(() => resolveSessionsDir(join(main, "sam-lee")), /this checkout is on the line kim-mills/);
   });
 });

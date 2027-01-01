@@ -38,6 +38,7 @@ import { SESSION_PLAN_FILENAME, repoRootFromSessionsDir } from "./evidence.ts";
 import { SUITE_FIELDS, matchingPrefixes, normaliseRel, vsToolsDetail } from "./checks.ts";
 import {
   isSessionRecordPath,
+  runsDir,
   nowIso,
   platformNewlines,
   repoRelativePath,
@@ -46,7 +47,7 @@ import {
   runGitOnPaths,
 } from "./journal.ts";
 import { PROJECT_CONFIG_FILENAME } from "./config.ts";
-import { LIFECYCLE_WRITTEN_FILES, RUNS_DIRNAME } from "./ledger.ts";
+import { LIFECYCLE_WRITTEN_FILES } from "./ledger.ts";
 import { PythonFloat, dumps, pythonFloatRepr, pythonRepr } from "./pythonJson.ts";
 
 export { matchingPrefixes } from "./checks.ts";
@@ -806,7 +807,7 @@ export function treeDigest(
 // --- Records ----------------------------------------------------------------------
 
 function runsPath(repoRoot: string): string {
-  return join(repoRoot, ...RUNS_DIRNAME.split("/"), TEST_RUNS_FILENAME);
+  return join(runsDir(repoRoot), TEST_RUNS_FILENAME);
 }
 
 /**
@@ -1508,7 +1509,7 @@ export function appendSeals(
   const repoRoot = repoRootFromSessionsDir(sessionsDir);
   const seals = computeSeals(repoRoot);
   if (seals === null || seals.length === 0) return 0;
-  const path = join(repoRoot, ...RUNS_DIRNAME.split("/"), SEALS_FILENAME);
+  const path = join(runsDir(repoRoot), SEALS_FILENAME);
   mkdirSync(dirname(path), { recursive: true });
   const recordedAt = nowIso("microseconds");
   const lines = seals

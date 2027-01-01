@@ -7,6 +7,14 @@ router metrics ledger `router-metrics.jsonl`. Two more files are
 machine-scoped rather than per-set: the config overlay
 `local-overrides.yaml` and the seat catalog lockfile.
 
+Those are the main line's places. A person's own line of sessions keeps the
+same files in a folder of its name: `docs/sessions/<name>/`,
+`.dabbler/runs/<name>/` and `docs/transcripts/<name>/`. Read `s<N>` below as
+`<name>/s<N>` there. It has no `change-log.md` and no `project-work-plan.md`.
+Which line a checkout is on is in `.dabbler/line.json`, which is not committed:
+`gitName`, the git name that answered, and `line`, the folder's name, or null
+for the main line.
+
 Writers emit only the canonical shapes below. Readers are more
 tolerant: schema v3 state files, status aliases (`completed`, `done`),
 and drifted step statuses normalize on read and are never written back.
@@ -119,7 +127,7 @@ Machine-written, append-only. Shape:
 
 ## change-log.md
 
-Human-readable, append-only markdown. The verification loop appends one
+Human-readable, append-only markdown, and the main line's only. The verification loop appends one
 summary block per session (verdict, verifier provider, rounds); the close
 appends its close-out block. Presence of this file is also the
 completeness signal for legacy spec-only folders with no state file.

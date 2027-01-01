@@ -32,7 +32,7 @@ import type {
   DriverRun,
   DriverWorkPlan,
 } from "./generated/index.ts";
-import { MACHINE_DIRNAME, runGit } from "./journal.ts";
+import { MACHINE_DIRNAME, runGit, sessionId } from "./journal.ts";
 import {
   LedgerError,
   type Row,
@@ -1085,6 +1085,8 @@ export interface StopRecord {
 /** The parts of the run the rendering reads beside the stop. */
 export interface StopContext {
   readonly session_number: number;
+  /** The line the session is of, where it is not the main one. */
+  readonly line?: string | null;
   readonly phase: string;
   /** The adapter the run names. `cli` is the pull: the framework invokes no engine. */
   readonly engine?: string;
@@ -1491,7 +1493,7 @@ const SITUATIONS: Readonly<Record<string, StopSituation>> = {
     moves: (parts) => [
       {
         label:
-          `Read .dabbler/runs/s${parts.session}/driver/loop.log, put right what ` +
+          `Read driver/loop.log in the s${parts.session} folder under .dabbler/runs, put right what ` +
           "it names, then start the loop again",
         cost:
           `Nothing but the restart: the loop re-enters '${parts.phase}' and ` +
@@ -1726,12 +1728,17 @@ export const WAIVABLE_STOP_KINDS: ReadonlySet<string> = new Set([
   "unserved",
 ]);
 
+/** The session as a stop names it. `sessionDisplayNumber` is above this module, and is this rule. */
+function sessionLabel(run: StopContext): string {
+  return run.line ? sessionId(run.session_number, run.line) : String(run.session_number).padStart(3, "0");
+}
+
 /**
  * A stop, as a person reads it. Pure: the record is the input and words are
  * the output, and nothing here reads a file or decides a lifecycle rule.
  */
 export function renderStop(stop: StopRecord, run: StopContext): StopRendering {
-  const session = `Session ${String(run.session_number).padStart(3, "0")}`;
+  const session = `Session ${sessionLabel(run)}`;
   const headline = stop.kind === "funds" ? `${session} waiting for funds` : `${session} paused (${stop.kind})`;
   const situation = situationFor(stop);
   const reason = asSentence(stop.reason);
@@ -1739,7 +1746,7 @@ export function renderStop(stop: StopRecord, run: StopContext): StopRendering {
   // only the first sentence, and "The engine could not be run, or what it
   // gave back could not be used." is a category, not a reason.
   const happened = reason === "" ? situation.what : `${reason} ${situation.what}`;
-  const ended = `The dabbler command that met it has ended; ${session.toLowerCase()} remains in flight.`;
+  const ended = `The dabbler command that met it has ended; ${session.replace("Session", "session")} remains in flight.`;
   const { resume } = nextActor(run);
   const actor = actorFor(stop, run);
   const moves = situation.moves({
@@ -1827,7 +1834,7 @@ export function uncollectedJob(
  * engine is working on it, for the reason `renderStop` never does.
  */
 export function renderUncollected(job: UncollectedJob, run: StopContext): string {
-  const session = `Session ${String(run.session_number).padStart(3, "0")}`;
+  const session = `Session ${sessionLabel(run)}`;
   const { pull, resume } = nextActor(run);
   const finished =
     `finished${job.ended_at ? ` at ${job.ended_at}` : ""}` +
@@ -1923,7 +1930,7 @@ export function appendSupervision(
   event: Record<string, unknown>,
 ): void {
   const path = join(
-    repoRoot, ".dabbler", "runs", `s${sessionNumber}`, "driver", SUPERVISION_FILENAME,
+    driverDir(repoRoot, sessionNumber), SUPERVISION_FILENAME,
   );
   supMkdir(supDirname(path), { recursive: true });
   supAppend(

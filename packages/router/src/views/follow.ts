@@ -13,7 +13,7 @@ import { currentCatalogPath } from "../catalog.ts";
 import { PROJECT_CONFIG_FILENAME } from "../config.ts";
 import { currentCredentialsPath } from "../credentials.ts";
 import { ACTIVITY_LOG_FILENAME, SESSION_PLAN_FILENAME, STATE_FILENAME } from "../evidence.ts";
-import { RUNS_DIRNAME } from "../journal.ts";
+import { runsDir } from "../journal.ts";
 import { currentPreferencesPath } from "../preferences.ts";
 import { SETTINGS_RELPATH } from "../settings.ts";
 import { CHANGE_LOG_FILENAME, sessionsDirOf } from "./workExplorer.ts";
@@ -43,15 +43,11 @@ const RUN_FILES = [
 /** The repository's own files a configuration reading is joined from. */
 const REPOSITORY_CONFIGURATION_FILES = [SETTINGS_RELPATH, PROJECT_CONFIG_FILENAME];
 
-function runsDirOf(root: string): string {
-  return path.join(root, RUNS_DIRNAME);
-}
-
 /** The highest-numbered run under the runs directory, or null where there is none. */
 function latestRun(root: string): number | null {
   let entries: string[];
   try {
-    entries = fs.readdirSync(runsDirOf(root));
+    entries = fs.readdirSync(runsDir(root));
   } catch {
     return null;
   }
@@ -105,7 +101,7 @@ export function followedPaths(
   }
   return roots.flatMap((root) => {
     const sessionsDir = sessionsDirOf(root);
-    const runs = runsDirOf(root);
+    const runs = runsDir(root);
     const run = session ?? latestRun(root);
     return [
       ...SESSIONS_FILES.map((file) => path.join(sessionsDir, file)),
@@ -140,7 +136,7 @@ export function followedPatterns(view: FollowedView, root: string | null): Follo
     return byDirectory(followedPaths("configuration", root === null ? [] : [root]));
   }
   if (root === null) return [];
-  const runs = runsDirOf(root);
+  const runs = runsDir(root);
   const runPatterns = byDirectory(RUN_FILES).map(({ base, glob }) => ({
     base: runs,
     glob: base === "." ? `*/${glob}` : `*/${base}/${glob}`,

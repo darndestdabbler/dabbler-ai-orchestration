@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
-import { platformNewlines } from "../src/journal.ts";
+import { keepLine, platformNewlines } from "../src/journal.ts";
 import {
   LedgerError,
   appendDispute,
@@ -78,6 +78,15 @@ describe("parsing ledger text", () => {
     const second = { ...ROUND, round: 2, previous_tree: "1".repeat(40) };
     const rows = parseJsonlText(`${dumps(ROUND)}\r\n\r\n${dumps(second)}\n`, validateRound);
     assert.deepEqual(rows.map((row) => row["round"]), [1, 2]);
+  });
+});
+
+describe("where a session's record is", () => {
+  it("is under the name of the line its checkout is on, and under no name on the main line", () => {
+    const root = tempDir();
+    assert.equal(sessionRunDir(root, 1), join(root, ".dabbler", "runs", "s1"));
+    keepLine(root, { gitName: "Kim Mills", line: "kim-mills" });
+    assert.equal(sessionRunDir(root, 1), join(root, ".dabbler", "runs", "kim-mills", "s1"));
   });
 });
 

@@ -3,7 +3,7 @@
 // sanctioned writes. The record lives in a temp directory; git's two
 // questions (where is the root, is the tree clean) are answered from a table.
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 
@@ -33,6 +33,7 @@ import {
   KIND_ROLLBACK,
   SanctionedWriteError,
   amendmentEntries,
+  appendChangeLogBlock,
   recordRollback,
   rollbackEntries,
   appendDecision,
@@ -112,6 +113,7 @@ describe("the session record's vocabulary", () => {
   it("pads a session number to three digits without truncating a wider one or inventing one", () => {
     assert.equal(sessionDisplayNumber(15), "015");
     assert.equal(sessionDisplayNumber(1234), "1234");
+    assert.equal(sessionDisplayNumber(12, "kim-mills"), "kim-mills-12");
     assert.equal(sessionDisplayNumber(0), "0");
   });
 });
@@ -390,6 +392,17 @@ describe("registering a session start", () => {
     writeFileSync(path, JSON.stringify(state), "utf8");
     const rebuilt = registerSessionStart(sessionsDir, 1, { engine: "claude-code" })["sessions"] as Record<string, unknown>[];
     assert.equal("verification" in rebuilt[0], false);
+  });
+});
+
+describe("a line that is not the main one", () => {
+  it("writes neither the project work plan nor the change log", () => {
+    const { sessionsDir } = makeSessionsDir();
+    const line = join(sessionsDir, "kim-mills");
+    mkdirSync(line, { recursive: true });
+    assert.match(renderProjectWorkPlan(line), /## Sessions/);
+    appendChangeLogBlock(line, "## A session's verification");
+    assert.deepEqual(readdirSync(line).filter((name) => name.endsWith(".md")), []);
   });
 });
 

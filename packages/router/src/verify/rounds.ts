@@ -66,6 +66,7 @@ import {
   repoRootFor,
   runGit,
   snapshotWorktreeTree,
+  lineOfSessionsDir,
 } from "../evidence.ts";
 import {
   DIFF_CONTEXT_LADDER,
@@ -83,7 +84,7 @@ import {
   type OrchestratorIdentity,
 } from "../identity.ts";
 import { DRIVEN_MARKER } from "../jobs.ts";
-import { nowIso, repoRelativePath } from "../journal.ts";
+import { nowIso, repoRelativePath, runsRel, sessionId } from "../journal.ts";
 import { isSetBookkeeping } from "../checks.ts";
 import {
   OUTCOME_LEFT_TO_A_PERSON,
@@ -750,13 +751,13 @@ export async function runRound(
     }
     if (held === null) {
       writeErr(
-        `${underRule(5, `verify: refused -- the review of session ${current} is over and nothing is left to review.`)} Close the session:\n` +
+        `${underRule(5, `verify: refused -- the review of session ${sessionId(current, lineOfSessionsDir(sessionsDir))} is over and nothing is left to review.`)} Close the session:\n` +
           `  dabbler session close --sessions-dir ${sessionsDir}\n`,
       );
       return EXIT_USAGE;
     }
     writeOut(
-      `verify: no round is left, so ${held.added} open item(s) of session ${current} are for a person to decide, ` +
+      `verify: no round is left, so ${held.added} open item(s) of session ${sessionId(current, lineOfSessionsDir(sessionsDir))} are for a person to decide, ` +
         `${DECIDE_WHERE}. The session finishes held: committed, and not pushed until they are decided.\n` +
         (await runOfRecordLines(sessionsDir, config)) +
         "\n",
@@ -1100,14 +1101,14 @@ export async function runRound(
       `- Orchestrator provider (excluded): ` +
       `${orchestrator.effectiveProvider}\n` +
       `- Verifier's read surface: ${summaryLine(agencyRecord)}\n` +
-      `- Raw round output: \`.dabbler/runs/s${current}/\`\n`,
+      `- Raw round output: \`${runsRel(repoRoot)}/s${current}/\`\n`,
   );
   writeOut(
     `verify: round ${roundNumber} — ${passed} ` +
       `(verifier ${result.model_name}/${result.provider}); ` +
       (cards.length > 0
-        ? `nothing else blocks session ${current}, and a person decides ${cards.length} card(s) after it closes.\n`
-        : `session ${current} is verified.\n`) +
+        ? `nothing else blocks session ${sessionId(current, lineOfSessionsDir(sessionsDir))}, and a person decides ${cards.length} card(s) after it closes.\n`
+        : `session ${sessionId(current, lineOfSessionsDir(sessionsDir))} is verified.\n`) +
       (await runOfRecordLines(sessionsDir, config)) +
       "\n",
   );

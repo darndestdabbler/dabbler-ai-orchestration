@@ -12,6 +12,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A second developer has a line of sessions of their own.** Two people who
+  ran sessions in one repository wrote the same plan and the same records, and
+  took the same numbers. Now a person who is not the author of the main line
+  can have their own: a folder in `docs/sessions/` named from their git name,
+  with its own plan, its own numbers from 1, and its own transcripts. Its
+  sessions are named `kim-mills-12`.
+
+  The first start asks once which line to use. Answer with
+  `dabbler session start --line own` or `--line main`; the Work Explorer shows
+  the question as a refused start until it can ask it in a dialog. A
+  repository with one developer stays exactly as it is. Releases are run on
+  the main line. See *A line of your own* in `docs/driving-a-session.md`.
+
 ### Fixed
 
 - **Work done with Dabbler in a fork is listed when it is merged.** Dabbler

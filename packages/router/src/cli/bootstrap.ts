@@ -28,7 +28,7 @@ import { freshnessWarnings } from "../discovery.ts";
 import { checkWorkingTreeClean } from "../gates.ts";
 import { SESSIONS_DIRNAME, SESSION_PLAN_FILENAME, ensureRoundRefspecs, repoRootFor, sessionsDirFor } from "../evidence.ts";
 import { heldPush } from "../land.ts";
-import { commitAsFramework, haveCommonHistory, reconcileWithOrigin, remoteDefaultBranch, repoRelativePath, runGit } from "../journal.ts";
+import { commitAsFramework, haveCommonHistory, reconcileWithOrigin, remoteDefaultBranch, lineOf, repoRelativePath, runGit, sessionId } from "../journal.ts";
 import { originHoldsWorkRefusal } from "../session.ts";
 import { PROJECT_CONFIG_FILENAME } from "../config.ts";
 import { STATUS_IN_PROGRESS } from "../progress.ts";
@@ -493,12 +493,12 @@ export async function bootstrapVerb(argv: string[]): Promise<number> {
     // changes, and the operator is who commits them. One rule, in
     // writers.ts beside what a declaration is.
     // Bootstrap still commits nothing itself: session 94's rule stands.
-    const undeclared = undeclaredSessionInFlight(join(project, "docs", SESSIONS_DIRNAME));
+    const undeclared = undeclaredSessionInFlight(sessionsDirFor(project));
     writeOut(
       `bootstrap: wrote ${written.length} file(s) and left them uncommitted: ` +
         (undeclared === null
-          ? `session ${inFlight} is in flight, and its land is what commits them.\n`
-          : `${commitBeforeDeclaring(undeclared, "them")}\n`),
+          ? `session ${sessionId(inFlight, lineOf(project))} is in flight, and its land is what commits them.\n`
+          : `${commitBeforeDeclaring(undeclared, "them", lineOf(project))}\n`),
     );
   } else if (commit.committed) {
     writeOut(
@@ -641,7 +641,7 @@ function absentRecordNotices(projectDir: string): string[] {
 function sessionInFlight(projectDir: string): number | null {
   let state: Record<string, unknown> | null;
   try {
-    state = readRawSessionState(join(projectDir, "docs", SESSIONS_DIRNAME));
+    state = readRawSessionState(sessionsDirFor(projectDir));
   } catch {
     return null;
   }

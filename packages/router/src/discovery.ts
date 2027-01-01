@@ -63,7 +63,7 @@ import {
   type TransportReading,
 } from "./config.ts";
 import { readRun } from "./driver.ts";
-import { STATE_FILENAME, resolveSessionsDir } from "./evidence.ts";
+import { STATE_FILENAME, repoRootFromSessionsDir, resolveSessionsDir } from "./evidence.ts";
 import {
   HttpStatusError,
   HttpTimeoutError,
@@ -1467,7 +1467,7 @@ export function refreshRefusal(sessionsDir?: string | null): string | null {
 /** Whether the one session in flight is stopped because its reviewer cannot be reached. */
 function stoppedForAReviewer(inFlight: readonly string[], sessionsDir?: string | null): boolean {
   if (inFlight.length !== 1) return false;
-  const repoRoot = join(sessionsDir ?? resolveSessionsDir(), "..", "..");
+  const repoRoot = repoRootFromSessionsDir(sessionsDir ?? resolveSessionsDir());
   try {
     return readRun(repoRoot, Number(inFlight[0].replace("session ", "")))?.stop?.code === "reviewer-unreachable";
   } catch {

@@ -13,9 +13,10 @@ import { STEP_STATE_BLOCKED } from "../progress.ts";
 import {
   ACTIVITY_LOG_FILENAME,
   SESSION_PLAN_FILENAME,
-  SESSIONS_DIRNAME,
   STATE_FILENAME,
   planSection,
+  mainSessionsDirFor,
+  sessionsDirFor,
 } from "../evidence.ts";
 import type {
   ProgressProjection,
@@ -37,7 +38,7 @@ import type {
   WorkExplorerRow,
 } from "../generated/work-explorer.ts";
 import type { RollbackFacts } from "../contracts/router.ts";
-import { TRANSCRIPTS_DIRNAME } from "../journal.ts";
+import { transcriptsRel } from "../journal.ts";
 import { EXCEPTIONS_ANCHOR, humanizeStepKey, sessionTranscriptName } from "../transcript.ts";
 import { type Activity, currentActivity, uncollectedWords } from "./terminalLines.ts";
 
@@ -604,7 +605,7 @@ export const SESSION_ACTIONS: SessionAction[] = [
     // committed page says what was unmet and who authorised going on.
     when: (_repository, session) => session.status === "complete" && (session.exceptions?.length ?? 0) > 0,
     does: (repository, session) =>
-      opens(path.join(repository.root, TRANSCRIPTS_DIRNAME, sessionTranscriptName(session.number)), null, EXCEPTIONS_ANCHOR),
+      opens(path.join(repository.root, transcriptsRel(repository.root), sessionTranscriptName(session.number)), null, EXCEPTIONS_ANCHOR),
   },
   {
     id: "dabblerSessionSets.cancel",
@@ -1961,7 +1962,7 @@ export type SessionsSource = ProgressProjectionRepository["sessionsSource"];
 export interface SessionsRepository {
   /** Repository root — the spawn cwd. */
   root: string;
-  /** `<root>/docs/sessions`. */
+  /** The sessions root of the line the checkout is on. */
   sessionsDir: string;
   /** Display name; `path.basename(root)`. */
   label: string;
@@ -2015,9 +2016,9 @@ export interface SessionsRepository {
 
 export const CHANGE_LOG_FILENAME = "change-log.md";
 
-/** `<root>/docs/sessions`, whether or not it exists. */
+/** The sessions root of the line this checkout is on, whether or not it exists: what is shown is what a command run here acts on. */
 export function sessionsDirOf(root: string): string {
-  return path.join(root, "docs", SESSIONS_DIRNAME);
+  return sessionsDirFor(root);
 }
 
 /**
@@ -2032,7 +2033,8 @@ export function sessionsDirOf(root: string): string {
  * what state each is in are the reading's answers.
  */
 export function hasSessionsRoot(root: string): boolean {
-  const dir = sessionsDirOf(root);
+  // The main line's: a person's own line may be an empty folder until its plan is written.
+  const dir = mainSessionsDirFor(root);
   return fs.existsSync(path.join(dir, STATE_FILENAME)) || fs.existsSync(path.join(dir, SESSION_PLAN_FILENAME));
 }
 

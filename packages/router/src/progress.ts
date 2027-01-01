@@ -27,6 +27,7 @@ import {
   SESSION_PLAN_FILENAME,
   STATE_FILENAME,
   repoRootFromSessionsDir,
+  lineOfSessionsDir,
 } from "./evidence.ts";
 import {
   isWorkPhase,
@@ -44,7 +45,7 @@ import {
   type StopActor,
 } from "./driver.ts";
 import { pollJob } from "./jobs.ts";
-import { nowIso } from "./journal.ts";
+import { lineOf, nowIso, sessionId } from "./journal.ts";
 import { heldBy, roundCards } from "./land.ts";
 import {
   LedgerError,
@@ -135,11 +136,13 @@ const SESSION_NUMBER_WIDTH = 3;
  * `.dabbler/runs/s<N>/` ledger and every `--session` argument keep the
  * plain integer, and nothing parses a padded string back into one.
  *
+ * A session of a line that is not the main one is named with it, unpadded.
  * A number wider than the pad is not truncated to fit it, and a value that
  * is not a positive integer is rendered as-is rather than invented into one.
  */
-export function sessionDisplayNumber(number: unknown): string {
+export function sessionDisplayNumber(number: unknown, line: string | null = null): string {
   if (!isPositiveInt(number)) return pythonStr(number);
+  if (line !== null) return sessionId(number, line);
   return String(number).padStart(SESSION_NUMBER_WIDTH, "0");
 }
 
@@ -1036,7 +1039,7 @@ export function standingStop(
   }
   if (run === null || !run.stop) return null;
   return {
-    actor: renderStop(run.stop, run).actor,
+    actor: renderStop(run.stop, { ...run, line: lineOf(repoRoot) }).actor,
     kind: run.stop.kind,
     waivable: WAIVABLE_STOP_KINDS.has(run.stop.kind),
   };
@@ -1387,7 +1390,7 @@ export function buildTaskRows(
     // stderr and the terminal cannot word it differently -- and so the
     // command it names is the mode's, which a sentence written here once
     // got wrong for every pulled session.
-    const words = renderStop(driverStop, driverRun);
+    const words = renderStop(driverStop, { ...driverRun, line: lineOf(repoRoot) });
     const openIndex = phases.findIndex((phase) => phase.doneAt === null);
     if (openIndex >= 0) {
       phases[openIndex] = {
@@ -1408,7 +1411,7 @@ export function buildTaskRows(
     if (finished !== null && openIndex >= 0) {
       phases[openIndex] = {
         ...(phases[openIndex] as Phase),
-        intent: renderUncollected(finished, driverRun),
+        intent: renderUncollected(finished, { ...driverRun, line: lineOf(repoRoot) }),
       };
     }
   }
@@ -1892,7 +1895,7 @@ export function buildProjection(
       ? Math.trunc(options.stalledAfterSeconds)
       : stalledAfterSeconds(repoRoot);
   const movedAt = lastActivityAt(sessionsDir, repoRoot, view["currentSession"]);
-  const held = heldBy(viewSessions.filter(isRecord));
+  const held = heldBy(viewSessions.filter(isRecord), null, lineOfSessionsDir(sessionsDir));
   const sessionsOut: Record<string, unknown>[] = [];
   for (const entry of viewSessions) {
     if (!isRecord(entry)) continue;
@@ -1904,7 +1907,7 @@ export function buildProjection(
       // The name, beside the number. The extension renders this rather than
       // padding for itself, so the padding rule has one owner across both
       // languages.
-      displayNumber: sessionDisplayNumber(number),
+      displayNumber: sessionDisplayNumber(number, lineOfSessionsDir(sessionsDir)),
       title: entry["title"] || `Session ${pythonStr(number)}`,
       // A plan-sourced row is BY DEFINITION one the ledger has not reached:
       // there is no ledger. `sessionsFromPlan` stamps `not-started` because
@@ -2025,7 +2028,7 @@ export function buildProjection(
   for (const row of planned) {
     sessionsOut.push({
       number: row["number"],
-      displayNumber: sessionDisplayNumber(row["number"]),
+      displayNumber: sessionDisplayNumber(row["number"], lineOfSessionsDir(sessionsDir)),
       title: row["title"] || `Session ${pythonStr(row["number"])}`,
       status: STATUS_PLANNED,
       iconKey: STATUS_NOT_STARTED,

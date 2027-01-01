@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { repoRootFor, resolveSessionsDir, SessionsRootNotFoundError } from "../evidence.ts";
-import { TRANSCRIPTS_DIRNAME, commitAsFramework, runGit } from "../journal.ts";
+import { TRANSCRIPTS_DIRNAME, commitAsFramework, lineOf, runGit, sessionId, transcriptsRel } from "../journal.ts";
 import {
   renderSessionTranscript,
   sessionTranscriptName,
@@ -41,7 +41,8 @@ function usage(): string {
     "  --from N                 the first session to render (required)",
     "  --to M                   the last; the same as --from when absent",
     "  --full                   carry every job's output, not only the failed ones'",
-    `  --out DIR                where the pages land; ${TRANSCRIPTS_DIRNAME}/ when absent`,
+    `  --out DIR                where the pages land; ${TRANSCRIPTS_DIRNAME}/, or the folder of`,
+    "                           this checkout's line in it, when absent",
     "  --commit                 commit what was written, in one commit",
     "  --sessions-dir PATH      the sessions root; derived from the cwd when absent",
     "  -h, --help               show this message",
@@ -136,19 +137,20 @@ function run(argv: string[]): number {
     return EXIT_USAGE;
   }
 
-  const directory = parsed.out ?? join(root, TRANSCRIPTS_DIRNAME);
+  const line = lineOf(root);
+  const directory = parsed.out ?? join(root, transcriptsRel(root));
   mkdirSync(directory, { recursive: true });
 
   const written: string[] = [];
   for (let session = parsed.from; session <= parsed.to; session += 1) {
     const path = join(directory, sessionTranscriptName(session));
     if (existsSync(path)) {
-      writeOut(`transcript: session ${session} already has one at ${path}; left as it is\n`);
+      writeOut(`transcript: session ${sessionId(session, line)} already has one at ${path}; left as it is\n`);
       continue;
     }
     writeFileSync(path, renderSessionTranscript(root, session, { jobs: parsed.jobs, sessionsDir }), "utf8");
     written.push(path);
-    writeOut(`transcript: session ${session} -> ${path}\n`);
+    writeOut(`transcript: session ${sessionId(session, line)} -> ${path}\n`);
   }
 
   if (written.length === 0) {
@@ -164,8 +166,8 @@ function run(argv: string[]): number {
   }
   const subject =
     parsed.from === parsed.to
-      ? `Transcript for session ${parsed.from}`
-      : `Transcripts for sessions ${parsed.from}-${parsed.to}`;
+      ? `Transcript for session ${sessionId(parsed.from, line)}`
+      : `Transcripts for sessions ${sessionId(parsed.from, line)}-${parsed.to}`;
   const committed = commitAsFramework(root, subject, written);
   if (committed.code !== 0) {
     writeErr(`transcript: refused -- git commit failed: ${committed.stderr.trim()}\n`);

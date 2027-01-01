@@ -37,7 +37,7 @@ import {
   uncollectedJob,
 } from "./driver.ts";
 import type { DriverRun } from "./generated/index.ts";
-import { nowIso } from "./journal.ts";
+import { lineOf, nowIso } from "./journal.ts";
 import { PACKAGE_ROOT } from "./paths.ts";
 
 /** The job record `run.json` carries: `job` is exactly this or null. */
@@ -588,7 +588,7 @@ export function readUncollectedJob(
   if (run === null || !run.job) return null;
   const finished = uncollectedJob(run, pollJob(repoRoot, run.job));
   if (finished === null) return null;
-  return { ...finished, words: renderUncollected(finished, run) };
+  return { ...finished, words: renderUncollected(finished, { ...run, line: lineOf(repoRoot) }) };
 }
 
 /**

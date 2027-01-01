@@ -661,6 +661,7 @@ describe("what counts as work in a porcelain status", () => {
     // Octal bytes reassemble to UTF-8; the control escapes and the escaped
     // quote and backslash mean themselves.
     assert.equal(unquotePorcelainPath('"caf\\303\\251.txt"'), "café.txt");
+    assert.equal(unquotePorcelainPath('"café 𠮷 menu.txt"'), "café 𠮷 menu.txt");
     assert.equal(unquotePorcelainPath('"tab\\there"'), "tab\there");
     assert.equal(unquotePorcelainPath('"quo\\"te"'), 'quo"te');
     assert.equal(unquotePorcelainPath('"back\\\\slash"'), "back\\slash");

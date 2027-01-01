@@ -144,8 +144,8 @@ describe("a repository walked through the record one session leaves", () => {
       recorded_at: "2026-01-01T00:00:00+00:00", verifier_model: "gpt", verifier_provider: "openai",
     });
     assert.match(String(row["anchor_commit"]), HEX40);
-    assert.equal(gitOut(repo, "rev-parse", `${roundRef(1, 1)}^{tree}`), tree);
-    assert.deepEqual(sessionRoundRefs(repo, 1), [roundRef(1, 1)]);
+    assert.equal(gitOut(repo, "rev-parse", `${roundRef(repo, 1, 1)}^{tree}`), tree);
+    assert.deepEqual(sessionRoundRefs(repo, 1), [roundRef(repo, 1, 1)]);
     assert.equal(readRounds(repo, 1).length, 1);
     assert.throws(() => appendRound(repo, 1, { ...row, round: 1 }), /append-only and never overwritten/);
     assert.deepEqual(ensureRoundRefspecs(repo), [

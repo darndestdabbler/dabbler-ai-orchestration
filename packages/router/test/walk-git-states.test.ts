@@ -85,15 +85,15 @@ describe("a repository walked through the states the close gates read", () => {
 
   milestone("an untracked file is work, a quoted name is decoded, and the snapshot captures both where a tree diff would not", () => {
     writeFileSync(join(repo, "new.txt"), "n\n", "utf8");
-    writeFileSync(join(repo, "café.txt"), "c\n", "utf8");
+    writeFileSync(join(repo, "café menu.txt"), "c\n", "utf8");
     const status = readWorktreeStatus(repo).text;
     assert.ok(status.split("\n").includes("?? new.txt"), status);
-    // git quotes the non-ASCII name in octal; the reader hands back UTF-8.
-    assert.ok(status.includes('"caf\\303\\251.txt"'), status);
-    assert.deepEqual(materialPaths(status, SESSIONS), ["café.txt", "new.txt"]);
+    // git quotes a name with a space in it, and leaves its letters as they are.
+    assert.ok(status.includes('"café menu.txt"'), status);
+    assert.deepEqual(materialPaths(status, SESSIONS), ["café menu.txt", "new.txt"]);
     const snapshot = snapshotWorktreeTree(repo);
     assert.ok(snapshot !== null && HEX40.test(snapshot));
-    assert.deepEqual(changedPathsBetween(repo, seedTree, snapshot), ["café.txt", "new.txt"]);
+    assert.deepEqual(changedPathsBetween(repo, seedTree, snapshot), ["café menu.txt", "new.txt"]);
     // The snapshot borrows a temporary index and leaves the real one alone.
     assert.equal(runGit(repo, ["diff", "--cached", "--quiet"]).code, 0);
   });
@@ -104,7 +104,7 @@ describe("a repository walked through the states the close gates read", () => {
     const lines = status.split("\n");
     assert.ok(lines.includes(" M a.txt"), status);
     assert.ok(lines.includes("?? new.txt"), status);
-    assert.deepEqual(materialPaths(status, SESSIONS), ["a.txt", "café.txt", "new.txt"]);
+    assert.deepEqual(materialPaths(status, SESSIONS), ["a.txt", "café menu.txt", "new.txt"]);
     // bootstrap.ts reads staged-ness from `diff --cached --quiet` alone.
     assert.equal(runGit(repo, ["diff", "--cached", "--quiet", "--", "a.txt"]).code, 0);
     git(repo, "add", "a.txt");
@@ -136,7 +136,7 @@ describe("a repository walked through the states the close gates read", () => {
     // facts.ts and the selector diff trees NUL-separated with no quoting;
     // evidence.ts enumerates a tree the same way, nested paths with forward
     // slashes and spaces raw; facts.ts enumerates tracked files likewise.
-    assert.deepEqual(changedPathsBetween(repo, seedTree, headTree()), ["a.txt", "café.txt", "crlf.txt", "new.txt"]);
+    assert.deepEqual(changedPathsBetween(repo, seedTree, headTree()), ["a.txt", "café menu.txt", "crlf.txt", "new.txt"]);
     const paths = treePaths(repo, headTree());
     assert.ok(paths.includes("dir/nested.txt") && paths.includes("a b.txt"), paths.join(","));
     const tracked = runGit(repo, ["ls-files"]).stdout.split("\n");
@@ -147,12 +147,12 @@ describe("a repository walked through the states the close gates read", () => {
     const tree = headTree();
     assert.equal(objectExists(repo, tree), true);
     assert.equal(objectExists(repo, "0123456789012345678901234567890123456789"), false);
-    git(repo, "update-ref", roundRef(1, 1), gitOut(repo, "rev-parse", "HEAD"));
-    git(repo, "update-ref", roundRef(1, 2), gitOut(repo, "rev-parse", "HEAD"));
-    assert.deepEqual(sessionRoundRefs(repo, 1), [roundRef(1, 1), roundRef(1, 2)]);
+    git(repo, "update-ref", roundRef(repo, 1, 1), gitOut(repo, "rev-parse", "HEAD"));
+    git(repo, "update-ref", roundRef(repo, 1, 2), gitOut(repo, "rev-parse", "HEAD"));
+    assert.deepEqual(sessionRoundRefs(repo, 1), [roundRef(repo, 1, 1), roundRef(repo, 1, 2)]);
     // journal strips only the OUTER newlines of what git printed.
     const listing = runGit(repo, ["for-each-ref", "--format=%(refname)", "refs/dabbler/"]).stdout;
-    assert.equal(listing, `${roundRef(1, 1)}\n${roundRef(1, 2)}`);
+    assert.equal(listing, `${roundRef(repo, 1, 1)}\n${roundRef(repo, 1, 2)}`);
   });
 
   milestone("pushed, the gate passes again", () => {

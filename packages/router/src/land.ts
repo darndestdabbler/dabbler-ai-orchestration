@@ -8,9 +8,10 @@
 // this tree, and that nothing it owes went stale.
 
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 
-import { FRAMEWORK_TRAILER, isSessionRecordPath, repoRelativePath, runGit } from "./journal.ts";
+import { lineOfSessionsDir, repoRootFromSessionsDir } from "./evidence.ts";
+import { FRAMEWORK_TRAILER, isSessionRecordPath, repoRelativePath, runGit, sessionId } from "./journal.ts";
 import { RELEASE_ENGINE } from "./projection.ts";
 import { readRawSessionState } from "./sessionState.ts";
 import { verdictIsAPass } from "./verdict.ts";
@@ -115,10 +116,10 @@ export function openCards(rows: readonly Row[], landing: number | null = null): 
 }
 
 /** Why the branch is not pushed, or null when nothing holds it. */
-export function heldBy(rows: readonly Row[], landing: number | null = null): string | null {
+export function heldBy(rows: readonly Row[], landing: number | null = null, line: string | null = null): string | null {
   const open = openCards(rows, landing);
   if (open.length === 0) return null;
-  const sessions = [...new Set(open.map((item) => item.session))].join(", ");
+  const sessions = [...new Set(open.map((item) => sessionId(item.session, line)))].join(", ");
   const undecided = open.filter((item) => item.state === "undecided").length;
   const waiting = open.length - undecided;
   return [
@@ -153,7 +154,7 @@ export function gateIsCandidate(repoRoot: string): boolean {
  * the branch, and a push carries all of it.
  */
 export function heldPush(sessionsDir: string, landing: number | null = null): string | null {
-  return heldForAPerson(sessionsDir, landing) ?? awaitingTheGate(resolve(sessionsDir, "..", ".."), rowsAt(sessionsDir));
+  return heldForAPerson(sessionsDir, landing) ?? awaitingTheGate(sessionsDir, rowsAt(sessionsDir));
 }
 
 /**
@@ -162,7 +163,7 @@ export function heldPush(sessionsDir: string, landing: number | null = null): st
  * waiting for that gate and must not wait for it.
  */
 export function heldForAPerson(sessionsDir: string, landing: number | null = null): string | null {
-  return heldBy(rowsAt(sessionsDir), landing);
+  return heldBy(rowsAt(sessionsDir), landing, lineOfSessionsDir(sessionsDir));
 }
 
 function rowsAt(sessionsDir: string): readonly Row[] {
@@ -171,7 +172,8 @@ function rowsAt(sessionsDir: string): readonly Row[] {
 }
 
 /** Approved work that is not on the trunk where a gate moves it, sent up as a candidate or not yet, which a push of this branch would put there past the gate. */
-function awaitingTheGate(repoRoot: string, rows: readonly Row[]): string | null {
+function awaitingTheGate(sessionsDir: string, rows: readonly Row[]): string | null {
+  const repoRoot = repoRootFromSessionsDir(sessionsDir);
   const waiting = rows.flatMap((row) => {
     const { approved, sentTo, pushed, committed } = (row["outcome"] ?? {}) as Row;
     return approved === true && pushed !== true ? [{ session: Number(row["number"]), sentTo, committed: String(committed) }] : [];
@@ -188,7 +190,7 @@ function awaitingTheGate(repoRoot: string, rows: readonly Row[]): string | null 
   const [first] = left;
   if (first === undefined) return null;
   const where = typeof first.sentTo === "string" ? `is at ${first.sentTo}` : "has not gone up as a candidate";
-  return `the approved work of session ${left.map((item) => item.session).join(", ")} ${where}, and the gate has not moved the trunk to it yet`;
+  return `the approved work of session ${left.map((item) => sessionId(item.session, lineOfSessionsDir(sessionsDir))).join(", ")} ${where}, and the gate has not moved the trunk to it yet`;
 }
 
 // --- Commits made outside a session ----------------------------------------------
@@ -310,8 +312,12 @@ export function lookForOutsideCommits(
     }
   }
   if (log.code !== 0) return { record: before, unread: log.stderr.trim() || "git gave no reason" };
-  const root = `${repoRelativePath(repoRoot, sessionsDir)}/`;
-  const named = commitsRowsName(rowsAt(sessionsDir));
+  // A person's own line is brought up to date from the main one, so what the
+  // main line's rows name is accounted for there too. Not the other way round:
+  // what a line brings to the main one is the main line's to ask about.
+  const main = lineOfSessionsDir(sessionsDir) === null ? sessionsDir : dirname(sessionsDir);
+  const root = `${repoRelativePath(repoRoot, main)}/`;
+  const named = commitsRowsName([...rowsAt(sessionsDir), ...(main === sessionsDir ? [] : rowsAt(main))]);
   const found = log.stdout.split("\x1e").slice(1).flatMap((entry): OutsideCommit[] => {
     const [commit = "", by = "", at = "", subject = "", message = "", names = ""] = entry.split("\x1f");
     const hasTrailer = message.split("\n").some((line) => line.trim() === FRAMEWORK_TRAILER);

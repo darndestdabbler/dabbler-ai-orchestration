@@ -80,9 +80,9 @@ import {
   renderStop,
   waiterSeenSince,
 } from "../driver.ts";
-import { SESSIONS_DIRNAME, STATE_FILENAME } from "../evidence.ts";
+import { STATE_FILENAME, sessionsDirFor } from "../evidence.ts";
 import { readUncollectedJob } from "../jobs.ts";
-import { RUNS_DIRNAME } from "../journal.ts";
+import { lineOf, runsDir } from "../journal.ts";
 import { ROW_PERSON_REVIEW, ROW_REMEDIATED_AT_CAP } from "../ledger.ts";
 import { TERMINAL_HEADLINES, VERDICT_LEFT_TO_A_PERSON, VERDICT_REMEDIATED_AT_CAP, VERDICT_REVIEWED_BY_PERSON } from "../verdict.ts";
 import {
@@ -93,6 +93,7 @@ import {
   renderWaiting,
   stalledAfterSeconds,
   type ReadWaiting,
+  sessionDisplayNumber,
 } from "../progress.ts";
 import {
   TESTS_FAILED,
@@ -138,11 +139,6 @@ const TEST_RUNS_FILENAME = "test-runs.jsonl";
  * runs where nobody can see it" true however the loop was started.
  */
 const LOOP_LOG_FILENAME = "loop.log";
-
-/** A run's directory under the repository: `.dabbler/runs`. */
-function runsDir(repoRoot: string): string {
-  return path.join(repoRoot, ...RUNS_DIRNAME.split("/"));
-}
 
 /**
  * A suite's result events, drawn as a person reads a test run: a mark, the
@@ -972,11 +968,6 @@ function readLedgerRows(sessionsDir: string): readonly LedgerRow[] {
   }
 }
 
-/** A session's number as this terminal prints it. */
-function labelOf(session: number): string {
-  return String(session).padStart(3, "0");
-}
-
 /** The members of `driver/instruction.json` the step line reads. */
 interface InstructionRecord {
   readonly kind?: string;
@@ -1167,7 +1158,7 @@ export class TerminalLines {
 
   constructor(options: TerminalLinesOptions) {
     this.repoRoot = options.repoRoot;
-    this.sessionsDir = options.sessionsDir ?? path.join(options.repoRoot, "docs", SESSIONS_DIRNAME);
+    this.sessionsDir = options.sessionsDir ?? sessionsDirFor(options.repoRoot);
     this.sink = options.write;
     this.now = options.now ?? (() => new Date());
     this.since = options.since ?? Date.now();
@@ -1631,6 +1622,7 @@ export class TerminalLines {
           },
           {
             session_number: run.session_number ?? 0,
+            line: lineOf(this.repoRoot),
             phase,
             engine: run.engine,
           },
@@ -1704,7 +1696,7 @@ export class TerminalLines {
     if (watched !== null && now !== "open") {
       this.openSessionNumber = null;
       if (now !== "rolled-back") {
-        const session = labelOf(watched);
+        const session = sessionDisplayNumber(watched, lineOf(this.repoRoot));
         const message = `Dabbler: session ${session} is ${now === "complete" ? "closed" : "cancelled"}.`;
         this.raise({ notice: "ended", session, outcome: now, message }, session);
       }
@@ -2147,7 +2139,7 @@ export class TerminalLines {
   }
 
   private sessionLabel(run: TerminalRunRecord): string {
-    return run.session_number === undefined ? "?" : labelOf(run.session_number);
+    return run.session_number === undefined ? "?" : sessionDisplayNumber(run.session_number, lineOf(this.repoRoot));
   }
 
   /**

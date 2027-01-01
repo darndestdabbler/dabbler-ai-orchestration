@@ -112,10 +112,10 @@ describe("commits made outside a session", () => {
   const logged = (commit: string, files: string[], trailer = ""): string =>
     `\x1e${commit}\x1fPat\x1f2026-12-24T09:00:00-05:00\x1fCommit ${commit}\x1fCommit ${commit}\n${trailer}\x1f\n\n${files.join("\n")}\n`;
   const LINE = "\nDabbler-Commit: framework\n";
-  const look = (log: { code?: number; stdout?: string; stderr?: string }, before: Parameters<typeof lookForOutsideCommits>[2], repo = "/repo") => {
+  const look = (log: { code?: number; stdout?: string; stderr?: string }, before: Parameters<typeof lookForOutsideCommits>[2], repo = "/repo", line = "") => {
     const restore = gitAnswers([[(args) => args.includes("log") && args.includes("old..head"), log], [["cat-file", "-e"], {}]]);
     try {
-      return lookForOutsideCommits(repo, join(repo, "docs", "sessions"), before, "head");
+      return lookForOutsideCommits(repo, join(repo, "docs", "sessions", line), before, "head");
     } finally {
       restore();
     }
@@ -152,6 +152,20 @@ describe("commits made outside a session", () => {
       logged("begun", ["src/c.ts"], LINE),
     ].join("");
     assert.deepEqual(look({ stdout }, { lookedAt: "old", commits: [] }, repo).record.commits.map((item) => item.commit), ["fork", "begun"]);
+  });
+
+  it("are, on a person's own line, cleared by the main line's rows too, and not the other way round", () => {
+    const repo = tempDir("outside-line-");
+    const row = (committed: string) => JSON.stringify({ schemaVersion: 5, sessions: [{ number: 1, outcome: { committed } }] });
+    seed(repo, { "docs/sessions/sessions.json": row("main"), "docs/sessions/kim-mills/sessions.json": row("kim") });
+    const stdout = [
+      logged("main", ["src/a.ts"], LINE),
+      logged("main-close", ["docs/sessions/sessions.json"], LINE),
+      logged("kim", ["src/b.ts"], LINE),
+    ].join("");
+    const listed = (line: string) => look({ stdout }, { lookedAt: "old", commits: [] }, repo, line).record.commits.map((item) => item.commit);
+    assert.deepEqual(listed("kim-mills"), []);
+    assert.deepEqual(listed(""), ["kim"]);
   });
 
   it("are not the changes a person had committed at a start, which the record accounts for with what came before them", () => {

@@ -34,7 +34,7 @@ import { dirname, join } from "node:path";
 import { driverDir, readDriverEvents, readRun, readWorkPlan } from "./driver.ts";
 import { SESSION_PLAN_FILENAME, planSection } from "./evidence.ts";
 import { jobLogPath, jobStatusPath, jobsDir } from "./jobs.ts";
-import { TRANSCRIPTS_DIRNAME, commitAsFramework, runGit } from "./journal.ts";
+import { commitAsFramework, lineOf, runGit, transcriptsRel } from "./journal.ts";
 import { ROW_PERSON_REVIEW, ROW_REMEDIATED_AT_CAP, readExceptions, readRounds } from "./ledger.ts";
 import { redact } from "./packaging.ts";
 import { STATUS_CANCELLED, sessionAuthors, sessionDisplayNumber } from "./progress.ts";
@@ -1138,7 +1138,7 @@ export function renderSessionTranscript(
   const reading = readSession(repoRoot, sessionNumber, carry, options.sessionsDir);
   const secrets = machineSecrets();
   const renderedAt = options.renderedAt ?? new Date().toISOString();
-  const title = `Session ${String(sessionNumber).padStart(3, "0")} transcript`;
+  const title = `Session ${sessionDisplayNumber(sessionNumber, lineOf(repoRoot))} transcript`;
   const row = options.sessionsDir === undefined ? null : readSessionRow(options.sessionsDir, sessionNumber);
 
   const body = [
@@ -1227,8 +1227,8 @@ export function commitSessionTranscript(
   sessionNumber: number,
   options: { readonly jobs: JobCarry; readonly sessionsDir: string },
 ): PageWrite {
-  const path = `${TRANSCRIPTS_DIRNAME}/${sessionTranscriptName(sessionNumber)}`;
-  const absolute = join(repoRoot, TRANSCRIPTS_DIRNAME, sessionTranscriptName(sessionNumber));
+  const path = `${transcriptsRel(repoRoot)}/${sessionTranscriptName(sessionNumber)}`;
+  const absolute = join(repoRoot, path);
   try {
     if (existsSync(absolute) && !isCancelledPage(readFileSync(absolute, "utf8"))) {
       return { outcome: "kept", path };
@@ -1238,7 +1238,7 @@ export function commitSessionTranscript(
     const added = runGit(repoRoot, ["add", "--", path]);
     const committed =
       added.code === 0
-        ? commitAsFramework(repoRoot, `Transcript for session ${sessionDisplayNumber(sessionNumber)}`, [path])
+        ? commitAsFramework(repoRoot, `Transcript for session ${sessionDisplayNumber(sessionNumber, lineOf(repoRoot))}`, [path])
         : added;
     if (committed.code !== 0) return { outcome: "uncommitted", path, why: committed.stderr.trim() };
     return { outcome: "committed", path };

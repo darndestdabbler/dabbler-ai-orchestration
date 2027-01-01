@@ -768,9 +768,11 @@ export function unquotePorcelainPath(raw: string): string {
   const inner = raw.slice(1, -1);
   const bytes: number[] = [];
   for (let index = 0; index < inner.length; index += 1) {
-    const char = inner[index]!;
-    if (char !== "\\") {
-      bytes.push(...Buffer.from(char, "utf8"));
+    // A whole run at once: half of a letter that takes two units has no bytes of its own.
+    const plain = /^[^\\]+/.exec(inner.slice(index))?.[0];
+    if (plain !== undefined) {
+      bytes.push(...Buffer.from(plain, "utf8"));
+      index += plain.length - 1;
       continue;
     }
     const next = inner[index + 1] ?? "";

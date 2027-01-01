@@ -13,7 +13,7 @@ import { describe, it } from "node:test";
 
 import { capture } from "../src/output.ts";
 import { sessionVerb } from "../src/cli/session.ts";
-import { asFrameworkMessage, platformNewlines } from "../src/journal.ts";
+import { asFrameworkMessage, keepLine, keptLine, platformNewlines } from "../src/journal.ts";
 import { checkPublishedWhenReleasable } from "../src/gates.ts";
 import { appendAdvice, appendPackaging, readExceptions } from "../src/ledger.ts";
 import {
@@ -86,6 +86,8 @@ import {
   setSessionUseReading,
   STARTING_POINT,
   cardUnacceptedWork,
+  lineToStartOn,
+  missingSectionRefusal,
   start,
   steppedOverLines,
   waiveCard,
@@ -206,6 +208,107 @@ describe("the boundary a start has to clear", () => {
 });
 
 // --- Whose session it is ------------------------------------------------------
+
+describe("whose line a start is on", () => {
+  /** A repository whose main line's last session Dennis landed, asked about by `name`. */
+  function asked(name: string, line: string | null, kept?: Parameters<typeof keepLine>[1]) {
+    const repo = tempDir("line-");
+    const main = join(repo, "docs", "sessions");
+    seed(repo, {
+      "docs/sessions/sessions.json": JSON.stringify({
+        schemaVersion: 1, sessions: [{ number: 1, title: "Work", status: "complete", outcome: { committed: "c0ffee", pushed: true } }],
+      }),
+    });
+    if (kept !== undefined) keepLine(repo, kept);
+    const restore = gitAnswers([
+      [["config", "user.name"], { stdout: name }],
+      [(args) => args[0] === "log" && args.includes("c0ffee"), { stdout: "Dennis" }],
+    ]);
+    return run(() => {
+      const on = lineToStartOn(kept?.line ? join(main, kept.line) : main, line);
+      restore();
+      return on === null ? 2 : on === main ? 0 : on === join(main, "kim-mills") ? 1 : 9;
+    }).then((said) => ({ ...said, repo, main }));
+  }
+
+  it("is the main line for the person who landed its last session, who is asked nothing and has nothing kept", async () => {
+    const said = await asked("Dennis", null);
+    assert.equal(said.code, 0);
+    assert.equal(said.err, "");
+    assert.equal(keptLine(said.repo), null);
+  });
+
+  it("is the line of whoever closed its last session, where that session landed nothing", async () => {
+    const repo = tempDir("line-last-");
+    const main = join(repo, "docs", "sessions");
+    const row = (number: number, committed: string | null) => ({ number, title: "Work", status: "complete", outcome: { committed, pushed: true } });
+    seed(repo, { "docs/sessions/sessions.json": JSON.stringify({ schemaVersion: 5, sessions: [row(1, "c0ffee"), row(2, null)] }) });
+    const restore = gitAnswers([
+      [["config", "user.name"], { stdout: "Kim Mills" }],
+      [(args) => args[0] === "log" && args.includes("c0ffee"), { stdout: "Dennis" }],
+      [(args) => args[0] === "log" && args.includes("--grep=^Close session 2 of "), { stdout: "Kim Mills" }],
+    ]);
+    try {
+      const said = await run(() => (lineToStartOn(main, null) === main ? 0 : 2));
+      assert.equal(said.code, 0, said.err);
+    } finally {
+      restore();
+    }
+  });
+
+  it("is asked of a git name the repository does not know, and said with both answers", async () => {
+    const said = await asked("Kim Mills", null);
+    assert.equal(said.code, 2);
+    assert.match(said.err, /the main line of sessions in this repository is Dennis's/);
+    assert.match(said.err, /--line own.*docs\/sessions\/kim-mills\/.*--line main/);
+    assert.equal(keptLine(said.repo), null);
+  });
+
+  it("is what the person answered, kept for the next start, which asks nothing", async () => {
+    const own = await asked("Kim Mills", "own");
+    assert.equal(own.code, 1);
+    assert.deepEqual(keptLine(own.repo), { gitName: "Kim Mills", line: "kim-mills" });
+    const main = await asked("Kim Mills", "main");
+    assert.equal(main.code, 0);
+    assert.deepEqual(keptLine(main.repo), { gitName: "Kim Mills", line: null });
+    assert.equal((await asked("Kim Mills", null, { gitName: "Kim Mills", line: "kim-mills" })).code, 1);
+  });
+
+  it("starts a new line at number 1, once its plan has that session", async () => {
+    const state = stateDir();
+    try {
+      const line = join(state.sessionsDir, "kim-mills");
+      mkdirSync(line);
+      assert.match(String(missingSectionRefusal(line, 1)), /session 1 has no section in .*kim-mills/);
+      keepLine(state.repo, { gitName: "Kim Mills", line: "kim-mills" });
+      writeFileSync(join(line, "session-plan.md"), SEED["docs/sessions/session-plan.md"]!, "utf8");
+      const started = await run(() => start(line, { engine: "claude-code", provider: "anthropic", refresh: async () => [] }));
+      assert.equal(started.code, EXIT_OK, started.err);
+      assert.equal(sessionOf(line)["number"], 1);
+      assert.equal(sessionOf(line)["status"], "in-progress");
+      assert.equal(existsSync(join(state.sessionsDir, "sessions.json")), false);
+    } finally {
+      state.restore();
+    }
+  });
+});
+
+describe("a release on a line that is not the main one", () => {
+  it("is refused before anything is written, with where a release is run", async () => {
+    const state = stateDir();
+    try {
+      keepLine(state.repo, { gitName: "Kim Mills", line: "kim-mills" });
+      const line = join(state.sessionsDir, "kim-mills");
+      seed(line, { "session-plan.md": "### Session 1 of 1: Release 1.0.0 (release: 1.0.0)\n" });
+      const refused = await run(() => start(line, { engine: "framework", refresh: async () => [] }));
+      assert.equal(refused.code, EXIT_BOUNDARY);
+      assert.match(refused.err, /a release is run on the main line.*\(rule 10/s);
+      assert.equal(readRawSessionState(line), null);
+    } finally {
+      state.restore();
+    }
+  });
+});
 
 describe("the identity a session in flight was registered under", () => {
   const asking = (overrides: Record<string, unknown> = {}) => ({

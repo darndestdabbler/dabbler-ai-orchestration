@@ -25,16 +25,17 @@
 
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 import { readChecks, readWorkerResults, appendWorkerResult } from "./critique.ts";
 import type { Row } from "./ledger.ts";
 import {
-  RUNS_DIRNAME,
+  lineOf,
   platformNewlines,
   repoRootFor,
   runGit,
   runGitBinary,
+  runsDir,
 } from "./journal.ts";
 import { dumps, pythonRepr } from "./pythonJson.ts";
 import { workingDirectory } from "./workdir.ts";
@@ -121,8 +122,24 @@ export function withPlanSection(planText: string, sessionNumber: number, section
   return `${text}\n`.split("\n").join(eol);
 }
 
+/** The sessions root of the line this checkout is on: the main line's, or a folder in it. */
 export function sessionsDirFor(repoRoot: string): string {
+  return join(mainSessionsDirFor(repoRoot), lineOf(repoRoot) ?? "");
+}
+
+/** The main line's sessions root, whichever line this checkout is on. */
+export function mainSessionsDirFor(repoRoot: string): string {
   return join(repoRoot, SESSIONS_PARENT, SESSIONS_DIRNAME);
+}
+
+/** The line a sessions root is of, or null for the main line's. */
+export function lineOfSessionsDir(sessionsDir: string): string | null {
+  const dir = resolve(sessionsDir);
+  return isMainSessionsDir(dirname(dir)) && !isMainSessionsDir(dir) ? basename(dir) : null;
+}
+
+function isMainSessionsDir(dir: string): boolean {
+  return basename(dir) === SESSIONS_DIRNAME && basename(dirname(dir)) === SESSIONS_PARENT;
 }
 
 /**
@@ -134,10 +151,10 @@ export function sessionsDirFor(repoRoot: string): string {
  * the tree being a checkout -- which the projection's own fixtures are not.
  */
 export function repoRootFromSessionsDir(sessionsDir: string): string {
-  return resolve(sessionsDir, "..", "..");
+  return resolve(sessionsDir, "..", "..", lineOfSessionsDir(sessionsDir) === null ? "" : "..");
 }
 
-/** No sessions root could be derived from where the caller stood. */
+/** No sessions root could be derived from where the caller stood, or the one named is another line's. */
 export class SessionsRootNotFoundError extends Error {
   constructor(message: string) {
     super(message);
@@ -150,11 +167,24 @@ export class SessionsRootNotFoundError extends Error {
  *
  * An explicit path wins so a caller outside the tree can still address a
  * repository; otherwise the root is derived from the working directory.
+ * `docs/sessions` names the line its checkout is on, because the instructions
+ * every engine reads are one committed file and spell it that way for
+ * everybody. Another line's folder is refused: the working record here is this
+ * checkout's, and read beside another line's state it would be wrong.
  * Nothing here selects *which* sessions to act on -- that is the session
  * number's job.
  */
 export function resolveSessionsDir(explicit?: string | null, start?: string): string {
-  if (explicit) return String(explicit);
+  if (explicit) {
+    const named = lineOfSessionsDir(explicit);
+    const own = lineOf(repoRootFromSessionsDir(explicit));
+    if (named === own) return String(explicit);
+    if (named === null) return isMainSessionsDir(resolve(explicit)) ? join(explicit, own ?? "") : String(explicit);
+    throw new SessionsRootNotFoundError(
+      `${explicit} is the line ${named}, and this checkout is on ${own === null ? "the main line" : `the line ${own}`}. ` +
+        "Name docs/sessions for the line this checkout is on.",
+    );
+  }
   const from = start ?? workingDirectory();
   const root = repoRootFor(from);
   if (root === null) {
@@ -195,6 +225,7 @@ import {
   anchorRoundTree,
   objectExists,
   roundRef,
+  roundRefsPrefix,
 } from "./journal.ts";
 export { ROUND_REFSPEC, ROUND_REF_NAMESPACE, anchorRoundTree, objectExists, roundRef };
 
@@ -210,8 +241,7 @@ export const ROUND_PUSH_BRANCH_REFSPEC = "HEAD";
 
 /** Every round ref this session has, ascending by round. */
 export function sessionRoundRefs(repoRoot: string, sessionNumber: number): string[] {
-  const prefix = `${ROUND_REF_NAMESPACE}/s${Math.trunc(sessionNumber)}/`;
-  const result = runGit(repoRoot, ["for-each-ref", "--format=%(refname)", prefix]);
+  const result = runGit(repoRoot, ["for-each-ref", "--format=%(refname)", roundRefsPrefix(repoRoot, sessionNumber)]);
   if (result.code !== 0 || !result.stdout) return [];
   const refs = result.stdout
     .split("\n")
@@ -580,7 +610,7 @@ export function authoritativeTier(proposedTier: unknown, transcript: unknown): s
 const STATE_WRITES_FILENAME = "state-writes.jsonl";
 
 function stateWritesPath(repoRoot: string): string {
-  return join(repoRoot, ...RUNS_DIRNAME.split("/"), STATE_WRITES_FILENAME);
+  return join(runsDir(repoRoot), STATE_WRITES_FILENAME);
 }
 
 /**

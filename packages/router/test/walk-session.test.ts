@@ -17,6 +17,7 @@ import { join, resolve } from "node:path";
 import { after, afterEach, beforeEach, describe, it } from "node:test";
 
 import { CONFIG_ENV_VAR } from "../src/config.ts";
+import { keepLine } from "../src/journal.ts";
 import { driveSession, reportAndNext, sessionNext, type Engine } from "../src/drive.ts";
 import { mailboxEngine } from "../src/engines.ts";
 import { readDriverEvents, readInstruction, readReport, readRun, readWorkPlan, writeRun, writeWorkPlan } from "../src/driver.ts";
@@ -441,6 +442,57 @@ describe("one session, walked from next to done", () => {
       "done",
       "collected a close already made",
     ]);
+  });
+});
+
+describe("a session on a person's own line", () => {
+  it("closes under the line's name, and changes no file of the main line", async () => {
+    setProviderKeys();
+    resetRouter();
+    resetRuntimeMode();
+    const repo = makeRepo(
+      {
+        ...SEED,
+        "docs/sessions/sessions.json": '{ "schemaVersion": 5, "sessions": [] }\n',
+        "docs/sessions/josé-núñez/session-plan.md": "### Session 1 of 1: Return two\n\nMake `widget()` return 2.\n",
+      },
+      { origin: true },
+    );
+    keepLine(repo, { gitName: "José Núñez", line: "josé-núñez" });
+    const sessionsDir = join(repo, "docs", "sessions", "josé-núñez");
+    configure([VERIFIED]);
+    const before = gitOut(repo, "rev-parse", "HEAD").trim();
+    const started = await capture(() => Promise.resolve(start(sessionsDir, { engine: "claude-code", provider: "anthropic" })));
+    assert.equal(started.value, EXIT_OK, started.stderr);
+    const plan = await next(sessionsDir);
+    assert.match(String(plan.instruction?.ask), /Plan session josé-núñez-1 /);
+    assert.equal(await answerPlan(sessionsDir, plan.instruction?.seq ?? 0, PLAN), EXIT_OK);
+    const step = await next(sessionsDir);
+    writeFileSync(join(repo, "src", "widget.py"), "def widget():\n    return 2\n", "utf8");
+    assert.equal((await answerStep(sessionsDir, step.instruction?.seq ?? 0, "widget")).code, EXIT_OK);
+    const deadline = Date.now() + 120_000;
+    let move = await next(sessionsDir);
+    while (move.instruction?.kind === "wait" && Date.now() < deadline) {
+      await settleJobs();
+      move = await next(sessionsDir);
+    }
+    assert.equal(move.instruction?.kind, "done", move.err);
+
+    assert.deepEqual(gitOut(repo, "-c", "core.quotepath=false", "diff", "--name-only", before, "HEAD").trim().split("\n"), [
+      "docs/sessions/josé-núñez/activity-log.json",
+      "docs/sessions/josé-núñez/sessions.json",
+      "docs/transcripts/josé-núñez/session-001.html",
+      "src/widget.py",
+    ]);
+    assert.deepEqual(gitOut(repo, "log", "--format=%s", `${before}..HEAD`).trim().split("\n"), [
+      "Transcript for session josé-núñez-1",
+      "Close session josé-núñez-1 of sessions",
+      "Session josé-núñez-1: Return two",
+    ]);
+    assert.ok(!existsSync(join(repo, ".dabbler", "runs", "s1")), "the main line's record was written to");
+    const refs = gitOut(repo, "ls-remote", "origin", "refs/dabbler/*");
+    assert.match(refs, /refs\/dabbler\/rounds\/josé-núñez\/s1\/r1/);
+    assert.doesNotMatch(refs, /rounds\/s1\//);
   });
 });
 
@@ -1422,7 +1474,10 @@ describe("a session cancelled underneath its loop", () => {
     configure([VERIFIED]);
     const headBefore = gitOut(repo, "rev-parse", "HEAD").trim();
 
-    const person = setTimeout(() => {
+    // Asked until the loop has something to wait on: a slow machine may not have registered the session yet.
+    const person = setInterval(() => {
+      if (readInstruction(repo, 1) === null) return;
+      clearInterval(person);
       cancel(sessionsDir, 1, { reason: "the operator changed their mind", force: true, engine: false });
     }, 400);
     const started = Date.now();
@@ -1433,7 +1488,7 @@ describe("a session cancelled underneath its loop", () => {
         adapter: mailboxEngine(() => false, 20),
       }),
     );
-    clearTimeout(person);
+    clearInterval(person);
     assert.equal(driven.value, 0, driven.stderr);
     assert.ok(Date.now() - started < 30_000, "the loop went on waiting");
     const instruction = JSON.parse(
@@ -1540,9 +1595,10 @@ describe("a session cancelled underneath its loop", () => {
     const headBefore = gitOut(repo, "rev-parse", "HEAD").trim();
     // The other loop: it takes the lease while this one waits for an answer.
     let taken: number | null = null;
-    const other = setTimeout(() => {
+    const other = setInterval(() => {
       const run = readRun(repo, 1);
-      if (run === null) return;
+      if (run === null || readInstruction(repo, 1) === null) return;
+      clearInterval(other);
       taken = (run.lease_epoch ?? 1) + 5;
       writeRun(repo, 1, { ...run, lease_epoch: taken });
     }, 400);
@@ -1554,7 +1610,7 @@ describe("a session cancelled underneath its loop", () => {
         adapter: mailboxEngine(() => false, 20),
       }),
     );
-    clearTimeout(other);
+    clearInterval(other);
     assert.ok(Date.now() - started < 30_000, "the loop went on waiting");
     assert.match(driven.stderr, /this loop has stood down/);
     assert.match(driven.stderr, /another driver holds the lease/);

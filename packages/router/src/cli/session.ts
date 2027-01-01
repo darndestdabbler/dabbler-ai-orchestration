@@ -42,6 +42,8 @@ import {
   holdRelease,
   interrupt,
   launchDials,
+  LINE_CHOICES,
+  lineToStartOn,
   waiveCard,
   waiveStop,
   migrate,
@@ -119,6 +121,10 @@ const OPTIONS: Record<string, readonly string[]> = {
     "  --auxiliary-model MODEL  the Auxiliary Reviewer for this session only, kept the",
     "                           same way. Never from the author's vendor or the",
     "                           Primary Reviewer's",
+    "  --line LINE              own | main. Your own line is a folder under the sessions",
+    "                           root named from your git name, with its own plan and its",
+    "                           own numbers from 1. Asked for once, where the main line",
+    "                           is somebody else's, and kept in this checkout",
     "  --total-sessions N       optional; the ledger otherwise grows to the plan",
     "  --merge-origin           merge origin's branch when it shares no history with",
     "                           this one and holds more than a README (a README-only",
@@ -812,7 +818,9 @@ export async function sessionVerb(argv: string[]): Promise<number> {
       }
       adapter = built;
     }
-    return driveSession(sessionsDir, {
+    const startsOn = lineToStartOn(sessionsDir, null);
+    if (startsOn === null) return EXIT_USAGE;
+    return driveSession(startsOn, {
       engine,
       provider: values.get("--provider") ?? null,
       model,
@@ -935,12 +943,19 @@ export { EXIT_BOUNDARY };
 
 /** `dabbler session start`: register the session, and drive a release session to its close. */
 async function startCommand(
-  sessionsDir: string,
+  named: string,
   values: ReadonlyMap<string, string>,
   switches: ReadonlySet<string>,
   sessionNumber: number | null,
   answer?: StartAnswer,
 ): Promise<number> {
+  const line = values.get("--line") ?? null;
+  if (line !== null && !LINE_CHOICES.includes(line)) {
+    writeErr(`dabbler session start: argument --line: invalid choice: '${line}' (choose from ${LINE_CHOICES.join(", ")})\n`);
+    return EXIT_USAGE;
+  }
+  const sessionsDir = lineToStartOn(named, line, answer);
+  if (sessionsDir === null) return EXIT_USAGE;
   // The flag, then this checkout's choice, then this machine's default --
   // the layers every choice is read through, from files this router reads
   // for itself, so a start typed at a shell sees what the editor's pane set.

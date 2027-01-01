@@ -15,7 +15,7 @@ import { appendDriverEvent, driverDir, readRun, writeRun, writeWorkPlan } from "
 import { jobLogPath, jobStatusPath } from "../src/jobs.ts";
 import { appendException, roundsPath } from "../src/ledger.ts";
 import { capture } from "../src/output.ts";
-import { TRANSCRIPTS_DIRNAME } from "../src/journal.ts";
+import { TRANSCRIPTS_DIRNAME, keepLine } from "../src/journal.ts";
 import {
   TONES,
   ansiToHtml,
@@ -585,6 +585,24 @@ describe("the verb over records on disk", () => {
         assert.ok(existsSync(path), `session ${session} has no page`);
       }
       assert.match(run.stdout, /session 5 -> /);
+    } finally {
+      restore();
+    }
+  });
+
+  it("writes a line's page under the line's name", async () => {
+    const root = repoWithASession();
+    keepLine(root, { gitName: "Kim Mills", line: "kim-mills" });
+    const restore = gitAnswers([
+      [["rev-parse", "--show-toplevel"], { stdout: root }],
+      [["rev-parse", "HEAD"], { stdout: HEAD }],
+      [["remote"], { code: 2 }],
+    ]);
+    try {
+      const run = await capture(() => transcriptVerb(["--from", "5", "--sessions-dir", join(root, "docs", "sessions")]));
+      assert.equal(run.value, 0);
+      assert.ok(existsSync(join(root, TRANSCRIPTS_DIRNAME, "kim-mills", "session-005.html")));
+      assert.ok(!existsSync(join(root, TRANSCRIPTS_DIRNAME, "session-005.html")));
     } finally {
       restore();
     }

@@ -86,7 +86,6 @@ import {
   refreshStaleRecords,
 } from "./discovery.ts";
 import {
-  ROUND_REF_NAMESPACE,
   SESSION_PLAN_FILENAME,
   snapshotWorktreeTree,
   planSection,
@@ -94,6 +93,10 @@ import {
   pushRoundRefs,
   recordStateWrite,
   repoRootFromSessionsDir,
+  SESSIONS_DIRNAME,
+  STATE_FILENAME,
+  lineOfSessionsDir,
+  mainSessionsDirFor,
   sessionsDirFor,
   upstreamRemote,
 } from "./evidence.ts";
@@ -183,6 +186,13 @@ import {
   platformNewlines,
   reconcileWithOrigin,
   TRANSCRIPTS_DIRNAME,
+  keepLine,
+  keptLine,
+  lineNameOf,
+  lineOf,
+  sessionId,
+  roundRefsPrefix,
+  runsRel,
   repoRootFor,
   runGit,
 } from "./journal.ts";
@@ -735,17 +745,18 @@ export function releaseSessionVersion(sessionsDir: string, sessionNumber: number
  * A plan with sections holds a session to the one written for it; with none
  * for this number, the session would be held to nothing a person wrote. A
  * repository with no plan, or a plan with no session headings, has nothing
- * to look in.
+ * to look in; a person's own line joins work that is under way, so there the
+ * plan is asked for.
  */
 export function missingSectionRefusal(sessionsDir: string, sessionNumber: number): string | null {
-  let text: string;
+  let text = "";
   try {
     text = readFileSync(join(sessionsDir, SESSION_PLAN_FILENAME), "utf8");
   } catch {
-    return null;
+    // No plan is a plan with no sessions in it.
   }
   const plans = parseSessionPlans(text);
-  if (plans.length === 0 || plans.some((plan) => plan.number === sessionNumber)) return null;
+  if ((plans.length === 0 && lineOfSessionsDir(sessionsDir) === null) || plans.some((plan) => plan.number === sessionNumber)) return null;
   return (
     `session ${sessionNumber} has no section in ${join(sessionsDir, SESSION_PLAN_FILENAME)}. ` +
     `Add a heading \`### Session ${sessionNumber}: <title>\` with the session's work under it, ` +
@@ -840,6 +851,97 @@ export interface StartAnswer {
   session?: number | null;
 }
 
+/** Whose line a person starts on, as `--line` spells it. */
+export const LINE_CHOICES: readonly string[] = ["own", "main"];
+
+function finishedSessions(sessionsDir: string): Record<string, unknown>[] {
+  return sessionRows(readRawSessionState(sessionsDir)).filter((row) => row["status"] === STATUS_COMPLETE);
+}
+
+/**
+ * The person the main line belongs to: the git name on the commit of its last
+ * session, or null where it has no finished session yet and whoever starts
+ * the first is the one. Read, and written nowhere.
+ */
+function mainLineAuthor(repoRoot: string): string | null {
+  const main = mainSessionsDirFor(repoRoot);
+  const finished = finishedSessions(main);
+  if (finished.length === 0) return null;
+  const authorOf = (...what: string[]): string => {
+    const log = runGit(repoRoot, ["log", "-1", "--format=%an", ...what]);
+    return log.code === 0 ? log.stdout.trim() : "";
+  };
+  const last = finished.reduce((latest, row) => (Number(row["number"]) > Number(latest["number"]) ? row : latest));
+  const landed = isRecord(last["outcome"]) ? last["outcome"]["committed"] : null;
+  // A session that changed nothing, or was forced closed, names no commit of
+  // its work, and a squash leaves one that is gone. Its close is a commit too;
+  // where that is not found, the last commit of the main line's state is the
+  // nearest there is. Never an earlier session's: that may be somebody else's.
+  return (
+    (typeof landed === "string" ? authorOf(landed, "--") : "") ||
+    authorOf("-E", `--grep=^Close session ${sessionId(Number(last["number"]), null)} of `) ||
+    authorOf("--", join(main, STATE_FILENAME)) ||
+    null
+  );
+}
+
+/**
+ * The sessions root a start runs in: the main line's for its author, and a
+ * folder of their own for a person who took one. A git name the repository
+ * does not know is asked once, and the answer is kept in this checkout. Null
+ * where the start is refused, with why already said.
+ */
+export function lineToStartOn(sessionsDir: string, asked: string | null, answer?: StartAnswer): string | null {
+  const repoRoot = repoRootFromSessionsDir(sessionsDir);
+  const main = mainSessionsDirFor(repoRoot);
+  const refuse = (why: string): null => {
+    refuseStart(why, answer);
+    return null;
+  };
+  // Spelled as the caller spelled it, which the commands a start prints repeat.
+  const named = lineOfSessionsDir(sessionsDir) === null ? sessionsDir : dirname(sessionsDir);
+  const on = (line: string | null): string => (line === null ? named : join(named, line));
+  const kept = keptLine(repoRoot);
+  // Nobody's yet: whoever starts the first session is its author.
+  if (asked === null && kept === null && finishedSessions(main).length === 0) return sessionsDir;
+  const name = reviewerName(repoRoot);
+  const own = lineNameOf(name ?? "");
+  const running = (readSessionState(sessionsDir)?.["currentSession"] ?? null) as number | null;
+  if (asked === null) {
+    // What is in flight is carried on where it is, whoever asks.
+    if (running !== null || name === null || kept?.gitName === name) return sessionsDir;
+    const author = mainLineAuthor(repoRoot);
+    // One person spelled two ways is one person: the folder would be the same.
+    const isTheirs = author === null || author === name || (own !== "" && lineNameOf(author) === own);
+    if (!isTheirs && (own === "" || !isDirectory(join(main, own)))) {
+      return refuse(
+        `the main line of sessions in this repository is ${author}'s, and ${name} has not said which line to use. ` +
+          `Start again with \`--line own\` to keep your sessions in docs/sessions/${own || "<your name>"}/, numbered from 1, ` +
+          "or with `--line main` to run them on the main line. The answer is kept in this checkout, and is asked for once.",
+      );
+    }
+    const line = isTheirs ? null : own;
+    // The main line's author needs nothing kept, unless the checkout was somebody else's.
+    if (line !== null || kept !== null) keepLine(repoRoot, { gitName: name, line });
+    return on(line);
+  }
+  if (name === null) return refuse(NO_LINE_NAME);
+  const line = asked === "own" ? own : null;
+  if (line === "") {
+    return refuse(`a line's folder is named from the letters and digits of your git name, and ${name} has none. Set user.name to one that has, or start with \`--line main\`.`);
+  }
+  if (running !== null && line !== (kept?.line ?? null)) {
+    return refuse(`session ${sessionId(running, kept?.line ?? null)} is in flight on the line this checkout is on. Finish or cancel it, then start on the other line.`);
+  }
+  keepLine(repoRoot, { gitName: name, line });
+  // Made before there is a plan in it, so that a consult can be opened on it to write one.
+  mkdirSync(on(line), { recursive: true });
+  return on(line);
+}
+
+const NO_LINE_NAME =
+  "a line is named from your git name, and git has no user.name here. Set it once: git config --global user.name \"Your Name\"";
+
 /** A start's refusal: said on stderr as it always was, and kept for an answer as data. */
 function refuseStart(words: string, answer: StartAnswer | undefined, waysOn: readonly StartWayOn[] = []): void {
   writeErr(`start: refused -- ${words}\n`);
@@ -922,7 +1024,7 @@ function changesAnswerRefusal(flag: string): string {
 function commitChangesBeforeStart(repoRoot: string, number: number, paths: readonly string[]): string | null {
   const added = runGit(repoRoot, ["add", "--", ...paths]);
   if (added.code !== 0) return `git add failed: ${firstLine(added.stderr)}`;
-  const message = number === 1 ? "Starting point" : `Commit changes made before session ${number} started`;
+  const message = number === 1 ? "Starting point" : `Commit changes made before session ${sessionId(number, lineOf(repoRoot))} started`;
   const committed = commitAsFramework(repoRoot, message);
   if (committed.code !== 0) return `git commit failed: ${firstLine(committed.stderr || committed.stdout)}`;
   accountForOwnCommit(repoRoot, sessionsDirFor(repoRoot));
@@ -1203,6 +1305,8 @@ export interface SequenceFacts {
   readonly cancelled: ReadonlySet<number>;
   /** The number the caller named, or null to take the next one. */
   readonly requested: number | null;
+  /** The line the sequence is of, or null for the main one. */
+  readonly line?: string | null;
 }
 
 /**
@@ -1238,28 +1342,28 @@ export function judgeStartBoundary(
 
   if (facts.current !== null && requested !== facts.current) {
     return refuse(
-      `refused -- session ${sessionDisplayNumber(facts.current)} is still in ` +
+      `refused -- session ${sessionDisplayNumber(facts.current, facts.line)} is still in ` +
         `flight (${closed}). Close session ` +
-        `${sessionDisplayNumber(facts.current)} before starting session ` +
-        `${sessionDisplayNumber(requested)}.`,
+        `${sessionDisplayNumber(facts.current, facts.line)} before starting session ` +
+        `${sessionDisplayNumber(requested, facts.line)}.`,
     );
   }
   if (facts.completed.includes(requested)) {
     return refuse(
-      underRule(8, `refused -- session ${sessionDisplayNumber(requested)} is already ` +
+      underRule(8, `refused -- session ${sessionDisplayNumber(requested, facts.line)} is already ` +
         `closed (${closed}). Sessions are never re-opened.`),
     );
   }
   if (facts.cancelled.has(requested)) {
     return refuse(
-      underRule(9, `refused -- session ${sessionDisplayNumber(requested)} is cancelled. ` +
+      underRule(9, `refused -- session ${sessionDisplayNumber(requested, facts.line)} is cancelled. ` +
         "Starting it would erase the cancellation and the reason for it; " +
         `restore it first: \`dabbler session restore ${requested}\``),
     );
   }
   if (facts.current === null && requested !== expected) {
     return refuse(
-      underRule(1, `refused -- session ${sessionDisplayNumber(requested)} is not the next ` +
+      underRule(1, `refused -- session ${sessionDisplayNumber(requested, facts.line)} is not the next ` +
         `sequential session (expected ${expected}; ${closed}). Close the ` +
         "intervening sessions first."),
     );
@@ -1281,17 +1385,18 @@ export function judgeCardsAtStart(
   rows: readonly Record<string, unknown>[],
   requested: number,
   releasing: string | null,
+  line: string | null = null,
 ): string | null {
   const earlier = (item: { readonly session: number }): boolean => item.session !== requested;
   const owed = undecidedCards(rows).filter(earlier).length;
   if (owed > 0) {
     return (
-      underRule(9, `${heldBy(rows)}, and no session starts past an undecided card. A person decides ` +
-      `${owed === 1 ? "it" : "them"} ${DECIDE_WHERE}. Then start session ${sessionDisplayNumber(requested)}.`)
+      underRule(9, `${heldBy(rows, null, line)}, and no session starts past an undecided card. A person decides ` +
+      `${owed === 1 ? "it" : "them"} ${DECIDE_WHERE}. Then start session ${sessionDisplayNumber(requested, line)}.`)
     );
   }
   if (releasing !== null && openCards(rows).some(earlier)) {
-    return underRule(10, `${heldBy(rows)}, and nothing is released over held work: session ${sessionDisplayNumber(requested)} releases ${releasing}.`);
+    return underRule(10, `${heldBy(rows, null, line)}, and nothing is released over held work: session ${sessionDisplayNumber(requested, line)} releases ${releasing}.`);
   }
   return null;
 }
@@ -1326,12 +1431,12 @@ export function cardUnacceptedWork(sessionsDir: string, number: number): boolean
     const found = standingFindings(readRounds(root, n).at(-1)).map((finding) => String(finding["description"] ?? "").split("\n")[0]);
     const card: Card = {
       id: `s${n}-release`,
-      question: `May the work of session ${sessionDisplayNumber(n)} be released, though no review accepted it?`,
+      question: `May the work of session ${sessionDisplayNumber(n, lineOfSessionsDir(sessionsDir))} be released, though no review accepted it?`,
       plan: "",
       concern:
         `The session closed with ${String(row["verificationVerdict"] ?? "no verdict")}.` +
         (found.length > 0 ? ` Its last review found: ${found.join("; ")}` : ""),
-      reason: `Session ${sessionDisplayNumber(number)} is a release, and it publishes everything closed since the last one.`,
+      reason: `Session ${sessionDisplayNumber(number, lineOfSessionsDir(sessionsDir))} is a release, and it publishes everything closed since the last one.`,
       where: [],
     };
     row["cards"] = [card];
@@ -1799,14 +1904,14 @@ export function releasePreflight(sessionsDir: string, number: number, version: s
   try {
     // The stamp is committed and pushed, so this is asked before it.
     const held = heldPush(sessionsDir);
-    if (held !== null) return underRule(10, `${held}, and nothing is released over held work: session ${sessionDisplayNumber(number)} releases ${version}`);
+    if (held !== null) return underRule(10, `${held}, and nothing is released over held work: session ${sessionDisplayNumber(number, lineOfSessionsDir(sessionsDir))} releases ${version}`);
     let facts = readReleaseFacts(sessionsDir);
     const refused = judgeReleasePreflight(number, version, facts);
     if (refused !== null) return refused;
     if (facts.versionFile !== null && releaseStampOwed(facts.versionFile, version)) {
       const was = facts.versionFile.declared;
       const failed = stampRelease(repoRootFromSessionsDir(sessionsDir), version, nowIso().slice(0, 10));
-      if (failed !== null) return `session ${sessionDisplayNumber(number)} releases ${version}, and its stamp did not finish: ${failed}`;
+      if (failed !== null) return `session ${sessionDisplayNumber(number, lineOfSessionsDir(sessionsDir))} releases ${version}, and its stamp did not finish: ${failed}`;
       writeOut(`start: ${facts.versionFile.path} said ${was}; ${version} is stamped and committed as \`Stamp ${version}\`\n`);
       facts = readReleaseFacts(sessionsDir);
       const stale = judgeReleasePreflight(number, version, facts);
@@ -1883,7 +1988,7 @@ function startRelease(
   if (pulledVersion !== version) {
     refuseStart(
       `the session plan pulled from origin ${pulledVersion === null ? "no longer makes" : `makes`} ` +
-        `session ${sessionDisplayNumber(requested)} ${pulledVersion === null ? "a release session" : `a release of ${pulledVersion}, not ${version}`}. Start it again.`,
+        `session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))} ${pulledVersion === null ? "a release session" : `a release of ${pulledVersion}, not ${version}`}. Start it again.`,
       options.answer,
     );
     return EXIT_USAGE;
@@ -1892,7 +1997,7 @@ function startRelease(
   if (unread !== null) {
     refuseStart(
       underRule(10, `the commits since the last start could not be read, so any no session made would be released unreviewed: ${firstLine(unread)}. ` +
-        `Put that right, then start session ${sessionDisplayNumber(requested)}.`),
+        `Put that right, then start session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))}.`),
       options.answer,
     );
     return EXIT_BOUNDARY;
@@ -1905,9 +2010,9 @@ function startRelease(
       // Written though nothing is registered, because the item is what the person decides.
       validateAndWriteState(sessionsDir, looked);
       refuseStart(
-        underRule(10, `${open.length} commit${open.length === 1 ? "" : "s"} made outside a session ${open.length === 1 ? "has" : "have"} not been reviewed, and session ${sessionDisplayNumber(requested)} ` +
+        underRule(10, `${open.length} commit${open.length === 1 ? "" : "s"} made outside a session ${open.length === 1 ? "has" : "have"} not been reviewed, and session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))} ` +
           `releases ${version}. ` + (open.some((item) => item.waits === "person")
-            ? `A person decides ${DECIDE_WHERE}. Then start session ${sessionDisplayNumber(requested)}.`
+            ? `A person decides ${DECIDE_WHERE}. Then start session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))}.`
             : `The session that reviews ${open.length === 1 ? "it" : "them"} comes first.`)),
         options.answer,
       );
@@ -1922,7 +2027,7 @@ function startRelease(
   if (fresh) {
     const superseded = supersedeRunRecord(repoRoot, requested);
     if (superseded !== null) {
-      writeOut(`start: an earlier run's record for session ${sessionDisplayNumber(requested)} was moved to ${superseded}\n`);
+      writeOut(`start: an earlier run's record for session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))} was moved to ${superseded}\n`);
     }
     registerSessionStart(sessionsDir, requested, {
       engine: RELEASE_ENGINE,
@@ -1935,7 +2040,7 @@ function startRelease(
   }
   if (options.answer) options.answer.session = requested;
   writeOut(
-    `start: session ${sessionDisplayNumber(requested)} of ${basename(sessionsDir)} registered: a release of ${version}.\n` +
+    `start: session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))} of ${SESSIONS_DIRNAME} registered: a release of ${version}.\n` +
       "Next: the framework runs the suites, publishes and closes it; no AI is asked anything.\n",
   );
   return EXIT_OK;
@@ -1990,6 +2095,7 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
       completed,
       cancelled,
       requested: options.sessionNumber ?? null,
+      line: lineOfSessionsDir(sessionsDir),
     });
     if (boundary.refusal !== null) {
       writeErr(`start: ${boundary.refusal}\n`);
@@ -1997,11 +2103,17 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
     }
     const requested = boundary.requested;
     const releasing = releaseSessionVersion(sessionsDir, requested);
+    const line = lineOfSessionsDir(sessionsDir);
+    if (releasing !== null && line !== null) {
+      refuseStart(underRule(10, `a release is run on the main line, and session ${sessionId(requested, line)} is headed as a release of ${releasing}.`), options.answer);
+      return EXIT_BOUNDARY;
+    }
     const carded = releasing !== null && cardUnacceptedWork(sessionsDir, requested);
     const refusedByCards = judgeCardsAtStart(
       sessionRows(carded ? readRawSessionState(sessionsDir) : raw),
       requested,
       releasing,
+      lineOfSessionsDir(sessionsDir),
     );
     if (refusedByCards !== null) {
       refuseStart(refusedByCards, options.answer);
@@ -2099,7 +2211,7 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
       const clash = identityClash(recorded, identity);
       if (clash !== null) {
         refuseStart(
-          underRule(8, `session ${sessionDisplayNumber(current)} is in ` +
+          underRule(8, `session ${sessionDisplayNumber(current, lineOfSessionsDir(sessionsDir))} is in ` +
             `flight and ${clash}. Its identity is on the record and the work ` +
             "already done was done under it. Continue with the same identity, " +
             "or with none -- a session in flight needs none named -- or close " +
@@ -2183,7 +2295,7 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
       // itself had put there. The same words, so the two never drift.
       const begun = materialWorktreeChanges(sessionsDir, { beforeWork: true });
       if (begun.error) {
-        refuseStart(`cannot tell whether session ${sessionDisplayNumber(requested)}'s work has begun: ${begun.error}`, options.answer);
+        refuseStart(`cannot tell whether session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))}'s work has begun: ${begun.error}`, options.answer);
         return EXIT_USAGE;
       }
       if (begun.paths.length > 0) {
@@ -2196,7 +2308,7 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
             refuseStart(refused, options.answer);
             return EXIT_USAGE;
           }
-          writeOut(`start: committed ${begun.paths.length} file(s) made before session ${sessionDisplayNumber(requested)}.\n`);
+          writeOut(`start: committed ${begun.paths.length} file(s) made before session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))}.\n`);
         } else if (options.undoChanges === true) {
           const folder = undoChangesBeforeStart(repoRoot, begun.paths);
           writeOut(`start: undid ${begun.paths.length} change(s); a copy of each file is in ${folder}\n`);
@@ -2235,7 +2347,7 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
     if (current === null || requested !== current) {
       const superseded = supersedeRunRecord(repoRootFromSessionsDir(sessionsDir), requested);
       if (superseded !== null) {
-        writeOut(`start: an earlier run's record for session ${sessionDisplayNumber(requested)} was moved to ${superseded}\n`);
+        writeOut(`start: an earlier run's record for session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))} was moved to ${superseded}\n`);
       }
     }
     const dials = launchDials(sessionsDir, identity.engine, identity.model, {
@@ -2269,7 +2381,7 @@ export async function start(sessionsDir: string, options: StartOptions): Promise
     });
     if (options.answer) options.answer.session = requested;
     writeOut(
-      `start: session ${sessionDisplayNumber(requested)} of ${basename(sessionsDir)} registered: ${authoredBy(identity.engine, identity.model, dials)}.\n` +
+      `start: session ${sessionDisplayNumber(requested, lineOfSessionsDir(sessionsDir))} of ${SESSIONS_DIRNAME} registered: ${authoredBy(identity.engine, identity.model, dials)}.\n` +
         leftOutLines("start", dials),
     );
     for (const line of discoveryWarnings()) writeOut(`${line}\n`);
@@ -2420,7 +2532,7 @@ export function decision(sessionsDir: string, options: DecisionCliOptions): numb
   }
   writeOut(
     `decision: ${String(entry["decisionId"])} recorded for session ` +
-      `${sessionDisplayNumber(target)} (${String(entry["decider"])}).\n`,
+      `${sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir))} (${String(entry["decider"])}).\n`,
   );
   return EXIT_OK;
 }
@@ -2570,7 +2682,7 @@ export function declare(sessionsDir: string, options: DeclareCliOptions): number
     releaseLock(lock);
   }
   writeOut(
-    `declare: session ${sessionDisplayNumber(target)} declared; releasable=` +
+    `declare: session ${sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir))} declared; releasable=` +
       `${releasable ? "yes" : "no"}` +
       `${holdReason ? `; held: ${holdReason}` : ""}.\n`,
   );
@@ -2714,7 +2826,7 @@ export function report(sessionsDir: string, options: ReportCliOptions): number {
   if (instruction === null) {
     writeErr(
       `report: refused -- no instruction is outstanding for session ` +
-        `${sessionDisplayNumber(target)}; a report answers one, and only the driver issues them.\n`,
+        `${sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir))}; a report answers one, and only the driver issues them.\n`,
     );
     return EXIT_BOUNDARY;
   }
@@ -2819,7 +2931,7 @@ export function report(sessionsDir: string, options: ReportCliOptions): number {
     }
     appendSupervision(repoRoot, target, { event: ANSWER_WRITTEN, seq: written.seq });
     writeOut(
-      `report: session ${sessionDisplayNumber(target)} seq ${written.seq} ` +
+      `report: session ${sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir))} seq ${written.seq} ` +
         `(${written.step_id}, ${written.status}) written to ` +
         `${relative(repoRoot, reportPath(repoRoot, target)).replace(/\\/g, "/")}; ` +
         "the driver validates it next.\n",
@@ -2924,7 +3036,7 @@ export function report(sessionsDir: string, options: ReportCliOptions): number {
   appendSupervision(repoRoot, target, { event: ANSWER_WRITTEN, seq: instruction.seq });
   spendAnswerFile(repoRoot, source);
   writeOut(
-    `report: session ${sessionDisplayNumber(target)} seq ${instruction.seq} answered; ` +
+    `report: session ${sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir))} seq ${instruction.seq} answered; ` +
       `${summary}; the driver reads it next.\n`,
   );
   return EXIT_OK;
@@ -3007,7 +3119,7 @@ export function interrupt(sessionsDir: string, options: InterruptCliOptions): nu
     writeErr(`interrupt: refused -- ${error.message}\n`);
     return EXIT_BOUNDARY;
   }
-  const number = sessionDisplayNumber(target);
+  const number = sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir));
   if (run === null) {
     writeErr(`interrupt: refused -- session ${number} was never driven; there is no run to reach.\n`);
     return EXIT_BOUNDARY;
@@ -3064,6 +3176,10 @@ export interface PlanCliOptions {
 export function plan(sessionsDir: string, options: PlanCliOptions): number {
   if (!isDirectory(sessionsDir)) {
     writeErr(`plan: not a directory: ${sessionsDir}\n`);
+    return EXIT_USAGE;
+  }
+  if (lineOfSessionsDir(sessionsDir) !== null) {
+    writeErr(`plan: refused -- the project work plan is the main line's. This line's plan is ${join(sessionsDir, SESSION_PLAN_FILENAME)}.\n`);
     return EXIT_USAGE;
   }
   let text: string;
@@ -3160,7 +3276,7 @@ export function planAmend(sessionsDir: string, options: PlanAmendCliOptions): nu
     by: replacedBy,
   });
   writeOut(
-    `plan amend: the remaining steps of session ${sessionDisplayNumber(target)} are now ` +
+    `plan amend: the remaining steps of session ${sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir))} are now ` +
       `${added.join(", ")}, replaced by ${replacedBy}; the steps already reported stay as they are, and both ` +
       "versions are on the record. Where the step you were handed is no longer among them, " +
       "`dabbler session next` hands over the first of them.\n",
@@ -3324,8 +3440,8 @@ export function close(sessionsDir: string, options: CloseCliOptions = {}): numbe
     // verdict above is still whatever it truly was.
     const exceptions = repoRoot ? readExceptions(repoRoot, current).length : 0;
     writeOut(
-      `close: session ${sessionDisplayNumber(current)} of ` +
-        `${basename(sessionsDir)} closed` +
+      `close: session ${sessionDisplayNumber(current, lineOfSessionsDir(sessionsDir))} of ` +
+        `${SESSIONS_DIRNAME} closed` +
         (verdict ? ` (${String(verdict)})` : "") +
         (exceptions > 0 ? ` with ${exceptions} authorised exception(s)` : "") +
         ".\n",
@@ -3346,7 +3462,7 @@ export function close(sessionsDir: string, options: CloseCliOptions = {}): numbe
       if (bookkeeping.length > 0) {
         runGit(repoRoot, ["add", "--", ...bookkeeping]);
       }
-      const committed = commitAsFramework(repoRoot, `Close session ${current} of ${basename(sessionsDir)}`);
+      const committed = commitAsFramework(repoRoot, `Close session ${sessionId(current, lineOfSessionsDir(sessionsDir))} of ${SESSIONS_DIRNAME}`);
       if (
         committed.code !== 0 &&
         !committed.stderr.toLowerCase().includes("nothing to commit")
@@ -3375,15 +3491,15 @@ export function close(sessionsDir: string, options: CloseCliOptions = {}): numbe
             "close: state flipped, committed and pushed, but " +
               `the round refs did not push: ${refs.error}. Run: git ` +
               `push ${upstreamRemote(repoRoot)} ` +
-              `'${ROUND_REF_NAMESPACE}/s${current}/*:` +
-              `${ROUND_REF_NAMESPACE}/s${current}/*'\n`,
+              `'${roundRefsPrefix(repoRoot, current)}*:` +
+              `${roundRefsPrefix(repoRoot, current)}*'\n`,
           );
           return EXIT_GATE_FAILED;
         }
         if (refs.pushed.length > 0) {
           writeOut(
             `close: pushed ${refs.pushed.length} round ref(s) under ` +
-              `${ROUND_REF_NAMESPACE}/s${current}/.\n`,
+              `${roundRefsPrefix(repoRoot, current)}.\n`,
           );
         }
       }
@@ -3438,7 +3554,7 @@ function writeWhatComesNext(sessionsDir: string): void {
     sessions.find((s) => isRecord(s) && s["number"] === next)?.["status"] ===
     "planned";
   writeOut(
-    `close: next is session ${sessionDisplayNumber(next)}` +
+    `close: next is session ${sessionDisplayNumber(next, lineOfSessionsDir(sessionsDir))}` +
       (remaining === null ? "" : ` -- ${remaining} of ${total} left to run`) +
       (planned > 0
         ? `, ${planned} of them declared by the plan and not yet registered`
@@ -3648,11 +3764,12 @@ const ALLOWED: BoundaryRuling = { refusal: null, exitCode: EXIT_OK };
 export function judgeCancellation(
   record: Record<string, unknown>,
   sessionNumber: number,
+  line: string | null = null,
 ): BoundaryRuling {
   const prior = canonicalizeStatus(record["status"]);
   if (prior === STATUS_CANCELLED) {
     return {
-      refusal: `session ${sessionDisplayNumber(sessionNumber)} is already cancelled`,
+      refusal: `session ${sessionDisplayNumber(sessionNumber, line)} is already cancelled`,
       exitCode: EXIT_BOUNDARY,
     };
   }
@@ -3682,11 +3799,12 @@ export function applyCancellation(
 export function judgeRestoration(
   record: Record<string, unknown>,
   sessionNumber: number,
+  line: string | null = null,
 ): BoundaryRuling {
   if (canonicalizeStatus(record["status"]) === STATUS_CANCELLED) return ALLOWED;
   return {
     refusal:
-      `refused -- session ${sessionDisplayNumber(sessionNumber)} is not ` +
+      `refused -- session ${sessionDisplayNumber(sessionNumber, line)} is not ` +
       "cancelled; there is nothing to restore.",
     exitCode: EXIT_BOUNDARY,
   };
@@ -4167,7 +4285,7 @@ function decideOutsideCommits(
   if (running) return answer(EXIT_OK);
   const failed = commitFrameworkFiles(
     sessionsDir,
-    inserted === null ? `${by} let ${counted} through` : `Insert session ${inserted.number}: ${by} sent it ${counted}`,
+    inserted === null ? `${by} let ${counted} through` : `Insert session ${sessionId(inserted.number, lineOfSessionsDir(sessionsDir))}: ${by} sent it ${counted}`,
     inserted === null ? [] : [relative(repoRoot, planPath)],
   );
   if (failed !== null) return answer(EXIT_WRITE_FAILED, ` The decision is written, but its commit failed: ${failed}`);
@@ -4244,17 +4362,17 @@ function decideShownCards(
     const section = cardsSection(sent, by, at.slice(0, 10));
     inserted = insertSession(planned, rows, section.title, section.body);
     said.push(
-      `Session ${sessionDisplayNumber(inserted.number)} is inserted next in the session plan, "${section.title}", with ` +
+      `Session ${sessionDisplayNumber(inserted.number, lineOfSessionsDir(sessionsDir))} is inserted next in the session plan, "${section.title}", with ` +
         `${sent.length === 1 ? "the card" : `all ${sent.length} cards`} in full.` +
         (inserted.moved.size > 0 ? ` The ${inserted.moved.size === 1 ? "session" : `${inserted.moved.size} sessions`} after it move${inserted.moved.size === 1 ? "s" : ""} up one number.` : "") +
         " Nothing is pushed until it passes; then the framework pushes both.",
     );
   } else {
-    const stillHeld = heldBy(rows);
+    const stillHeld = heldBy(rows, null, lineOfSessionsDir(sessionsDir));
     push = stillHeld === null && !localOnly(repoRoot) && runGit(repoRoot, ["remote"]).stdout.trim() !== "";
     const unpushed = unpushedWork(rows);
     candidate = push && gateIsCandidate(repoRoot) && unpushed.length > 0 ? `candidate/s${Math.max(...unpushed)}` : null;
-    const work = unpushed.map((n) => `session ${sessionDisplayNumber(n)}`).join(", ");
+    const work = unpushed.map((n) => `session ${sessionDisplayNumber(n, lineOfSessionsDir(sessionsDir))}`).join(", ");
     said.push(
       candidate !== null
         ? `The held work goes up as ${candidate}, and the gate moves the trunk to it when it is green: ${work}.`
@@ -4296,12 +4414,12 @@ function decideShownCards(
   };
   if (candidate !== null) markSent(candidate);
   validateAndWriteState(sessionsDir, state);
-  const sessions = [...new Set(undecided.map((item) => item.session))].join(" and ");
+  const sessions = [...new Set(undecided.map((item) => sessionId(item.session, lineOfSessionsDir(sessionsDir))))].join(" and ");
   const failed = commitFrameworkFiles(
     sessionsDir,
     inserted === null
       ? `${by} decided on the cards of session ${sessions}`
-      : `Insert session ${inserted.number}: ${by} sent it the cards of session ${sessions}`,
+      : `Insert session ${sessionId(inserted.number, lineOfSessionsDir(sessionsDir))}: ${by} sent it the cards of session ${sessions}`,
     planWritten === planNow ? [] : [relative(repoRoot, planPath)],
   );
   if (failed !== null) return answer(EXIT_WRITE_FAILED, [`The decision is written, but its commit failed: ${failed}`]);
@@ -4348,7 +4466,7 @@ function approvePlanChange(
   refuse: (says: string) => { readonly exitCode: number } & CardsDecided,
 ): { readonly exitCode: number } & CardsDecided {
   const session = Number(row["number"]);
-  const shown = sessionDisplayNumber(session);
+  const shown = sessionDisplayNumber(session, lineOfSessionsDir(sessionsDir));
   const rows = sessionRows(state);
   const change = proposedPlanChange(repoRoot, rows);
   const [decision, ...others] = options.decisions;
@@ -4454,11 +4572,11 @@ export function cancel(
     const record = sessionRecord(state, sessionNumber);
     if (record === null) {
       writeErr(
-        `cancel: no session ${sessionDisplayNumber(sessionNumber)} on record\n`,
+        `cancel: no session ${sessionDisplayNumber(sessionNumber, lineOfSessionsDir(sessionsDir))} on record\n`,
       );
       return EXIT_USAGE;
     }
-    const ruling = judgeCancellation(record, sessionNumber);
+    const ruling = judgeCancellation(record, sessionNumber, lineOfSessionsDir(sessionsDir));
     if (ruling.refusal !== null) {
       writeErr(`cancel: ${ruling.refusal}\n`);
       return ruling.exitCode;
@@ -4474,7 +4592,7 @@ export function cancel(
       writeErr(`cancel: refused -- ${error.message}\n`);
       return EXIT_GATE_FAILED;
     }
-    const committed = commitFrameworkFiles(sessionsDir, `Cancel session ${sessionNumber} of ${basename(sessionsDir)}`);
+    const committed = commitFrameworkFiles(sessionsDir, `Cancel session ${sessionId(sessionNumber, lineOfSessionsDir(sessionsDir))} of ${SESSIONS_DIRNAME}`);
     if (committed !== null) {
       writeErr(`cancel: state written but commit failed: ${committed}\n`);
       return EXIT_GATE_FAILED;
@@ -4527,11 +4645,11 @@ export function restore(
     const record = sessionRecord(state, sessionNumber);
     if (record === null) {
       writeErr(
-        `restore: no session ${sessionDisplayNumber(sessionNumber)} on record\n`,
+        `restore: no session ${sessionDisplayNumber(sessionNumber, lineOfSessionsDir(sessionsDir))} on record\n`,
       );
       return EXIT_USAGE;
     }
-    const ruling = judgeRestoration(record, sessionNumber);
+    const ruling = judgeRestoration(record, sessionNumber, lineOfSessionsDir(sessionsDir));
     if (ruling.refusal !== null) {
       writeErr(`restore: ${ruling.refusal}\n`);
       return ruling.exitCode;
@@ -4585,6 +4703,7 @@ export const ROLLBACK_REASON_PREFIX = "rollback: ";
 export function judgeRollback(
   rows: ReadonlyArray<Record<string, unknown>>,
   requested: number | null,
+  line: string | null = null,
 ): { readonly target: number | null; readonly through: number | null; readonly refusal: string | null } {
   const numbered = rows.filter((row) => Number.isInteger(row["number"]));
   const inFlight = numbered.find((row) => canonicalizeStatus(row["status"]) === STATUS_IN_PROGRESS);
@@ -4598,7 +4717,7 @@ export function judgeRollback(
   }
   const row = numbered.find((candidate) => candidate["number"] === target);
   if (row === undefined) {
-    return { target: null, through: null, refusal: `refused -- no session ${sessionDisplayNumber(target)} on record.` };
+    return { target: null, through: null, refusal: `refused -- no session ${sessionDisplayNumber(target, line)} on record.` };
   }
   const status = canonicalizeStatus(row["status"]);
   if (status === STATUS_CANCELLED) {
@@ -4606,7 +4725,7 @@ export function judgeRollback(
       target: null,
       through: null,
       refusal:
-        `refused -- session ${sessionDisplayNumber(target)} is cancelled, and a rollback returns to the start of a ` +
+        `refused -- session ${sessionDisplayNumber(target, line)} is cancelled, and a rollback returns to the start of a ` +
         `session that ran; to bring it back: dabbler session restore ${target}.`,
     };
   }
@@ -4614,7 +4733,7 @@ export function judgeRollback(
     return {
       target: null,
       through: null,
-      refusal: `refused -- session ${sessionDisplayNumber(target)} has not started; there is nothing to roll back.`,
+      refusal: `refused -- session ${sessionDisplayNumber(target, line)} has not started; there is nothing to roll back.`,
     };
   }
   const through = numbered
@@ -4686,15 +4805,16 @@ function discardedPaths(repoRoot: string, anchor: string): string[] {
  * framework wrote for that session; and for a session in flight with none
  * of those, HEAD, because nothing of a session is committed before its land.
  */
-function startAnchor(repoRoot: string, record: Record<string, unknown>, target: number): string | null {
+function startAnchor(repoRoot: string, sessionsDir: string, record: Record<string, unknown>, target: number): string | null {
   const recorded = record["startCommit"];
   if (typeof recorded === "string" && recorded.trim() !== "") return recorded.trim();
   const planHead = readRun(repoRoot, target)?.plan_head;
   if (typeof planHead === "string" && planHead !== "") return planHead;
   const log = runGit(repoRoot, ["log", "--first-parent", "--format=%H%x09%s"]);
   if (log.code === 0) {
+    const id = sessionId(target, lineOfSessionsDir(sessionsDir));
     const framework = new RegExp(
-      `^(Session ${target}: |Close session ${target} of |Cancel session ${target} of |Reset session ${target} of |Roll back to the start of session ${target} of )`,
+      `^(Session ${id}: |Close session ${id} of |Cancel session ${id} of |Reset session ${id} of |Roll back to the start of session ${id} of )`,
     );
     let earliest: string | null = null;
     for (const line of log.stdout.split("\n")) {
@@ -4772,7 +4892,7 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
     }
     const state = onDiskState(raw);
     const rows = (Array.isArray(state["sessions"]) ? state["sessions"] : []).filter(isRecord);
-    const ruling = judgeRollback(rows, options.sessionNumber ?? null);
+    const ruling = judgeRollback(rows, options.sessionNumber ?? null, lineOfSessionsDir(sessionsDir));
     if (ruling.refusal !== null || ruling.target === null || ruling.through === null) {
       writeErr(`rollback: ${ruling.refusal}\n`);
       return EXIT_BOUNDARY;
@@ -4785,7 +4905,7 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
     }
     const record = sessionRecord(state, target);
     if (record === null) {
-      writeErr(`rollback: no session ${sessionDisplayNumber(target)} on record\n`);
+      writeErr(`rollback: no session ${sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir))} on record\n`);
       return EXIT_USAGE;
     }
     // The hard line: a tag and a listing cannot be unpublished, and a release
@@ -4797,17 +4917,17 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
       const version = releaseSessionVersion(sessionsDir, number);
       if (version !== null) {
         writeErr(
-          underRule(10, `rollback: refused -- session ${sessionDisplayNumber(number)} released ${version}, and a rollback cannot reach ` +
+          underRule(10, `rollback: refused -- session ${sessionDisplayNumber(number, lineOfSessionsDir(sessionsDir))} released ${version}, and a rollback cannot reach ` +
             "or pass a session that released: its tag and its listing cannot be unpublished, and run again it would " +
             "collide with its own tag. Roll back to the start of a later session, or cancel. Nothing was changed.\n"),
         );
         return EXIT_BOUNDARY;
       }
     }
-    const anchor = startAnchor(repoRoot, record, target);
+    const anchor = startAnchor(repoRoot, sessionsDir, record, target);
     if (anchor === null) {
       writeErr(
-        `rollback: refused -- the commit session ${sessionDisplayNumber(target)} started on is not on record: ` +
+        `rollback: refused -- the commit session ${sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir))} started on is not on record: ` +
           "its row carries no startCommit, its run record is gone, and no commit of its own is in this branch's history. Nothing was changed.\n",
       );
       return EXIT_GATE_FAILED;
@@ -4859,7 +4979,7 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
       safety = `dabbler/rolled-back/s${target}-${stamp}`;
       const added = runGit(repoRoot, ["add", "-A"]);
       const stashed = added.code === 0
-        ? runGit(repoRoot, ["stash", "push", "--quiet", "-m", `dabbler rollback of session ${target}`])
+        ? runGit(repoRoot, ["stash", "push", "--quiet", "-m", `dabbler rollback of session ${sessionId(target, lineOfSessionsDir(sessionsDir))}`])
         : added;
       const branched = stashed.code === 0 ? runGit(repoRoot, ["branch", safety, "stash@{0}"]) : stashed;
       if (branched.code !== 0) {
@@ -4931,7 +5051,7 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
       // Commits that undo one another leave nothing to commit.
       if (reverted.code === 0 && runGit(repoRoot, ["diff", "--cached", "--quiet"]).code !== 0) {
         const undone = runGit(repoRoot, ["log", "--format=- %h %s", `${anchor}..HEAD`]).stdout;
-        reverted = commitAsFramework(repoRoot, `Undo everything since session ${target} started\n\n${undone}`);
+        reverted = commitAsFramework(repoRoot, `Undo everything since session ${sessionId(target, lineOfSessionsDir(sessionsDir))} started\n\n${undone}`);
       }
       if (reverted.code !== 0) {
         // No commit was made, so HEAD is still where the last land left it.
@@ -4970,7 +5090,7 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
     recordRollback(sessionsDir, { sessionNumber: target, through, reason: options.reason, by: "operator" });
     const committed = commitFrameworkFiles(
       sessionsDir,
-      `Roll back to the start of session ${target} of ${basename(sessionsDir)}`,
+      `Roll back to the start of session ${sessionId(target, lineOfSessionsDir(sessionsDir))} of ${SESSIONS_DIRNAME}`,
       cancelledPages,
     );
     if (committed !== null) {
@@ -4989,12 +5109,12 @@ export function rollback(sessionsDir: string, options: RollbackCliOptions): numb
       }
     }
     const span = through === target
-      ? `session ${sessionDisplayNumber(target)}`
-      : `sessions ${sessionDisplayNumber(target)} to ${sessionDisplayNumber(through)}`;
+      ? `session ${sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir))}`
+      : `sessions ${sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir))} to ${sessionDisplayNumber(through, lineOfSessionsDir(sessionsDir))}`;
     writeOut(`${dumps({ session: target, through, status: STATUS_NOT_STARTED, anchor, reverted: commits.length })}\n`);
     writeErr(
       `rollback: ${span} undone; the repository is back at ${anchor.slice(0, 12)}, where session ` +
-        `${sessionDisplayNumber(target)} started: ` +
+        `${sessionDisplayNumber(target, lineOfSessionsDir(sessionsDir))} started: ` +
         (commits.length === 0
           ? `the working tree was reset${push ? " and the record pushed" : ""}`
           : keptHeld !== null
@@ -5072,19 +5192,19 @@ export function holdRelease(sessionsDir: string, options: HoldReleaseCliOptions)
       readPackaging(repoRoot, current).some((row) => row["outcome"] === OUTCOME_PUBLISHED)
     ) {
       writeErr(
-        underRule(10, `hold-release: refused -- session ${sessionDisplayNumber(current)} has already published; ` +
+        underRule(10, `hold-release: refused -- session ${sessionDisplayNumber(current, lineOfSessionsDir(sessionsDir))} has already published; ` +
           "what reached a feed is not held by saying so.\n"),
       );
       return EXIT_BOUNDARY;
     }
     const standing = releaseHold(sessionsDir, current);
     if (standing !== null) {
-      writeOut(`hold-release: session ${sessionDisplayNumber(current)} is already ${standing}.\n`);
+      writeOut(`hold-release: session ${sessionDisplayNumber(current, lineOfSessionsDir(sessionsDir))} is already ${standing}.\n`);
       return EXIT_OK;
     }
     recordReleaseHold(sessionsDir, { sessionNumber: current, reason, by: "the operator" });
     writeOut(
-      `hold-release: session ${sessionDisplayNumber(current)} publishes nothing: ${reason}. The ` +
+      `hold-release: session ${sessionDisplayNumber(current, lineOfSessionsDir(sessionsDir))} publishes nothing: ${reason}. The ` +
         "session closes as held, and the close says so.\n",
     );
     return EXIT_OK;
@@ -5175,7 +5295,7 @@ export function waiveCard(sessionsDir: string): number {
     writeErr(`waive: refused -- no session is in flight under ${sessionsDir}.\n`);
     return EXIT_BOUNDARY;
   }
-  const shown = sessionDisplayNumber(current);
+  const shown = sessionDisplayNumber(current, lineOfSessionsDir(sessionsDir));
   const stop = readRun(repoRoot, current)?.stop ?? null;
   if (stop === null) {
     writeErr(`waive: refused -- session ${shown} stands at no stop, so there is nothing to go past.\n`);
@@ -5186,7 +5306,7 @@ export function waiveCard(sessionsDir: string): number {
     writeErr(`waive: refused -- ${why}.\n`);
     return EXIT_BOUNDARY;
   }
-  const runDir = `.dabbler/runs/s${current}`;
+  const runDir = `${runsRel(repoRoot)}/s${current}`;
   const advice = readAdvice(repoRoot, current).filter((row) => (row["stop"] as Record<string, unknown>)["at"] === stop.at).at(-1);
   const where = [stop.step_id ? `step '${stop.step_id}'` : null, stop.code ? `code '${stop.code}'` : null].filter(Boolean).join(", ");
   writeOut(
@@ -5255,7 +5375,7 @@ export function waiveStop(sessionsDir: string, options: WaiveCliOptions): number
       writeErr(`waive: refused -- no session is in flight under ${sessionsDir}.\n`);
       return EXIT_BOUNDARY;
     }
-    const shown = sessionDisplayNumber(current);
+    const shown = sessionDisplayNumber(current, lineOfSessionsDir(sessionsDir));
     const stop = readRun(repoRoot, current)?.stop ?? null;
     if (stop === null) {
       writeErr(`waive: refused -- session ${shown} stands at no stop, so there is nothing to go past.\n`);
@@ -5432,7 +5552,7 @@ export function handover(sessionsDir: string, options: HandoverCliOptions): numb
       writeErr(`handover: refused -- no session is in flight under ${sessionsDir}.\n`);
       return EXIT_BOUNDARY;
     }
-    const shown = sessionDisplayNumber(current);
+    const shown = sessionDisplayNumber(current, lineOfSessionsDir(sessionsDir));
     if (releaseSessionVersion(sessionsDir, current) !== null) {
       writeErr(underRule(10, `handover: refused -- session ${shown} is a release session, which the framework runs and no AI authors.\n`));
       return EXIT_BOUNDARY;
@@ -5668,7 +5788,7 @@ export async function defectReport(sessionsDir: string, options: DefectReportOpt
     );
     return EXIT_BOUNDARY;
   }
-  const shown = sessionDisplayNumber(number);
+  const shown = sessionDisplayNumber(number, lineOfSessionsDir(sessionsDir));
   const run = readRun(repoRoot, number);
   const stop = reportedStop(run, named);
   if (run === null || stop === null) {

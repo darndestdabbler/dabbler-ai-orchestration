@@ -27205,3 +27205,326 @@ The framework publishes session 467 as 4.3.0. A minor version, because
 a project owner has something to learn: a suite now runs only for what
 its `covers` names, so a file every suite depends on has to be named
 there.
+
+## Why sessions 469–474 exist: several developers in one repository
+
+A project that uses Dabbler is opening to contributors, and reported on
+2027-01-01 that a contributor who runs Dabbler in a fork takes session
+numbers that collide with the maintainer's. The operator's wider concern
+is the operator's own staff: several developers in one repository, a
+branch each, merging by pull request. Today one person, on one branch,
+runs one numbered line of sessions.
+
+Consult round 39 (`docs/design/consults/round39-synthesis.md`) put it to
+two advisors. Both said a prefix on the number solves nothing while two
+people write one `sessions.json` and one plan file, and that each line
+of sessions needs a folder of its own.
+
+What the source says, read on 2027-01-01:
+
+- Every command takes the sessions root as an argument, and two roots
+  are still not safe. Transcripts go to `docs/transcripts/session-N.html`
+  whatever the root is, and the working record is `.dabbler/runs/s<N>/`,
+  by number alone. Two lines would overwrite each other.
+- The check for code committed outside a session passes over any commit
+  whose message carries the line `Dabbler-Commit: framework`, and asks
+  nothing else of it. A fork's session commits, merged as they are, are
+  not listed for the maintainer.
+- A session's row in `sessions.json` names its verdict, its reviewer and
+  the commit that was reviewed.
+
+The operator decided, on 2027-01-01:
+
+- Work that arrives by pull request is not reviewed a second time. The
+  framework checks that the committed record, the transcripts among it,
+  shows the work was reviewed.
+- Where a review was bypassed, for example by a person's override, a
+  separate session reviews that work.
+- A line is named from the person's git name, so nothing is registered.
+- The primary author keeps the main line, with no folder of its own, so
+  a repository with one developer stays exactly as it is.
+
+One limit follows from naming a line after a person, and the guide will
+say it: a person runs sessions on one branch at a time. Two branches of
+one person would write the same folder, and the second merge would
+conflict.
+
+Sessions 469 to 473 build it and session 474 publishes it as 4.4.0.
+Session 469 is wanted whatever else is built: it is the part of the
+report that gives a wrong result today.
+
+### Session 469 of 474: The framework's line does not clear a commit by itself
+
+Scope: `packages/router/src/land.ts`, `packages/router/src/journal.ts`
+and their test files, `docs/driving-a-session.md`,
+`docs/guide/discipline.md`, and the extension's changelog
+
+**Why.** A commit that carries `Dabbler-Commit: framework` is passed
+over by the check for code committed outside a session, whoever made it.
+Commits a contributor's own Dabbler made in a fork carry the line, so
+merged into a maintainer's repository they are never listed, and a
+release publishes code no session here reviewed.
+
+**Step 1 -- every commit the framework makes is listed.** The session's
+notes name each kind of commit the framework makes, and what the
+committed record says of it: a session's work, its close, its
+transcript, a version stamp, a plan commit, and changes a person had
+committed at a start. The steps after this are amended first if one of
+them has nothing in the record.
+
+**Step 2 -- a commit is the framework's only where the record says so.**
+A commit with the line is passed over where it changes only the record's
+files, or where this repository's `sessions.json` accounts for it: a
+session's row names it, or it is one a person had the framework commit
+at a start. Any other commit is listed like one made by hand, with the
+line or without it.
+
+**Step 3 -- a repository that is already in use sees nothing new.** The
+check starts where it starts today. A commit made before that point is
+not read again, so no repository gains a list of old commits at its next
+start.
+
+**Step 4 -- the documents.** The guide's section on commits made outside
+a session says what clears a commit, and no longer says only that the
+line can be typed by hand. The extension's changelog has the entry.
+
+**Non-goals.**
+
+- A signature, or any proof against a person who edits the record by
+  hand as well.
+- Lines of sessions. They are sessions 470 to 473.
+- A change to what the item in Waiting on You offers.
+- A stop or a refusal at a start.
+
+**Tests.** In `land.test.ts`: a commit with the line that no row names
+is listed; one a row names is not; one that changes only the record's
+files is not; changes a person had committed at a start are not; a
+commit before the check's starting point is not read.
+
+**Releasable.** Yes, as 4.4.0 in session 474.
+
+### Session 470 of 474: A person who is not the main line's author has a line of their own
+
+Scope: `packages/router/src/session.ts`, `packages/router/src/ledger.ts`,
+`packages/router/src/journal.ts`, `packages/router/src/approvedPlan.ts`,
+`packages/router/src/writers.ts`, `packages/router/src/cli/session.ts`,
+`packages/router/src/cli/transcript.ts`, `packages/router/src/cli/consult.ts`
+and their test files, `docs/driving-a-session.md`,
+`docs/schema-reference.md`, and the extension's changelog
+
+**Why.** Two people who run sessions in one repository write the same
+plan, the same `sessions.json` and the same transcript names, and take
+the same numbers. See the introduction above.
+
+**Step 1 -- whose the main line is.** The main line is the sessions root
+as it is today. Its author is the person whose git name is on the commit
+of its last session; in a repository with no session yet, it is whoever
+starts the first. Nothing is written to say so.
+
+**Step 2 -- a line is a folder named from the git name.** A person whose
+git name is not the main line's author has a line at
+`<sessions root>/<name>/`, the name in lower case with every run of
+other characters turned into one hyphen. The line has its own plan,
+state and logs, and numbers from 1. A session of a line is written with
+its name, as in `kim-mills-12`, in commit subjects and in everything a
+person reads.
+
+**Step 3 -- a person is asked once.** The first time a git name new to
+the repository starts a session, the start asks one question: your own
+line, or the main line. The answer is kept in that checkout, outside
+git, and a later start does not ask. From the command line the same
+choice is an option on `dabbler session start`, and a start that has
+neither the option nor a kept answer says which to give.
+
+**Step 4 -- a line's records do not meet another line's.** A line's
+transcripts go to `docs/transcripts/<name>/` and its working record to
+`.dabbler/runs/<name>/`. The main line's stay where they are. The one
+place that names `docs/sessions` as a fixed path reads the root it was
+given.
+
+**Step 5 -- what a line does not do.** A line does not write the project
+work plan or the change log, which are the main line's. A release
+session is refused on a line, under rule 10, with one sentence that says
+a release is run on the main line.
+
+**Step 6 -- the consult brief and `dabbler status` say which line.**
+Both name the line they read, so an AI opened to consult plans into the
+right folder.
+
+**Non-goals.**
+
+- Accepting a line's sessions when they merge. That is session 471.
+- The Work Explorer and the Visual Studio extension. They are session
+  472.
+- A register of names, or a setting in a committed file that says who a
+  person is.
+- Moving or renumbering the main line's sessions.
+- A line for a branch or a feature. A line is a person's.
+- Rollback across lines. A rollback stays inside the line it is asked
+  of.
+
+**Tests.** In `session.test.ts`: a git name that is the main line's
+author starts on the main line; a new name with a kept answer starts on
+its own line at number 1; a start with no answer and no option says
+which to give; the folder's name is made from the git name; a release is
+refused on a line. In `ledger.test.ts`: a line's working record is under
+its name. In the transcript's tests: a line's page lands under its name.
+In a drive walk test: a session on a line closes and changes no file of
+the main line.
+
+**Releasable.** Yes, as 4.4.0 in session 474.
+
+### Session 471 of 474: A line's sessions are accepted when they merge, by the record
+
+Scope: `packages/router/src/land.ts`, `packages/router/src/session.ts`,
+`packages/router/src/views/workExplorer.ts` and their test files,
+`docs/driving-a-session.md`, `docs/rules.md`, and the extension's
+changelog
+
+**Why.** The operator ruled that work arriving by pull request is not
+reviewed twice, and that the framework checks the record shows it was
+reviewed. Without this every merged line is listed as code outside a
+session.
+
+**Step 1 -- a merge commit and a squash are both measured.** In a
+scratch repository a line of two sessions is merged into the main line
+once as a merge commit and once as a squash. The session's notes say
+what the main line can see in each: with a merge commit the commit a row
+names is still there, and with a squash it is not. The steps below are
+amended first if either cannot be judged.
+
+**Step 2 -- a session that arrives is accepted by its row and its
+page.** At a start on the main line, a commit that brings a line's
+sessions is passed over where each session's row says a reviewer passed
+it and its transcript page is there. With a merge commit the code is
+matched to the commit each row names. With a squash the framework can
+say only that passed rows arrived with the code, and the record says
+which of the two it was.
+
+**Step 3 -- a session whose review was bypassed is listed.** One that
+closed at the round cap, was force-closed, was passed by a person in
+place of a reviewer, or has no page joins the item in Waiting on You for
+commits made outside a session, named by its line and number with the
+reason. The item's own two choices stand: a person approves it, or
+inserts a session on the main line that reviews the work from the commit
+before it.
+
+**Step 4 -- a release reads every line.** A release refuses while a
+session of any merged line is in that item, as it does today for a
+commit made by hand.
+
+**Step 5 -- the documents.** The guide says what is accepted at a merge
+and what is listed, and that a team should merge a line with a merge
+commit, so the check is exact. Rule 10's sentence in `docs/rules.md` is
+read against this and changed only if it no longer says what happens.
+
+**Non-goals.**
+
+- Reading a transcript's text. The page must be there; the row is what
+  is read.
+- Running a review or a test on the main line for work that passed on
+  its line.
+- Trusting a fork. A line's folder that arrives from a person the
+  maintainer did not admit is judged by the same check, and the guide's
+  sentence for contributors stands.
+- A new item, a new verb or a new choice in Waiting on You.
+
+**Tests.** In `land.test.ts`: a merged session with a passed row and a
+page is not listed; one closed at the cap is; one force-closed is; one
+with no page is; a squash of passed sessions is not listed and is
+recorded as a squash. In the owed list's tests: a listed session is
+named by line and number with its reason. In a drive walk test: a
+release refuses while one is listed.
+
+**Releasable.** Yes, as 4.4.0 in session 474.
+
+### Session 472 of 474: Both extensions start and show a person's own line
+
+Scope: `tools/dabbler-ai-orchestration/src/` (the session commands, the
+Work Explorer and their tests), `tools/dabbler-visual-studio/` (the Work
+Explorer and its tests), `packages/router/src/views/workExplorer.ts` and
+its test, and the extension's changelog
+
+**Why.** Staff start sessions from the Work Explorer. Until it knows a
+person's line, Start Session starts on the main line or not at all.
+
+**Step 1 -- the router says which line.** The data both extensions
+render names the line it is of and the other lines in the repository.
+Neither extension works a line out for itself.
+
+**Step 2 -- VS Code.** The Work Explorer shows the person's own line,
+and Start Session starts on it. The one question of session 470 is asked
+in a dialog. The other lines are listed below, closed, and can be opened
+to read.
+
+**Step 3 -- Visual Studio.** The same, rendered from the same data.
+
+**Step 4 -- seen in a real window.** Each extension is opened on a
+scratch repository with two lines, and the session's notes say what was
+seen and what was not.
+
+**Non-goals.**
+
+- Starting a session on another person's line.
+- One list of every line's sessions in the order they merged.
+- A change to the Solution Explorer.
+
+**Tests.** In `workExplorer.test.ts`: the view names its line and the
+others. In the VS Code extension's suite: Start Session passes the
+person's line; a new git name is asked once. In the Visual Studio
+tests: the tree shows the person's line first.
+
+**Releasable.** Yes, as 4.4.0 in session 474.
+
+### Session 473 of 474: Two lines are walked, and the guide says how a team works
+
+Scope: `docs/guide/teams.md` (new), `docs/guide/README.md`,
+`docs/driving-a-session.md`, `docs/quick-start.md`,
+`docs/uat/uat-two-lines.md` (new), and the extension's changelog
+
+**Why.** Nothing built in sessions 469 to 472 has been used by two
+people, and nothing tells a team how to work.
+
+**Step 1 -- the walk.** In a scratch repository two git names each run
+two sessions on a branch of their own, and both branches are merged into
+the main line with merge commits. One of the four sessions is brought to
+close at the round cap. The walk page records, for each merge: conflicts
+on record files, apart from code; what the next start on the main line
+listed; and what a release then said.
+
+**Step 2 -- what the walk found is fixed or planned.** A fault that
+stops the walk is fixed here where it is small, and otherwise a session
+is inserted before the release.
+
+**Step 3 -- the page for a team.** `docs/guide/teams.md` says how a
+second developer begins, where their sessions are kept, that a person
+runs sessions on one branch at a time, how a line is merged, and what
+the maintainer sees afterwards. Every command can be copied and run as
+it stands.
+
+**Step 4 -- the sentence for contributors.** The same page has the
+sentence a project puts in its CONTRIBUTING file for a person who is not
+on the team: the pull request leaves the sessions root and the
+transcripts as they are on the main branch.
+
+**Step 5 -- the old sentence goes.** The guide's line that says to run
+sessions on one branch only is replaced by a link to the new page.
+
+**Step 6 -- a person reads the page.** The operator reads it and says
+what is missing or wrong, and it is corrected before the session ends.
+
+**Non-goals.**
+
+- A walk on GitHub or Azure DevOps with real pull requests.
+- A walk on a staff machine.
+- New code beyond what step 2 allows.
+
+**Tests.** None of its own: the walk is recorded on its page.
+
+**Releasable.** Yes, as 4.4.0 in session 474.
+
+### Session 474 of 474: Release 4.4.0 (release: 4.4.0)
+
+The framework publishes sessions 469 to 473 as 4.4.0: both extensions
+and the router. A minor version, because a team has something new to
+learn and a single developer has nothing to change.

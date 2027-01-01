@@ -126,3 +126,20 @@ contributor, such as `DD-`.
 What to measure in the walk: conflicts on record files, as apart from
 code; commits the check missed; and how often a person wanted to roll
 back after a merge.
+
+## What the operator decided
+
+On 2027-01-01, after reading the above:
+
+- Work that arrives by pull request is not reviewed a second time. The
+  framework checks that the committed record, the transcripts among it,
+  shows the work was reviewed. This is point 4.
+- Where a review was bypassed, for example by a person's override, a
+  separate session reviews that work.
+- A line is named from the person's git name, so nothing is registered.
+  This differs from point 1 and from both advisors, who wanted a line of
+  work. The limit it brings is that a person runs sessions on one branch
+  at a time.
+- The primary author keeps the main line, with no folder of its own.
+
+Planned as sessions 469 to 474, with 4.4.0 in session 474.

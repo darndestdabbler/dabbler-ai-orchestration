@@ -12,6 +12,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [4.4.0] — 2027-01-01
+
 ### Added
 
 - **A second developer has a line of sessions of their own.** Two people who

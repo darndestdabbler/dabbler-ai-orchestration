@@ -9467,7 +9467,13 @@
             "packages/router/src/session.ts",
             "packages/router/src/cli/session.ts",
             "packages/router/test/session.test.ts"
-          ]
+          ],
+          "decision": {
+            "choice": "insert",
+            "by": "darndestdabbler",
+            "at": "2027-01-01T06:32:29-05:00",
+            "session": 471
+          }
         }
       ],
       "outcome": {
@@ -9480,6 +9486,11 @@
     },
     {
       "number": 471,
+      "title": "Settle what session 470 left to a person",
+      "status": "not-started"
+    },
+    {
+      "number": 472,
       "title": "A line's sessions are accepted when they merge, by the record",
       "status": "not-started",
       "startedAt": null,
@@ -9488,7 +9499,7 @@
       "verificationVerdict": null
     },
     {
-      "number": 472,
+      "number": 473,
       "title": "Both extensions start and show a person's own line",
       "status": "not-started",
       "startedAt": null,
@@ -9497,7 +9508,7 @@
       "verificationVerdict": null
     },
     {
-      "number": 473,
+      "number": 474,
       "title": "Two lines are walked, and the guide says how a team works",
       "status": "not-started",
       "startedAt": null,
@@ -9506,7 +9517,7 @@
       "verificationVerdict": null
     },
     {
-      "number": 474,
+      "number": 475,
       "title": "Release 4.4.0 (release: 4.4.0)",
       "status": "not-started",
       "startedAt": null,

@@ -27206,7 +27206,7 @@ a project owner has something to learn: a suite now runs only for what
 its `covers` names, so a file every suite depends on has to be named
 there.
 
-## Why sessions 469–474 exist: several developers in one repository
+## Why sessions 469–475 exist: several developers in one repository
 
 A project that uses Dabbler is opening to contributors, and reported on
 2027-01-01 that a contributor who runs Dabbler in a fork takes session
@@ -27249,11 +27249,11 @@ say it: a person runs sessions on one branch at a time. Two branches of
 one person would write the same folder, and the second merge would
 conflict.
 
-Sessions 469 to 473 build it and session 474 publishes it as 4.4.0.
+Sessions 469 to 474 build it and session 475 publishes it as 4.4.0.
 Session 469 is wanted whatever else is built: it is the part of the
 report that gives a wrong result today.
 
-### Session 469 of 474: The framework's line does not clear a commit by itself
+### Session 469 of 475: The framework's line does not clear a commit by itself
 
 Scope: `packages/router/src/land.ts`, `packages/router/src/journal.ts`
 and their test files, `docs/driving-a-session.md`,
@@ -27292,7 +27292,7 @@ line can be typed by hand. The extension's changelog has the entry.
 
 - A signature, or any proof against a person who edits the record by
   hand as well.
-- Lines of sessions. They are sessions 470 to 473.
+- Lines of sessions. They are sessions 470 to 474.
 - A change to what the item in Waiting on You offers.
 - A stop or a refusal at a start.
 
@@ -27301,9 +27301,9 @@ is listed; one a row names is not; one that changes only the record's
 files is not; changes a person had committed at a start are not; a
 commit before the check's starting point is not read.
 
-**Releasable.** Yes, as 4.4.0 in session 474.
+**Releasable.** Yes, as 4.4.0 in session 475.
 
-### Session 470 of 474: A person who is not the main line's author has a line of their own
+### Session 470 of 475: A person who is not the main line's author has a line of their own
 
 Scope: `packages/router/src/session.ts`, `packages/router/src/ledger.ts`,
 `packages/router/src/journal.ts`, `packages/router/src/approvedPlan.ts`,
@@ -27353,9 +27353,9 @@ right folder.
 
 **Non-goals.**
 
-- Accepting a line's sessions when they merge. That is session 471.
+- Accepting a line's sessions when they merge. That is session 472.
 - The Work Explorer and the Visual Studio extension. They are session
-  472.
+  473.
 - A register of names, or a setting in a committed file that says who a
   person is.
 - Moving or renumbering the main line's sessions.
@@ -27372,9 +27372,27 @@ its name. In the transcript's tests: a line's page lands under its name.
 In a drive walk test: a session on a line closes and changes no file of
 the main line.
 
-**Releasable.** Yes, as 4.4.0 in session 474.
+**Releasable.** Yes, as 4.4.0 in session 475.
 
-### Session 471 of 474: A line's sessions are accepted when they merge, by the record
+### Session 471 of 475: Settle what session 470 left to a person
+
+Scope: `packages/router/src/session.ts`, `packages/router/src/cli/session.ts`, `packages/router/test/session.test.ts`
+
+**Why.** Session 470 finished with work no review accepted. On 2027-01-01, darndestdabbler sent the question to this session. This session starts on top of that work, and nothing is pushed until it passes; then the framework pushes both.
+
+**Card 1 -- Should the work stay as it is, though the reviewer found this wrong with it? A new developer can silently join another developer’s in-flight session****
+
+- The reviewer's concern: The main line has session 1 in progress under Alice. Bob opens another checkout, has no `.dabbler/line.json`, and runs `session start` with the same ordinary engine settings. `lineToStartOn()` returns the main sessions directory merely because `running !== null`; Bob is never asked for `--line own` or `--line main`. The start then targets Alice’s session 1 and can re-register or continue it. This is a typical multi-developer case for the feature’s central use.
+- The author's reason: The finding is right, and the case is narrow. A start carries on whatever session the checkout's record says is in flight, without asking whose it is. Another developer's checkout normally never shows one, because a running session's record is not committed until its work lands. The commit that lands the work does record the session as in progress, and the close follows it: seven seconds later in session 469, longer where the session stops or waits in between. A developer who pulls in that gap, has never chosen a line, and starts with the same engine would carry on the other person's session in their own copy instead of being asked which line to use. The fix is small: ask for the line whenever the git name is not the one that started the session in flight, which needs that name to be known from the session's record. If the work stays as it is, nothing changes for a repository with one developer, and nothing with two developers is released before session 474, so the fix can go in a session before then.
+- Where: `packages/router/src/session.ts`, `packages/router/src/cli/session.ts`, `packages/router/test/session.test.ts`
+
+**What this session does.** It settles the card: it takes the work out, or changes it so that the concern no longer holds. Keeping work on a card is asked for by this section where the concern is met. A session that changes nothing settles nothing, and its cards go back to the person.
+
+**Non-goals.**
+
+- Anything the card does not name.
+
+### Session 472 of 475: A line's sessions are accepted when they merge, by the record
 
 Scope: `packages/router/src/land.ts`, `packages/router/src/session.ts`,
 `packages/router/src/views/workExplorer.ts` and their test files,
@@ -27436,9 +27454,9 @@ recorded as a squash. In the owed list's tests: a listed session is
 named by line and number with its reason. In a drive walk test: a
 release refuses while one is listed.
 
-**Releasable.** Yes, as 4.4.0 in session 474.
+**Releasable.** Yes, as 4.4.0 in session 475.
 
-### Session 472 of 474: Both extensions start and show a person's own line
+### Session 473 of 475: Both extensions start and show a person's own line
 
 Scope: `tools/dabbler-ai-orchestration/src/` (the session commands, the
 Work Explorer and their tests), `tools/dabbler-visual-studio/` (the Work
@@ -27474,15 +27492,15 @@ others. In the VS Code extension's suite: Start Session passes the
 person's line; a new git name is asked once. In the Visual Studio
 tests: the tree shows the person's line first.
 
-**Releasable.** Yes, as 4.4.0 in session 474.
+**Releasable.** Yes, as 4.4.0 in session 475.
 
-### Session 473 of 474: Two lines are walked, and the guide says how a team works
+### Session 474 of 475: Two lines are walked, and the guide says how a team works
 
 Scope: `docs/guide/teams.md` (new), `docs/guide/README.md`,
 `docs/driving-a-session.md`, `docs/quick-start.md`,
 `docs/uat/uat-two-lines.md` (new), and the extension's changelog
 
-**Why.** Nothing built in sessions 469 to 472 has been used by two
+**Why.** Nothing built in sessions 469 to 473 has been used by two
 people, and nothing tells a team how to work.
 
 **Step 1 -- the walk.** In a scratch repository two git names each run
@@ -27521,10 +27539,10 @@ what is missing or wrong, and it is corrected before the session ends.
 
 **Tests.** None of its own: the walk is recorded on its page.
 
-**Releasable.** Yes, as 4.4.0 in session 474.
+**Releasable.** Yes, as 4.4.0 in session 475.
 
-### Session 474 of 474: Release 4.4.0 (release: 4.4.0)
+### Session 475 of 475: Release 4.4.0 (release: 4.4.0)
 
-The framework publishes sessions 469 to 473 as 4.4.0: both extensions
+The framework publishes sessions 469 to 474 as 4.4.0: both extensions
 and the router. A minor version, because a team has something new to
 learn and a single developer has nothing to change.
